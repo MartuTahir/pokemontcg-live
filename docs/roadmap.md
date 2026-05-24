@@ -10,7 +10,7 @@ Plan de fases sugerido para el TPI con división de tareas por rol. **El equipo 
 
 | # | Rol | Persona | GitHub | Responsabilidad principal |
 |---|---|---|---|---|
-| 1 | Tech Lead | Tronco | _TBD_ | Arquitectura, review obligatorio del Game Engine, decide divergencias del Rulebook, mantiene `docs/` |
+| 1 | Tech Lead | Tronco | [@mateoadrianoconte](https://github.com/mateoadrianoconte) | Arquitectura, review obligatorio del Game Engine, decide divergencias del Rulebook, mantiene `docs/` |
 | 2 | Backend — Game Engine | Juli | [@DiscaJulieta](https://github.com/DiscaJulieta) | `engine/` aislado: RuleValidator, DamageCalculator, StatusEffectManager, VictoryConditionChecker, TurnManager (pair con Juan) |
 | 3 | Backend — Game Engine | Juan | [@421483JMT](https://github.com/421483JMT) | Idem fila 2 (pair con Juli) |
 | 4 | Backend — API + Persistencia + WS | Jero | [@412157-1w1-Guemberena-Jeronimo](https://github.com/412157-1w1-Guemberena-Jeronimo) | Controllers REST, WebSockets (STOMP), Spring Data, integración pokemontcg.io con caché |
