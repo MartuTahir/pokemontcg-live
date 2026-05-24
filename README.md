@@ -1,28 +1,120 @@
-<p align="center"> <img src="./BE/docs/assets/images/pokemon-tcg.png" alt="Pokemon TCG"/> </p>
+# Pokémon TCG — TPI Programación III
 
-# Pokémon Trading Card Game
+Implementación digital del **Pokémon Trading Card Game** (set base `xy1`, XY Unlimited) como Trabajo Práctico Integrador de la materia **Programación III** de la **Tecnicatura Universitaria en Programación (UTN-FRC)**.
 
-El Pokémon Trading Card Game, inspirado en el universo creado por Nintendo, es un juego de cartas estratégico en el que los
-jugadores asumen el rol de entrenadores Pokémon que compiten entre sí utilizando mazos personalizados. Cada jugador construye su
-estrategia combinando Pokémon, cartas de energía y cartas de entrenador, buscando derrotar a los Pokémon rivales mediante
-ataques, habilidades y decisiones tácticas a lo largo de la partida.
+Dos jugadores se enfrentan en tiempo real con mazos de 60 cartas validados según las reglas oficiales del XY1 Rulebook. El backend es la única fuente de verdad; el frontend presenta el tablero interactivo con drag & drop.
 
-A diferencia de otros juegos de estrategia tradicionales, el Pokémon TCG combina planificación y adaptabilidad, ya que el
-éxito depende tanto de la construcción del mazo como de la toma de decisiones en tiempo real. Los jugadores deben
-gestionar recursos, evolucionar sus Pokémon y anticipar los movimientos del oponente para obtener ventaja en el combate.
+## Stack
 
-En este contexto, como parte de la materia Programación III, se presenta el desafío de desarrollar una versión digital
-del juego de cartas Pokémon, implementando tanto el front-end como el back-end de la aplicación. Este proyecto permitirá
-poner en práctica conceptos fundamentales de desarrollo de software, incluyendo la arquitectura cliente-servidor, el
-diseño de APIs, la gestión del estado del juego y la interacción entre múltiples jugadores.
+| Capa | Tecnología |
+|---|---|
+| Backend | Java 21 · Spring Boot 3.x · Maven |
+| Frontend | Angular 21+ · TypeScript estricto · RxJS |
+| Base de datos | PostgreSQL |
+| Comunicación en tiempo real | WebSockets (Spring) |
+| API externa | [pokemontcg.io v2](https://docs.pokemontcg.io) con caché local |
+| Testing | JUnit 5 · Mockito · JaCoCo · Karma · Jasmine · Cypress |
+| Docs API | Swagger / OpenAPI |
 
-Los estudiantes deberán modelar las entidades del juego, definir las reglas principales y garantizar una experiencia de
-usuario fluida e interactiva, integrando lógica de negocio con una interfaz clara y funcional.
+## Arquitectura (resumen)
 
-Este desafío propone una experiencia completa que combina estrategia, diseño y programación, permitiendo aplicar los
-conocimientos adquiridos en un entorno práctico y motivador.
+```
+┌─────────────────────────────────────────────────────────┐
+│  Frontend (Angular)                                      │
+│  - Lobby · Deck Builder · Tablero interactivo            │
+│  - WebSocket client + REST client                        │
+└────────────┬─────────────────────────────────┬──────────┘
+             │ REST                            │ WebSocket
+             ▼                                 ▼
+┌─────────────────────────────────────────────────────────┐
+│  Backend (Spring Boot)                                   │
+│  Controllers (REST + WS)                                 │
+│        ▼                                                 │
+│  Services (Facade)                                       │
+│        ▼                                                 │
+│  ┌────────────────────────────────────┐  ┌────────────┐ │
+│  │ Game Engine (aislado)              │  │ Repository │ │
+│  │  · RuleValidator                   │  │  (JPA)     │ │
+│  │  · DamageCalculator                │  └────────────┘ │
+│  │  · StatusEffectManager             │        │        │
+│  │  · VictoryConditionChecker         │        ▼        │
+│  │  · TurnManager                     │  PostgreSQL     │
+│  └────────────────────────────────────┘                 │
+└─────────────────────────────────────────────────────────┘
+             │
+             ▼
+      pokemontcg.io API (cacheada localmente)
+```
 
+→ Detalle completo en [docs/architecture.md](./docs/architecture.md).
 
-<p align="center"> <img src="./BE/docs/assets/images/UTN-FRC_logo.png" alt="UTN - FRC"/> </p>
+## Cómo correrlo
 
-<p align="center"> <img src="./BE/docs/assets/images/Tup_completo_negro_transparente.png" alt="TUP"/> </p>
+### Prerequisitos
+
+- Java 21+
+- Node.js 20+ y npm
+- PostgreSQL 16+
+- Maven 3.9+ (o usar el wrapper `./mvnw` incluido)
+
+### Backend
+
+```bash
+cd backend
+cp .env.example .env  # editar credenciales DB y API key (si aplica)
+./mvnw clean install
+./mvnw spring-boot:run
+```
+
+API en `http://localhost:8080`. Swagger UI en `http://localhost:8080/swagger-ui.html`.
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+App en `http://localhost:4200`.
+
+### Base de datos
+
+Migraciones versionadas con Flyway en `backend/src/main/resources/db/migration/`. Seed data en `V999__seed_xy1_cards.sql`.
+
+```bash
+./mvnw flyway:migrate
+```
+
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [AGENTS.md](./AGENTS.md) | Constitución del proyecto (reglas para AI + humanos) |
+| [docs/product.md](./docs/product.md) | Glosario del dominio, naming, scope |
+| [docs/game-rules.md](./docs/game-rules.md) | Reglas del juego destiladas (single source of truth del motor) |
+| [docs/architecture.md](./docs/architecture.md) | Capas, patrones, Game Engine |
+| [docs/api-contract.md](./docs/api-contract.md) | Endpoints REST y eventos WebSocket |
+| [docs/design-system.md](./docs/design-system.md) | Tokens UI Angular |
+| [docs/workflow.md](./docs/workflow.md) | GitFlow, commits, code review, SDD |
+| [docs/testing.md](./docs/testing.md) | Tipos de test, cobertura, herramientas |
+| [docs/roadmap.md](./docs/roadmap.md) | Fases + división de tareas por rol |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | Onboarding paso a paso |
+
+## Equipo
+
+Equipo de **7 personas** con workflow **GitFlow**. División de roles sugerida en [docs/roadmap.md](./docs/roadmap.md):
+
+| Rol | Cantidad |
+|---|---|
+| Tech Lead (también revisa Game Engine) | 1 |
+| Backend — Game Engine (`engine/`) | 2 |
+| Backend — API REST + WebSockets + Persistencia | 1 |
+| Frontend — Tablero + drag & drop | 1 |
+| Frontend — Lobby + Deck Builder | 1 |
+| QA / DevOps (CI, testing, cobertura, deploy) | 1 |
+| **Total** | **7** |
+
+## Licencia
+
+CC BY-NC-ND 4.0 (uso académico, sin modificaciones ni fines comerciales).
