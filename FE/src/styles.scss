@@ -1,0 +1,20 @@
+// Global styles. Design tokens are the single source of truth — see
+// `styles/_tokens.scss`. Never hardcode HEX/sizes; use var(--token) instead.
+@use 'styles/tokens' as tokens;
+
+// Emit the runtime CSS custom properties (--color-*, --space-*, ...).
+@include tokens.root-vars;
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-base);
+  font-size: var(--font-base);
+  font-weight: var(--font-weight-regular);
+}

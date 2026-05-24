@@ -54,6 +54,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Lint
+        run: npx ng lint
+
       - name: Unit tests (headless)
         run: npx ng test --watch=false --browsers=ChromeHeadless --code-coverage
 
