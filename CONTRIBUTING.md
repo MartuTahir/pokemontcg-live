@@ -17,8 +17,8 @@ Onboarding paso a paso para devs nuevos del equipo. **Leer antes del primer comm
 ### Clonar y arrancar
 
 ```bash
-git clone <REPO_URL>
-cd pokemon-tcg-tpi
+git clone https://github.com/2026-P3-BE/tpi-pokemon-2w2-04.git
+cd tpi-pokemon-2w2-04
 
 # 1. Levantar Postgres con docker
 docker compose up -d postgres

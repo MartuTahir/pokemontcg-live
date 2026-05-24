@@ -6,17 +6,17 @@ Plan de fases sugerido para el TPI con división de tareas por rol. **El equipo 
 
 ---
 
-## Roles sugeridos
+## Equipo (7 personas)
 
-| # | Rol | Cantidad | Responsabilidad principal |
-|---|---|---|---|
-| 1 | Tech Lead | 1 | Arquitectura, review obligatorio del Game Engine, decide divergencias del Rulebook, mantiene `docs/` |
-| 2-3 | Backend — Game Engine | 2 | `engine/` aislado: RuleValidator, DamageCalculator, StatusEffectManager, VictoryConditionChecker, TurnManager |
-| 4 | Backend — API + Persistencia + WS | 1 | Controllers REST, WebSockets (STOMP), Spring Data, integración pokemontcg.io con caché |
-| 5 | Frontend — Tablero | 1 | Componente de partida, drag & drop con Angular CDK, sincronización WS, animaciones |
-| 6 | Frontend — Lobby + Deck Builder | 1 | Lobby, deck builder con validación visual en vivo, autenticación (si aplica) |
-| 7 | QA / DevOps | 1 | Tests de integración + E2E (Cypress/Playwright), cobertura JaCoCo, CI/CD, dependency scanning, doc final |
-|   | **Total** | **7** |   |
+| # | Rol | Persona | GitHub | Responsabilidad principal |
+|---|---|---|---|---|
+| 1 | Tech Lead | Tronco | _TBD_ | Arquitectura, review obligatorio del Game Engine, decide divergencias del Rulebook, mantiene `docs/` |
+| 2 | Backend — Game Engine | Juli | [@DiscaJulieta](https://github.com/DiscaJulieta) | `engine/` aislado: RuleValidator, DamageCalculator, StatusEffectManager, VictoryConditionChecker, TurnManager (pair con Juan) |
+| 3 | Backend — Game Engine | Juan | [@421483JMT](https://github.com/421483JMT) | Idem fila 2 (pair con Juli) |
+| 4 | Backend — API + Persistencia + WS | Jero | [@412157-1w1-Guemberena-Jeronimo](https://github.com/412157-1w1-Guemberena-Jeronimo) | Controllers REST, WebSockets (STOMP), Spring Data, integración pokemontcg.io con caché |
+| 5 | Frontend — Tablero | Bauti | [@BautistaChamorro](https://github.com/BautistaChamorro) | Componente de partida, drag & drop con Angular CDK, sincronización WS, animaciones |
+| 6 | Frontend — Lobby + Deck Builder | Marti | [@martinatahir](https://github.com/martinatahir) | Lobby, deck builder con validación visual en vivo, autenticación (si aplica) |
+| 7 | QA / DevOps | Mateo Pelado | [@412102-PRESSET](https://github.com/412102-PRESSET) | Tests de integración + E2E (Cypress/Playwright), cobertura JaCoCo, CI/CD, dependency scanning, doc final |
 
 > **Por qué este split**: el Game Engine concentra la lógica crítica (RF-01 a RF-07) y se evalúa con coverage estricta (≥90% en 3 componentes). Dos devs en paralelo permiten pair-programming y review cruzado. El rol de WS+API+Persistencia se concentra en una persona porque las 3 capas están muy acopladas en el flujo de "acción del jugador → broadcast del nuevo estado". QA dedicado es **crítico** dado que el TPI evalúa 10 puntos por testing (5 unitarios + 3 integración + 2 E2E).
 
@@ -234,15 +234,23 @@ Plan de fases sugerido para el TPI con división de tareas por rol. **El equipo 
 
 ---
 
-## Hitos y fechas (placeholder — completar)
+## Hitos y fechas
 
-| Hito | Fecha objetivo | Responsable |
-|---|---|---|
-| Fase 0 completa | `<YYYY-MM-DD>` | Tech Lead |
-| Game Engine core (Fase 2) | `<YYYY-MM-DD>` | Backend Engine |
-| Primera partida E2E jugable | `<YYYY-MM-DD>` | Todo el equipo |
-| Code freeze | `<YYYY-MM-DD>` (48hs antes de entrega) | Tech Lead |
-| Entrega final | `<YYYY-MM-DD>` | Todos |
+> **Entrega final: 2026-07-04.** El equipo cierra desarrollo el **2026-06-23** (code freeze) y deja la última semana para correcciones.
+
+| Hito | Fecha objetivo | Milestone | Responsable |
+|---|---|---|---|
+| Fase 0 completa (setup + CI + branch protection) | 2026-05-28 | M0 — Setup | Tronco |
+| Fase 1 — Dominio + caché xy1 | 2026-06-07 | M1 — Dominio + xy1 | Jero |
+| Fase 2 — Game Engine core con cobertura ≥ 90% | 2026-06-14 | M2 — Game Engine core | Juli + Juan |
+| Fase 3 — Deck Builder | 2026-06-14 | M3 — Deck Builder + Matchmaking | Marti + Jero |
+| Fase 4 — Persistencia + matchmaking | 2026-06-18 | M3 — Deck Builder + Matchmaking | Jero |
+| Fase 5 — WebSockets sincronizando | 2026-06-20 | M4 — Realtime + Tablero | Jero + Bauti |
+| Fase 6 — Tablero jugable end-to-end | 2026-06-21 | M4 — Realtime + Tablero | Bauti |
+| Fase 7 — Testing + documentación final | 2026-06-23 | M5 — Code Freeze | Mateo Pelado + todos |
+| **Code freeze** | **2026-06-23** | M5 — Code Freeze | Tronco |
+| Buffer correcciones y demo | 2026-06-24 → 2026-07-03 | — | Todos |
+| **Entrega final** | **2026-07-04** | — | Todos |
 
 **Reuniones sugeridas**:
 
