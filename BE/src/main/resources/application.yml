@@ -1,0 +1,31 @@
+# Base configuration shared by all profiles.
+# The active profile defaults to "dev" (local Postgres via docker-compose).
+# Tests override the active profile to "test" (in-memory H2) from test resources.
+spring:
+  application:
+    name: ${app.name}
+  profiles:
+    active: dev
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+
+app:
+  name: @project.name@
+  desc: @project.description@
+  version: @project.version@
+  url: http://localhost:8080
+  dev-name: John Doe
+  dev-email: dumy@dumy
+
+springdoc:
+  packages-to-scan: ar.edu.utn.frc.tup.piii.controllers
+  show-actuator: true
+  swagger-ui:
+    disable-swagger-default-url: true
+    path: /swagger-ui.html
+
+logging:
+  level:
+    root: WARN

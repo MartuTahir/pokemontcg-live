@@ -76,11 +76,18 @@
             <version>1.18.30</version>
         </dependency>
 
-        <!--    H2 Data Base dependency    -->
+        <!--    PostgreSQL driver (dev/prod database)    -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!--    H2 Data Base dependency (test profile only)    -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
-            <scope>runtime</scope>
+            <scope>test</scope>
         </dependency>
 
         <!--    Model Mapper dependency    -->
