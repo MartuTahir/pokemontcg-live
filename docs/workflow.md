@@ -161,6 +161,21 @@ Closes #N · Tracking #M
 - **2 approves mínimos**.
 - Cambios al Game Engine → **1 approve adicional del Tech Lead**.
 - Cambios a `docs/game-rules.md` o `docs/api-contract.md` → reviewer aprueba **explícitamente** la modificación del contrato.
+
+### Convención: actualizar el roadmap al cerrar tareas de fase
+
+El [roadmap](./roadmap.md) tiene una **tabla de status por fase**. Es la fuente de verdad de qué está hecho y qué desbloquea qué.
+
+Reglas:
+
+1. **Si tu PR cierra una issue listada en la tabla de status de una fase**, marcá la fila correspondiente como ✅ en el mismo PR (mismo commit que cierra la issue).
+2. **Si tu PR cierra la última issue pendiente de una fase**, además:
+   - Cambiá el encabezado de la fase a `## Fase X — Nombre ✅ COMPLETA`.
+   - Si la fase desbloquea a otras (ver "Orden y dependencias" de cada fase), avisá en el canal del equipo a quien estaba esperando.
+3. **El reviewer del PR debe pedir explícitamente este cambio** si falta. No mergear sin el roadmap actualizado.
+4. El PR template incluye los checkboxes correspondientes — usalos.
+
+**Por qué:** sin esto, las fases que corren en paralelo terminan bloqueadas porque nadie sabe que su dependencia ya está lista. Es la diferencia entre 30 días útiles y 30 días reales.
 - El autor **NO se auto-aprueba**.
 - Si el PR tiene > 400 líneas cambiadas, considerar partirlo en PRs encadenados (chained PRs).
 

@@ -6,17 +6,17 @@ Plan de fases sugerido para el TPI con división de tareas por rol. **El equipo 
 
 ---
 
-## Roles sugeridos
+## Equipo (7 personas)
 
-| # | Rol | Cantidad | Responsabilidad principal |
-|---|---|---|---|
-| 1 | Tech Lead | 1 | Arquitectura, review obligatorio del Game Engine, decide divergencias del Rulebook, mantiene `docs/` |
-| 2-3 | Backend — Game Engine | 2 | `engine/` aislado: RuleValidator, DamageCalculator, StatusEffectManager, VictoryConditionChecker, TurnManager |
-| 4 | Backend — API + Persistencia + WS | 1 | Controllers REST, WebSockets (STOMP), Spring Data, integración pokemontcg.io con caché |
-| 5 | Frontend — Tablero | 1 | Componente de partida, drag & drop con Angular CDK, sincronización WS, animaciones |
-| 6 | Frontend — Lobby + Deck Builder | 1 | Lobby, deck builder con validación visual en vivo, autenticación (si aplica) |
-| 7 | QA / DevOps | 1 | Tests de integración + E2E (Cypress/Playwright), cobertura JaCoCo, CI/CD, dependency scanning, doc final |
-|   | **Total** | **7** |   |
+| # | Rol | Persona | GitHub | Responsabilidad principal |
+|---|---|---|---|---|
+| 1 | Tech Lead | Tronco | [@mateoadrianoconte](https://github.com/mateoadrianoconte) | Arquitectura, review obligatorio del Game Engine, decide divergencias del Rulebook, mantiene `docs/` |
+| 2 | Backend — Game Engine | Juli | [@DiscaJulieta](https://github.com/DiscaJulieta) | `engine/` aislado: RuleValidator, DamageCalculator, StatusEffectManager, VictoryConditionChecker, TurnManager (pair con Juan) |
+| 3 | Backend — Game Engine | Juan | [@421483JMT](https://github.com/421483JMT) | Idem fila 2 (pair con Juli) |
+| 4 | Backend — API + Persistencia + WS | Jero | [@412157-1w1-Guemberena-Jeronimo](https://github.com/412157-1w1-Guemberena-Jeronimo) | Controllers REST, WebSockets (STOMP), Spring Data, integración pokemontcg.io con caché |
+| 5 | Frontend — Tablero | Bauti | [@BautistaChamorro](https://github.com/BautistaChamorro) | Componente de partida, drag & drop con Angular CDK, sincronización WS, animaciones |
+| 6 | Frontend — Lobby + Deck Builder | Marti | [@martinatahir](https://github.com/martinatahir) | Lobby, deck builder con validación visual en vivo, autenticación (si aplica) |
+| 7 | QA / DevOps | Mateo Pelado | [@412102-PRESSET](https://github.com/412102-PRESSET) | Tests de integración + E2E (Cypress/Playwright), cobertura JaCoCo, CI/CD, dependency scanning, doc final |
 
 > **Por qué este split**: el Game Engine concentra la lógica crítica (RF-01 a RF-07) y se evalúa con coverage estricta (≥90% en 3 componentes). Dos devs en paralelo permiten pair-programming y review cruzado. El rol de WS+API+Persistencia se concentra en una persona porque las 3 capas están muy acopladas en el flujo de "acción del jugador → broadcast del nuevo estado". QA dedicado es **crítico** dado que el TPI evalúa 10 puntos por testing (5 unitarios + 3 integración + 2 E2E).
 
@@ -27,194 +27,452 @@ Plan de fases sugerido para el TPI con división de tareas por rol. **El equipo 
 - **2 approves por PR** se cumplen fácil: hay 6 reviewers potenciales por cada autor.
 - **QA/DevOps no espera al final** — desde Fase 0 configura CI y arma tests de integración en paralelo con el avance del backend.
 
+### Convención de status
+
+Cada fase tiene una **tabla de status** con todas sus tareas. Al cerrar un PR que completa una tarea, el autor marca la fila como ✅ en el mismo PR. Si era la última tarea de la fase, además cambia el encabezado a `✅ COMPLETA`. Detalle en [workflow.md](./workflow.md#convención-actualizar-el-roadmap-al-cerrar-tareas-de-fase).
+
+**Estados:**
+
+| Símbolo | Significado |
+|---|---|
+| ⏳ | Pendiente (nadie arrancó) |
+| 🟡 | En progreso (hay PR abierta o branch activa) |
+| ✅ | Hecho y mergeado a `develop` |
+| 🚫 | Bloqueada (espera otra tarea — ver "Orden y dependencias" de la fase) |
+
 ---
 
-## Fase 0 — Setup (1 semana)
+## Fase 0 — Setup (deadline 2026-05-28)
 
 **Objetivo**: el proyecto compila, tests verdes, CI verde, todos los devs pueden correrlo local.
 
-**Tareas**:
+### Status
 
-- [ ] **Tech Lead** — crear el repo en el classroom de GitHub. Configurar branch protection: `main` y `develop` sin push directo, CI requerido, 2 approves.
-- [ ] **Tech Lead** — committear `AGENTS.md`, `docs/`, `CONTRIBUTING.md`, `README.md` (este scaffold).
-- [ ] **Backend lead** — crear `backend/` con Spring Boot 3.x + Java 21 + Maven. Levantar un `/health` endpoint.
-- [ ] **Backend lead** — configurar PostgreSQL local con docker-compose. Configurar Flyway.
-- [ ] **Backend lead** — configurar JaCoCo con threshold 80% (que falle el build si baja).
-- [ ] **Frontend lead** — crear `frontend/` con `ng new --strict --routing --style=scss`. Configurar paleta y tokens en `_tokens.scss`.
-- [ ] **QA/DevOps** — `.github/workflows/backend-ci.yml` + `frontend-ci.yml` con los pasos del [workflow](./workflow.md).
-- [ ] **QA/DevOps** — pre-commit hook con Husky (frontend) y maven-enforcer-plugin (backend).
-- [ ] **Todo el equipo** — hacer un PR cada uno con un cambio mínimo para validar que el flow funciona.
+| Estado | Issue | Tarea | Asignado |
+|---|---|---|---|
+| ✅ | — | Scaffold BE + FE + docs + CI inicial | Mateo Pelado |
+| ⏳ | [#3](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/3) | Branch protection en `main` y `develop` | Tronco |
+| ⏳ | [#4](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/4) | `docker-compose.yml` + PostgreSQL 16 + `application-dev.yml` | Jero |
+| ⏳ | [#5](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/5) | Flyway + `V1__init.sql` | Jero |
+| ⏳ | [#6](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/6) | JaCoCo con threshold 80% | Jero |
+| ⏳ | [#7](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/7) | Exponer `/actuator/health` | Jero |
+| ⏳ | [#8](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/8) | `_tokens.scss` con paleta del design-system | Marti |
+| ⏳ | [#9](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/9) | `.code_quality/{checkstyle,pmd}_rules.xml` + reactivar en CI | Mateo Pelado |
+| ⏳ | [#10](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/10) | Pre-commit hooks (Husky FE + maven-enforcer BE) | Mateo Pelado |
+| ⏳ | [#11](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/11) | Cada dev mergea 1 PR mínimo | Todos |
 
-**Definition of Done**:
+### Orden y dependencias
 
-- `git clone && cd backend && ./mvnw verify` → verde.
-- `cd frontend && npm i && npm run lint && npm run build` → verde.
-- Cualquier dev del equipo abre un PR contra `develop` → CI corre y bloquea hasta aprobar.
+**Se puede arrancar en paralelo (día 1):**
+
+- #3 (Tronco) — independiente, solo configuración en GitHub.
+- #4 (Jero) — independiente, solo docker-compose y yml.
+- #6 (Jero) — independiente, solo pom config. Puede ir en paralelo con #4.
+- #8 (Marti) — independiente, archivo nuevo.
+- #9 (Mateo Pelado) — independiente, crea archivos nuevos.
+- #10 (Mateo Pelado) — independiente.
+
+**Tienen prerrequisitos:**
+
+- #5 Flyway → necesita **#4** terminada (Postgres corriendo para probar).
+- #7 `/actuator/health` → no técnicamente bloqueada, pero conviene hacerla después de #5 para no tocar el `application.yml` dos veces.
+- #11 PRs mínimos → necesita **#3** mergeada (sino branch protection no aplica al PR de prueba).
+
+**Diagrama de orden:**
+
+```
+#3 ─┐
+#4 ─┼─► #5 ─► #7
+#6 ─┤
+#8 ─┤
+#9 ─┤
+#10 ┘
+       #3 ─► #11
+```
+
+**Definition of Done:**
+
+- `git clone && cd BE && mvn verify` → verde.
+- `cd FE && npm i && npm run build` → verde.
+- Cualquier dev abre un PR contra `develop` → CI corre y bloquea hasta aprobar.
 
 ---
 
-## Fase 1 — Modelado del dominio + integración pokemontcg.io (1–2 semanas)
+## Fase 1 — Modelado del dominio + integración pokemontcg.io (deadline 2026-06-07)
 
-**Objetivo**: los 146 cartas del set xy1 están cacheadas en DB. El equipo de frontend puede empezar a hacer mocks contra estos datos.
+**Objetivo**: las 146 cartas del set xy1 están cacheadas en DB. El frontend puede consumir el endpoint real.
 
-**Backend (paralelo)**:
+### Status
 
-- [ ] Modelo de datos: `Card`, `CardAttack`, `CardWeakness`, `CardResistance`, `User`, `Deck`, `DeckCard`.
-- [ ] Migración Flyway con las tablas.
-- [ ] Cliente HTTP de pokemontcg.io v2 (`RestTemplate` o `WebClient`).
-- [ ] Tarea programada (o endpoint admin) que pobla la tabla `Card` con `set.id:xy1` paginado.
-- [ ] Endpoint `GET /api/v1/cards` con filtros (tipo, nombre, paginación).
-- [ ] Tests de integración: caché poblado correctamente, sin duplicados, los 146 cartas presentes.
+| Estado | Issue | Tarea | Asignado |
+|---|---|---|---|
+| ⏳ | [#12](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/12) | Entidades JPA (Card, Deck, User, etc.) | Jero |
+| ⏳ | [#13](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/13) | Migración `V2__cards_and_decks.sql` | Jero |
+| ⏳ | [#14](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/14) | `PokemonTcgClient` (HTTP a pokemontcg.io v2) | Jero |
+| ⏳ | [#15](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/15) | Importador del set xy1 | Jero |
+| ⏳ | [#16](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/16) | `GET /api/v1/cards` con filtros | Jero |
+| ⏳ | [#17](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/17) | OpenAPI annotations | Jero |
+| ⏳ | [#18](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/18) | Modelos TS + `CardService` | Marti |
+| ⏳ | [#19](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/19) | Componente `<app-pokemon-card>` | Bauti |
+| ⏳ | [#20](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/20) | Página dummy `/cards` | Marti |
+| ⏳ | [#23](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/23) | Testcontainers para int tests | Mateo Pelado |
+| ⏳ | [#24](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/24) | Postgres service en CI | Mateo Pelado |
+| ⏳ | [#25](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/25) | Dependabot (Maven + npm + Actions) | Mateo Pelado |
 
-**Frontend (paralelo)**:
+> El **F2-prep** (#21 y #22) también arranca acá en paralelo aunque pertenece a la Fase 2 — ver sección Fase 2.
 
-- [ ] Modelos TypeScript espejo (`Card`, `Attack`, etc.) generados desde el OpenAPI del backend.
-- [ ] Componente `<app-pokemon-card>` con props (`card`, `hp`, `damageCounters`, etc.).
-- [ ] Servicio `CardService` con `searchCards()` consumiendo `/api/v1/cards`.
+### Orden y dependencias
 
-**Definition of Done**:
+**Prerrequisitos para arrancar Fase 1:**
+
+- Fase 0 con **#4 (Postgres), #5 (Flyway) y #6 (JaCoCo)** listas. Sin esas tres no se puede correr ni testear nada del modelo.
+
+**Se puede arrancar en paralelo apenas Fase 0 esté lista:**
+
+- #12 (entidades JPA) y #14 (PokemonTcgClient) — Jero las puede paralelizar él mismo o ir secuencial.
+- #19 (`<app-pokemon-card>`) — Bauti puede arrancar con un modelo TS hardcodeado y reemplazarlo cuando #18 esté listo.
+- #21 (F2-prep diseño engine) — Juli + Juan arrancan en paralelo a todo lo de Fase 1.
+- #23, #25 (Mateo Pelado QA) — independientes.
+
+**Tienen prerrequisitos dentro de Fase 1:**
+
+- #13 (migración V2) → necesita **#12** (las entidades definen el schema).
+- #15 (importador) → necesita **#12, #13, #14**.
+- #16 (`GET /cards`) → necesita **#12, #13**.
+- #17 (OpenAPI) → necesita **#16** (anota endpoints que existen).
+- #18 (modelos TS + service) → ideal después de **#17** para autogenerar tipos. Si Marti necesita arrancar antes, define tipos manualmente y los reemplaza después.
+- #20 (página `/cards`) → necesita **#18 y #19**.
+- #24 (Postgres en CI) → conviene después de **#23** (Testcontainers) para no duplicar configuración.
+
+**Diagrama de orden:**
+
+```
+Fase 0 done
+   │
+   ├─► #12 ─┬─► #13 ─┬─► #15
+   │        ├─► #16 ─► #17 ─► #18 ─┬─► #20
+   │        ├─► #14 ─► #15         │
+   │                               │
+   ├─► #19 ──────────────────────┘
+   ├─► #21 (F2-prep, paralelo total)
+   ├─► #23 ─► #24
+   └─► #25 (paralelo total)
+```
+
+### Definition of Done
 
 - `SELECT COUNT(*) FROM cards WHERE set_code = 'xy1'` → 146.
-- `<app-pokemon-card>` renderiza correctamente con todos los tipos de carta del set.
+- `<app-pokemon-card>` renderiza correctamente con todos los tipos del set.
+- Cobertura backend ≥ 80% (sigue cumpliendo el gate de JaCoCo).
+- Int tests del importador corren contra Postgres real (Testcontainers o service en CI).
 
 ---
 
-## Fase 2 — Game Engine core (2–3 semanas) 🔥
+## Fase 2 — Game Engine core (deadline 2026-06-14) 🔥
 
 **Objetivo**: el motor de reglas funciona aislado, con coverage ≥ 90% en componentes críticos. Sin Spring REST/WS.
 
-> **Fase más crítica del TPI.** Asignar a los devs más fuertes. Code review obligatorio del Tech Lead.
+> **Fase más crítica del TPI.** Asignar a los devs más fuertes. Code review obligatorio del Tech Lead. **Issues finas se crean cuando F1 esté ~70%** — por ahora solo el F2-prep.
 
-**Tareas (por componente)**:
+### Status
 
-- [ ] `RuleValidator` — valida toda `PlayerAction` contra el estado actual. Tests citando cada RF.
-- [ ] `DamageCalculator` — los 7 pasos de RF-01c con Chain of Responsibility. Tests con casos parametrizados.
-- [ ] `StatusEffectManager` — aplicar, procesar entre turnos en orden fijo, manejar compatibilidades.
-- [ ] `VictoryConditionChecker` — las 3 condiciones de victoria + muerte súbita.
-- [ ] `TurnManager` — orquesta fases del turno con patrón State.
-- [ ] `AttackPipeline` — encadena los `AttackHandler` de RF-01c.
-- [ ] **EffectStrategy** por tipo de carta de Entrenador (Objeto, Partidario, Estadio, Herramienta). Cobertura del set xy1 (aprox 30-40 trainers).
-- [ ] **Test ArchUnit**: `engine.*` NO importa `org.springframework.web.*`.
+| Estado | Issue | Tarea | Asignado |
+|---|---|---|---|
+| ⏳ | [#21](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/21) | F2-prep — package layout `engine/` + interfaces clave | Juli + Juan (pair) |
+| ⏳ | [#22](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/22) | Test ArchUnit (engine.* ↛ Spring web/messaging/jpa) | Juli |
+| _por crear_ | — | `RuleValidator` — valida `PlayerAction` contra estado actual | Juli/Juan |
+| _por crear_ | — | `DamageCalculator` — Chain of Responsibility con 7 pasos de RF-01c | Juli/Juan |
+| _por crear_ | — | `StatusEffectManager` — aplicar, procesar entre turnos | Juli/Juan |
+| _por crear_ | — | `VictoryConditionChecker` — 3 condiciones + muerte súbita | Juli/Juan |
+| _por crear_ | — | `TurnManager` — orquesta fases del turno (patrón State) | Juli/Juan |
+| _por crear_ | — | `AttackPipeline` — encadena `AttackHandler` de RF-01c | Juli/Juan |
+| _por crear_ | — | `EffectStrategy` por tipo de Entrenador (Objeto/Partidario/Estadio/Herramienta) | Juli/Juan |
+| _por crear_ | — | `MatchEngineIntegrationTest` — partida sintética end-to-end | Juli + Juan |
 
-**Definition of Done**:
+### Orden y dependencias
+
+**Prerrequisitos:**
+
+- Ninguno externo a la fase. **#21 arranca en paralelo a Fase 1** desde día 1 (no espera a que F1 termine).
+- Una vez mergeado #21 (interfaces + package layout), recién ahí se pueden crear las issues finas del engine y arrancar implementación.
+
+**Orden interno:**
+
+```
+#21 (interfaces) ─► #22 (ArchUnit) ─┐
+                                    ▼
+        RuleValidator ────────────► TurnManager ──┐
+              │                                   │
+        DamageCalculator ─► AttackPipeline ───────┤
+              │                                   │
+        StatusEffectManager ──────────────────────┼─► MatchEngineIntegrationTest
+              │                                   │
+        VictoryConditionChecker ──────────────────┤
+              │                                   │
+        EffectStrategy (Trainers) ────────────────┘
+```
+
+- `RuleValidator`, `DamageCalculator` y `StatusEffectManager` se pueden hacer en paralelo (interfaces vacías de cada uno).
+- `AttackPipeline` necesita `DamageCalculator` listo.
+- `TurnManager` necesita `RuleValidator` y conoce a los demás por interfaz.
+- `EffectStrategy` se puede arrancar después del layout pero antes de TurnManager.
+- El integration test es la última tarea — valida todo lo anterior.
+
+### Definition of Done
 
 - JaCoCo report: `RuleValidator`, `DamageCalculator`, `StatusEffectManager` ≥ 90%.
 - Cobertura global ≥ 80%.
-- Un test de integración del motor (`MatchEngineIntegrationTest`) corre una partida sintética completa de inicio a fin.
-- Cero imports de Spring web en `engine/`.
+- `MatchEngineIntegrationTest` corre una partida sintética completa de inicio a fin.
+- Cero imports de Spring web/messaging/jpa en `engine/` (verificado por ArchUnit).
 
 ---
 
-## Fase 3 — Deck Builder (1–2 semanas)
+## Fase 3 — Deck Builder (deadline 2026-06-14)
 
 **Objetivo**: un jugador puede construir y guardar un mazo válido de 60 cartas.
 
-**Backend**:
+> Las issues se crean cuando F1 esté ~70%.
 
-- [ ] `DeckValidator` — valida 60 cartas, ≤ 4 copias, ≤ 1 AS TÁCTICO, ≥ 1 Básico.
-- [ ] Endpoints `GET/POST/PUT/DELETE /api/v1/decks`.
-- [ ] Endpoint `POST /api/v1/decks/{id}/validate` (sin guardar).
-- [ ] Tests: cada regla de validación con happy + cada caso de error.
+### Status (preliminar, se rompe en issues al arrancar)
 
-**Frontend**:
+| Estado | Tarea | Asignado |
+|---|---|---|
+| ⏳ | BE — `DeckValidator` (60, ≤4 copias, ≤1 AS TÁCTICO ignorado en xy1, ≥1 Básico) | Jero |
+| ⏳ | BE — `GET/POST/PUT/DELETE /api/v1/decks` | Jero |
+| ⏳ | BE — `POST /api/v1/decks/{id}/validate` (dry-run) | Jero |
+| ⏳ | BE — Tests por cada regla (happy + error) | Jero |
+| ⏳ | FE — Pantalla `/decks` (lista de mazos del user) | Marti |
+| ⏳ | FE — Pantalla `/decks/builder/[id?]` con buscador, contador, validación en vivo | Marti |
+| ⏳ | FE — Botón Guardar habilitado solo si el mazo es válido | Marti |
 
-- [ ] Pantalla `/decks` (lista de mazos del usuario).
-- [ ] Pantalla `/decks/builder/[id?]` con:
-  - Buscador de cartas (filtro por tipo, nombre).
-  - Selector de cantidad (1-4 o ilimitada para Básicas).
-  - Contador `X/60`.
-  - Listado lateral del mazo en construcción.
-  - Validaciones en vivo (rojo + mensaje al exceder límites).
-- [ ] Botón Guardar (deshabilitado hasta que el mazo sea válido) → llama al backend.
+### Orden y dependencias
 
-**Definition of Done**:
+**Prerrequisitos:**
 
-- Un usuario puede armar un mazo válido y guardarlo.
+- **Fase 1 completa** (entidades Card/Deck, `<app-pokemon-card>`, `CardService`).
+- NO depende de Fase 2 (engine) — el DeckValidator es lógica propia de mazo, no de juego.
+
+**Se puede paralelizar:**
+
+- Jero arranca el BE en cuanto F1 esté mergeada.
+- Marti arranca el FE en paralelo, usando los endpoints de mazo apenas Jero los expone (puede empezar la UI con mocks).
+
+**Orden interno:**
+
+```
+F1 done
+  │
+  ├─► DeckValidator + tests ──► CRUD endpoints ──► validate endpoint
+  │                                  │
+  └─► Pantalla /decks (BE mockeado) ─┴─► Pantalla /builder ──► Botón Guardar
+```
+
+### Definition of Done
+
+- Un usuario arma un mazo válido y lo guarda.
 - Intentar guardar un mazo inválido muestra mensajes accionables (RNF-06).
+- **xy1 specific:** la regla de "≤1 AS TÁCTICO" se mantiene en el validator pero no afecta al jugador porque no existen ASes en el set.
 
 ---
 
-## Fase 4 — Persistencia de partida + matchmaking (1 semana)
+## Fase 4 — Persistencia de partida + matchmaking (deadline 2026-06-18)
 
 **Objetivo**: dos jugadores pueden crear/unirse a una partida desde el lobby. El estado persiste.
 
-**Backend**:
+> Las issues se crean al cerrar Fase 3.
 
-- [ ] Modelo `Match`, `MatchPlayer`, `MatchSnapshot`, `MatchLog`.
-- [ ] Endpoint `POST /api/v1/matches` (crea con estado `WAITING`).
-- [ ] Endpoint `POST /api/v1/matches/{id}/join` (entra Player 2, transiciona a `SETUP`).
-- [ ] Endpoint `GET /api/v1/matches/open`.
-- [ ] Lógica de snapshot post-acción (`MatchService.persistSnapshot`).
-- [ ] Lógica de log inmutable.
-- [ ] Reconstrucción desde el último snapshot.
+### Status (preliminar)
 
-**Frontend**:
+| Estado | Tarea | Asignado |
+|---|---|---|
+| ⏳ | BE — Modelo `Match`, `MatchPlayer`, `MatchSnapshot`, `MatchLog` + migración Flyway | Jero |
+| ⏳ | BE — `POST /api/v1/matches` (crea con `WAITING`) | Jero |
+| ⏳ | BE — `POST /api/v1/matches/{id}/join` (P2 entra, transición a `SETUP`) | Jero |
+| ⏳ | BE — `GET /api/v1/matches/open` | Jero |
+| ⏳ | BE — `MatchService.persistSnapshot` post-acción | Jero |
+| ⏳ | BE — Log inmutable + reconstrucción desde último snapshot | Jero |
+| ⏳ | FE — Pantalla `/lobby` (listado + crear) | Marti |
+| ⏳ | FE — Pantalla `/match/[id]/waiting` | Marti |
 
-- [ ] Pantalla `/lobby` con listado de partidas abiertas + botón crear.
-- [ ] Pantalla `/match/[id]/waiting` mientras espera al segundo jugador.
+### Orden y dependencias
+
+**Prerrequisitos:**
+
+- **Fase 1 completa** (entidades User, Deck).
+- **Fase 2 (engine) idealmente lista** — los snapshots persisten `MatchState` del engine. Si engine no está listo, se puede usar un placeholder JSON inicialmente y refactorear cuando engine se integre.
+- **Fase 3 (Deck Builder) lista** — para crear partida hace falta elegir un mazo válido.
+
+**Orden interno:**
+
+```
+F2 (idealmente) + F3 done
+   │
+   ├─► Modelo Match + migración ──► POST /matches ──► POST /join ──► GET /open
+   │                                      │
+   │                                      └─► persistSnapshot + log + reconstruir
+   │
+   └─► FE /lobby ──► FE /waiting
+```
+
+- FE puede arrancar `/lobby` con mocks apenas el modelo de Match esté definido (acuerdan DTO con Jero).
+- `persistSnapshot` se puede dejar para el final de la fase — el resto del CRUD no depende.
+
+### Definition of Done
+
+- Dos usuarios distintos pueden crear y unirse a la misma partida.
+- Al cerrar el servidor y volver a levantarlo, la partida sigue existiendo con el último snapshot.
+- El log es append-only (no se sobrescribe).
 
 ---
 
-## Fase 5 — WebSockets + sincronización (1–2 semanas) 🔥
+## Fase 5 — WebSockets + sincronización (deadline 2026-06-20) 🔥
 
 **Objetivo**: el estado se sincroniza en tiempo real entre ambos clientes. Tema NO dictado en clase — espíritu investigativo del TPI.
 
-**Backend**:
+> Las issues se crean al cerrar Fase 4.
 
-- [ ] `spring-boot-starter-websocket` con STOMP.
-- [ ] `WebSocketConfig` con endpoint `/ws` y broker `/topic` `/queue` `/app`.
-- [ ] `MatchWebSocketController` con handlers para `/app/match/{id}/action`.
-- [ ] `MatchEventPublisher` (Observer) que broadcastea a `/topic/match/{id}/events` y empuja state a `/topic/match/{id}/state`.
-- [ ] Filtrado de `MatchStateDTO` por perspectiva del jugador (mano del oponente solo count).
-- [ ] Manejo de reconexión: al re-suscribirse, reenviar snapshot.
+### Status (preliminar)
 
-**Frontend**:
+| Estado | Tarea | Asignado |
+|---|---|---|
+| ⏳ | BE — `spring-boot-starter-websocket` con STOMP | Jero |
+| ⏳ | BE — `WebSocketConfig` (endpoint `/ws`, broker `/topic` `/queue` `/app`) | Jero |
+| ⏳ | BE — `MatchWebSocketController` (`/app/match/{id}/action`) | Jero |
+| ⏳ | BE — `MatchEventPublisher` (Observer) broadcastea events + state | Jero |
+| ⏳ | BE — Filtrado de `MatchStateDTO` por perspectiva del jugador | Jero |
+| ⏳ | BE — Reconexión: re-suscripción reenvía snapshot | Jero |
+| ⏳ | FE — `WebSocketService` singleton (STOMP + exponential backoff) | Bauti |
+| ⏳ | FE — `MatchStateService` con `Observable<MatchState>` | Bauti |
 
-- [ ] `WebSocketService` (singleton) con conexión STOMP, manejo de reconexión exponencial backoff.
-- [ ] `MatchStateService` que expone `Observable<MatchState>` actualizado por el WS.
-- [ ] Componentes consumen el observable directo, sin lógica de juego propia.
+### Orden y dependencias
+
+**Prerrequisitos:**
+
+- **Fase 2 (engine) completa** — el WS recibe acciones, las pasa al engine, recibe nuevo estado, y lo broadcastea.
+- **Fase 4 (Match persistido)** — el WS persiste snapshots después de cada acción.
+
+**Orden interno:**
+
+```
+F2 + F4 done
+   │
+   ├─► WebSocketConfig ──► MatchWebSocketController ──► MatchEventPublisher ──► filtrado por perspectiva ──► reconexión
+   │
+   └─► FE WebSocketService ──► FE MatchStateService (puede arrancar en paralelo apenas el WS responda)
+```
+
+- BE y FE se pueden testear juntos con dos navegadores apenas BE expone `/ws` y un evento de eco.
+
+### Definition of Done
+
+- Una acción ejecutada por P1 se ve en pantalla de P2 en menos de 200ms (RNF-05).
+- Si P1 pierde conexión y vuelve, re-recibe el estado actual sin perder turno.
+- La mano del oponente nunca se filtra al frontend del otro jugador (solo cantidad).
 
 ---
 
-## Fase 6 — Tablero interactivo (2–3 semanas)
+## Fase 6 — Tablero interactivo (deadline 2026-06-21)
 
 **Objetivo**: el frontend tiene un tablero usable con drag & drop. Una partida se puede jugar de inicio a fin manualmente.
 
-**Tareas**:
+> Las issues se crean al cerrar Fase 5. Bauti puede arrancar el layout estático desde mucho antes — ver dependencias.
 
-- [ ] Layout del tablero (ver [design-system.md](./design-system.md)).
-- [ ] Drag & drop con Angular CDK.
-- [ ] Highlights de targets válidos.
-- [ ] Panel de acciones con botones contextuales.
-- [ ] Log de acciones visible.
-- [ ] Notificaciones (toasts) para eventos.
-- [ ] Visualización de condiciones especiales (rotación + badges).
-- [ ] Cartas de Premio con face-down → reveal animado al ganarlas.
-- [ ] Modal de selección de target para Entrenadores que lo requieran.
-- [ ] Pantalla de fin de partida con resultado.
+### Status (preliminar)
 
-**Definition of Done**:
+| Estado | Tarea | Asignado |
+|---|---|---|
+| ⏳ | Layout estático del tablero (ver [design-system.md](./design-system.md)) | Bauti |
+| ⏳ | Drag & drop con Angular CDK | Bauti |
+| ⏳ | Highlights de targets válidos | Bauti |
+| ⏳ | Panel de acciones con botones contextuales | Bauti |
+| ⏳ | Log de acciones visible | Bauti |
+| ⏳ | Notificaciones (toasts) para eventos | Bauti |
+| ⏳ | Visualización de condiciones especiales (rotación + badges) | Bauti |
+| ⏳ | Cartas de Premio con face-down → reveal animado | Bauti |
+| ⏳ | Modal de selección de target para Entrenadores | Bauti |
+| ⏳ | Pantalla de fin de partida con resultado | Bauti |
 
-- Dos navegadores conectados a la misma partida pueden jugar un match completo manualmente.
+### Orden y dependencias
+
+**Prerrequisitos:**
+
+- **Layout estático puede arrancar apenas Fase 1 esté lista** (con `<app-pokemon-card>` y tokens SCSS, Bauti arma el grid del tablero con datos mockeados).
+- **Drag & drop + paneles interactivos** necesitan Fase 5 (WS funcionando) — son inútiles sin estado real.
+- **Log y notificaciones** dependen de los eventos del `MatchEventPublisher` (Fase 5).
+
+**Orden interno:**
+
+```
+F1 done
+   │
+   └─► Layout estático ──► Drag & drop (necesita F5) ──► Highlights ──► Panel acciones
+                                                              │
+                                                              ├─► Log + toasts
+                                                              ├─► Condiciones especiales
+                                                              ├─► Premios face-down
+                                                              ├─► Modal target
+                                                              └─► Pantalla fin
+```
+
+- Bauti **arranca el layout estático cuando termine `<app-pokemon-card>` (#19)**, sin esperar a F5.
+- Apenas F5 le entrega `Observable<MatchState>`, conecta los componentes y arranca el drag & drop.
+
+### Definition of Done
+
+- Dos navegadores conectados a la misma partida pueden jugar un match completo manualmente, sin intervención del backend más allá de los WS.
 
 ---
 
-## Fase 7 — Testing + cobertura + documentación (1–2 semanas)
+## Fase 7 — Testing + cobertura + documentación (deadline 2026-06-23 = code freeze)
 
 **Objetivo**: cumplir todos los requerimientos de testing y entregar la documentación final.
 
-**Tareas**:
+> Las issues se crean al cerrar Fase 6. Mucho de esto puede hacerse en paralelo con Fase 6.
 
-- [ ] Tests de integración del backend: partida completa, mulligan múltiple, evolución, knockout, victoria.
-- [ ] Subir cobertura del frontend a ≥ 70%.
-- [ ] Test E2E del flujo mínimo (crear mazo → unirse a partida → ejecutar un turno).
-- [ ] **Swagger/OpenAPI completo**, descripciones, ejemplos, response schemas.
-- [ ] **README.md** con instrucciones de instalación, ejecución local, stack, diagrama de arquitectura.
-- [ ] **Script SQL** con esquema completo + seed data (`V999__seed_xy1_cards.sql`).
-- [ ] **Manual de despliegue** (`docs/deployment.md`).
-- [ ] **Reporte JaCoCo final**.
-- [ ] **Decisiones de diseño justificadas** en `docs/architecture.md` (ya cubierto en buena parte).
-- [ ] Code freeze 48hs antes de la entrega.
+### Status (preliminar)
+
+| Estado | Tarea | Asignado |
+|---|---|---|
+| ⏳ | Int tests BE: partida completa, mulligan múltiple, evolución, KO, victoria | Mateo Pelado + Juli/Juan |
+| ⏳ | Subir cobertura FE a ≥ 70% | Mateo Pelado + Marti/Bauti |
+| ⏳ | E2E (Cypress/Playwright): crear mazo → unirse → 1 turno | Mateo Pelado |
+| ⏳ | Swagger/OpenAPI completo (descripciones, ejemplos, response schemas) | Jero |
+| ⏳ | README.md con instalación, ejecución local, stack, diagrama | Tronco |
+| ⏳ | `V999__seed_xy1_cards.sql` (esquema + seed data) | Jero |
+| ⏳ | `docs/deployment.md` | Mateo Pelado + Tronco |
+| ⏳ | Reporte JaCoCo final + screenshot | Mateo Pelado |
+| ⏳ | `docs/architecture.md` — decisiones de diseño justificadas (revisión final) | Tronco |
+| ⏳ | **Code freeze** | Tronco |
+
+### Orden y dependencias
+
+**Prerrequisitos:**
+
+- **Fases 0-6 completas o casi completas.**
+- Los int tests del BE y el E2E pueden arrancarse en paralelo a Fase 6 con la parte ya estable.
+
+**Orden interno:**
+
+```
+F6 quasi-done
+   │
+   ├─► Int tests BE (paralelo) ───┐
+   ├─► E2E (paralelo) ─────────────┤
+   ├─► Coverage FE ≥70% ───────────┼─► Reporte JaCoCo final ─► Code freeze
+   ├─► OpenAPI completo ───────────┤
+   ├─► Seed SQL ───────────────────┤
+   ├─► README + diagrama ──────────┤
+   └─► deployment.md ──────────────┘
+```
+
+### Definition of Done
+
+- Cobertura backend ≥ 80% global / ≥ 90% en componentes críticos (validado por CI).
+- Cobertura frontend ≥ 70%.
+- 1 E2E pasa contra el sistema completo levantado.
+- Swagger es navegable y sirve como contrato vivo.
+- Un dev externo al equipo puede clonar el repo y levantar el sistema solo con el README.
+- **Branch `main` etiquetada con `v1.0`** a las 2026-06-23 23:59.
 
 ---
 
@@ -234,15 +492,23 @@ Plan de fases sugerido para el TPI con división de tareas por rol. **El equipo 
 
 ---
 
-## Hitos y fechas (placeholder — completar)
+## Hitos y fechas
 
-| Hito | Fecha objetivo | Responsable |
-|---|---|---|
-| Fase 0 completa | `<YYYY-MM-DD>` | Tech Lead |
-| Game Engine core (Fase 2) | `<YYYY-MM-DD>` | Backend Engine |
-| Primera partida E2E jugable | `<YYYY-MM-DD>` | Todo el equipo |
-| Code freeze | `<YYYY-MM-DD>` (48hs antes de entrega) | Tech Lead |
-| Entrega final | `<YYYY-MM-DD>` | Todos |
+> **Entrega final: 2026-07-04.** El equipo cierra desarrollo el **2026-06-23** (code freeze) y deja la última semana para correcciones.
+
+| Hito | Fecha objetivo | Milestone | Responsable |
+|---|---|---|---|
+| Fase 0 completa (setup + CI + branch protection) | 2026-05-28 | M0 — Setup | Tronco |
+| Fase 1 — Dominio + caché xy1 | 2026-06-07 | M1 — Dominio + xy1 | Jero |
+| Fase 2 — Game Engine core con cobertura ≥ 90% | 2026-06-14 | M2 — Game Engine core | Juli + Juan |
+| Fase 3 — Deck Builder | 2026-06-14 | M3 — Deck Builder + Matchmaking | Marti + Jero |
+| Fase 4 — Persistencia + matchmaking | 2026-06-18 | M3 — Deck Builder + Matchmaking | Jero |
+| Fase 5 — WebSockets sincronizando | 2026-06-20 | M4 — Realtime + Tablero | Jero + Bauti |
+| Fase 6 — Tablero jugable end-to-end | 2026-06-21 | M4 — Realtime + Tablero | Bauti |
+| Fase 7 — Testing + documentación final | 2026-06-23 | M5 — Code Freeze | Mateo Pelado + todos |
+| **Code freeze** | **2026-06-23** | M5 — Code Freeze | Tronco |
+| Buffer correcciones y demo | 2026-06-24 → 2026-07-03 | — | Todos |
+| **Entrega final** | **2026-07-04** | — | Todos |
 
 **Reuniones sugeridas**:
 
