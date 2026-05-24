@@ -1,0 +1,6 @@
+-- V1__init.sql — intentional empty baseline.
+--
+-- This migration deliberately contains no DDL. It only initializes Flyway's
+-- version history (flyway_schema_history) so later migrations have a baseline
+-- to build on. Domain tables (cards, decks, users, ...) arrive in V2 onward
+-- (see roadmap Fase 1, issue #13: V2__cards_and_decks.sql).
