@@ -15,7 +15,3 @@ This project uses [AGENTS.md](./AGENTS.md) as the canonical source of rules and 
 - Cobertura mínima: **80% global, 90% en RuleValidator / DamageCalculator / StatusEffectManager**.
 - Workflow: **GitFlow** con 2 approves por PR. Equipo de **7 devs**.
 - Quality gates antes de commit: `mvn clean verify` + `ng lint` + `ng test` + JaCoCo verde.
-
-## Onboarding al chatear con un agente
-
-**Primera vez que abrís una sesión nueva** (Claude / Cursor / Copilot Chat): pegá el prompt de [docs/agent-onboarding-prompt.md](./docs/agent-onboarding-prompt.md) reemplazando tu nombre, rol e issue actual. Después seguís la conversación normal.
