@@ -1,0 +1,153 @@
+// Design tokens — single source of truth for the FE.
+// Generated from docs/design-system.md. Do not hardcode HEX/sizes in components;
+// consume these via `var(--token)` at runtime or `@use 'styles/tokens'` at compile time.
+//
+// Usage:
+//   @use 'styles/tokens' as tokens;          // access SCSS maps/vars
+//   color: var(--color-primary);             // runtime custom property
+//   padding: tokens.space('4');              // compile-time lookup
+
+@use 'sass:map';
+
+// ---------------------------------------------------------------------------
+// Color palette
+// ---------------------------------------------------------------------------
+$colors: (
+  'bg': #0f1419,
+  'surface': #1a2027,
+  'surface-elevated': #252d36,
+  'text-primary': #e8e8e8,
+  'text-secondary': #9ca3af,
+  'primary': #ffcb05,
+  'primary-hover': #ffd42b,
+  'danger': #ee1515,
+  'success': #46ab3a,
+  'warning': #f08030,
+  'info': #3b4cca,
+  'disabled': #4b5563,
+  'border': #2d3748,
+);
+
+// Special-condition colors (consistent with the game rules).
+$status-colors: (
+  'dormido': #6b7280,
+  'quemado': #f08030,
+  'confundido': #a855f7,
+  'paralizado': #eab308,
+  'envenenado': #a21caf,
+);
+
+// ---------------------------------------------------------------------------
+// Typography
+// ---------------------------------------------------------------------------
+$font-families: (
+  'base': "'Inter', system-ui, -apple-system, sans-serif",
+  'display': "'Russo One', 'Inter', sans-serif",
+  'mono': "'JetBrains Mono', monospace",
+);
+
+$font-sizes: (
+  'xs': 12px,
+  'sm': 14px,
+  'base': 16px,
+  'lg': 20px,
+  'xl': 24px,
+  '2xl': 32px,
+  '3xl': 48px,
+);
+
+$font-weights: (
+  'regular': 400,
+  'semibold': 600,
+  'bold': 700,
+);
+
+// ---------------------------------------------------------------------------
+// Spacing (4px scale)
+// ---------------------------------------------------------------------------
+$spacing: (
+  '1': 4px,
+  '2': 8px,
+  '3': 12px,
+  '4': 16px,
+  '6': 24px,
+  '8': 32px,
+  '12': 48px,
+  '16': 64px,
+);
+
+// ---------------------------------------------------------------------------
+// Radii
+// ---------------------------------------------------------------------------
+$radii: (
+  'sm': 4px,
+  'md': 8px,
+  'lg': 12px,
+  'card': 8px,
+);
+
+// ---------------------------------------------------------------------------
+// Compile-time accessors (optional sugar for `@use`)
+// ---------------------------------------------------------------------------
+@function color($key) {
+  @return map.get($colors, $key);
+}
+
+@function status-color($key) {
+  @return map.get($status-colors, $key);
+}
+
+@function space($key) {
+  @return map.get($spacing, $key);
+}
+
+@function font-size($key) {
+  @return map.get($font-sizes, $key);
+}
+
+@function radius($key) {
+  @return map.get($radii, $key);
+}
+
+// ---------------------------------------------------------------------------
+// Runtime CSS custom properties
+// Include once at the global root so components can use var(--token).
+// ---------------------------------------------------------------------------
+@mixin root-vars {
+  :root {
+    // Colors
+    @each $name, $value in $colors {
+      --color-#{$name}: #{$value};
+    }
+
+    // Status colors (warning/electric reuse palette values where they match).
+    @each $name, $value in $status-colors {
+      --status-#{$name}: #{$value};
+    }
+
+    // Font families
+    @each $name, $value in $font-families {
+      --font-family-#{$name}: #{$value};
+    }
+
+    // Font sizes
+    @each $name, $value in $font-sizes {
+      --font-#{$name}: #{$value};
+    }
+
+    // Font weights
+    @each $name, $value in $font-weights {
+      --font-weight-#{$name}: #{$value};
+    }
+
+    // Spacing
+    @each $name, $value in $spacing {
+      --space-#{$name}: #{$value};
+    }
+
+    // Radii
+    @each $name, $value in $radii {
+      --radius-#{$name}: #{$value};
+    }
+  }
+}
