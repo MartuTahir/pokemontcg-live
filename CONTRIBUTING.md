@@ -37,15 +37,19 @@ npm start
 
 App en `http://localhost:4200`. API en `http://localhost:8080`. Swagger en `http://localhost:8080/swagger-ui.html`.
 
+> **Importante:** correr `npm install` en `FE/` activa automáticamente los **hooks de pre-commit con Husky** (script `prepare`). A partir de ese momento, cada `git commit` corre `ng lint --fix` sobre los archivos `.ts/.html` staged. Si lint falla, el commit se rechaza. El hook está en `.husky/pre-commit` y solo procesa archivos dentro de `FE/`.
+
 ### Verificar que todo anda
 
 ```bash
 # Backend
-cd backend && ./mvnw clean verify   # debería pasar verde con cobertura ≥ 80%
+cd BE && mvn clean verify   # debe pasar verde: enforcer + Checkstyle + PMD + JaCoCo ≥ 80%
 
 # Frontend
-cd frontend && npm run lint && npm run test -- --watch=false
+cd FE && npm run lint && npm run test -- --watch=false
 ```
+
+`mvn verify` corre además el **maven-enforcer-plugin** que valida: Java ≥ 21, Maven ≥ 3.8, sin dependencias duplicadas, convergencia de versiones.
 
 Si algo falla → abrí un issue con label `onboarding` antes de tocar nada.
 
