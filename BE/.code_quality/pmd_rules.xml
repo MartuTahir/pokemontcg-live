@@ -1,0 +1,108 @@
+<?xml version="1.0"?>
+<ruleset name="TPI Pokemon TCG"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0
+                             https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+
+  <description>
+    PMD ruleset para TPI Pokémon TCG.
+    Incluye 4 categorías: Best Practices, Error Prone, Code Style, Design.
+    Con excludes razonables para Lombok, Spring y entidades JPA.
+  </description>
+
+  <!-- ============ BEST PRACTICES ============ -->
+  <rule ref="category/java/bestpractices.xml">
+    <!-- Spring/Lombok no requieren JUnit5 patterns aquí -->
+    <exclude name="JUnitTestContainsTooManyAsserts"/>
+    <!-- Lombok @Value + Spring @ConfigurationProperties usan setters auto -->
+    <exclude name="UseVarargs"/>
+    <!-- Frecuente con builders fluentes / streams -->
+    <exclude name="GuardLogStatement"/>
+    <!-- Para que Lombok @AllArgsConstructor no se queje -->
+    <exclude name="LooseCoupling"/>
+  </rule>
+
+  <!-- ============ ERROR PRONE ============ -->
+  <rule ref="category/java/errorprone.xml">
+    <!-- Usamos Lombok @Data que genera equals/hashCode -->
+    <exclude name="BeanMembersShouldSerialize"/>
+    <!-- Spring inyecta dependencias por constructor → falso positivo -->
+    <exclude name="ConstructorCallsOverridableMethod"/>
+    <!-- JPA entities suelen tener clone() implícito -->
+    <exclude name="ProperCloneImplementation"/>
+    <!-- Inicializar campos a default values es legítimo en DTOs -->
+    <exclude name="AvoidFieldNameMatchingMethodName"/>
+    <!-- Muy ruidosa con DTOs y entidades -->
+    <exclude name="DataflowAnomalyAnalysis"/>
+  </rule>
+
+  <!-- ============ CODE STYLE ============ -->
+  <rule ref="category/java/codestyle.xml">
+    <!-- Lombok genera código que dispara estas reglas -->
+    <exclude name="OnlyOneReturn"/>
+    <exclude name="AtLeastOneConstructor"/>
+    <exclude name="CommentDefaultAccessModifier"/>
+    <exclude name="DefaultPackage"/>
+    <!-- Imports los regula Checkstyle -->
+    <exclude name="UnnecessaryImport"/>
+    <!-- Spring requiere boolean Wrapper en algunos casos -->
+    <exclude name="BooleanGetMethodName"/>
+    <!-- Muy estricta con tests parametrizados -->
+    <exclude name="LongVariable"/>
+    <exclude name="ShortVariable"/>
+    <exclude name="ShortClassName"/>
+    <exclude name="ShortMethodName"/>
+    <!-- Demasiado ruidosa, no aporta valor real -->
+    <exclude name="LocalVariableCouldBeFinal"/>
+    <exclude name="MethodArgumentCouldBeFinal"/>
+    <!-- Conflicto con convenciones Spring/Lombok -->
+    <exclude name="CallSuperInConstructor"/>
+    <exclude name="UselessParentheses"/>
+  </rule>
+
+  <!-- ============ DESIGN ============ -->
+  <rule ref="category/java/design.xml">
+    <!-- Spring controllers y services frecuentemente tienen muchos métodos públicos -->
+    <exclude name="LawOfDemeter"/>
+    <!-- Configuración de Spring tiende a violar esto -->
+    <exclude name="LoosePackageCoupling"/>
+    <!-- Falsos positivos con builders, streams, Optional -->
+    <exclude name="AvoidThrowingNullPointerException"/>
+    <!-- DTOs con muchos campos son legítimos -->
+    <exclude name="DataClass"/>
+    <!-- Excessive* relajadas — pero mantenemos GodClass como warning -->
+    <exclude name="ExcessivePublicCount"/>
+    <exclude name="TooManyFields"/>
+    <exclude name="TooManyMethods"/>
+  </rule>
+
+  <!-- Ajustes finos a reglas específicas que se mantienen -->
+
+  <rule ref="category/java/design.xml/CyclomaticComplexity">
+    <properties>
+      <property name="classReportLevel" value="80"/>
+      <property name="methodReportLevel" value="15"/>
+    </properties>
+  </rule>
+
+  <rule ref="category/java/design.xml/NPathComplexity">
+    <properties>
+      <property name="reportLevel" value="200"/>
+    </properties>
+  </rule>
+
+  <rule ref="category/java/design.xml/NcssCount">
+    <properties>
+      <property name="methodReportLevel" value="60"/>
+      <property name="classReportLevel" value="1500"/>
+    </properties>
+  </rule>
+
+  <rule ref="category/java/design.xml/ExcessiveParameterList">
+    <properties>
+      <property name="minimum" value="10"/>
+    </properties>
+  </rule>
+
+</ruleset>

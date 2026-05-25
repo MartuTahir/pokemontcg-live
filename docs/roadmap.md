@@ -57,7 +57,7 @@ Cada fase tiene una **tabla de status** con todas sus tareas. Al cerrar un PR qu
 | ⏳ | [#6](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/6) | JaCoCo con threshold 80% | Jero |
 | ⏳ | [#7](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/7) | Exponer `/actuator/health` | Jero |
 | ⏳ | [#8](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/8) | `_tokens.scss` con paleta del design-system | Marti |
-| ⏳ | [#9](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/9) | `.code_quality/{checkstyle,pmd}_rules.xml` + reactivar en CI | Mateo Pelado |
+| ✅ | [#9](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/9) | `.code_quality/{checkstyle,pmd}_rules.xml` + reactivar en CI | Mateo Pelado |
 | ⏳ | [#10](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/10) | Pre-commit hooks (Husky FE + maven-enforcer BE) | Mateo Pelado |
 | ⏳ | [#11](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/11) | Cada dev mergea 1 PR mínimo | Todos |
 
