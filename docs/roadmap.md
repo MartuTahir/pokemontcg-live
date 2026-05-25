@@ -52,9 +52,9 @@ Cada fase tiene una **tabla de status** con todas sus tareas. Al cerrar un PR qu
 |---|---|---|---|
 | ✅ | — | Scaffold BE + FE + docs + CI inicial | Mateo Pelado |
 | ⏳ | [#3](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/3) | Branch protection en `main` y `develop` | Tronco |
-| ⏳ | [#4](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/4) | `docker-compose.yml` + PostgreSQL 16 + `application-dev.yml` | Jero |
-| ⏳ | [#5](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/5) | Flyway + `V1__init.sql` | Jero |
-| ⏳ | [#6](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/6) | JaCoCo con threshold 80% | Jero |
+| ✅ | [#4](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/4) | `docker-compose.yml` + PostgreSQL 16 + `application-dev.yml` | Jero |
+| ✅ | [#5](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/5) | Flyway + `V1__init.sql` | Jero |
+| ✅ | [#6](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/6) | JaCoCo con threshold 80% | Jero |
 | ⏳ | [#7](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/7) | Exponer `/actuator/health` | Jero |
 | ⏳ | [#8](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/8) | `_tokens.scss` con paleta del design-system | Marti |
 | ⏳ | [#9](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/9) | `.code_quality/{checkstyle,pmd}_rules.xml` + reactivar en CI | Mateo Pelado |
