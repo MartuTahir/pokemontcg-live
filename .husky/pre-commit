@@ -1,0 +1,25 @@
+#!/usr/bin/env sh
+# Pre-commit hook del TPI Pokémon TCG.
+#
+# Para FE (Angular): corre `ng lint --fix` sobre archivos .ts/.html staged
+# vía lint-staged. Solo si hay archivos staged dentro de FE/.
+#
+# Para BE (Spring Boot): la validación corre en `mvn verify` via
+# maven-enforcer-plugin + Checkstyle + PMD. NO se hace en pre-commit
+# porque levantar la JVM por cada commit sería intolerable; se valida
+# antes de pushear ejecutando `mvn verify` manualmente o en CI.
+
+set -e
+
+ROOT="$(git rev-parse --show-toplevel)"
+
+# ¿Hay archivos staged dentro de FE/?
+FE_STAGED=$(git diff --cached --name-only --diff-filter=ACM | grep -E '^FE/.+\.(ts|html)$' || true)
+
+if [ -n "$FE_STAGED" ]; then
+  echo "[pre-commit] Ejecutando lint-staged sobre FE/..."
+  cd "$ROOT/FE"
+  npx lint-staged
+else
+  echo "[pre-commit] No hay archivos FE staged; saltando lint."
+fi

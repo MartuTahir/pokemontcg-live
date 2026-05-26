@@ -1,0 +1,140 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+<!--
+  Checkstyle config para TPI Pokémon TCG.
+  Base: Sun Checks suavizado.
+
+  Relajaciones respecto a sun_checks.xml:
+    - LineLength: 140 (no 80)
+    - JavadocPackage / JavadocType / JavadocMethod / JavadocVariable: removidos
+    - DesignForExtension: removido
+    - FinalParameters: removido
+    - HiddenField: ignora setters y constructores
+    - MagicNumber: ignora -1, 0, 1, 2
+  Mantenido:
+    - Naming conventions (clases, métodos, vars, constantes)
+    - Imports: sin estrella, sin no usados
+    - Whitespace, indentación, braces
+    - Common bugs (EqualsHashCode, MissingSwitchDefault, FallThrough, etc.)
+-->
+<module name="Checker">
+  <property name="severity" value="warning"/>
+  <property name="fileExtensions" value="java, properties, xml"/>
+  <property name="charset" value="UTF-8"/>
+
+  <!-- Excludes -->
+  <module name="BeforeExecutionExclusionFileFilter">
+    <property name="fileNamePattern" value="module-info\.java$"/>
+  </module>
+
+  <!-- Tamaño de archivo -->
+  <module name="FileLength">
+    <property name="max" value="2500"/>
+  </module>
+
+  <!-- No tabs -->
+  <module name="FileTabCharacter">
+    <property name="eachLine" value="true"/>
+  </module>
+
+  <!-- Líneas largas (140) -->
+  <module name="LineLength">
+    <property name="max" value="140"/>
+    <property name="ignorePattern" value="^package.*|^import.*|a href|href|http://|https://|ftp://"/>
+  </module>
+
+  <module name="TreeWalker">
+
+    <!-- ===== Naming ===== -->
+    <module name="ConstantName"/>
+    <module name="LocalFinalVariableName"/>
+    <module name="LocalVariableName"/>
+    <module name="MemberName"/>
+    <module name="MethodName"/>
+    <module name="PackageName"/>
+    <module name="ParameterName"/>
+    <module name="StaticVariableName"/>
+    <module name="TypeName"/>
+
+    <!-- ===== Imports ===== -->
+    <module name="AvoidStarImport"/>
+    <module name="IllegalImport"/>
+    <module name="RedundantImport"/>
+    <module name="UnusedImports">
+      <property name="processJavadoc" value="false"/>
+    </module>
+
+    <!-- ===== Tamaño ===== -->
+    <module name="MethodLength">
+      <property name="max" value="200"/>
+    </module>
+    <module name="ParameterNumber">
+      <property name="max" value="10"/>
+    </module>
+
+    <!-- ===== Whitespace ===== -->
+    <module name="EmptyForIteratorPad"/>
+    <module name="GenericWhitespace"/>
+    <module name="MethodParamPad"/>
+    <module name="NoWhitespaceAfter"/>
+    <module name="NoWhitespaceBefore"/>
+    <module name="OperatorWrap"/>
+    <module name="ParenPad"/>
+    <module name="TypecastParenPad"/>
+    <module name="WhitespaceAfter"/>
+    <module name="WhitespaceAround"/>
+
+    <!-- ===== Modificadores ===== -->
+    <module name="ModifierOrder"/>
+    <module name="RedundantModifier"/>
+
+    <!-- ===== Blocks ===== -->
+    <module name="AvoidNestedBlocks"/>
+    <module name="EmptyBlock">
+      <property name="option" value="text"/>
+    </module>
+    <module name="LeftCurly"/>
+    <module name="NeedBraces"/>
+    <module name="RightCurly"/>
+
+    <!-- ===== Common bugs ===== -->
+    <module name="EmptyStatement"/>
+    <module name="EqualsHashCode"/>
+    <module name="IllegalInstantiation"/>
+    <module name="InnerAssignment"/>
+    <module name="MagicNumber">
+      <property name="ignoreNumbers" value="-1, 0, 1, 2"/>
+      <property name="ignoreHashCodeMethod" value="true"/>
+      <property name="ignoreAnnotation" value="true"/>
+    </module>
+    <module name="MissingSwitchDefault"/>
+    <module name="MultipleVariableDeclarations"/>
+    <module name="SimplifyBooleanExpression"/>
+    <module name="SimplifyBooleanReturn"/>
+    <module name="FallThrough"/>
+    <module name="StringLiteralEquality"/>
+    <module name="DefaultComesLast"/>
+
+    <!-- ===== Diseño de clases ===== -->
+    <module name="InterfaceIsType"/>
+    <module name="VisibilityModifier">
+      <!-- Allow public fields in DTOs and JPA entities annotated as such -->
+      <property name="protectedAllowed" value="true"/>
+      <property name="allowPublicFinalFields" value="true"/>
+      <property name="ignoreAnnotationCanonicalNames"
+                value="lombok.experimental.FieldDefaults, jakarta.persistence.Id, jakarta.persistence.Column"/>
+    </module>
+
+    <!-- ===== Otros ===== -->
+    <module name="ArrayTypeStyle"/>
+    <module name="TodoComment">
+      <property name="severity" value="info"/>
+    </module>
+    <module name="UpperEll"/>
+
+  </module>
+
+</module>
