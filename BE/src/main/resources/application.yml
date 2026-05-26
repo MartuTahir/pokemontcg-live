@@ -19,6 +19,18 @@ app:
   dev-name: John Doe
   dev-email: dumy@dumy
 
+# Actuator: expose only the health endpoint over HTTP (used by CI as the
+# backend readiness gate). show-details=always surfaces component status
+# (db, diskSpace) so the Postgres connection is visible in the response body.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always
+
 springdoc:
   packages-to-scan: ar.edu.utn.frc.tup.piii.controllers
   show-actuator: true

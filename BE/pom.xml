@@ -22,6 +22,8 @@
         <modelmapper.version>3.1.1</modelmapper.version>
         <maven-pmd-plugin.version>3.21.0</maven-pmd-plugin.version>
         <pmdVersion>7.0.0-rc3</pmdVersion>
+        <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
+        <required.maven.version>3.8.0</required.maven.version>
     </properties>
 
     <dependencies>
@@ -106,6 +108,39 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>${maven-enforcer-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>enforce-build-environment</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[${java.version},)</version>
+                                    <message>Este proyecto requiere Java ${java.version} o superior.</message>
+                                </requireJavaVersion>
+                                <requireMavenVersion>
+                                    <version>[${required.maven.version},)</version>
+                                    <message>Este proyecto requiere Maven ${required.maven.version} o superior.</message>
+                                </requireMavenVersion>
+                                <banDuplicatePomDependencyVersions/>
+                                <dependencyConvergence/>
+                                <reactorModuleConvergence/>
+                                <requireReleaseDeps>
+                                    <message>No se permiten dependencias SNAPSHOT en builds.</message>
+                                    <onlyWhenRelease>true</onlyWhenRelease>
+                                </requireReleaseDeps>
+                            </rules>
+                            <fail>true</fail>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-checkstyle-plugin</artifactId>
