@@ -29,6 +29,10 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @TestPropertySource(properties = {
     "spring.flyway.enabled=true",
     "spring.jpa.hibernate.ddl-auto=none",
+    // The shared H2 unit-test profile sets this to true (deferred data.sql init).
+    // With Flyway enabled that produces a circular depends-on between the 'flyway'
+    // and 'entityManagerFactory' beans, so it must be off for the Postgres profile.
+    "spring.jpa.defer-datasource-initialization=false",
     "spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect"
 })
 public abstract class AbstractIntegrationTest {
