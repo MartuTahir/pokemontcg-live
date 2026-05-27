@@ -2,8 +2,8 @@ package ar.edu.utn.frc.tup.piii.repositories;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
-import ar.edu.utn.frc.tup.piii.entities.CardType;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;

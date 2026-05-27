@@ -1,6 +1,5 @@
 package ar.edu.utn.frc.tup.piii.engine.model.card;
 
-import ar.edu.utn.frc.tup.piii.entities.CardType;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
