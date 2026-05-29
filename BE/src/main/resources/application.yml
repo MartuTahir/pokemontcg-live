@@ -16,8 +16,8 @@ app:
   desc: @project.description@
   version: @project.version@
   url: http://localhost:8080
-  dev-name: John Doe
-  dev-email: dumy@dumy
+  dev-name: Equipo 04 - 2026 P3 BE
+  dev-email: tpi-2026-p3-be@frc.utn.edu.ar
 
 # Actuator: expose only the health endpoint over HTTP (used by CI as the
 # backend readiness gate). show-details=always surfaces component status
