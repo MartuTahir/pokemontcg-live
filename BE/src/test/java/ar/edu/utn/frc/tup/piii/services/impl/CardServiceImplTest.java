@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import ar.edu.utn.frc.tup.piii.dtos.common.PageResponse;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
-import ar.edu.utn.frc.tup.piii.entities.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.repositories.CardRepository;
 import java.util.List;
 import java.util.Optional;

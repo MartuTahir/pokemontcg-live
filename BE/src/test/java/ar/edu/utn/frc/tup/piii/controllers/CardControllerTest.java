@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import ar.edu.utn.frc.tup.piii.dtos.cards.CardResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.common.PageResponse;
-import ar.edu.utn.frc.tup.piii.entities.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.services.CardService;
 import java.util.List;
 import org.junit.jupiter.api.Test;

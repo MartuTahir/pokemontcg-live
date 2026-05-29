@@ -3,7 +3,7 @@ package ar.edu.utn.frc.tup.piii.services.impl;
 import ar.edu.utn.frc.tup.piii.dtos.cards.CardResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.common.PageResponse;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
-import ar.edu.utn.frc.tup.piii.entities.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.repositories.CardRepository;
 import ar.edu.utn.frc.tup.piii.services.CardService;
 import ar.edu.utn.frc.tup.piii.services.specs.CardSpecifications;

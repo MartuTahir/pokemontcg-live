@@ -2,7 +2,7 @@ package ar.edu.utn.frc.tup.piii.services;
 
 import ar.edu.utn.frc.tup.piii.dtos.cards.CardResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.common.PageResponse;
-import ar.edu.utn.frc.tup.piii.entities.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 
 /**
  * Application-facing contract for card queries. The controller depends on this
