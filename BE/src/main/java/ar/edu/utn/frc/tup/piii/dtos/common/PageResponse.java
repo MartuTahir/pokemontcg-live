@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.dtos.common;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -19,11 +20,19 @@ import org.springframework.data.domain.Page;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@Schema(description = "Paginated response envelope")
 public class PageResponse<T> {
 
+    @Schema(description = "Items in the current page")
     private List<T> content;
+
+    @Schema(description = "Total number of elements across all pages", example = "146")
     private long total;
-    private int page;   // 1-indexed
+
+    @Schema(description = "Current page number, 1-indexed (1 is the first page)", example = "1")
+    private int page;
+
+    @Schema(description = "Number of items per page", example = "20")
     private int size;
 
     /**
