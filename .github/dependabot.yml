@@ -1,0 +1,38 @@
+# Dependabot — automated dependency update PRs.
+# Docs: https://docs.github.com/code-security/dependabot/dependabot-version-updates
+version: 2
+updates:
+  # Backend — Maven (Spring Boot, in /BE)
+  - package-ecosystem: maven
+    directory: /BE
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+    commit-message:
+      prefix: build
+      include: scope
+
+  # Frontend — npm (Angular, in /FE)
+  - package-ecosystem: npm
+    directory: /FE
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+    commit-message:
+      prefix: build
+      include: scope
+
+  # GitHub Actions workflows (in /.github/workflows)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+    commit-message:
+      prefix: ci
