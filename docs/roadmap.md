@@ -20,12 +20,23 @@ Plan de fases sugerido para el TPI con división de tareas por rol. **El equipo 
 
 > **Por qué este split**: el Game Engine concentra la lógica crítica (RF-01 a RF-07) y se evalúa con coverage estricta (≥90% en 3 componentes). Dos devs en paralelo permiten pair-programming y review cruzado. El rol de WS+API+Persistencia se concentra en una persona porque las 3 capas están muy acopladas en el flujo de "acción del jugador → broadcast del nuevo estado". QA dedicado es **crítico** dado que el TPI evalúa 10 puntos por testing (5 unitarios + 3 integración + 2 E2E).
 
-### Reglas de colaboración con 7 devs
+### Reglas de colaboración (Fases 0-1)
+
+> Estas reglas y la tabla de roles de arriba describen cómo arrancamos en las Fases 0-1. Desde la Fase 2 aplica el modelo full-stack equitativo de la sección siguiente.
 
 - **Pair programming obligatorio del Game Engine** al menos 2 veces por semana entre los devs 2-3 (los más críticos).
 - **El Tech Lead no codea features grandes** — su tiempo va a code review, mantener docs, desbloquear al equipo y revisar el contrato del motor.
 - **2 approves por PR** se cumplen fácil: hay 6 reviewers potenciales por cada autor.
 - **QA/DevOps no espera al final** — desde Fase 0 configura CI y arma tests de integración en paralelo con el avance del backend.
+
+### Modelo de trabajo desde Fase 2 — full-stack equitativo
+
+> **A partir de la Fase 2 dejamos de lado los roles.** La tabla de roles y las reglas de arriba quedan como referencia histórica de cómo arrancamos. De acá en adelante **no hay Tech Lead ni roles fijos**: los 7 somos devs full-stack y cada uno toca backend, frontend, tests y lo que haga falta.
+
+- Las issues de cada fase se reparten **equitativamente** entre los 7. El objetivo es que al cierre del proyecto **todos terminemos con una cantidad de commits parecida**.
+- Si una fase no parte en partes iguales (p. ej. no alcanza para 2 issues por cabeza), no pasa nada: al que le toque una sola, que sea la **más difícil**, para compensar.
+- En tareas **críticas** (las de cobertura ≥90% del engine, marcadas con ⭐) trabajamos en **pareja**: un *owner* responsable + un *co-owner* que revisa y aporta. Así nadie queda solo en lo que más pesa en la nota.
+- El **review de PRs sigue siendo obligatorio (2 approves)**, pero lo hace cualquiera del equipo, no un Tech Lead designado.
 
 ### Convención de status
 
@@ -115,9 +126,9 @@ Cada fase tiene una **tabla de status** con todas sus tareas. Al cerrar un PR qu
 | ⏳ | [#18](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/18) | Modelos TS + `CardService` | Marti |
 | ⏳ | [#19](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/19) | Componente `<app-pokemon-card>` | Bauti |
 | ⏳ | [#20](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/20) | Página dummy `/cards` | Marti |
-| ⏳ | [#23](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/23) | Testcontainers para int tests | Mateo Pelado |
-| ⏳ | [#24](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/24) | Postgres service en CI | Mateo Pelado |
-| ⏳ | [#25](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/25) | Dependabot (Maven + npm + Actions) | Mateo Pelado |
+| ✅ | [#23](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/23) | Testcontainers para int tests | Mateo Pelado |
+| ✅ | [#24](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/24) | Postgres service en CI (cubierto por Testcontainers #23) | Mateo Pelado |
+| ✅ | [#25](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/25) | Dependabot (Maven + npm + Actions) | Mateo Pelado |
 
 > El **F2-prep** (#21 y #22) también arranca acá en paralelo aunque pertenece a la Fase 2 — ver sección Fase 2.
 
@@ -172,22 +183,24 @@ Fase 0 done
 
 **Objetivo**: el motor de reglas funciona aislado, con coverage ≥ 90% en componentes críticos. Sin Spring REST/WS.
 
-> **Fase más crítica del TPI.** Asignar a los devs más fuertes. Code review obligatorio del Tech Lead. **Issues finas se crean cuando F1 esté ~70%** — por ahora solo el F2-prep.
+> **Fase más crítica del TPI.** Reparto equitativo (2 tareas por dev); los 3 componentes de cobertura ≥90% (⭐) se trabajan en pareja (owner · co-owner). Review obligatorio de cualquier dev. **Issues finas se crean cuando F1 esté ~70%** — por ahora solo el F2-prep.
 
 ### Status
 
-| Estado | Issue | Tarea | Asignado |
+| Estado | Issue | Tarea | Asignado (owner · co-owner) |
 |---|---|---|---|
-| 🟡 | [#21](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/21) | F2-prep — package layout `engine/` + interfaces clave | Juli + Juan (pair) |
-| ⏳ | [#22](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/22) | Test ArchUnit (engine.* ↛ Spring web/messaging/jpa) | Juli |
-| _por crear_ | — | `RuleValidator` — valida `PlayerAction` contra estado actual | Juli/Juan |
-| _por crear_ | — | `DamageCalculator` — Chain of Responsibility con 7 pasos de RF-01c | Juli/Juan |
-| _por crear_ | — | `StatusEffectManager` — aplicar, procesar entre turnos | Juli/Juan |
-| _por crear_ | — | `VictoryConditionChecker` — 3 condiciones + muerte súbita | Juli/Juan |
-| _por crear_ | — | `TurnManager` — orquesta fases del turno (patrón State) | Juli/Juan |
-| _por crear_ | — | `AttackPipeline` — encadena `AttackHandler` de RF-01c | Juli/Juan |
-| _por crear_ | — | `EffectStrategy` por tipo de Entrenador (Objeto/Partidario/Estadio/Herramienta) | Juli/Juan |
-| _por crear_ | — | `MatchEngineIntegrationTest` — partida sintética end-to-end | Juli + Juan |
+| 🟡 | [#21](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/21) | F2-prep — package layout `engine/` + interfaces clave | **Juli** · Juan |
+| ⏳ | [#22](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/22) | Test ArchUnit (engine.* ↛ Spring web/messaging/jpa) | **Juli** |
+| _por crear_ | — | ⭐ `RuleValidator` — valida `PlayerAction` contra estado actual | **Jero** · Marti |
+| _por crear_ | — | ⭐ `DamageCalculator` — Chain of Responsibility con 7 pasos de RF-01c | **Juan** · Bauti |
+| _por crear_ | — | ⭐ `StatusEffectManager` — aplicar, procesar entre turnos | **Tronco** · Mateo Pelado |
+| _por crear_ | — | `VictoryConditionChecker` — 3 condiciones + muerte súbita | **Bauti** |
+| _por crear_ | — | `TurnManager` — orquesta fases del turno (patrón State) | **Tronco** |
+| _por crear_ | — | `AttackPipeline` — encadena `AttackHandler` de RF-01c | **Jero** |
+| _por crear_ | — | `EffectStrategy` por tipo de Entrenador (Objeto/Partidario/Estadio/Herramienta) | **Marti** |
+| _por crear_ | — | `MatchEngineIntegrationTest` — partida sintética end-to-end | **Mateo Pelado** |
+
+> **⭐ = cobertura ≥90% → pareja (owner · co-owner).** Reparto: 2 tareas por dev, todos tocan engine + tests. Detalle del modelo en [Modelo de trabajo desde Fase 2](#modelo-de-trabajo-desde-fase-2--full-stack-equitativo).
 
 ### Orden y dependencias
 
@@ -500,7 +513,7 @@ F6 quasi-done
 |---|---|---|---|
 | Fase 0 completa (setup + CI + branch protection) | 2026-05-28 | M0 — Setup | Tronco |
 | Fase 1 — Dominio + caché xy1 | 2026-06-07 | M1 — Dominio + xy1 | Jero |
-| Fase 2 — Game Engine core con cobertura ≥ 90% | 2026-06-14 | M2 — Game Engine core | Juli + Juan |
+| Fase 2 — Game Engine core con cobertura ≥ 90% | 2026-06-14 | M2 — Game Engine core | Todos (full-stack, equitativo) |
 | Fase 3 — Deck Builder | 2026-06-14 | M3 — Deck Builder + Matchmaking | Marti + Jero |
 | Fase 4 — Persistencia + matchmaking | 2026-06-18 | M3 — Deck Builder + Matchmaking | Jero |
 | Fase 5 — WebSockets sincronizando | 2026-06-20 | M4 — Realtime + Tablero | Jero + Bauti |
