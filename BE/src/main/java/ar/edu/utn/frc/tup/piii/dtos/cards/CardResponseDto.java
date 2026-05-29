@@ -1,6 +1,6 @@
 package ar.edu.utn.frc.tup.piii.dtos.cards;
 
-import ar.edu.utn.frc.tup.piii.entities.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

@@ -1,7 +1,7 @@
 package ar.edu.utn.frc.tup.piii.services.specs;
 
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
-import ar.edu.utn.frc.tup.piii.entities.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import org.springframework.data.jpa.domain.Specification;
 
 /**

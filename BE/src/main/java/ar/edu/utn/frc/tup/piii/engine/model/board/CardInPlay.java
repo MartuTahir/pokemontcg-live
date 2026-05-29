@@ -1,0 +1,43 @@
+package ar.edu.utn.frc.tup.piii.engine.model.board;
+
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/**
+ * Runtime instance of a Pokémon card on the board, carrying mutable game state.
+ *
+ * <p>Counterpart of the immutable {@link Card} definition (docs/product.md:
+ * {@code CardInPlay}). A Pokémon is Knocked Out when
+ * {@code damageCounters * 10 >= card.hp} (RF-01d).</p>
+ */
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class CardInPlay {
+
+    /** The immutable card definition this instance is based on. */
+    private Card card;
+
+    /** Damage counters placed on the Pokémon; each counter equals 10 HP (RF-01c/RF-01d). */
+    private int damageCounters;
+
+    /** Basic/Special Energy cards attached to this Pokémon. */
+    @Builder.Default
+    private List<Card> attachedEnergies = new ArrayList<>();
+
+    /** Tool card equipped to this Pokémon, if any (max 1 per Pokémon, RF-02). */
+    private Card attachedTool;
+
+    /** Active special conditions on this Pokémon (RF-01e compatibility rules apply). */
+    @Builder.Default
+    private List<StatusCondition> conditions = new ArrayList<>();
+}

@@ -2,8 +2,8 @@ package ar.edu.utn.frc.tup.piii.repositories;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
-import ar.edu.utn.frc.tup.piii.entities.CardType;
 import ar.edu.utn.frc.tup.piii.entities.DeckCardEntity;
 import ar.edu.utn.frc.tup.piii.entities.DeckCardId;
 import ar.edu.utn.frc.tup.piii.entities.DeckEntity;

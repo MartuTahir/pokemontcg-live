@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.entities;
 
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
