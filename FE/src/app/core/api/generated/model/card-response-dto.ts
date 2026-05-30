@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { AttackResponseDto } from './attack-response-dto';
 
 
 /**
@@ -57,6 +58,10 @@ export interface CardResponseDto {
      * Card number within the set
      */
     cardNumber?: string;
+    /**
+     * Attacks printed on the card; empty for non-Pokémon cards
+     */
+    attacks?: Array<AttackResponseDto>;
 }
 export namespace CardResponseDto {
     export type TypeEnum = 'POKEMON_BASICO' | 'POKEMON_FASE_1' | 'POKEMON_FASE_2' | 'POKEMON_EX' | 'ENERGIA_BASICA' | 'ENERGIA_ESPECIAL' | 'ENTRENADOR_OBJETO' | 'ENTRENADOR_AS_TACTICO' | 'ENTRENADOR_PARTIDARIO' | 'ENTRENADOR_ESTADIO' | 'ENTRENADOR_HERRAMIENTA';

@@ -68,6 +68,14 @@ describe('CardService', () => {
           imageUrl: 'https://images.pokemontcg.io/xy1/1.png',
           setCode: 'xy1',
           cardNumber: '1',
+          attacks: [
+            {
+              name: 'Solar Beam',
+              cost: ['Grass', 'Grass', 'Colorless'],
+              damage: '80',
+              text: '',
+            },
+          ],
         },
       ],
       total: 1,
@@ -78,6 +86,8 @@ describe('CardService', () => {
     service.searchCards({ set: 'xy1' }).subscribe((res) => {
       expect(res.total).toBe(1);
       expect(res.content[0].id).toBe('xy1-1');
+      expect(res.content[0].attacks?.[0].name).toBe('Solar Beam');
+      expect(res.content[0].attacks?.[0].cost).toEqual(['Grass', 'Grass', 'Colorless']);
       done();
     });
 

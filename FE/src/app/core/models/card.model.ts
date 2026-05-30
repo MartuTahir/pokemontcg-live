@@ -5,13 +5,14 @@
  * of the app does not depend on `core/api/generated/*` directly. Regenerate
  * with `npm run gen:api` whenever the BE swagger changes.
  *
- * Pending follow-up (after BE #15 importer lands): add `attacks` plus
- * structured `Weakness` / `Resistance` types — today the BE exposes flat
- * `weaknessType` / `resistanceType` strings and intentionally omits attacks.
+ * `weaknessType` / `resistanceType` stay as plain strings: in XY1 they
+ * encode only the energy type (the multiplier ×2 / −20 is fixed by the
+ * rules), so a structured model would not add information.
  */
-import { CardResponseDto, PageResponse } from '../api/generated';
+import { AttackResponseDto, CardResponseDto, PageResponse } from '../api/generated';
 
 export type Card = CardResponseDto;
+export type Attack = AttackResponseDto;
 
 export type CardType = CardResponseDto.TypeEnum;
 export const CardType = CardResponseDto.TypeEnum;
