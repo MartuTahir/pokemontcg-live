@@ -130,6 +130,14 @@
             <scope>test</scope>
         </dependency>
 
+        <!--    WireMock — HTTP stub server for PokemonTcgClient tests (#14)    -->
+        <dependency>
+            <groupId>org.wiremock</groupId>
+            <artifactId>wiremock-standalone</artifactId>
+            <version>3.10.0</version>
+            <scope>test</scope>
+        </dependency>
+
     </dependencies>
 
     <build>

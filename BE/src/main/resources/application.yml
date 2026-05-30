@@ -38,6 +38,19 @@ springdoc:
     disable-swagger-default-url: true
     path: /swagger-ui.html
 
+# PokemonTcgClient (#14): outbound integration to https://api.pokemontcg.io/v2.
+# Page size 250 is the API maximum; xy1 (146 cards) fits in a single page but the
+# client paginates automatically. Retry uses exponential backoff for 5xx/timeouts.
+pokemontcg:
+  base-url: https://api.pokemontcg.io/v2
+  page-size: 250
+  connect-timeout-ms: 5000
+  read-timeout-ms: 10000
+  retry:
+    max-attempts: 3
+    initial-backoff-ms: 1000
+    multiplier: 2.0
+
 logging:
   level:
     root: WARN
