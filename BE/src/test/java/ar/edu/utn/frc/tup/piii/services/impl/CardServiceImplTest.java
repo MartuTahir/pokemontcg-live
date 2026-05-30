@@ -11,6 +11,7 @@ import ar.edu.utn.frc.tup.piii.dtos.common.PageResponse;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.repositories.CardRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +39,9 @@ class CardServiceImplTest {
 
     @Spy
     private ModelMapper modelMapper = new ModelMapper();
+
+    @Spy
+    private ObjectMapper objectMapper = new ObjectMapper();
 
     @InjectMocks
     private CardServiceImpl service;
@@ -116,5 +120,58 @@ class CardServiceImplTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .extracting(t -> ((ResponseStatusException) t).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void findByIdParsesAttacksJsonIntoDto() {
+        // Mirrors a real persisted blob (PokemonTcgAttackDto -> JSON, with
+        // convertedEnergyCost present — must be ignored by AttackResponseDto).
+        String json = "[{\"name\":\"Poison Powder\",\"cost\":[\"Grass\",\"Colorless\"],"
+                + "\"convertedEnergyCost\":2,\"damage\":\"30\","
+                + "\"text\":\"Your opponent's Active Pokemon is now Poisoned.\"},"
+                + "{\"name\":\"Solar Beam\",\"cost\":[\"Grass\",\"Grass\",\"Colorless\"],"
+                + "\"convertedEnergyCost\":3,\"damage\":\"80\",\"text\":\"\"}]";
+        venusaur.setAttacksJson(json);
+        when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(venusaur));
+
+        var dto = service.findById("xy1-1");
+
+        assertThat(dto.getAttacks()).hasSize(2);
+        assertThat(dto.getAttacks().get(0).name()).isEqualTo("Poison Powder");
+        assertThat(dto.getAttacks().get(0).cost()).containsExactly("Grass", "Colorless");
+        assertThat(dto.getAttacks().get(0).damage()).isEqualTo("30");
+        assertThat(dto.getAttacks().get(1).name()).isEqualTo("Solar Beam");
+        assertThat(dto.getAttacks().get(1).cost()).hasSize(3);
+    }
+
+    @Test
+    void findByIdReturnsEmptyAttacksWhenJsonIsNull() {
+        // Trainers and Energies have no attacks_json at all.
+        venusaur.setAttacksJson(null);
+        when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(venusaur));
+
+        var dto = service.findById("xy1-1");
+
+        assertThat(dto.getAttacks()).isEmpty();
+    }
+
+    @Test
+    void findByIdReturnsEmptyAttacksWhenJsonIsBlank() {
+        venusaur.setAttacksJson("   ");
+        when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(venusaur));
+
+        var dto = service.findById("xy1-1");
+
+        assertThat(dto.getAttacks()).isEmpty();
+    }
+
+    @Test
+    void findByIdThrowsWhenAttacksJsonIsMalformed() {
+        venusaur.setAttacksJson("{ not valid json");
+        when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(venusaur));
+
+        assertThatThrownBy(() -> service.findById("xy1-1"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Malformed attacks_json");
     }
 }

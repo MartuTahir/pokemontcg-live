@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.services.impl;
 
+import ar.edu.utn.frc.tup.piii.dtos.cards.AttackResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.cards.CardResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.common.PageResponse;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
@@ -7,6 +8,9 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.repositories.CardRepository;
 import ar.edu.utn.frc.tup.piii.services.CardService;
 import ar.edu.utn.frc.tup.piii.services.specs.CardSpecifications;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
@@ -27,8 +31,12 @@ public class CardServiceImpl implements CardService {
     private static final int DEFAULT_SIZE = 20;
     private static final int MAX_SIZE = 100;
 
+    private static final TypeReference<List<AttackResponseDto>> ATTACK_LIST_TYPE =
+            new TypeReference<>() { };
+
     private final CardRepository cardRepository;
     private final ModelMapper modelMapper;
+    private final ObjectMapper objectMapper;
 
     @Override
     public PageResponse<CardResponseDto> findCards(String setCode, CardType type, int page, int size) {
@@ -64,6 +72,25 @@ public class CardServiceImpl implements CardService {
     }
 
     private CardResponseDto toDto(CardEntity entity) {
-        return modelMapper.map(entity, CardResponseDto.class);
+        CardResponseDto dto = modelMapper.map(entity, CardResponseDto.class);
+        dto.setAttacks(parseAttacks(entity.getAttacksJson()));
+        return dto;
+    }
+
+    /**
+     * Deserializes the {@code attacks_json} blob into the public DTO list.
+     * Trainer and Energy cards have no attacks; null and blank both surface
+     * as an empty list so the FE always receives an array.
+     */
+    private List<AttackResponseDto> parseAttacks(String json) {
+        if (json == null || json.isBlank()) {
+            return List.of();
+        }
+        try {
+            return objectMapper.readValue(json, ATTACK_LIST_TYPE);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException(
+                    "Malformed attacks_json in cards table; failed to deserialize", ex);
+        }
     }
 }

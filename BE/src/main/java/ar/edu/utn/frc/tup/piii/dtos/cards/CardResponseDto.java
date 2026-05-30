@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.dtos.cards;
 
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -12,9 +13,7 @@ import lombok.NoArgsConstructor;
  * {@code GET /api/v1/cards/{id}}.
  *
  * <p>Decoupled from {@code CardEntity} so the HTTP contract stays stable
- * even if the persistence model evolves. The {@code attacks} payload is
- * intentionally omitted for now and will be added in a follow-up once the
- * importer (#15) defines its shape on real data.</p>
+ * even if the persistence model evolves.</p>
  */
 @Data
 @NoArgsConstructor
@@ -58,4 +57,7 @@ public class CardResponseDto {
 
     @Schema(description = "Card number within the set", example = "1", nullable = true)
     private String cardNumber;
+
+    @Schema(description = "Attacks printed on the card; empty for non-Pokémon cards")
+    private List<AttackResponseDto> attacks;
 }
