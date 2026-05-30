@@ -24,7 +24,7 @@
     ]
   },
   "lint-staged": {
-    "*.{ts,html}": "ng lint --fix"
+    "*.{ts,html}": "eslint --fix"
   },
   "private": true,
   "dependencies": {
