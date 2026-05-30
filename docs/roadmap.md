@@ -189,8 +189,8 @@ Fase 0 done
 
 | Estado | Issue | Tarea | Asignado (owner · co-owner) |
 |---|---|---|---|
-| 🟡 | [#21](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/21) | F2-prep — package layout `engine/` + interfaces clave | Juli + Juan (pair) |
-| ⏳ | [#22](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/22) | Test ArchUnit (engine.* ↛ Spring web/messaging/jpa) | Juli |
+| ✅ | [#21](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/21) | F2-prep — package layout `engine/` + interfaces clave | Juli + Juan (pair) |
+| ✅ | [#22](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/22) | Test ArchUnit (engine.* ↛ Spring web/messaging/jpa) | Juli |
 | _por crear_ | — | ⭐ `RuleValidator` — valida `PlayerAction` contra estado actual | **Jero** · Marti |
 | _por crear_ | — | ⭐ `DamageCalculator` — Chain of Responsibility con 7 pasos de RF-01c | **Juan** · Bauti |
 | _por crear_ | — | ⭐ `StatusEffectManager` — aplicar, procesar entre turnos | **Tronco** · Mateo Pelado |
