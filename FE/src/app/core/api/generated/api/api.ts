@@ -1,7 +1,10 @@
+export * from './admin.service';
+import { AdminService } from './admin.service';
+export * from './admin.serviceInterface';
 export * from './cards.service';
 import { CardsService } from './cards.service';
 export * from './cards.serviceInterface';
 export * from './ping-controller.service';
 import { PingControllerService } from './ping-controller.service';
 export * from './ping-controller.serviceInterface';
-export const APIS = [CardsService, PingControllerService];
+export const APIS = [AdminService, CardsService, PingControllerService];

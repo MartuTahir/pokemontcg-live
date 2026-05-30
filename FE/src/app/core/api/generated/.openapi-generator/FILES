@@ -1,7 +1,8 @@
 .gitignore
-.openapi-generator-ignore
 README.md
 api.module.ts
+api/admin.service.ts
+api/admin.serviceInterface.ts
 api/api.ts
 api/cards.service.ts
 api/cards.serviceInterface.ts
@@ -11,8 +12,10 @@ configuration.ts
 encoder.ts
 git_push.sh
 index.ts
+model/attack-response-dto.ts
 model/card-response-dto.ts
 model/error-api.ts
+model/import-cards-response-dto.ts
 model/models.ts
 model/page-response.ts
 param.ts
