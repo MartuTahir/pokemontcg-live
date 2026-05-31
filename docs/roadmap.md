@@ -184,7 +184,7 @@ Fase 0 done
 
 **Objetivo**: el motor de reglas funciona aislado, con coverage ≥ 90% en componentes críticos. Sin Spring REST/WS.
 
-> **Fase más crítica del TPI.** Reparto equitativo (2 tareas por dev); los 3 componentes de cobertura ≥90% (⭐) se trabajan en pareja (owner · co-owner). Review obligatorio de cualquier dev. **Issues finas se crean cuando F1 esté ~70%** — por ahora solo el F2-prep.
+> **Fase más crítica del TPI.** Reparto equitativo (2 tareas por dev); los 3 componentes de cobertura ≥90% (⭐) se trabajan en pareja (owner · co-owner). Review obligatorio de cualquier dev. **Issues finas creadas (#59–#66)** — listas para arrancar tras #21/#22.
 
 ### Status
 
@@ -192,14 +192,14 @@ Fase 0 done
 |---|---|---|---|
 | ✅ | [#21](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/21) | F2-prep — package layout `engine/` + interfaces clave | Juli + Juan (pair) |
 | ✅ | [#22](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/22) | Test ArchUnit (engine.* ↛ Spring web/messaging/jpa) | Juli |
-| _por crear_ | — | ⭐ `RuleValidator` — valida `PlayerAction` contra estado actual | **Jero** · Marti |
-| _por crear_ | — | ⭐ `DamageCalculator` — Chain of Responsibility con 7 pasos de RF-01c | **Juan** · Bauti |
-| _por crear_ | — | ⭐ `StatusEffectManager` — aplicar, procesar entre turnos | **Tronco** · Mateo Pelado |
-| _por crear_ | — | `VictoryConditionChecker` — 3 condiciones + muerte súbita | **Bauti** |
-| _por crear_ | — | `TurnManager` — orquesta fases del turno (patrón State) | **Tronco** |
-| _por crear_ | — | `AttackPipeline` — encadena `AttackHandler` de RF-01c | **Jero** |
-| _por crear_ | — | `EffectStrategy` por tipo de Entrenador (Objeto/Partidario/Estadio/Herramienta) | **Marti** |
-| _por crear_ | — | `MatchEngineIntegrationTest` — partida sintética end-to-end | **Mateo Pelado** |
+| ⏳ | [#59](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/59) | ⭐ `RuleValidator` — valida `PlayerAction` contra estado actual | **Jero** · Marti |
+| ⏳ | [#60](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/60) | ⭐ `DamageCalculator` — Chain of Responsibility con 7 pasos de RF-01c | **Juan** · Bauti |
+| ⏳ | [#61](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/61) | ⭐ `StatusEffectManager` — aplicar, procesar entre turnos | **Tronco** · Mateo Pelado |
+| ⏳ | [#62](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/62) | `VictoryConditionChecker` — 3 condiciones + muerte súbita | **Bauti** |
+| ⏳ | [#63](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/63) | `TurnManager` — orquesta fases del turno (patrón State) | **Tronco** |
+| ⏳ | [#64](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/64) | `AttackPipeline` — encadena `AttackHandler` de RF-01c | **Jero** |
+| ⏳ | [#65](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/65) | `EffectStrategy` por tipo de Entrenador (Objeto/Partidario/Estadio/Herramienta) | **Marti** |
+| ⏳ | [#66](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/66) | `MatchEngineIntegrationTest` — partida sintética end-to-end | **Mateo Pelado** |
 
 > **⭐ = cobertura ≥90% → pareja (owner · co-owner).** Reparto: 2 tareas por dev, todos tocan engine + tests. Detalle del modelo en [Modelo de trabajo desde Fase 2](#modelo-de-trabajo-desde-fase-2--full-stack-equitativo).
 
