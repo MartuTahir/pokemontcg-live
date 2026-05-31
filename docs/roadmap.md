@@ -245,19 +245,19 @@ Fase 0 done
 
 **Objetivo**: un jugador puede construir y guardar un mazo válido de 60 cartas.
 
-> Las issues se crean cuando F1 esté ~70%.
+> Reparto **full-stack equitativo** (1 issue por dev, los 7). Review obligatorio de cualquier dev. Issues finas creadas (#67–#73).
 
-### Status (preliminar, se rompe en issues al arrancar)
+### Status
 
-| Estado | Tarea | Asignado |
-|---|---|---|
-| ⏳ | BE — `DeckValidator` (60, ≤4 copias, ≤1 AS TÁCTICO ignorado en xy1, ≥1 Básico) | Jero |
-| ⏳ | BE — `GET/POST/PUT/DELETE /api/v1/decks` | Jero |
-| ⏳ | BE — `POST /api/v1/decks/{id}/validate` (dry-run) | Jero |
-| ⏳ | BE — Tests por cada regla (happy + error) | Jero |
-| ⏳ | FE — Pantalla `/decks` (lista de mazos del user) | Marti |
-| ⏳ | FE — Pantalla `/decks/builder/[id?]` con buscador, contador, validación en vivo | Marti |
-| ⏳ | FE — Botón Guardar habilitado solo si el mazo es válido | Marti |
+| Estado | Issue | Tarea | Asignado |
+|---|---|---|---|
+| ⏳ | [#67](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/67) | BE — `DeckValidator` (60, ≤4 copias, ≤1 AS TÁCTICO ignorado en xy1, ≥1 Básico) + unit tests | Juli |
+| ⏳ | [#68](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/68) | BE — CRUD `GET/POST/PUT/DELETE /api/v1/decks` + DTOs + ownership | Jero |
+| ⏳ | [#69](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/69) | BE — `POST /api/v1/decks/{id}/validate` (dry-run) + integration tests | Juan |
+| ⏳ | [#70](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/70) | FE — `DeckService` + modelos TS + regen API client | Marti |
+| ⏳ | [#71](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/71) | FE — Pantalla `/decks` (lista de mazos del user) | Tronco |
+| ⏳ | [#72](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/72) | FE — Pantalla `/decks/builder/[id?]` (buscador, contador, validación en vivo, botón Guardar) | Bauti |
+| ⏳ | [#73](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/73) | QA — E2E del deck builder + cobertura de la fase | Mateo Pelado |
 
 ### Orden y dependencias
 
@@ -268,18 +268,30 @@ Fase 0 done
 
 **Se puede paralelizar:**
 
-- Jero arranca el BE en cuanto F1 esté mergeada.
-- Marti arranca el FE en paralelo, usando los endpoints de mazo apenas Jero los expone (puede empezar la UI con mocks).
+- BE (#67 Juli, #68 Jero, #69 Juan) arranca en cuanto F1 esté mergeada.
+- FE (#70 Marti, #71 Tronco, #72 Bauti) arranca en paralelo con `DeckService` mockeado y enchufa los endpoints reales apenas estén.
+- QA (#73 Mateo Pelado) es la última: valida la integración FE↔BE.
 
-**Orden interno:**
+**Orden interno (con issues):**
 
 ```
 F1 done
   │
-  ├─► DeckValidator + tests ──► CRUD endpoints ──► validate endpoint
-  │                                  │
-  └─► Pantalla /decks (BE mockeado) ─┴─► Pantalla /builder ──► Botón Guardar
+  ├─► #67 DeckValidator ─┬─► #68 CRUD /decks ─┬─► #69 /validate (dry-run) + int tests
+  │                      │                    │
+  │                      └─► #70 DeckService ─┼─► #71 /decks (lista)
+  │                                           │
+  │                                           └─► #72 /builder (validación en vivo) ─┐
+  │                                                                                  │
+  └──────────────────────────────────────────────────────────────► #73 E2E + cobertura
 ```
+
+- **#67 DeckValidator** no depende de nadie en F3 → arranca primero.
+- **#68 CRUD** usa #67 para validar al guardar (stub mientras tanto).
+- **#69 /validate** necesita #67 (reglas) + #68 (cargar mazo por id).
+- **#70 DeckService** necesita el OpenAPI de #68; el método `validate()` se cierra con #69.
+- **#71 /decks** y **#72 /builder** consumen #70; #72 además usa #69 para la validación en vivo.
+- **#73 QA** es la última: requiere todo lo anterior mergeado.
 
 ### Definition of Done
 
@@ -515,7 +527,7 @@ F6 quasi-done
 | Fase 0 completa (setup + CI + branch protection) | 2026-05-28 | M0 — Setup | Tronco |
 | Fase 1 — Dominio + caché xy1 | 2026-06-07 | M1 — Dominio + xy1 | Jero |
 | Fase 2 — Game Engine core con cobertura ≥ 90% | 2026-06-14 | M2 — Game Engine core | Todos (full-stack, equitativo) |
-| Fase 3 — Deck Builder | 2026-06-14 | M3 — Deck Builder + Matchmaking | Marti + Jero |
+| Fase 3 — Deck Builder | 2026-06-14 | M3 — Deck Builder + Matchmaking | Todos (full-stack, equitativo) |
 | Fase 4 — Persistencia + matchmaking | 2026-06-18 | M3 — Deck Builder + Matchmaking | Jero |
 | Fase 5 — WebSockets sincronizando | 2026-06-20 | M4 — Realtime + Tablero | Jero + Bauti |
 | Fase 6 — Tablero jugable end-to-end | 2026-06-21 | M4 — Realtime + Tablero | Bauti |
