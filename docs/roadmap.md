@@ -109,7 +109,7 @@ Cada fase tiene una **tabla de status** con todas sus tareas. Al cerrar un PR qu
 
 ---
 
-## Fase 1 — Modelado del dominio + integración pokemontcg.io (deadline 2026-06-07)
+## Fase 1 — Modelado del dominio + integración pokemontcg.io (deadline 2026-06-07) — ✅ COMPLETA
 
 **Objetivo**: las 146 cartas del set xy1 están cacheadas en DB. El frontend puede consumir el endpoint real.
 
@@ -124,9 +124,9 @@ Cada fase tiene una **tabla de status** con todas sus tareas. Al cerrar un PR qu
 | ✅  | [#16](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/16) | `GET /api/v1/cards` con filtros | Jero |
 | ✅  | [#17](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/17) | OpenAPI annotations | Jero |
 | ✅  | [#18](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/18) | Modelos TS + `CardService` | Marti |
-| ⏳ | [#53](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/53) | `AttackResponseDto` en `CardResponseDto` (follow-up de #15) | Jero |
-| ⏳ | [#19](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/19) | Componente `<app-pokemon-card>` | Bauti |
-| ⏳ | [#20](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/20) | Página dummy `/cards` | Marti |
+| ✅ | [#53](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/53) | `AttackResponseDto` en `CardResponseDto` (follow-up de #15) | Jero |
+| ✅ | [#19](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/19) | Componente `<app-pokemon-card>` | Bauti |
+| ✅ | [#20](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/20) | Página dummy `/cards` | Marti |
 | ✅ | [#23](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/23) | Testcontainers para int tests | Mateo Pelado |
 | ✅ | [#24](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/24) | Postgres service en CI (cubierto por Testcontainers #23) | Mateo Pelado |
 | ✅ | [#25](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/25) | Dependabot (Maven + npm + Actions) | Mateo Pelado |
