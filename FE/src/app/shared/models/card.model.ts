@@ -51,3 +51,15 @@ export interface AttachedCards {
   energies: Card[];
   tools: Card[];
 }
+
+/**
+ * Paginated envelope returned by the cards API. Mirrors the backend
+ * `PageResponse<T>` (1-indexed `page`). `CardService` maps the raw transport
+ * DTO into this domain shape at the HTTP boundary.
+ */
+export interface PagedResponse<T> {
+  content: T[];
+  total: number;
+  page: number;
+  size: number;
+}

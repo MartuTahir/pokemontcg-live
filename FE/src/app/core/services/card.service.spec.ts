@@ -6,7 +6,7 @@ import {
 } from '@angular/common/http/testing';
 
 import { environment } from '../../../environments/environment';
-import type { CardType } from '../models/card.model';
+import type { CardType } from '../../shared/models/card.model';
 import { CardService } from './card.service';
 
 const POKEMON_BASICO = 'POKEMON_BASICO' as CardType;
@@ -94,6 +94,28 @@ describe('CardService', () => {
     http.expectOne(
       (r) => r.url === `${environment.apiBaseUrl}/api/v1/cards`,
     ).flush(payload);
+  });
+
+  it('normalizes a DTO with missing optional fields into a well-formed Card', (done) => {
+    const payload = {
+      content: [{ id: 'xy1-7', name: 'Squirtle', type: POKEMON_BASICO }],
+      total: 1,
+      page: 1,
+      size: 20,
+    };
+
+    service.searchCards({ set: 'xy1' }).subscribe((res) => {
+      const card = res.content[0];
+      expect(card.id).toBe('xy1-7');
+      expect(card.imageUrl).toBe('');
+      expect(card.setCode).toBe('');
+      expect(card.attacks).toBeUndefined();
+      done();
+    });
+
+    http
+      .expectOne((r) => r.url === `${environment.apiBaseUrl}/api/v1/cards`)
+      .flush(payload);
   });
 
   it('getCard hits /api/v1/cards/{id} and URL-encodes the id', () => {
