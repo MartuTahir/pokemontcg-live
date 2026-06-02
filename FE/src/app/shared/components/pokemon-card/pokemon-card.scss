@@ -1,0 +1,89 @@
+// Tokens are the single source of truth — never hardcode HEX/sizes here.
+:host {
+  display: inline-block;
+}
+
+.pokemon-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 200px;
+  padding: var(--space-3);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-base);
+
+  &__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  &__name {
+    margin: 0;
+    font-size: var(--font-base);
+    font-weight: var(--font-weight-bold);
+  }
+
+  &__hp {
+    flex-shrink: 0;
+    font-size: var(--font-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+  }
+
+  &__hp-value {
+    color: var(--color-danger);
+  }
+
+  &__image {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-sm);
+    aspect-ratio: 5 / 7;
+    object-fit: cover;
+  }
+
+  &__type {
+    align-self: flex-start;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-elevated);
+    color: var(--color-text-secondary);
+    font-size: var(--font-xs);
+    font-weight: var(--font-weight-semibold);
+    text-transform: capitalize;
+  }
+
+  &__attacks {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  &__attack {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-size: var(--font-sm);
+  }
+
+  &__attack-damage {
+    font-weight: var(--font-weight-bold);
+    font-family: var(--font-family-mono);
+  }
+
+  &__damage {
+    align-self: flex-end;
+    font-family: var(--font-family-mono);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-danger);
+  }
+}

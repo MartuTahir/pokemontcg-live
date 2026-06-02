@@ -1,0 +1,33 @@
+@let c = card();
+
+<article class="pokemon-card" [attr.data-type]="c.type">
+  <header class="pokemon-card__header">
+    <h3 class="pokemon-card__name">{{ c.name }}</h3>
+    @if (displayedHp() !== undefined) {
+      <span class="pokemon-card__hp" data-testid="hp">
+        <span class="pokemon-card__hp-value">{{ displayedHp() }}</span> HP
+      </span>
+    }
+  </header>
+
+  <img class="pokemon-card__image" [src]="c.imageUrl" [alt]="c.name" loading="lazy" />
+
+  <span class="pokemon-card__type">{{ typeLabel() }}</span>
+
+  @if (c.attacks?.length) {
+    <ul class="pokemon-card__attacks">
+      @for (attack of c.attacks; track attack.name) {
+        <li class="pokemon-card__attack">
+          <span class="pokemon-card__attack-name">{{ attack.name }}</span>
+          @if (attack.damage) {
+            <span class="pokemon-card__attack-damage">{{ attack.damage }}</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (damageCounters()) {
+    <span class="pokemon-card__damage" data-testid="damage-counters">-{{ damageCounters() }}</span>
+  }
+</article>
