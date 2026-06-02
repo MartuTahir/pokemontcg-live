@@ -1,5 +1,8 @@
 package ar.edu.utn.frc.tup.piii.engine.model.state;
 
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import java.util.EnumMap;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -11,10 +14,10 @@ import lombok.Setter;
  * component reads from and mutates (RuleValidator, TurnManager, DamageCalculator,
  * StatusEffectManager, VictoryConditionChecker).
  *
- * <p>This Fase A skeleton holds only the turn-level fields. The per-player board
- * (Active, Bench, Hand, DeckPile, DiscardPile, PrizeCards), turn flags and the
- * action log are added in the engine implementation issues, per docs/roadmap.md
- * and the persistence shape in RF-05.</p>
+ * <p>Holds the turn-level fields plus the per-player board ({@link PlayerState},
+ * indexed by {@link Player}) and the shared Stadium field. The action log and any
+ * remaining persistence details are added in later engine issues, per
+ * docs/roadmap.md and the state shape in RF-05.</p>
  */
 @Getter
 @Setter
@@ -37,4 +40,11 @@ public class GameState {
 
     /** 1-based turn counter, incremented when the turn passes to the next player. */
     private int turnNumber;
+
+    /** Per-player board, indexed by {@link Player} (RF-05). */
+    @Builder.Default
+    private Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+
+    /** The active Stadium card in the shared field; {@code null} if none (RF-02). */
+    private Card sharedField;
 }
