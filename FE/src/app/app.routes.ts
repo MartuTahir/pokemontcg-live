@@ -7,6 +7,13 @@ export const routes: Routes = [
     component: PokedexPage
   },
   {
+    path: 'cards',
+    loadComponent: () =>
+      import('./features/cards/pages/cards-page/cards-page').then(
+        (m) => m.CardsPage,
+      )
+  },
+  {
     path: '**',
     redirectTo: ''
   }
