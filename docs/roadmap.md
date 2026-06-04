@@ -192,10 +192,11 @@ Fase 0 done
 |---|---|---|---|
 | ✅ | [#21](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/21) | F2-prep — package layout `engine/` + interfaces clave | Juli + Juan (pair) |
 | ✅ | [#22](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/22) | Test ArchUnit (engine.* ↛ Spring web/messaging/jpa) | Juli |
+| ✅ | [#76](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/76) | `PlayerState` + board en `GameState` — modelo de estado compartido (desbloquea #59-#66) | **Bauti** |
 | ⏳ | [#59](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/59) | ⭐ `RuleValidator` — valida `PlayerAction` contra estado actual | **Jero** · Marti |
 | ⏳ | [#60](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/60) | ⭐ `DamageCalculator` — Chain of Responsibility con 7 pasos de RF-01c | **Juan** · Bauti |
 | ⏳ | [#61](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/61) | ⭐ `StatusEffectManager` — aplicar, procesar entre turnos | **Tronco** · Mateo Pelado |
-| ⏳ | [#62](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/62) | `VictoryConditionChecker` — 3 condiciones + muerte súbita | **Bauti** |
+| ✅ | [#62](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/62) | `VictoryConditionChecker` — 3 condiciones + muerte súbita | **Bauti** |
 | ⏳ | [#63](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/63) | `TurnManager` — orquesta fases del turno (patrón State) | **Tronco** |
 | ⏳ | [#64](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/64) | `AttackPipeline` — encadena `AttackHandler` de RF-01c | **Jero** |
 | ⏳ | [#65](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/65) | `EffectStrategy` por tipo de Entrenador (Objeto/Partidario/Estadio/Herramienta) | **Marti** |
