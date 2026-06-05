@@ -40,4 +40,13 @@ public class CardInPlay {
     /** Active special conditions on this Pokémon (RF-01e compatibility rules apply). */
     @Builder.Default
     private List<StatusCondition> conditions = new ArrayList<>();
+
+    /**
+     * True from the moment this Pokémon enters play until the start of its
+     * owner's next turn. The evolution rule (RF-01b) blocks evolving a Pokémon
+     * the same turn it entered play. The {@code TurnManager} (future issue) is
+     * responsible for flipping this back to {@code false} at the start of the
+     * owner's next turn; the {@code RuleValidator} only reads it.
+     */
+    private boolean enteredPlayThisTurn;
 }
