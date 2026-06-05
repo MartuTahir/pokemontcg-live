@@ -105,9 +105,11 @@ Si el usuario pide alguno → **frená y confirmá**.
 
 **Backend (Java/Maven)**:
 
-1. `mvn clean verify` → tests verdes + JaCoCo report generado.
+> **Comando canónico: `./mvnw` (Maven Wrapper), no `mvn`.** El wrapper fija Maven 3.9.9 para todo el equipo y el CI, sin depender del Maven instalado localmente. En Windows usar `mvnw.cmd`.
+
+1. `./mvnw clean verify` → tests verdes + JaCoCo report generado.
 2. **Cobertura global ≥ 80%**. Cobertura RuleValidator/DamageCalculator/StatusEffectManager **≥ 90%**.
-3. Sin warnings de compilación. Sin vulnerabilidades CRITICAL/HIGH (`mvn dependency-check:check`).
+3. Sin warnings de compilación. Sin vulnerabilidades CRITICAL/HIGH (`./mvnw dependency-check:check`).
 4. Swagger/OpenAPI actualizado si se agregan/modifican endpoints.
 
 **Frontend (Angular)**:

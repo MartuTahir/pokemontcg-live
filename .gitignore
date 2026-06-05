@@ -33,3 +33,6 @@ build/
 .vscode/
 
 .idea/
+
+### AI tooling (gentle-ai skill registry — per-machine, no versionar) ###
+.atl/
