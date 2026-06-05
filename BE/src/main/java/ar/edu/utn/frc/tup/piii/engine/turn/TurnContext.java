@@ -1,0 +1,20 @@
+package ar.edu.utn.frc.tup.piii.engine.turn;
+
+import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
+import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
+
+/**
+ * Collaborators a {@link TurnState} needs while processing a phase, exposed to
+ * the states by the {@link DefaultTurnManager} (which plays the <em>context</em>
+ * role of the State pattern). Keeping this a narrow interface lets each state be
+ * unit-tested with mocked collaborators, and keeps the states from knowing how
+ * the manager is wired.
+ */
+interface TurnContext {
+
+    /** Processes the special conditions between turns (RF-01e). */
+    StatusEffectManager statusEffectManager();
+
+    /** Signals whether the match has ended after a phase mutates the board (RF-01f). */
+    VictoryConditionChecker victoryConditionChecker();
+}
