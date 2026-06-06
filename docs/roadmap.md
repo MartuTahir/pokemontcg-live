@@ -252,7 +252,7 @@ Fase 0 done
 
 | Estado | Issue | Tarea | Asignado |
 |---|---|---|---|
-| ⏳ | [#67](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/67) | BE — `DeckValidator` (60, ≤4 copias, ≤1 AS TÁCTICO ignorado en xy1, ≥1 Básico) + unit tests | Juli |
+| ✅ | [#67](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/67) | BE — `DeckValidator` (60, ≤4 copias, ≥1 Básico — regla AS TÁCTICO removida en [#82](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/82)) + unit tests | Juli |
 | ⏳ | [#68](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/68) | BE — CRUD `GET/POST/PUT/DELETE /api/v1/decks` + DTOs + ownership | Jero |
 | ⏳ | [#69](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/69) | BE — `POST /api/v1/decks/{id}/validate` (dry-run) + integration tests | Juan |
 | ⏳ | [#70](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/70) | FE — `DeckService` + modelos TS + regen API client | Marti |
@@ -298,7 +298,7 @@ F1 done
 
 - Un usuario arma un mazo válido y lo guarda.
 - Intentar guardar un mazo inválido muestra mensajes accionables (RNF-06).
-- **xy1 specific:** la regla de "≤1 AS TÁCTICO" se mantiene en el validator pero no afecta al jugador porque no existen ASes en el set.
+- **xy1 specific:** la regla de "≤1 AS TÁCTICO" **se eliminó del validator** ([#82](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/82), criterio de cátedra 2026-06-04): xy1 no contiene cartas ACE SPEC. Solo aplica si se incorpora opcionalmente un set que las incluya.
 
 ---
 
