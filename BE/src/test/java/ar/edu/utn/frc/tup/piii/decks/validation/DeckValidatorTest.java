@@ -8,7 +8,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Unit tests for {@link DeckValidator} — the four RF-04 deck-construction rules.
+ * Unit tests for {@link DeckValidator} — the three RF-04 deck-construction
+ * rules. (The "max 1 AS TÁCTICO" rule was removed in #82: xy1 has no ACE SPEC
+ * cards.)
  *
  * <p>Each rule is exercised both in isolation (the rest of the deck kept legal)
  * and through the all-violations-at-once behaviour. A small builder
@@ -173,40 +175,7 @@ class DeckValidatorTest {
                 .hasSize(2);
     }
 
-    // --- rule 3: max 1 AS TÁCTICO ----------------------------------------
-
-    @Test
-    void twoAsTacticoCards_violateTheAsTacticoRule() {
-        DeckComposition deck = Deck.builder()
-                .basic("Squirtle", 4)
-                .line("Computer Search", CardType.ENTRENADOR_AS_TACTICO, 1)
-                .line("Dowsing Machine", CardType.ENTRENADOR_AS_TACTICO, 1)
-                .basicEnergy("Water Energy", 54)
-                .build();
-
-        DeckValidationResult result = validator.validate(deck);
-
-        assertThat(result.valid()).isFalse();
-        assertThat(result.violations())
-                .extracting(DeckRuleViolation::rule)
-                .containsExactly(DeckRule.MAX_ONE_AS_TACTICO);
-        assertThat(result.violations().get(0).message()).contains("2");
-    }
-
-    @Test
-    void oneAsTactico_isAllowed() {
-        DeckComposition deck = Deck.builder()
-                .basic("Squirtle", 4)
-                .line("Computer Search", CardType.ENTRENADOR_AS_TACTICO, 1)
-                .basicEnergy("Water Energy", 55)
-                .build();
-
-        DeckValidationResult result = validator.validate(deck);
-
-        assertThat(result.valid()).isTrue();
-    }
-
-    // --- rule 4: at least 1 basic Pokémon --------------------------------
+    // --- rule 3: at least 1 basic Pokémon --------------------------------
 
     @Test
     void deckWithoutBasicPokemon_violatesMinBasicRule() {
@@ -242,8 +211,7 @@ class DeckValidatorTest {
     void deckBreakingEveryRule_reportsAllViolations() {
         DeckComposition deck = Deck.builder()
                 .line("Wartortle", CardType.POKEMON_FASE_1, 5) // copy limit + no basic
-                .line("Computer Search", CardType.ENTRENADOR_AS_TACTICO, 2) // as táctico
-                .build(); // 7 cards total → size
+                .build(); // 5 cards total → size
 
         DeckValidationResult result = validator.validate(deck);
 
@@ -251,7 +219,7 @@ class DeckValidatorTest {
         assertThat(result.violations())
                 .extracting(DeckRuleViolation::rule)
                 .containsExactlyInAnyOrder(DeckRule.SIZE_60, DeckRule.MAX_COPIES_PER_NAME,
-                        DeckRule.MAX_ONE_AS_TACTICO, DeckRule.MIN_ONE_BASIC);
+                        DeckRule.MIN_ONE_BASIC);
     }
 
     // --- result factories & helpers --------------------------------------
