@@ -20,19 +20,31 @@ import java.util.Locale;
  * matching rules in the attack validator.</p>
  */
 public enum ElementType {
-    FIRE,
-    WATER,
-    GRASS,
-    LIGHTNING,
-    PSYCHIC,
-    FIGHTING,
-    DARKNESS,
-    METAL,
-    FAIRY,
-    DRAGON,
-    COLORLESS;
+    FIRE("Fuego"),
+    WATER("Agua"),
+    GRASS("Planta"),
+    LIGHTNING("Rayo"),
+    PSYCHIC("Psíquico"),
+    FIGHTING("Lucha"),
+    DARKNESS("Oscuridad"),
+    METAL("Metal"),
+    FAIRY("Hada"),
+    DRAGON("Dragón"),
+    COLORLESS("Incoloro");
 
     private static final String ENERGY_SUFFIX = " Energy";
+
+    /** Spanish label for user-facing messages (RNF-06), e.g. "te falta 1 Energía de Fuego". */
+    private final String displayName;
+
+    ElementType(String displayName) {
+        this.displayName = displayName;
+    }
+
+    /** @return the Spanish display name of this element (for RNF-06 messages). */
+    public String getDisplayName() {
+        return displayName;
+    }
 
     /**
      * Parses a pokemontcg.io type token (e.g. {@code "Fire"}, {@code "Colorless"})

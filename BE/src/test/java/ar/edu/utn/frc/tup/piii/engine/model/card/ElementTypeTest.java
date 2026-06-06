@@ -84,4 +84,22 @@ class ElementTypeTest {
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }
+
+    @Nested
+    @DisplayName("displayName (RNF-06 Spanish labels)")
+    class DisplayNames {
+
+        @Test
+        void everyElementHasANonBlankSpanishLabel() {
+            for (ElementType element : ElementType.values()) {
+                assertThat(element.getDisplayName()).isNotBlank();
+            }
+        }
+
+        @Test
+        void mapsKeyElementsToSpanish() {
+            assertThat(ElementType.FIRE.getDisplayName()).isEqualTo("Fuego");
+            assertThat(ElementType.COLORLESS.getDisplayName()).isEqualTo("Incoloro");
+        }
+    }
 }
