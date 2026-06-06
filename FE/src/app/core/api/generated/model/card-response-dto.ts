@@ -27,9 +27,9 @@ export interface CardResponseDto {
      */
     type?: CardResponseDto.TypeEnum;
     /**
-     * Energy type of the Pokémon (Fire, Water, Grass, ...); null for non-Pokémon cards
+     * Element of the card: a Pokémon's type or the element a basic Energy provides; null for Trainers and special energies
      */
-    pokemonType?: string;
+    elementType?: string;
     /**
      * Hit points; null for non-Pokémon cards
      */

@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.dtos.cards;
 
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -31,19 +32,20 @@ public class CardResponseDto {
     @Schema(description = "Canonical card category derived from the API supertype/subtypes")
     private CardType type;
 
-    @Schema(description = "Energy type of the Pokémon (Fire, Water, Grass, ...); null for non-Pokémon cards",
-            example = "Grass", nullable = true)
-    private String pokemonType;
+    @Schema(description = "Element of the card: a Pokémon's type or the element a basic Energy provides; "
+            + "null for Trainers and special energies",
+            example = "GRASS", nullable = true)
+    private ElementType elementType;
 
     @Schema(description = "Hit points; null for non-Pokémon cards", example = "180", nullable = true)
     private Integer hp;
 
-    @Schema(description = "Energy type the card is weak to; null when not applicable",
-            example = "Fire", nullable = true)
-    private String weaknessType;
+    @Schema(description = "Element the card is weak to; null when not applicable",
+            example = "FIRE", nullable = true)
+    private ElementType weaknessType;
 
-    @Schema(description = "Energy type the card resists; null when not applicable", nullable = true)
-    private String resistanceType;
+    @Schema(description = "Element the card resists; null when not applicable", nullable = true)
+    private ElementType resistanceType;
 
     @Schema(description = "Energy cost to retreat the Pokémon; null for non-Pokémon cards",
             example = "4", nullable = true)

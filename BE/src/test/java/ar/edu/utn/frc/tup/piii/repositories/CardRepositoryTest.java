@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.repositories;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
 import java.util.List;
 import java.util.Optional;
@@ -21,9 +22,9 @@ class CardRepositoryTest {
                 .id("xy1-1")
                 .name("Venusaur-EX")
                 .type(CardType.POKEMON_EX)
-                .pokemonType("Grass")
+                .elementType(ElementType.GRASS)
                 .hp(180)
-                .weaknessType("Fire")
+                .weaknessType(ElementType.FIRE)
                 .retreatCost(4)
                 .imageUrl("https://images.pokemontcg.io/xy1/1.png")
                 .setCode("xy1")

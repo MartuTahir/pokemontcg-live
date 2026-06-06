@@ -8,10 +8,10 @@ function makeCard(overrides: Partial<Card> = {}): Card {
     id: 'xy1-1',
     name: 'Venusaur-EX',
     type: 'POKEMON_EX',
-    pokemonType: 'Grass',
+    elementType: 'GRASS',
     hp: 180,
     attacks: [{ name: 'Poison Powder', cost: ['Grass', 'Grass'], damage: '80', text: 'Poisoned.' }],
-    weaknessType: 'Fire',
+    weaknessType: 'FIRE',
     retreatCost: 4,
     imageUrl: 'https://images.pokemontcg.io/xy1/1.png',
     setCode: 'xy1',
@@ -81,7 +81,7 @@ describe('PokemonCard', () => {
 
   it('does not render an HP section for cards without hp (Trainer/Energy)', () => {
     const el = render(
-      makeCard({ type: 'ENTRENADOR_OBJETO', name: 'Potion', hp: undefined, attacks: undefined, pokemonType: undefined }),
+      makeCard({ type: 'ENTRENADOR_OBJETO', name: 'Potion', hp: undefined, attacks: undefined, elementType: undefined }),
     );
     expect(el.querySelector('[data-testid="hp"]')).toBeNull();
   });
@@ -96,7 +96,7 @@ describe('PokemonCard', () => {
           name: `Sample ${type}`,
           hp: isPokemon ? 100 : undefined,
           attacks: isPokemon ? [{ name: 'Tackle', cost: ['Colorless'], damage: '10' }] : undefined,
-          pokemonType: isPokemon ? 'Colorless' : undefined,
+          elementType: isPokemon ? 'COLORLESS' : undefined,
         }),
       );
       expect(el.textContent).toContain(`Sample ${type}`);
