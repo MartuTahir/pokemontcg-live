@@ -4,8 +4,8 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 
 /**
  * Strategy (RNF-04) that encapsulates the side effect of a Trainer card
- * (Objeto, Partidario, Estadio, Herramienta, AS Táctico) or of an attack's
- * effect text (RF-01c step 7). One implementation per card or attack effect.
+ * (Objeto, Partidario, Estadio, Herramienta) or of an attack's effect text
+ * (RF-01c step 7). One implementation per card or attack effect.
  *
  * <p>The engine selects the right strategy through an external registry keyed
  * by card or attack identifier, so adding a new card means adding a new

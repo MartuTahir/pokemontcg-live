@@ -66,7 +66,7 @@ feature      ●●            ●●                       (feature/xxx)
 
 - `feature/engine-status-effect-manager`
 - `feature/ui-board-drag-and-drop`
-- `fix/deck-validation-as-tactico-count`
+- `fix/deck-validation-copy-limit-count`
 - `docs/game-rules-clarify-mulligan`
 - `chore/upgrade-spring-boot-3.2`
 

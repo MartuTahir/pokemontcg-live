@@ -146,7 +146,7 @@ Cada tipo tiene comportamiento, restricciones y ciclo de vida propios. Reflejarl
 | `ENERGIA_BASICA` | — | **Sin límite de copias** en el mazo | Se une a 1 Pokémon. Permanece hasta descarte o efecto. **1 Energía por turno** del jugador. |
 | `ENERGIA_ESPECIAL` | — | Máximo **4 copias** en el mazo. Cuenta para el límite de 1 Energía por turno. | Idem |
 | `ENTRENADOR_OBJETO` | — | **Ilimitadas por turno** | Efecto inmediato, se descarta |
-| `ENTRENADOR_AS_TACTICO` | — | Subtipo especial de Objeto. **Máximo 1 carta de AS TÁCTICO en TODO el mazo** (sin importar cuáles). | Efecto inmediato, se descarta. **El Deck Builder valida esta restricción.** |
+| `ENTRENADOR_AS_TACTICO` *(opcional — no existe en xy1)* | — | Subtipo especial de Objeto. **El set obligatorio xy1 no contiene cartas ACE SPEC / AS TÁCTICO**, por lo que este tipo queda **fuera del alcance obligatorio**. Si se incorpora opcionalmente un set que sí las incluya, aplica "máximo 1 carta de AS TÁCTICO en todo el mazo" y deben contemplarse las reglas particulares de ese set. | Efecto inmediato, se descarta |
 | `ENTRENADOR_PARTIDARIO` | — | **1 por turno** | Efecto inmediato, se descarta |
 | `ENTRENADOR_ESTADIO` | — | **1 por turno**. Reemplaza al Estadio anterior si lo hubiera. | Permanece en zona compartida hasta ser reemplazado o descartado |
 | `ENTRENADOR_HERRAMIENTA` | — | **Máximo 1 por Pokémon** | Permanece unida al Pokémon hasta que sea descartado |
@@ -172,8 +172,8 @@ Cada tipo tiene comportamiento, restricciones y ciclo de vida propios. Reflejarl
 - **Validación del mazo** (obligatoria al guardar y al iniciar partida):
   - Exactamente **60 cartas**.
   - Máximo **4 copias** del mismo nombre (excepto `ENERGIA_BASICA`, sin límite).
-  - Máximo **1 carta de `ENTRENADOR_AS_TACTICO`** en todo el mazo.
   - Al menos **1 Pokémon Básico**.
+- **Nota — regla AS TÁCTICO (criterio de cátedra, Discord 2026-06-04):** el set xy1 **no contiene cartas con subtipo ACE SPEC / AS TÁCTICO**, por lo que la validación "máximo 1 AS TÁCTICO por mazo" **no aplica** y no forma parte del checklist obligatorio. Esta validación solo aplica si se incorporan sets que contengan cartas con subtipo ACE SPEC; en ese caso, deberán contemplarse las reglas particulares del set agregado.
 - Persistencia: crear, editar, eliminar y listar mazos por jugador.
 - Mensajes de error claros y accionables al fallar la validación (ver RNF-06).
 
