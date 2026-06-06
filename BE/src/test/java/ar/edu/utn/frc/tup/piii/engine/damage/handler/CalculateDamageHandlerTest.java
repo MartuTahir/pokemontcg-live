@@ -6,6 +6,7 @@ import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,7 @@ class CalculateDamageHandlerTest {
     @Test
     @DisplayName("RF-01c step 6 — defensor débil al tipo del atacante → damage x2")
     void handle_whenDefenderIsWeakToAttackerType_doublesDamage() {
-        AttackContext ctx = matchupContext(50, "Fire", "Fire", null);
+        AttackContext ctx = matchupContext(50, ElementType.FIRE, ElementType.FIRE, null);
 
         handler.handle(ctx);
 
@@ -59,7 +60,7 @@ class CalculateDamageHandlerTest {
     @Test
     @DisplayName("RF-01c step 6 — defensor resiste el tipo del atacante → damage − 20")
     void handle_whenDefenderResistsAttackerType_subtractsTwenty() {
-        AttackContext ctx = matchupContext(30, "Fire", null, "Fire");
+        AttackContext ctx = matchupContext(30, ElementType.FIRE, null, ElementType.FIRE);
 
         handler.handle(ctx);
 
@@ -69,7 +70,7 @@ class CalculateDamageHandlerTest {
     @Test
     @DisplayName("RF-01c step 6 — resistencia no puede dejar daño negativo → piso a 0")
     void handle_whenResistanceWouldDriveDamageNegative_clampsAtZero() {
-        AttackContext ctx = matchupContext(10, "Fire", null, "Fire");
+        AttackContext ctx = matchupContext(10, ElementType.FIRE, null, ElementType.FIRE);
 
         handler.handle(ctx);
 
@@ -79,7 +80,7 @@ class CalculateDamageHandlerTest {
     @Test
     @DisplayName("RF-01c step 6 — debilidad y resistencia juntas: primero x2, después − 20")
     void handle_whenWeaknessAndResistanceApply_doublesFirstThenSubtracts() {
-        AttackContext ctx = matchupContext(50, "Fire", "Fire", "Fire");
+        AttackContext ctx = matchupContext(50, ElementType.FIRE, ElementType.FIRE, ElementType.FIRE);
 
         handler.handle(ctx);
 
@@ -89,7 +90,7 @@ class CalculateDamageHandlerTest {
     @Test
     @DisplayName("RF-01c step 6 — el daño final se trunca al múltiplo de 10 más cercano por abajo")
     void handle_whenDamageIsNotMultipleOfTen_truncatesDownToTen() {
-        AttackContext ctx = matchupContext(25, "Fire", null, null);
+        AttackContext ctx = matchupContext(25, ElementType.FIRE, null, null);
 
         handler.handle(ctx);
 
@@ -100,22 +101,23 @@ class CalculateDamageHandlerTest {
 
     /** Attacker Fire vs defender with no weakness and no resistance. */
     private AttackContext neutralContext(Integer baseDamage) {
-        return matchupContext(baseDamage, "Fire", null, null);
+        return matchupContext(baseDamage, ElementType.FIRE, null, null);
     }
 
     /** Attacker of {@code attackerType} vs defender with given weakness/resistance. */
     private AttackContext matchupContext(
-            Integer baseDamage, String attackerType, String defenderWeakness, String defenderResistance) {
+            Integer baseDamage, ElementType attackerType,
+            ElementType defenderWeakness, ElementType defenderResistance) {
         Attack attack = Attack.builder().name("Test").baseDamage(baseDamage).build();
         CardInPlay attacker = CardInPlay.builder().card(pokemon(attackerType, null, null)).build();
         CardInPlay defender =
-                CardInPlay.builder().card(pokemon("Water", defenderWeakness, defenderResistance)).build();
+                CardInPlay.builder().card(pokemon(ElementType.WATER, defenderWeakness, defenderResistance)).build();
         return AttackContext.builder().attacker(attacker).defender(defender).attack(attack).build();
     }
 
-    private Card pokemon(String type, String weakness, String resistance) {
+    private Card pokemon(ElementType type, ElementType weakness, ElementType resistance) {
         return Card.builder()
-                .pokemonType(type)
+                .elementType(type)
                 .weaknessType(weakness)
                 .resistanceType(resistance)
                 .build();

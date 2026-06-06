@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.engine.damage.handler;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackHandler;
+import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 
 /**
  * Step 6 of RF-01c. Computes the final damage of the attack in this order:
@@ -29,14 +30,14 @@ public class CalculateDamageHandler implements AttackHandler {
     }
 
     private boolean defenderIsWeakToAttacker(AttackContext ctx) {
-        String attackerType = ctx.getAttacker().getCard().getPokemonType();
-        String defenderWeakness = ctx.getDefender().getCard().getWeaknessType();
-        return defenderWeakness != null && defenderWeakness.equals(attackerType);
+        ElementType attackerType = ctx.getAttacker().getCard().getElementType();
+        ElementType defenderWeakness = ctx.getDefender().getCard().getWeaknessType();
+        return defenderWeakness != null && defenderWeakness == attackerType;
     }
 
     private boolean defenderResistsAttacker(AttackContext ctx) {
-        String attackerType = ctx.getAttacker().getCard().getPokemonType();
-        String defenderResistance = ctx.getDefender().getCard().getResistanceType();
-        return defenderResistance != null && defenderResistance.equals(attackerType);
+        ElementType attackerType = ctx.getAttacker().getCard().getElementType();
+        ElementType defenderResistance = ctx.getDefender().getCard().getResistanceType();
+        return defenderResistance != null && defenderResistance == attackerType;
     }
 }

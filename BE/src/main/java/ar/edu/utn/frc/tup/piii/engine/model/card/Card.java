@@ -34,17 +34,20 @@ public class Card {
 
     private CardType type;
 
-    /** Energy type of a Pokémon (Fire, Water, ...); {@code null} for Trainers/Energy. */
-    private String pokemonType;
+    /**
+     * Element of the card: a Pokémon's type, or the element a basic Energy card
+     * provides; {@code null} for Trainers and special energies.
+     */
+    private ElementType elementType;
 
     /** Maximum HP; {@code null} for non-Pokémon cards. */
     private Integer hp;
 
-    /** Energy type this Pokémon is weak to (x2 damage, RF-01c); {@code null} if none. */
-    private String weaknessType;
+    /** Element this Pokémon is weak to (x2 damage, RF-01c); {@code null} if none. */
+    private ElementType weaknessType;
 
-    /** Energy type this Pokémon resists (-20 damage, RF-01c); {@code null} if none. */
-    private String resistanceType;
+    /** Element this Pokémon resists (-20 damage, RF-01c); {@code null} if none. */
+    private ElementType resistanceType;
 
     /** Energy count required to retreat; {@code null} for non-Pokémon cards. */
     private Integer retreatCost;
