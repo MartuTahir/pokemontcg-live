@@ -34,4 +34,15 @@ public interface StatusEffectManager {
      * @param state current match state, mutated in place
      */
     void processBetweenTurns(GameState state);
+
+    /**
+     * Removes every active condition from the given Pokémon. Per RF-01e, all
+     * special conditions are cleared when a Pokémon is retreated to the Bench or
+     * evolves; this is a board-level transition that is not part of {@link #apply},
+     * so the {@code TurnManager} (or the retreat/evolution flow) invokes it
+     * explicitly.
+     *
+     * @param target the Pokémon in play whose conditions are cleared
+     */
+    void clear(CardInPlay target);
 }
