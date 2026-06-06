@@ -2,12 +2,15 @@ package ar.edu.utn.frc.tup.piii.engine.turn;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutOutcome;
+import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
@@ -17,6 +20,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
+import java.util.Set;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryReason;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryResult;
 import java.util.ArrayDeque;
@@ -39,14 +43,18 @@ import org.mockito.InOrder;
 class DefaultTurnManagerTest {
 
     private StatusEffectManager statusEffectManager;
+    private KnockoutResolver knockoutResolver;
     private VictoryConditionChecker victoryConditionChecker;
     private DefaultTurnManager turnManager;
 
     @BeforeEach
     void setUp() {
         statusEffectManager = mock(StatusEffectManager.class);
+        knockoutResolver = mock(KnockoutResolver.class);
+        when(knockoutResolver.resolve(any()))
+                .thenReturn(new KnockoutOutcome(List.of(), Set.of()));
         victoryConditionChecker = mock(VictoryConditionChecker.class);
-        turnManager = new DefaultTurnManager(statusEffectManager, victoryConditionChecker);
+        turnManager = new DefaultTurnManager(statusEffectManager, knockoutResolver, victoryConditionChecker);
     }
 
     // ----- startTurn -----
@@ -164,8 +172,8 @@ class DefaultTurnManagerTest {
     // ----- endTurn -----
 
     @Test
-    @DisplayName("RF-01b — endTurn procesa condiciones, chequea victoria y pasa el turno en ese orden")
-    void endTurn_processesConditionsThenChecksVictoryThenPassesTurn() {
+    @DisplayName("RF-01b — endTurn procesa condiciones, resuelve KO, chequea victoria y pasa el turno en ese orden")
+    void endTurn_processesConditionsThenResolvesKnockoutsThenChecksVictoryThenPassesTurn() {
         GameState state = gameWith(healthyPlayer(), healthyPlayer());
         state.setCurrentPlayer(Player.ONE);
         state.setCurrentPhase(TurnPhase.ATTACK);
@@ -173,8 +181,9 @@ class DefaultTurnManagerTest {
 
         turnManager.endTurn(state);
 
-        InOrder order = inOrder(statusEffectManager, victoryConditionChecker);
+        InOrder order = inOrder(statusEffectManager, knockoutResolver, victoryConditionChecker);
         order.verify(statusEffectManager).processBetweenTurns(state);
+        order.verify(knockoutResolver).resolve(state);
         order.verify(victoryConditionChecker).check(state);
         assertThat(state.getCurrentPlayer()).isEqualTo(Player.TWO);
         assertThat(state.getTurnNumber()).isEqualTo(4);
@@ -199,20 +208,14 @@ class DefaultTurnManagerTest {
     }
 
     @Test
-    @DisplayName("RF-01d — endTurn descarta el Activo que queda KO por el daño entre turnos")
-    void endTurn_discardsKnockedOutActive() {
-        Card pokemon = Card.builder().id("xy1-5").name("Pikachu").hp(60).build();
-        CardInPlay active = CardInPlay.builder().card(pokemon).damageCounters(6).build(); // 6*10 >= 60
-        PlayerState current = healthyPlayer();
-        current.setActivePokemon(active);
-        current.setDiscardPile(new ArrayList<>());
-        GameState state = gameWith(current, healthyPlayer());
+    @DisplayName("RF-01d — endTurn delega la resolución del KO en el KnockoutResolver")
+    void endTurn_delegatesKnockoutResolution() {
+        GameState state = gameWith(healthyPlayer(), healthyPlayer());
         state.setCurrentPhase(TurnPhase.ATTACK);
 
         turnManager.endTurn(state);
 
-        assertThat(current.getActivePokemon()).isNull();
-        assertThat(current.getDiscardPile()).extracting(Card::getId).containsExactly("xy1-5");
+        verify(knockoutResolver).resolve(state);
     }
 
     // ----- helpers -----
