@@ -74,17 +74,17 @@ public class TrainerEffectExecutor {
                             + trainerCard.getId() + "'.");
         }
         strategy.get().apply(state, context);
-        recordPlay(state, trainerCard);
+        recordPlay(state, trainerCard, context);
         return ValidationResult.ok();
     }
 
     /** Per-subtype bookkeeping shared by every card of that subtype (RF-02). */
-    private void recordPlay(GameState state, Card trainerCard) {
+    private void recordPlay(GameState state, Card trainerCard, EffectContext context) {
         PlayerState ps = state.getPlayers().get(state.getCurrentPlayer());
         switch (trainerCard.getType()) {
             case ENTRENADOR_PARTIDARIO -> ps.setSupporterPlayedThisTurn(true);
             case ENTRENADOR_ESTADIO -> replaceStadium(state, ps, trainerCard);
-            case ENTRENADOR_HERRAMIENTA -> attachTool(ps, trainerCard);
+            case ENTRENADOR_HERRAMIENTA -> attachTool(state, ps, trainerCard, context);
             // Objeto es ilimitado por turno (RF-02), no marca flag. El subtipo AS
             // Táctico no aplica a xy1 y fue removido del dominio (#82).
             case ENTRENADOR_OBJETO -> { }
@@ -111,16 +111,21 @@ public class TrainerEffectExecutor {
     }
 
     /**
-     * RF-02: a Tool is equipped to the Active Pokémon (max 1 per Pokémon).
+     * RF-02: a Tool is equipped to the player's chosen Pokémon — Active or any
+     * Bench slot (#107), max 1 Tool per Pokémon.
      *
-     * <p>Legality (an Active exists, its Tool slot is free) is the
-     * {@code RuleValidator}'s responsibility — this executor assumes an already
-     * validated play. The null-Active guard here is purely defensive.</p>
+     * <p>The target is the primary {@link EffectContext} entry; clients that omit
+     * it (pre-#107 callers) fall back to the Active. Legality (target exists,
+     * Tool slot free, target belongs to the current player) is the
+     * {@code RuleValidator}'s responsibility — the null-target guard here is
+     * purely defensive.</p>
      */
-    private void attachTool(PlayerState ps, Card tool) {
-        CardInPlay active = ps.getActivePokemon();
-        if (active != null) {
-            active.setAttachedTool(tool);
+    private void attachTool(GameState state, PlayerState ps, Card tool, EffectContext context) {
+        CardInPlay target = context.primaryTarget()
+                .flatMap(t -> EffectContext.resolve(state, t))
+                .orElseGet(ps::getActivePokemon);
+        if (target != null) {
+            target.setAttachedTool(tool);
         }
     }
 }

@@ -11,6 +11,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
+import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
@@ -373,6 +374,71 @@ class DefaultRuleValidatorTest {
             assertThat(result.valid()).isFalse();
             assertThat(result.errorMessage())
                     .contains("No puedes adjuntar más de una Herramienta por Pokémon");
+        }
+
+        @Test
+        @DisplayName("Herramienta sobre un Pokémon de Banca con slot libre → válida (#107)")
+        void herramientaOnBenchWithFreeSlot_isValid() {
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    healthyActive(), 2);
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("tool", CardType.ENTRENADOR_HERRAMIENTA),
+                            List.of(TargetRef.bench(Player.ONE, 0))));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Herramienta sobre un Pokémon de Banca con Tool adjunta → inválida (#107)")
+        void herramientaOnBenchWithToolAttached_isInvalid() {
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    healthyActive(), 2);
+            playerStateOf(state, Player.ONE).getBench().get(0)
+                    .setAttachedTool(card("existing-tool", CardType.ENTRENADOR_HERRAMIENTA));
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("new-tool", CardType.ENTRENADOR_HERRAMIENTA),
+                            List.of(TargetRef.bench(Player.ONE, 0))));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage())
+                    .contains("No puedes adjuntar más de una Herramienta por Pokémon");
+        }
+
+        @Test
+        @DisplayName("Herramienta sobre una posición de Banca vacía → inválida (#107)")
+        void herramientaOnEmptyBenchSlot_isInvalid() {
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    healthyActive(), 0);
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("tool", CardType.ENTRENADOR_HERRAMIENTA),
+                            List.of(TargetRef.bench(Player.ONE, 0))));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage())
+                    .contains("No hay un Pokémon en esa posición");
+        }
+
+        @Test
+        @DisplayName("Herramienta sobre un Pokémon del rival → inválida (#107)")
+        void herramientaOnRivalPokemon_isInvalid() {
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    healthyActive());
+            playerStateOf(state, Player.TWO).setActivePokemon(healthyActive());
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("tool", CardType.ENTRENADOR_HERRAMIENTA),
+                            List.of(TargetRef.active(Player.TWO))));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage())
+                    .contains("Solo puedes adjuntar una Herramienta a tus propios Pokémon");
         }
 
         @Test

@@ -166,6 +166,23 @@ class TrainerEffectExecutorTest {
     }
 
     @Test
+    @DisplayName("RF-02 / #107 — Herramienta con target a Banca: se adjunta al Pokémon de Banca elegido")
+    void execute_tool_withBenchTarget_attachesToBench() {
+        PlayerState current = activePlayer();
+        CardInPlay benched = CardInPlay.builder().card(card("xy1-2")).build();
+        current.getBench().add(benched);
+        GameState state = gameWith(current, activePlayer());
+        Card muscleBand = trainer("xy1-121", CardType.ENTRENADOR_HERRAMIENTA);
+
+        ValidationResult result = executor.execute(state, muscleBand,
+                EffectContext.of(TargetRef.bench(Player.ONE, 0)));
+
+        assertThat(result.valid()).isTrue();
+        assertThat(benched.getAttachedTool()).isSameAs(muscleBand);
+        assertThat(current.getActivePokemon().getAttachedTool()).isNull();
+    }
+
+    @Test
     @DisplayName("#101 — el contexto con targets elegidos llega intacto a la strategy")
     void execute_forwardsEffectContextToStrategy() {
         ContextRecordingStrategy recording = new ContextRecordingStrategy();
