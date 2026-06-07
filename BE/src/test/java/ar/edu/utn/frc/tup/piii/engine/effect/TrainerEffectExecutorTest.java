@@ -40,7 +40,7 @@ class TrainerEffectExecutorTest {
 
     @BeforeEach
     void setUp() {
-        EffectRegistry registry = new DefaultEffectRegistry(List.of(
+        TrainerEffectRegistry registry = new DefaultTrainerEffectRegistry(List.of(
                 new ProfessorSycamoreEffect(),
                 new SuperPotionEffect(),
                 new MuscleBandEffect(),
@@ -170,7 +170,7 @@ class TrainerEffectExecutorTest {
     void execute_forwardsEffectContextToStrategy() {
         ContextRecordingStrategy recording = new ContextRecordingStrategy();
         TrainerEffectExecutor recordingExecutor =
-                new TrainerEffectExecutor(new DefaultEffectRegistry(List.of(recording)));
+                new TrainerEffectExecutor(new DefaultTrainerEffectRegistry(List.of(recording)));
         GameState state = gameWith(activePlayer(), activePlayer());
         EffectContext context = EffectContext.of(TargetRef.bench(Player.ONE, 0));
 
@@ -186,7 +186,7 @@ class TrainerEffectExecutorTest {
     void execute_withoutContext_usesNone() {
         ContextRecordingStrategy recording = new ContextRecordingStrategy();
         TrainerEffectExecutor recordingExecutor =
-                new TrainerEffectExecutor(new DefaultEffectRegistry(List.of(recording)));
+                new TrainerEffectExecutor(new DefaultTrainerEffectRegistry(List.of(recording)));
         GameState state = gameWith(activePlayer(), activePlayer());
 
         recordingExecutor.execute(state, trainer("xy1-999", CardType.ENTRENADOR_OBJETO));

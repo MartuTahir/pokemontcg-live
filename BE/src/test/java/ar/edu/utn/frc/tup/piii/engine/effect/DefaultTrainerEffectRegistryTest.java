@@ -9,17 +9,18 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * Resolution of {@link DefaultEffectRegistry} (RF-02): a hit returns the strategy
- * keyed by card id, a miss returns empty (no exception, the engine is never
- * broken), and colliding ids fail fast at construction.
+ * Resolution of {@link DefaultTrainerEffectRegistry} (RF-02): a hit returns the
+ * strategy keyed by card id, a miss returns empty (no exception, the engine is
+ * never broken), and colliding ids fail fast at construction.
  */
-class DefaultEffectRegistryTest {
+class DefaultTrainerEffectRegistryTest {
 
     @Test
     @DisplayName("RF-02 — find devuelve la estrategia registrada para ese id (hit)")
     void find_returnsStrategy_onHit() {
         TrainerEffectStrategy potion = strategy("xy1-128");
-        EffectRegistry registry = new DefaultEffectRegistry(List.of(strategy("xy1-122"), potion));
+        TrainerEffectRegistry registry =
+                new DefaultTrainerEffectRegistry(List.of(strategy("xy1-122"), potion));
 
         assertThat(registry.find("xy1-128")).containsSame(potion);
     }
@@ -27,7 +28,8 @@ class DefaultEffectRegistryTest {
     @Test
     @DisplayName("RF-02 — find devuelve vacío para un id desconocido (miss), no lanza")
     void find_returnsEmpty_onMiss() {
-        EffectRegistry registry = new DefaultEffectRegistry(List.of(strategy("xy1-122")));
+        TrainerEffectRegistry registry =
+                new DefaultTrainerEffectRegistry(List.of(strategy("xy1-122")));
 
         assertThat(registry.find("xy1-999")).isEmpty();
     }
@@ -37,7 +39,7 @@ class DefaultEffectRegistryTest {
     void construction_failsFast_onDuplicateId() {
         List<TrainerEffectStrategy> colliding = List.of(strategy("xy1-122"), strategy("xy1-122"));
 
-        assertThatThrownBy(() -> new DefaultEffectRegistry(colliding))
+        assertThatThrownBy(() -> new DefaultTrainerEffectRegistry(colliding))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("xy1-122");
     }

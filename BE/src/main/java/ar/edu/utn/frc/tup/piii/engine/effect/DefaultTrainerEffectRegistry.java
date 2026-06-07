@@ -6,15 +6,16 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Default {@link EffectRegistry} backed by an immutable {@code id -> strategy}
- * map built from the available {@link TrainerEffectStrategy} implementations.
+ * Default {@link TrainerEffectRegistry} backed by an immutable
+ * {@code id -> strategy} map built from the available
+ * {@link TrainerEffectStrategy} implementations.
  *
  * <p>Plain POJO with no framework annotations: a {@code @Configuration} in the
  * {@code configs} package assembles the strategy list and wires this bean,
  * keeping the engine decoupled from Spring (enforced by the ArchUnit isolation
  * test).</p>
  */
-public class DefaultEffectRegistry implements EffectRegistry {
+public class DefaultTrainerEffectRegistry implements TrainerEffectRegistry {
 
     private final Map<String, EffectStrategy> byCardId;
 
@@ -23,7 +24,7 @@ public class DefaultEffectRegistry implements EffectRegistry {
      *                   {@link TrainerEffectStrategy#cardId()} as the lookup key
      * @throws IllegalArgumentException if two strategies declare the same card id
      */
-    public DefaultEffectRegistry(List<? extends TrainerEffectStrategy> strategies) {
+    public DefaultTrainerEffectRegistry(List<? extends TrainerEffectStrategy> strategies) {
         Map<String, EffectStrategy> map = new LinkedHashMap<>();
         for (TrainerEffectStrategy strategy : strategies) {
             EffectStrategy previous = map.putIfAbsent(strategy.cardId(), strategy);

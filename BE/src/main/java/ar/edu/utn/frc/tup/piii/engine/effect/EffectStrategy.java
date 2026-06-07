@@ -11,6 +11,14 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
  * by card or attack identifier, so adding a new card means adding a new
  * implementation — never modifying the engine (Open/Closed Principle).</p>
  *
+ * <p><b>Why this name stays generic (#102):</b> this is the root contract for
+ * every effect that operates on the whole {@code GameState} — Trainer cards
+ * today ({@link TrainerEffectStrategy}), abilities or other state-wide effects
+ * tomorrow. Scope-specific naming lives one level down: the Trainer registry is
+ * {@link TrainerEffectRegistry}, parallel to {@link AttackEffectRegistry} for
+ * {@link AttackEffectStrategy} (a deliberately separate contract over
+ * {@code AttackContext}).</p>
+ *
  * <p>Implementations read the actor from the given {@link GameState} (e.g.
  * {@code state.getCurrentPlayer()}) and the player's chosen target(s) from the
  * {@link EffectContext} (#101). Effects that need no selection ignore the

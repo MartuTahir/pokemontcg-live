@@ -33,9 +33,9 @@ import java.util.Optional;
  */
 public class TrainerEffectExecutor {
 
-    private final EffectRegistry registry;
+    private final TrainerEffectRegistry registry;
 
-    public TrainerEffectExecutor(EffectRegistry registry) {
+    public TrainerEffectExecutor(TrainerEffectRegistry registry) {
         this.registry = registry;
     }
 
