@@ -360,6 +360,22 @@ class DefaultRuleValidatorTest {
         }
 
         @Test
+        @DisplayName("Herramienta sobre un Activo con Tool ya adjunta → inválida (#99)")
+        void herramientaOnActiveWithToolAttached_isInvalid() {
+            CardInPlay active = healthyActive();
+            active.setAttachedTool(card("existing-tool", CardType.ENTRENADOR_HERRAMIENTA));
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, active);
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("new-tool", CardType.ENTRENADOR_HERRAMIENTA)));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage())
+                    .contains("No puedes adjuntar más de una Herramienta por Pokémon");
+        }
+
+        @Test
         @DisplayName("Partidario sin haber jugado uno este turno → válida")
         void supporterNotYetPlayed_isValid() {
             GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);

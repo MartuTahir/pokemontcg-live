@@ -208,8 +208,10 @@ public class DefaultRuleValidator implements RuleValidator {
             return ValidationResult.invalid(
                     "No hay un Pokémon Activo al cual unir la Herramienta.");
         }
-        // TODO #99 (Jero): rechazar si el Activo ya tiene una Herramienta adjunta
-        // (active.getAttachedTool() != null) — máx 1 por Pokémon (RF-02), con su test.
+        if (active.getAttachedTool() != null) {
+            return ValidationResult.invalid(
+                    "No puedes adjuntar más de una Herramienta por Pokémon.");
+        }
         return ValidationResult.ok();
     }
 
