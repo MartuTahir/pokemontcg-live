@@ -42,15 +42,22 @@ class GameStateTest {
     }
 
     @Test
-    @DisplayName("RF-02 — el Estadio activo se guarda en el campo compartido")
-    void sharedField_whenSet_isStored() {
+    @DisplayName("RF-02 — el Estadio activo se guarda en el campo compartido junto a su dueño")
+    void sharedField_whenSet_storesCardAndOwner() {
         Card stadium = Card.builder()
                 .id("xy1-117")
                 .type(CardType.ENTRENADOR_ESTADIO)
                 .build();
+        StadiumInPlay inPlay = StadiumInPlay.builder()
+                .card(stadium)
+                .owner(Player.TWO)
+                .build();
 
-        GameState state = GameState.builder().sharedField(stadium).build();
+        GameState state = GameState.builder().sharedField(inPlay).build();
 
-        assertThat(state.getSharedField()).isSameAs(stadium);
+        assertThat(state.getSharedField().getCard()).isSameAs(stadium);
+        assertThat(state.getSharedField().getOwner())
+                .as("el estado compartido registra quién colocó el Estadio (#100)")
+                .isEqualTo(Player.TWO);
     }
 }

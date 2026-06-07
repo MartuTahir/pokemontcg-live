@@ -1,6 +1,5 @@
 package ar.edu.utn.frc.tup.piii.engine.model.state;
 
-import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import java.util.EnumMap;
 import java.util.Map;
 import lombok.AllArgsConstructor;
@@ -45,6 +44,10 @@ public class GameState {
     @Builder.Default
     private Map<Player, PlayerState> players = new EnumMap<>(Player.class);
 
-    /** The active Stadium card in the shared field; {@code null} if none (RF-02). */
-    private Card sharedField;
+    /**
+     * The active Stadium in the shared field with the player who placed it, or
+     * {@code null} if none (RF-02). The owner determines whose discard pile
+     * receives the card when a new Stadium replaces it (#100).
+     */
+    private StadiumInPlay sharedField;
 }

@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import java.util.Optional;
 
 /**
@@ -79,15 +80,19 @@ public class TrainerEffectExecutor {
 
     /**
      * RF-02: a new Stadium replaces the one in play; the previous Stadium is
-     * discarded. Owner tracking on the shared field is a future refinement, so the
-     * replaced card goes to the current player's discard pile.
+     * discarded to <em>its owner's</em> discard pile (#100) — the shared field
+     * tracks who placed it, so a rival's Stadium never lands in the current
+     * player's discard. The new Stadium is registered under the current player.
      */
     private void replaceStadium(GameState state, PlayerState ps, Card stadium) {
-        Card previous = state.getSharedField();
+        StadiumInPlay previous = state.getSharedField();
         if (previous != null) {
-            ps.getDiscardPile().add(previous);
+            state.getPlayers().get(previous.getOwner()).getDiscardPile().add(previous.getCard());
         }
-        state.setSharedField(stadium);
+        state.setSharedField(StadiumInPlay.builder()
+                .card(stadium)
+                .owner(state.getCurrentPlayer())
+                .build());
         ps.setStadiumPlayedThisTurn(true);
     }
 
