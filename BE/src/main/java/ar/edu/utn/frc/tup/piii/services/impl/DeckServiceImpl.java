@@ -8,6 +8,7 @@ import ar.edu.utn.frc.tup.piii.dtos.decks.DeckDetailResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckLineRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.decks.DeckValidationResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
 import ar.edu.utn.frc.tup.piii.entities.DeckCardEntity;
 import ar.edu.utn.frc.tup.piii.entities.DeckCardId;
@@ -88,6 +89,20 @@ public class DeckServiceImpl implements DeckService {
     public void deleteDeck(Long deckId, Long userId) {
         DeckEntity deck = loadOwnedDeck(deckId, userId);
         deckRepository.delete(deck);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DeckValidationResponseDto validateExistingDeck(Long deckId, Long userId) {
+        DeckEntity deck = loadOwnedDeck(deckId, userId);
+        DeckComposition composition = deckMapper.toComposition(deck);
+        DeckValidationResult result = deckValidator.validate(composition);
+        return DeckValidationResponseDto.builder()
+                .valid(result.valid())
+                .violations(result.violations().stream()
+                        .map(deckMapper::toViolationDto)
+                        .toList())
+                .build();
     }
 
     // ---- helpers -----------------------------------------------------------

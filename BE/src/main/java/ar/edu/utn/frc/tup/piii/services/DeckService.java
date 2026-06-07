@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.services;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckDetailResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.decks.DeckValidationResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.UserEntity;
 import java.util.List;
 
@@ -31,4 +32,12 @@ public interface DeckService {
 
     /** Removes a deck owned by the user. */
     void deleteDeck(Long deckId, Long userId);
+
+    /**
+     * Dry-run revalidation of a persisted deck against RF-04. Never mutates the
+     * deck and never throws {@code DeckInvalidException}: always returns the
+     * outcome (valid + list of violations). Raises {@code DeckNotFoundException}
+     * when the deck does not exist or is not owned by the caller.
+     */
+    DeckValidationResponseDto validateExistingDeck(Long deckId, Long userId);
 }
