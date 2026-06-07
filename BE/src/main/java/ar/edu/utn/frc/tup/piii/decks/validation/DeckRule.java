@@ -17,13 +17,6 @@ public enum DeckRule {
      */
     MAX_COPIES_PER_NAME,
 
-    /**
-     * At most 1 AS TÁCTICO card ({@code ENTRENADOR_AS_TACTICO}) in the whole
-     * deck. Never triggers for the xy1 set (it has no AS TÁCTICO cards) but is
-     * enforced as part of the contract.
-     */
-    MAX_ONE_AS_TACTICO,
-
     /** The deck must contain at least 1 basic Pokémon ({@code POKEMON_BASICO}). */
     MIN_ONE_BASIC
 }

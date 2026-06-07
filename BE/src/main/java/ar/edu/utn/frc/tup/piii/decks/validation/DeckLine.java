@@ -15,8 +15,8 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
  *
  * <p>Only the fields the rules actually need are carried: the {@code cardName}
  * (copy limits are counted by name, not by id) and the {@link CardType}
- * (basic-Pokémon and AS TÁCTICO checks). {@code quantity} is the number of
- * copies of this exact card.</p>
+ * (basic-Pokémon check). {@code quantity} is the number of copies of this
+ * exact card.</p>
  *
  * @param cardName the printed card name, used to enforce the per-name copy limit
  * @param type     the canonical card category

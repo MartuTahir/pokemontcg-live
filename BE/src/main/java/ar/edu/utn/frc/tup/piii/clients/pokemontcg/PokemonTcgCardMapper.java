@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.clients.pokemontcg;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgCardDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgTypeValueDto;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -58,15 +59,16 @@ public class PokemonTcgCardMapper {
                     "set.id is required on pokemontcg.io card " + dto.id());
         }
 
+        CardType cardType = resolveCardType(dto);
         return CardEntity.builder()
                 .id(dto.id())
                 .name(dto.name())
-                .type(resolveCardType(dto))
-                .pokemonType(firstOrNull(dto.types()))
+                .type(cardType)
+                .elementType(resolveElement(dto, cardType))
                 .hp(parseHp(dto.hp()))
                 .attacksJson(serializeAttacks(dto))
-                .weaknessType(firstTypeOrWarn(dto.weaknesses(), "weaknesses", dto.id()))
-                .resistanceType(firstTypeOrWarn(dto.resistances(), "resistances", dto.id()))
+                .weaknessType(firstElementOrWarn(dto.weaknesses(), "weaknesses", dto.id()))
+                .resistanceType(firstElementOrWarn(dto.resistances(), "resistances", dto.id()))
                 .retreatCost(dto.convertedRetreatCost())
                 .imageUrl(dto.images() == null ? null : dto.images().large())
                 .setCode(dto.set().id())
@@ -159,9 +161,34 @@ public class PokemonTcgCardMapper {
         }
     }
 
-    private String firstTypeOrWarn(List<PokemonTcgTypeValueDto> values,
-                                   String fieldName,
-                                   String cardId) {
+    /**
+     * Resolves the card's {@link ElementType}. For Pokémon it comes from the
+     * API {@code types}; for <em>basic</em> Energy cards the API gives no
+     * {@code types}, so it is derived from the name ({@code "Fire Energy"} ->
+     * {@link ElementType#FIRE}). Trainers and special energies have no single
+     * element and map to {@code null}.
+     */
+    private ElementType resolveElement(PokemonTcgCardDto dto, CardType cardType) {
+        if (isPokemon(cardType)) {
+            String raw = firstOrNull(dto.types());
+            return raw == null ? null : ElementType.fromApi(raw);
+        }
+        if (cardType == CardType.ENERGIA_BASICA) {
+            return ElementType.fromEnergyCardName(dto.name());
+        }
+        return null;
+    }
+
+    private static boolean isPokemon(CardType cardType) {
+        return cardType == CardType.POKEMON_BASICO
+                || cardType == CardType.POKEMON_FASE_1
+                || cardType == CardType.POKEMON_FASE_2
+                || cardType == CardType.POKEMON_EX;
+    }
+
+    private ElementType firstElementOrWarn(List<PokemonTcgTypeValueDto> values,
+                                           String fieldName,
+                                           String cardId) {
         if (values == null || values.isEmpty()) {
             return null;
         }
@@ -170,7 +197,7 @@ public class PokemonTcgCardMapper {
                     + "Extend CardEntity if multi-type support becomes required.",
                     cardId, values.size(), fieldName, values.get(0).type());
         }
-        return values.get(0).type();
+        return ElementType.fromApi(values.get(0).type());
     }
 
     private static String firstOrNull(List<String> values) {

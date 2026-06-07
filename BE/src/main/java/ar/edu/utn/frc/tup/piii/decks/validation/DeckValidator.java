@@ -12,15 +12,17 @@ import java.util.stream.Collectors;
  * no transport — callers map their own model into a {@link DeckComposition}
  * first.
  *
- * <p>The four rules enforced ({@link DeckRule}):</p>
+ * <p>The three rules enforced ({@link DeckRule}):</p>
  * <ol>
  *   <li>{@link DeckRule#SIZE_60} — exactly 60 cards.</li>
  *   <li>{@link DeckRule#MAX_COPIES_PER_NAME} — at most 4 copies of any one card
  *       name, except basic Energy ({@code ENERGIA_BASICA}), which is unlimited.</li>
- *   <li>{@link DeckRule#MAX_ONE_AS_TACTICO} — at most 1 AS TÁCTICO card in the
- *       whole deck (never fires for xy1, which has none, but enforced anyway).</li>
  *   <li>{@link DeckRule#MIN_ONE_BASIC} — at least 1 basic Pokémon.</li>
  * </ol>
+ *
+ * <p>The "max 1 AS TÁCTICO per deck" rule was removed (#82): the mandatory xy1
+ * set has no ACE SPEC cards. It only applies if an optional set containing
+ * ACE SPEC cards is ever added (cátedra ruling, Discord 2026-06-04).</p>
  *
  * <p>Validation does not stop at the first failure: every broken rule is
  * collected so the deck builder can show all problems at once (RNF-06).</p>
@@ -33,11 +35,8 @@ public class DeckValidator {
     /** Maximum copies of a single card name (basic Energy excepted). */
     static final int MAX_COPIES_PER_NAME = 4;
 
-    /** Maximum AS TÁCTICO cards allowed in the whole deck. */
-    static final int MAX_AS_TACTICO = 1;
-
     /**
-     * Validates a deck composition against all four deck-construction rules.
+     * Validates a deck composition against all three deck-construction rules.
      *
      * @param deck the deck to validate; must not be {@code null}
      * @return a {@link DeckValidationResult} that is valid when no rule is
@@ -48,7 +47,6 @@ public class DeckValidator {
 
         checkSize(deck, violations);
         checkCopiesPerName(deck, violations);
-        checkAsTactico(deck, violations);
         checkAtLeastOneBasic(deck, violations);
 
         return violations.isEmpty()
@@ -84,21 +82,7 @@ public class DeckValidator {
                                 .formatted(entry.getKey(), MAX_COPIES_PER_NAME, entry.getValue()))));
     }
 
-    /** Rule 3: at most one AS TÁCTICO card in the whole deck. */
-    private void checkAsTactico(DeckComposition deck, List<DeckRuleViolation> violations) {
-        int asTactico = deck.lines().stream()
-                .filter(line -> line.type() == CardType.ENTRENADOR_AS_TACTICO)
-                .mapToInt(DeckLine::quantity)
-                .sum();
-
-        if (asTactico > MAX_AS_TACTICO) {
-            violations.add(new DeckRuleViolation(DeckRule.MAX_ONE_AS_TACTICO,
-                    "El mazo solo puede tener %d carta de AS TÁCTICO (tiene %d)."
-                            .formatted(MAX_AS_TACTICO, asTactico)));
-        }
-    }
-
-    /** Rule 4: the deck must contain at least one basic Pokémon. */
+    /** Rule 3: the deck must contain at least one basic Pokémon. */
     private void checkAtLeastOneBasic(DeckComposition deck, List<DeckRuleViolation> violations) {
         boolean hasBasic = deck.lines().stream()
                 .anyMatch(line -> line.type() == CardType.POKEMON_BASICO && line.quantity() > 0);

@@ -59,7 +59,7 @@ Estas son las que más fácil se olvidan o más fácil rompen el TPI. Si el usua
 
 - Implementar **exactamente** las reglas RF-01 a RF-07 del TPI y los detalles del XY1 Rulebook.
 - **Set obligatorio**: `xy1` (XY Unlimited, 146 cartas). Otras expansiones = opcional, suma bonus.
-- **Restricciones del mazo**: exactamente 60 cartas · máximo 4 copias del mismo nombre (excepto Energía Básica, sin límite) · máximo 1 carta de AS TÁCTICO en todo el mazo · al menos 1 Pokémon Básico.
+- **Restricciones del mazo**: exactamente 60 cartas · máximo 4 copias del mismo nombre (excepto Energía Básica, sin límite) · al menos 1 Pokémon Básico. *(La regla "máximo 1 AS TÁCTICO por mazo" NO aplica: xy1 no contiene cartas ACE SPEC. Solo aplica si se agrega opcionalmente un set que las incluya — criterio de cátedra 2026-06-04.)*
 - **Orden de procesamiento entre turnos**: (1) Envenenado → (2) Quemado → (3) Dormido → (4) Paralizado. Después chequear KO.
 - **Compatibilidad de condiciones**: Dormido/Confundido/Paralizado son mutuamente excluyentes; Quemado y Envenenado son independientes y pueden coexistir entre sí y con cualquiera de las otras tres.
 - **Cálculo de daño** sigue la secuencia exacta de RF-01c (base → modificadores atacante → debilidad ×2 → resistencia −20 → modificadores defensor → contadores).
