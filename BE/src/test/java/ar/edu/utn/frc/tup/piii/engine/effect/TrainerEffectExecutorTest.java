@@ -183,6 +183,20 @@ class TrainerEffectExecutorTest {
     }
 
     @Test
+    @DisplayName("#107 — target declarado pero no resoluble: la Tool no cae silenciosamente al Activo")
+    void execute_tool_withUnresolvableTarget_doesNotAttach() {
+        PlayerState current = activePlayer(); // Active sin tool, bench vacía
+        GameState state = gameWith(current, activePlayer());
+        Card muscleBand = trainer("xy1-121", CardType.ENTRENADOR_HERRAMIENTA);
+
+        ValidationResult result = executor.execute(state, muscleBand,
+                EffectContext.of(TargetRef.bench(Player.ONE, 0))); // bench vacía → unresolvable
+
+        assertThat(result.valid()).isTrue();
+        assertThat(current.getActivePokemon().getAttachedTool()).isNull();
+    }
+
+    @Test
     @DisplayName("#101 — el contexto con targets elegidos llega intacto a la strategy")
     void execute_forwardsEffectContextToStrategy() {
         ContextRecordingStrategy recording = new ContextRecordingStrategy();

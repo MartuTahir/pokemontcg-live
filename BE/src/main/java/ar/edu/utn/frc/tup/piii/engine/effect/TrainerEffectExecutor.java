@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.effect;
 
+import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
@@ -114,16 +115,22 @@ public class TrainerEffectExecutor {
      * RF-02: a Tool is equipped to the player's chosen Pokémon — Active or any
      * Bench slot (#107), max 1 Tool per Pokémon.
      *
-     * <p>The target is the primary {@link EffectContext} entry; clients that omit
-     * it (pre-#107 callers) fall back to the Active. Legality (target exists,
-     * Tool slot free, target belongs to the current player) is the
-     * {@code RuleValidator}'s responsibility — the null-target guard here is
-     * purely defensive.</p>
+     * <p>The target is the primary {@link EffectContext} entry. Two cases are
+     * intentionally kept apart so a bypassed validator does not silently attach
+     * the Tool to the wrong Pokémon:</p>
+     * <ul>
+     *   <li>no target declared (pre-#107 callers) → fall back to the Active;</li>
+     *   <li>target declared but unresolvable (e.g. out-of-range bench index) →
+     *       do not attach anywhere. In a well-behaved flow the
+     *       {@code RuleValidator} already rejected it; this branch is purely
+     *       defensive and must fail fast rather than guess.</li>
+     * </ul>
      */
     private void attachTool(GameState state, PlayerState ps, Card tool, EffectContext context) {
-        CardInPlay target = context.primaryTarget()
-                .flatMap(t -> EffectContext.resolve(state, t))
-                .orElseGet(ps::getActivePokemon);
+        Optional<TargetRef> declared = context.primaryTarget();
+        CardInPlay target = declared.isEmpty()
+                ? ps.getActivePokemon()
+                : EffectContext.resolve(state, declared.get()).orElse(null);
         if (target != null) {
             target.setAttachedTool(tool);
         }
