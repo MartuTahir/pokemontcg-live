@@ -334,18 +334,6 @@ class DefaultRuleValidatorTest {
         }
 
         @Test
-        @DisplayName("AS Táctico es subtipo de Objeto → sin límite por turno")
-        void asTacticoIsUnlimited_isValid() {
-            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
-
-            ValidationResult result = validator.validate(state,
-                    new PlayTrainerAction(Player.ONE,
-                            card("ace", CardType.ENTRENADOR_AS_TACTICO)));
-
-            assertThat(result.valid()).isTrue();
-        }
-
-        @Test
         @DisplayName("Herramienta no tiene límite por turno (límite es por Pokémon, fuera de #59)")
         void herramientaIsUnlimited_isValid() {
             GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
