@@ -65,7 +65,7 @@ export class CardService {
  * coerced from the optional DTO trusting the BE catalog invariants (every
  * xy1 card always carries id/name/type/imageUrl/setCode).
  */
-function toCard(dto: CardResponseDto): Card {
+export function toCard(dto: CardResponseDto): Card {
   return {
     id: dto.id ?? '',
     name: dto.name ?? '',
