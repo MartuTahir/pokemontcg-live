@@ -6,6 +6,8 @@ api/admin.serviceInterface.ts
 api/api.ts
 api/cards.service.ts
 api/cards.serviceInterface.ts
+api/decks.service.ts
+api/decks.serviceInterface.ts
 api/ping-controller.service.ts
 api/ping-controller.serviceInterface.ts
 configuration.ts
@@ -14,6 +16,14 @@ git_push.sh
 index.ts
 model/attack-response-dto.ts
 model/card-response-dto.ts
+model/deck-detail-response-dto.ts
+model/deck-invalid-response-dto.ts
+model/deck-line-request-dto.ts
+model/deck-line-response-dto.ts
+model/deck-request-dto.ts
+model/deck-response-dto.ts
+model/deck-rule-violation-dto.ts
+model/deck-validation-response-dto.ts
 model/error-api.ts
 model/import-cards-response-dto.ts
 model/models.ts

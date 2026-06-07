@@ -27,21 +27,21 @@ export interface CardResponseDto {
      */
     type?: CardResponseDto.TypeEnum;
     /**
-     * Element of the card: a Pokémon's type or the element a basic Energy provides; null for Trainers and special energies
+     * Element of the card: a Pokémon\'s type or the element a basic Energy provides; null for Trainers and special energies
      */
-    elementType?: string;
+    elementType?: CardResponseDto.ElementTypeEnum;
     /**
      * Hit points; null for non-Pokémon cards
      */
     hp?: number;
     /**
-     * Energy type the card is weak to; null when not applicable
+     * Element the card is weak to; null when not applicable
      */
-    weaknessType?: string;
+    weaknessType?: CardResponseDto.WeaknessTypeEnum;
     /**
-     * Energy type the card resists; null when not applicable
+     * Element the card resists; null when not applicable
      */
-    resistanceType?: string;
+    resistanceType?: CardResponseDto.ResistanceTypeEnum;
     /**
      * Energy cost to retreat the Pokémon; null for non-Pokémon cards
      */
@@ -64,7 +64,7 @@ export interface CardResponseDto {
     attacks?: Array<AttackResponseDto>;
 }
 export namespace CardResponseDto {
-    export type TypeEnum = 'POKEMON_BASICO' | 'POKEMON_FASE_1' | 'POKEMON_FASE_2' | 'POKEMON_EX' | 'ENERGIA_BASICA' | 'ENERGIA_ESPECIAL' | 'ENTRENADOR_OBJETO' | 'ENTRENADOR_AS_TACTICO' | 'ENTRENADOR_PARTIDARIO' | 'ENTRENADOR_ESTADIO' | 'ENTRENADOR_HERRAMIENTA';
+    export type TypeEnum = 'POKEMON_BASICO' | 'POKEMON_FASE_1' | 'POKEMON_FASE_2' | 'POKEMON_EX' | 'ENERGIA_BASICA' | 'ENERGIA_ESPECIAL' | 'ENTRENADOR_OBJETO' | 'ENTRENADOR_PARTIDARIO' | 'ENTRENADOR_ESTADIO' | 'ENTRENADOR_HERRAMIENTA';
     export const TypeEnum = {
         PokemonBasico: 'POKEMON_BASICO' as TypeEnum,
         PokemonFase1: 'POKEMON_FASE_1' as TypeEnum,
@@ -73,10 +73,51 @@ export namespace CardResponseDto {
         EnergiaBasica: 'ENERGIA_BASICA' as TypeEnum,
         EnergiaEspecial: 'ENERGIA_ESPECIAL' as TypeEnum,
         EntrenadorObjeto: 'ENTRENADOR_OBJETO' as TypeEnum,
-        EntrenadorAsTactico: 'ENTRENADOR_AS_TACTICO' as TypeEnum,
         EntrenadorPartidario: 'ENTRENADOR_PARTIDARIO' as TypeEnum,
         EntrenadorEstadio: 'ENTRENADOR_ESTADIO' as TypeEnum,
         EntrenadorHerramienta: 'ENTRENADOR_HERRAMIENTA' as TypeEnum
+    };
+    export type ElementTypeEnum = 'FIRE' | 'WATER' | 'GRASS' | 'LIGHTNING' | 'PSYCHIC' | 'FIGHTING' | 'DARKNESS' | 'METAL' | 'FAIRY' | 'DRAGON' | 'COLORLESS';
+    export const ElementTypeEnum = {
+        Fire: 'FIRE' as ElementTypeEnum,
+        Water: 'WATER' as ElementTypeEnum,
+        Grass: 'GRASS' as ElementTypeEnum,
+        Lightning: 'LIGHTNING' as ElementTypeEnum,
+        Psychic: 'PSYCHIC' as ElementTypeEnum,
+        Fighting: 'FIGHTING' as ElementTypeEnum,
+        Darkness: 'DARKNESS' as ElementTypeEnum,
+        Metal: 'METAL' as ElementTypeEnum,
+        Fairy: 'FAIRY' as ElementTypeEnum,
+        Dragon: 'DRAGON' as ElementTypeEnum,
+        Colorless: 'COLORLESS' as ElementTypeEnum
+    };
+    export type WeaknessTypeEnum = 'FIRE' | 'WATER' | 'GRASS' | 'LIGHTNING' | 'PSYCHIC' | 'FIGHTING' | 'DARKNESS' | 'METAL' | 'FAIRY' | 'DRAGON' | 'COLORLESS';
+    export const WeaknessTypeEnum = {
+        Fire: 'FIRE' as WeaknessTypeEnum,
+        Water: 'WATER' as WeaknessTypeEnum,
+        Grass: 'GRASS' as WeaknessTypeEnum,
+        Lightning: 'LIGHTNING' as WeaknessTypeEnum,
+        Psychic: 'PSYCHIC' as WeaknessTypeEnum,
+        Fighting: 'FIGHTING' as WeaknessTypeEnum,
+        Darkness: 'DARKNESS' as WeaknessTypeEnum,
+        Metal: 'METAL' as WeaknessTypeEnum,
+        Fairy: 'FAIRY' as WeaknessTypeEnum,
+        Dragon: 'DRAGON' as WeaknessTypeEnum,
+        Colorless: 'COLORLESS' as WeaknessTypeEnum
+    };
+    export type ResistanceTypeEnum = 'FIRE' | 'WATER' | 'GRASS' | 'LIGHTNING' | 'PSYCHIC' | 'FIGHTING' | 'DARKNESS' | 'METAL' | 'FAIRY' | 'DRAGON' | 'COLORLESS';
+    export const ResistanceTypeEnum = {
+        Fire: 'FIRE' as ResistanceTypeEnum,
+        Water: 'WATER' as ResistanceTypeEnum,
+        Grass: 'GRASS' as ResistanceTypeEnum,
+        Lightning: 'LIGHTNING' as ResistanceTypeEnum,
+        Psychic: 'PSYCHIC' as ResistanceTypeEnum,
+        Fighting: 'FIGHTING' as ResistanceTypeEnum,
+        Darkness: 'DARKNESS' as ResistanceTypeEnum,
+        Metal: 'METAL' as ResistanceTypeEnum,
+        Fairy: 'FAIRY' as ResistanceTypeEnum,
+        Dragon: 'DRAGON' as ResistanceTypeEnum,
+        Colorless: 'COLORLESS' as ResistanceTypeEnum
     };
 }
 
