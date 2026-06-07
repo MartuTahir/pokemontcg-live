@@ -1,0 +1,23 @@
+.validation-panel {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+
+  &--valid {
+    background: #e8f5e9;
+    color: #1a7f37;
+  }
+
+  &--invalid {
+    background: #fdecea;
+    color: #c62828;
+    list-style: none;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  &__item::before {
+    content: '✕ ';
+  }
+}

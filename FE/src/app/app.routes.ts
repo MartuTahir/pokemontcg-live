@@ -14,6 +14,20 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'decks/builder',
+    loadComponent: () =>
+      import('./features/decks/pages/deck-builder-page/deck-builder-page').then(
+        (m) => m.DeckBuilderPage,
+      )
+  },
+  {
+    path: 'decks/builder/:id',
+    loadComponent: () =>
+      import('./features/decks/pages/deck-builder-page/deck-builder-page').then(
+        (m) => m.DeckBuilderPage,
+      )
+  },
+  {
     path: '**',
     redirectTo: ''
   }
