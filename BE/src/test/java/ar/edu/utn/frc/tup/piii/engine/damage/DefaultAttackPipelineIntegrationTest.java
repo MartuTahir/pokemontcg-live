@@ -9,6 +9,7 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.CancelModifiersHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ConfusionCheckHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.PostDamageEffectsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
+import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
@@ -16,6 +17,9 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
+import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
+import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -34,14 +38,25 @@ import org.junit.jupiter.api.Test;
  */
 class DefaultAttackPipelineIntegrationTest {
 
+    /** Always heads: the Charizard scenario doesn't carry CONFUNDIDO, so the
+     *  flipper is never consulted; the value only matters as a default. */
+    private static final CoinFlipper ALWAYS_HEADS = () -> true;
+    private static final StatusEffectManager STATUS_EFFECTS =
+            new DefaultStatusEffectManager(ALWAYS_HEADS);
+
+    /** Fire Spin has no effect text, so an empty catalog is the real scenario:
+     *  steps 3, 5 and 7 resolve to NoEffect and pass through. */
+    private static final AttackEffectRegistry NO_EFFECTS =
+            new AttackEffectRegistry(Map.of());
+
     private static final List<AttackHandler> FULL_CHAIN = List.of(
             new ValidateEnergyHandler(),
-            new ConfusionCheckHandler(),
-            new AttackerSelectionsHandler(),
-            new AttackPrerequisitesHandler(),
-            new CancelModifiersHandler(),
+            new ConfusionCheckHandler(ALWAYS_HEADS),
+            new AttackerSelectionsHandler(NO_EFFECTS),
+            new AttackPrerequisitesHandler(STATUS_EFFECTS),
+            new CancelModifiersHandler(NO_EFFECTS),
             new CalculateDamageHandler(),
-            new PostDamageEffectsHandler());
+            new PostDamageEffectsHandler(NO_EFFECTS));
 
     @Test
     void charizardFireSpinKnocksOutSquirtle_endToEnd() {
