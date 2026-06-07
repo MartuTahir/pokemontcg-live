@@ -9,6 +9,7 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.CancelModifiersHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ConfusionCheckHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.PostDamageEffectsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
+import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
@@ -43,14 +44,19 @@ class DefaultAttackPipelineIntegrationTest {
     private static final StatusEffectManager STATUS_EFFECTS =
             new DefaultStatusEffectManager(ALWAYS_HEADS);
 
+    /** Fire Spin has no effect text, so an empty catalog is the real scenario:
+     *  steps 3, 5 and 7 resolve to NoEffect and pass through. */
+    private static final AttackEffectRegistry NO_EFFECTS =
+            new AttackEffectRegistry(Map.of());
+
     private static final List<AttackHandler> FULL_CHAIN = List.of(
             new ValidateEnergyHandler(),
             new ConfusionCheckHandler(ALWAYS_HEADS),
-            new AttackerSelectionsHandler(),
+            new AttackerSelectionsHandler(NO_EFFECTS),
             new AttackPrerequisitesHandler(STATUS_EFFECTS),
-            new CancelModifiersHandler(),
+            new CancelModifiersHandler(NO_EFFECTS),
             new CalculateDamageHandler(),
-            new PostDamageEffectsHandler());
+            new PostDamageEffectsHandler(NO_EFFECTS));
 
     @Test
     void charizardFireSpinKnocksOutSquirtle_endToEnd() {

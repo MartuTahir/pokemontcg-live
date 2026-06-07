@@ -8,20 +8,16 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Contractual test for the RF-01c steps that are still no-ops (steps 3, 5 and
- * 7 — pending #91 paths for selections, modifier cancellation and post-damage
- * effects). Each must leave the context untouched: it neither aborts the chain
- * nor changes the running damage nor writes self-damage.
- *
- * <p>Steps 2 ({@code ConfusionCheckHandler}) and 4 ({@code AttackPrerequisitesHandler})
- * are no longer no-ops; their behaviour is pinned in their own dedicated tests.</p>
+ * Tripwire for RF-01c steps that are still no-ops. The list is empty since #83
+ * completed the pipeline: steps 2 and 4 (confusion check, attack
+ * prerequisites) and steps 3, 5 and 7 (selections, modifier cancellation,
+ * post-damage effects) all have dedicated behavioural tests now. Add any
+ * future no-op step here so its pass-through contract stays pinned.
  */
 class NoOpHandlersTest {
 
-    private static final List<AttackHandler> NO_OPS = List.of(
-            new AttackerSelectionsHandler(),
-            new CancelModifiersHandler(),
-            new PostDamageEffectsHandler());
+    // All RF-01c steps implemented (#60 + #83): nothing left to pin here.
+    private static final List<AttackHandler> NO_OPS = List.of();
 
     @Test
     void noOpHandlersLeaveTheContextUntouched() {
@@ -37,7 +33,7 @@ class NoOpHandlersTest {
                     .as("%s must not change the running damage", handler.getClass().getSimpleName())
                     .isEqualTo(50);
             assertThat(ctx.getAdditionalAttackerDamage())
-                    .as("%s must not touch self-damage until #91", handler.getClass().getSimpleName())
+                    .as("%s must not touch self-damage", handler.getClass().getSimpleName())
                     .isZero();
         }
     }
