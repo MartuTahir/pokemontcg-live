@@ -6,6 +6,7 @@ import ar.edu.utn.frc.tup.piii.dtos.decks.DeckDetailResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckInvalidResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.decks.DeckValidationResponseDto;
 import ar.edu.utn.frc.tup.piii.mappers.DeckMapper;
 import ar.edu.utn.frc.tup.piii.services.DeckService;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckInvalidException;
@@ -180,6 +181,38 @@ public class DeckController {
             @Parameter(description = "Deck identifier", example = "12")
             @PathVariable("id") Long id) {
         deckService.deleteDeck(id, currentUserProvider.currentUserId());
+    }
+
+    @Operation(
+            operationId = "validateDeck",
+            summary = "Re-run the RF-04 validator on a persisted deck (dry-run)",
+            description = "Returns the current validation outcome of the deck without "
+                    + "mutating it. Always returns 200 with a {valid, violations} payload — "
+                    + "even when the deck breaks rules. 404 only when the deck does not exist "
+                    + "or belongs to another user."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Validation result (valid + every broken rule)",
+                    content = @Content(schema = @Schema(implementation = DeckValidationResponseDto.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No user bound to the request",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Deck not found for this user",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))
+            )
+    })
+    @PostMapping("/{id}/validate")
+    public DeckValidationResponseDto validateDeck(
+            @Parameter(description = "Deck identifier", example = "12")
+            @PathVariable("id") Long id) {
+        return deckService.validateExistingDeck(id, currentUserProvider.currentUserId());
     }
 
     // -----------------------------------------------------------------

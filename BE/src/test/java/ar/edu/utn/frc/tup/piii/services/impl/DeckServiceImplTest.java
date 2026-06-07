@@ -15,6 +15,7 @@ import ar.edu.utn.frc.tup.piii.dtos.decks.DeckDetailResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckLineRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.decks.DeckValidationResponseDto;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
 import ar.edu.utn.frc.tup.piii.entities.DeckCardEntity;
@@ -299,6 +300,58 @@ class DeckServiceImplTest {
                     .isInstanceOf(DeckNotFoundException.class);
 
             verify(deckRepository, org.mockito.Mockito.never()).delete(any(DeckEntity.class));
+        }
+    }
+
+    // ===================================================================
+    // validateExistingDeck
+    // ===================================================================
+
+    @Nested
+    @DisplayName("validateExistingDeck")
+    class ValidateExistingDeck {
+
+        @Test
+        @DisplayName("mazo válido → valid=true y violations vacío")
+        void happy() {
+            DeckEntity existing = deckEntity(7L, "valido");
+            existing.addCard(deckCard(existing, bulbasaur, 3));
+            when(deckRepository.findByIdAndUserId(7L, owner.getId())).thenReturn(Optional.of(existing));
+            when(deckValidator.validate(any(DeckComposition.class)))
+                    .thenReturn(DeckValidationResult.passed());
+
+            DeckValidationResponseDto result = service.validateExistingDeck(7L, owner.getId());
+
+            assertThat(result.isValid()).isTrue();
+            assertThat(result.getViolations()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("mazo inválido → 200 con valid=false y la lista de violations (NO lanza excepción)")
+        void invalidDeckReturnsViolations() {
+            DeckEntity existing = deckEntity(7L, "invalido");
+            existing.addCard(deckCard(existing, bulbasaur, 3));
+            when(deckRepository.findByIdAndUserId(7L, owner.getId())).thenReturn(Optional.of(existing));
+            when(deckValidator.validate(any(DeckComposition.class))).thenReturn(
+                    DeckValidationResult.failed(List.of(
+                            new DeckRuleViolation(DeckRule.SIZE_60, "El mazo debe tener 60 cartas."))));
+
+            DeckValidationResponseDto result = service.validateExistingDeck(7L, owner.getId());
+
+            assertThat(result.isValid()).isFalse();
+            assertThat(result.getViolations()).hasSize(1);
+            assertThat(result.getViolations().get(0).getRule()).isEqualTo(DeckRule.SIZE_60);
+        }
+
+        @Test
+        @DisplayName("mazo de otro usuario / inexistente → DeckNotFoundException, NO corre validator")
+        void notFound() {
+            when(deckRepository.findByIdAndUserId(99L, owner.getId())).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.validateExistingDeck(99L, owner.getId()))
+                    .isInstanceOf(DeckNotFoundException.class);
+
+            verify(deckValidator, org.mockito.Mockito.never()).validate(any(DeckComposition.class));
         }
     }
 

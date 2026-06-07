@@ -17,6 +17,8 @@ import ar.edu.utn.frc.tup.piii.decks.validation.DeckRule;
 import ar.edu.utn.frc.tup.piii.decks.validation.DeckRuleViolation;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckDetailResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.decks.DeckRuleViolationDto;
+import ar.edu.utn.frc.tup.piii.dtos.decks.DeckValidationResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.UserEntity;
 import ar.edu.utn.frc.tup.piii.mappers.DeckMapper;
 import ar.edu.utn.frc.tup.piii.services.DeckService;
@@ -187,6 +189,49 @@ class DeckControllerTest {
                 .andExpect(status().isNoContent());
 
         verify(deckService).deleteDeck(3L, USER_ID);
+    }
+
+    @Test
+    void validateDeck_happy_returns200WithValidTrue() throws Exception {
+        when(deckService.validateExistingDeck(7L, USER_ID))
+                .thenReturn(DeckValidationResponseDto.builder()
+                        .valid(true)
+                        .violations(List.of())
+                        .build());
+
+        mockMvc.perform(post("/api/v1/decks/7/validate"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valid").value(true))
+                .andExpect(jsonPath("$.violations.length()").value(0));
+
+        verify(deckService).validateExistingDeck(7L, USER_ID);
+    }
+
+    @Test
+    void validateDeck_invalidDeck_returns200WithViolations() throws Exception {
+        when(deckService.validateExistingDeck(7L, USER_ID))
+                .thenReturn(DeckValidationResponseDto.builder()
+                        .valid(false)
+                        .violations(List.of(DeckRuleViolationDto.builder()
+                                .rule(DeckRule.SIZE_60)
+                                .message("El mazo debe tener exactamente 60 cartas (tiene 1).")
+                                .build()))
+                        .build());
+
+        mockMvc.perform(post("/api/v1/decks/7/validate"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valid").value(false))
+                .andExpect(jsonPath("$.violations[0].rule").value("SIZE_60"));
+    }
+
+    @Test
+    void validateDeck_unknownDeck_returns404() throws Exception {
+        when(deckService.validateExistingDeck(999L, USER_ID))
+                .thenThrow(new DeckNotFoundException("Mazo 999 no encontrado"));
+
+        mockMvc.perform(post("/api/v1/decks/999/validate"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
     }
 
     @Test
