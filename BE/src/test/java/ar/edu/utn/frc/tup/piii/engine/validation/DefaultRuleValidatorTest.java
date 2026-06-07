@@ -334,15 +334,29 @@ class DefaultRuleValidatorTest {
         }
 
         @Test
-        @DisplayName("Herramienta no tiene límite por turno (límite es por Pokémon, fuera de #59)")
-        void herramientaIsUnlimited_isValid() {
-            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
+        @DisplayName("Herramienta sobre un Activo con slot libre → válida (sin límite por turno)")
+        void herramientaOnActiveWithFreeSlot_isValid() {
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    healthyActive());
 
             ValidationResult result = validator.validate(state,
                     new PlayTrainerAction(Player.ONE,
                             card("tool", CardType.ENTRENADOR_HERRAMIENTA)));
 
             assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Herramienta sin Pokémon Activo → inválida (#99)")
+        void herramientaWithoutActive_isInvalid() {
+            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("tool", CardType.ENTRENADOR_HERRAMIENTA)));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Herramienta");
         }
 
         @Test

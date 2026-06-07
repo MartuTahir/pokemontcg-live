@@ -187,12 +187,30 @@ public class DefaultRuleValidator implements RuleValidator {
                     ? ValidationResult.invalid(
                             "Ya jugaste un Estadio este turno: solo se permite uno por turno.")
                     : ValidationResult.ok();
-            // Herramientas se rigen por límite por Pokémon (RF-02), no por turno;
-            // queda fuera del scope de #59 y se valida con el resto de Objetos.
-            case ENTRENADOR_OBJETO, ENTRENADOR_HERRAMIENTA ->
-                    ValidationResult.ok();
+            // Objeto es ilimitado por turno (RF-02). La validación de target
+            // específico por carta (#99, parte Objeto) queda pendiente para Jero.
+            case ENTRENADOR_OBJETO -> ValidationResult.ok();
+            case ENTRENADOR_HERRAMIENTA -> validatePlayTool(ps);
             default -> ValidationResult.invalid("Esa carta no es una carta de Entrenador.");
         };
+    }
+
+    /**
+     * RF-02: una Herramienta se adjunta al Pokémon Activo (máx 1 por Pokémon). El
+     * límite es por Pokémon, no por turno, así que no consume un flag de turno.
+     *
+     * <p>El {@code TrainerEffectExecutor} (#65) adjunta la Herramienta al Activo;
+     * por eso la legalidad exige que exista un Pokémon Activo al cual unirla.</p>
+     */
+    private ValidationResult validatePlayTool(PlayerState ps) {
+        CardInPlay active = ps.getActivePokemon();
+        if (active == null) {
+            return ValidationResult.invalid(
+                    "No hay un Pokémon Activo al cual unir la Herramienta.");
+        }
+        // TODO #99 (Jero): rechazar si el Activo ya tiene una Herramienta adjunta
+        // (active.getAttachedTool() != null) — máx 1 por Pokémon (RF-02), con su test.
+        return ValidationResult.ok();
     }
 
     /**
