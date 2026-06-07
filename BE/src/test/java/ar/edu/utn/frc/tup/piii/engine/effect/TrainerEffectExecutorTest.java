@@ -14,6 +14,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -84,33 +85,67 @@ class TrainerEffectExecutorTest {
     }
 
     @Test
-    @DisplayName("RF-02 — Estadio (Fairy Garden): reemplaza el anterior, lo descarta y marca el flag")
-    void execute_stadium_replacesPreviousAndMarksFlag() {
+    @DisplayName("RF-02 — Estadio (Fairy Garden): reemplaza el propio, lo descarta al descarte propio y marca el flag")
+    void execute_stadium_replacesOwnPrevious_discardsToOwnPile() {
         PlayerState current = activePlayer();
         GameState state = gameWith(current, activePlayer());
         Card previousStadium = trainer("xy1-130", CardType.ENTRENADOR_ESTADIO);
-        state.setSharedField(previousStadium);
+        state.setSharedField(StadiumInPlay.builder()
+                .card(previousStadium)
+                .owner(Player.ONE)
+                .build());
         Card fairyGarden = trainer("xy1-117", CardType.ENTRENADOR_ESTADIO);
 
         ValidationResult result = executor.execute(state, fairyGarden);
 
         assertThat(result.valid()).isTrue();
-        assertThat(state.getSharedField()).isSameAs(fairyGarden);
+        assertThat(state.getSharedField().getCard()).isSameAs(fairyGarden);
+        assertThat(state.getSharedField().getOwner()).isEqualTo(Player.ONE);
         assertThat(current.getDiscardPile()).containsExactly(previousStadium);
         assertThat(current.isStadiumPlayedThisTurn()).isTrue();
     }
 
     @Test
-    @DisplayName("RF-02 — Estadio sin uno previo: solo lo coloca, no descarta nada")
+    @DisplayName("RF-02/#100 — Estadio del rival reemplazado: cae en el descarte DEL RIVAL, no del jugador actual")
+    void execute_stadium_replacesRivals_discardsToRivalsPile() {
+        PlayerState current = activePlayer();
+        PlayerState rival = activePlayer();
+        GameState state = gameWith(current, rival);
+        Card rivalsStadium = trainer("xy1-130", CardType.ENTRENADOR_ESTADIO);
+        state.setSharedField(StadiumInPlay.builder()
+                .card(rivalsStadium)
+                .owner(Player.TWO)
+                .build());
+        Card fairyGarden = trainer("xy1-117", CardType.ENTRENADOR_ESTADIO);
+
+        ValidationResult result = executor.execute(state, fairyGarden);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(rival.getDiscardPile())
+                .as("el Estadio descartado vuelve al descarte de su dueño real (#100)")
+                .containsExactly(rivalsStadium);
+        assertThat(current.getDiscardPile()).isEmpty();
+        assertThat(state.getSharedField().getCard()).isSameAs(fairyGarden);
+        assertThat(state.getSharedField().getOwner())
+                .as("el nuevo Estadio queda registrado a nombre de quien lo jugó")
+                .isEqualTo(Player.ONE);
+        assertThat(current.isStadiumPlayedThisTurn()).isTrue();
+    }
+
+    @Test
+    @DisplayName("RF-02 — Estadio sin uno previo: solo lo coloca con su dueño, no descarta nada")
     void execute_stadium_withNoPrevious_justPlaces() {
         PlayerState current = activePlayer();
-        GameState state = gameWith(current, activePlayer());
+        PlayerState rival = activePlayer();
+        GameState state = gameWith(current, rival);
         Card fairyGarden = trainer("xy1-117", CardType.ENTRENADOR_ESTADIO);
 
         executor.execute(state, fairyGarden);
 
-        assertThat(state.getSharedField()).isSameAs(fairyGarden);
+        assertThat(state.getSharedField().getCard()).isSameAs(fairyGarden);
+        assertThat(state.getSharedField().getOwner()).isEqualTo(Player.ONE);
         assertThat(current.getDiscardPile()).isEmpty();
+        assertThat(rival.getDiscardPile()).isEmpty();
         assertThat(current.isStadiumPlayedThisTurn()).isTrue();
     }
 
