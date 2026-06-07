@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.engine.effect.trainer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
+import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ class PlacementTrainerEffectsTest {
         MuscleBandEffect effect = new MuscleBandEffect();
 
         assertThat(effect.cardId()).isEqualTo("xy1-121");
-        assertThatCode(() -> effect.apply(new GameState())).doesNotThrowAnyException();
+        assertThatCode(() -> effect.apply(new GameState(), EffectContext.none())).doesNotThrowAnyException();
     }
 
     @Test
@@ -31,6 +32,6 @@ class PlacementTrainerEffectsTest {
         FairyGardenEffect effect = new FairyGardenEffect();
 
         assertThat(effect.cardId()).isEqualTo("xy1-117");
-        assertThatCode(() -> effect.apply(new GameState())).doesNotThrowAnyException();
+        assertThatCode(() -> effect.apply(new GameState(), EffectContext.none())).doesNotThrowAnyException();
     }
 }

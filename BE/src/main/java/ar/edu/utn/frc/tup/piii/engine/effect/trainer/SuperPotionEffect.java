@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.effect.trainer;
 
+import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
@@ -11,10 +12,10 @@ import java.util.List;
  * Super Potion (xy1-128, Objeto): heal 60 damage from one of your Pokémon, then
  * discard an Energy attached to it.
  *
- * <p>Targets the current player's Active Pokémon (target selection from the state
- * is a future refinement; the Active is the default target). Healing is capped at
- * the damage present, and an attached Energy is moved to the discard pile. With no
- * Active it is a safe no-op.</p>
+ * <p>Heals the Pokémon chosen in the {@code EffectContext} (#101) — Active or
+ * Bench; without an explicit target it falls back to the current player's
+ * Active. Healing is capped at the damage present, and an attached Energy is
+ * moved to the discard pile. With no resolvable target it is a safe no-op.</p>
  *
  * <p>The card's precondition ("the Pokémon must have an Energy attached") is the
  * {@code RuleValidator}'s concern, not this effect's. This effect is best-effort:
@@ -33,9 +34,10 @@ public final class SuperPotionEffect implements TrainerEffectStrategy {
     }
 
     @Override
-    public void apply(GameState state) {
+    public void apply(GameState state, EffectContext context) {
         PlayerState player = state.getPlayers().get(state.getCurrentPlayer());
-        CardInPlay target = player.getActivePokemon();
+        CardInPlay target = context.resolvePrimary(state)
+                .orElseGet(player::getActivePokemon);
         if (target == null) {
             return;
         }
