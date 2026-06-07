@@ -1,8 +1,8 @@
 package ar.edu.utn.frc.tup.piii.engine.effect;
 
 /**
- * An {@link EffectStrategy} that knows which card it implements, so an
- * {@link EffectRegistry} can index it by identifier (RF-02 Strategy + Registry).
+ * An {@link EffectStrategy} that knows which card it implements, so a
+ * {@link TrainerEffectRegistry} can index it by identifier (RF-02 Strategy + Registry).
  *
  * <p>Self-describing on purpose: adding a Trainer card means adding one
  * implementation that declares its own {@link #cardId()} — the registry collects
