@@ -39,6 +39,6 @@ export interface CardsServiceInterface {
      * @param page 1-indexed page number; defaults to 1
      * @param size Page size (clamped to 1..100); defaults to 20
      */
-    listCards(set?: string, type?: 'POKEMON_BASICO' | 'POKEMON_FASE_1' | 'POKEMON_FASE_2' | 'POKEMON_EX' | 'ENERGIA_BASICA' | 'ENERGIA_ESPECIAL' | 'ENTRENADOR_OBJETO' | 'ENTRENADOR_AS_TACTICO' | 'ENTRENADOR_PARTIDARIO' | 'ENTRENADOR_ESTADIO' | 'ENTRENADOR_HERRAMIENTA', page?: number, size?: number, extraHttpRequestParams?: any): Observable<PageResponse>;
+    listCards(set?: string, type?: 'POKEMON_BASICO' | 'POKEMON_FASE_1' | 'POKEMON_FASE_2' | 'POKEMON_EX' | 'ENERGIA_BASICA' | 'ENERGIA_ESPECIAL' | 'ENTRENADOR_OBJETO' | 'ENTRENADOR_PARTIDARIO' | 'ENTRENADOR_ESTADIO' | 'ENTRENADOR_HERRAMIENTA', page?: number, size?: number, extraHttpRequestParams?: any): Observable<PageResponse>;
 
 }
