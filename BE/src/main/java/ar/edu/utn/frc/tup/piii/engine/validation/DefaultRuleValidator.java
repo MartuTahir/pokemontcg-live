@@ -222,7 +222,7 @@ public class DefaultRuleValidator implements RuleValidator {
         if (targetPokemon.isEmpty()) {
             return ValidationResult.invalid(targetIsDefault
                     ? "No hay un Pokémon Activo al cual unir la Herramienta."
-                    : "No hay un Pokémon en esa posición a l cual unir la Herramienta.");
+                    : "No hay un Pokémon en esa posición al cual unir la Herramienta.");
         }
 
         if (targetPokemon.get().getAttachedTool() != null) {
