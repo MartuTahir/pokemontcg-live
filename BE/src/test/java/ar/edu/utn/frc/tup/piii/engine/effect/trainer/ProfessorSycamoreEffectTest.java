@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.engine.effect.trainer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
@@ -38,7 +39,7 @@ class ProfessorSycamoreEffectTest {
                 new ArrayDeque<>(deck(8)));
         GameState state = gameWith(player);
 
-        effect.apply(state);
+        effect.apply(state, EffectContext.none());
 
         assertThat(player.getHand()).hasSize(7);
         assertThat(player.getDiscardPile()).extracting(Card::getId).containsExactly("xy1-10", "xy1-11");
@@ -53,7 +54,7 @@ class ProfessorSycamoreEffectTest {
                 new ArrayDeque<>(deck(3)));
         GameState state = gameWith(player);
 
-        effect.apply(state);
+        effect.apply(state, EffectContext.none());
 
         assertThat(player.getHand()).hasSize(3);
         assertThat(player.getDeckPile()).isEmpty();

@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.effect.trainer;
 
+import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 
@@ -23,7 +24,7 @@ public final class MuscleBandEffect implements TrainerEffectStrategy {
     }
 
     @Override
-    public void apply(GameState state) {
+    public void apply(GameState state, EffectContext context) {
         // No immediate effect: placement is done by the executor and the +20 bonus
         // is read from attachedTool by the DamageCalculator at attack time.
     }

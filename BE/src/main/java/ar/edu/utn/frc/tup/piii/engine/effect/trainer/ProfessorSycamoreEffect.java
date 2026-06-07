@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.effect.trainer;
 
+import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
@@ -27,7 +28,8 @@ public final class ProfessorSycamoreEffect implements TrainerEffectStrategy {
     }
 
     @Override
-    public void apply(GameState state) {
+    public void apply(GameState state, EffectContext context) {
+        // Sycamore asks for no selection: the context is intentionally unused (#101).
         PlayerState player = state.getPlayers().get(state.getCurrentPlayer());
         player.getDiscardPile().addAll(player.getHand());
         player.getHand().clear();

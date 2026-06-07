@@ -51,7 +51,7 @@ class DefaultEffectRegistryTest {
             }
 
             @Override
-            public void apply(GameState state) {
+            public void apply(GameState state, EffectContext context) {
                 // no-op: this test only exercises resolution
             }
         };
