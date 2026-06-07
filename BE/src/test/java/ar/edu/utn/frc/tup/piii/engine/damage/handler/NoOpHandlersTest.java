@@ -34,6 +34,9 @@ class NoOpHandlersTest {
             assertThat(ctx.getDamage())
                     .as("%s must not change the running damage", handler.getClass().getSimpleName())
                     .isEqualTo(50);
+            assertThat(ctx.getAdditionalAttackerDamage())
+                    .as("%s must not touch self-damage until #91", handler.getClass().getSimpleName())
+                    .isZero();
         }
     }
 }

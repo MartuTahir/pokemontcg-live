@@ -43,6 +43,16 @@ public class AttackContext {
     @Builder.Default
     private int damage = 0;
 
+    /**
+     * Self-damage dealt to the attacker outside of the defender-targeted
+     * damage flow. Used by the Confused self-hit (RF-01c step 2: tails on the
+     * confusion flip puts 30 HP on the attacker). The field is wired now so the
+     * pipeline contract is stable; it stays {@code 0} until #91 fleshes out
+     * {@code ConfusionCheckHandler}.
+     */
+    @Builder.Default
+    private int additionalAttackerDamage = 0;
+
     /** When true, the {@link AttackPipeline} stops iterating handlers. */
     @Builder.Default
     private boolean aborted = false;
