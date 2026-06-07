@@ -23,8 +23,8 @@ public class Attack {
     /** Display name of the attack. */
     private String name;
 
-    /** Required energy, one entry per energy symbol (e.g. {@code ["Fire", "Colorless"]}). */
-    private List<String> energyCost;
+    /** Required energy, one entry per symbol (e.g. {@code [FIRE, COLORLESS]}). */
+    private List<ElementType> energyCost;
 
     /** Base damage printed on the card; {@code null} or 0 when the attack only has an effect. */
     private Integer baseDamage;

@@ -187,11 +187,9 @@ public class DefaultRuleValidator implements RuleValidator {
                     ? ValidationResult.invalid(
                             "Ya jugaste un Estadio este turno: solo se permite uno por turno.")
                     : ValidationResult.ok();
-            // RF-02: AS TÁCTICO es subtipo especial de Objeto. No existe en xy1
-            // (#82) — el case queda solo por exhaustividad del enum.
             // Herramientas se rigen por límite por Pokémon (RF-02), no por turno;
             // queda fuera del scope de #59 y se valida con el resto de Objetos.
-            case ENTRENADOR_OBJETO, ENTRENADOR_AS_TACTICO, ENTRENADOR_HERRAMIENTA ->
+            case ENTRENADOR_OBJETO, ENTRENADOR_HERRAMIENTA ->
                     ValidationResult.ok();
             default -> ValidationResult.invalid("Esa carta no es una carta de Entrenador.");
         };

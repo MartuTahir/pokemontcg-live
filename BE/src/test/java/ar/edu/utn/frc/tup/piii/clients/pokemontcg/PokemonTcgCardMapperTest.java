@@ -8,6 +8,7 @@ import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgCardDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgSetRefDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgTypeValueDto;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
@@ -63,7 +64,8 @@ class PokemonTcgCardMapperTest {
             assertThat(entity.getType()).isEqualTo(CardType.ENERGIA_BASICA);
             assertThat(entity.getHp()).isNull();
             assertThat(entity.getAttacksJson()).isNull();
-            assertThat(entity.getPokemonType()).isNull();
+            // Element derived from the name ("Grass Energy" -> GRASS).
+            assertThat(entity.getElementType()).isEqualTo(ElementType.GRASS);
         }
 
         @Test
@@ -149,7 +151,7 @@ class PokemonTcgCardMapperTest {
 
             assertThat(entity.getId()).isEqualTo("xy1-1");
             assertThat(entity.getName()).isEqualTo("Weedle");
-            assertThat(entity.getPokemonType()).isEqualTo("Grass");
+            assertThat(entity.getElementType()).isEqualTo(ElementType.GRASS);
             assertThat(entity.getHp()).isEqualTo(50);
             assertThat(entity.getRetreatCost()).isEqualTo(1);
             assertThat(entity.getImageUrl()).isEqualTo("large.png");
@@ -241,7 +243,7 @@ class PokemonTcgCardMapperTest {
             PokemonTcgCardDto dto = pokemonBuilder("xy1-1", List.of("Basic"))
                     .weaknesses(List.of(new PokemonTcgTypeValueDto("Fire", "×2")))
                     .build();
-            assertThat(mapper.toEntity(dto).getWeaknessType()).isEqualTo("Fire");
+            assertThat(mapper.toEntity(dto).getWeaknessType()).isEqualTo(ElementType.FIRE);
         }
 
         @Test
@@ -260,7 +262,7 @@ class PokemonTcgCardMapperTest {
                             new PokemonTcgTypeValueDto("Fire", "×2"),
                             new PokemonTcgTypeValueDto("Water", "×2")))
                     .build();
-            assertThat(mapper.toEntity(dto).getWeaknessType()).isEqualTo("Fire");
+            assertThat(mapper.toEntity(dto).getWeaknessType()).isEqualTo(ElementType.FIRE);
         }
 
         @Test
@@ -268,7 +270,7 @@ class PokemonTcgCardMapperTest {
             PokemonTcgCardDto dto = pokemonBuilder("xy1-1", List.of("Basic"))
                     .resistances(List.of(new PokemonTcgTypeValueDto("Water", "-20")))
                     .build();
-            assertThat(mapper.toEntity(dto).getResistanceType()).isEqualTo("Water");
+            assertThat(mapper.toEntity(dto).getResistanceType()).isEqualTo(ElementType.WATER);
         }
 
         @Test
@@ -276,6 +278,46 @@ class PokemonTcgCardMapperTest {
             PokemonTcgCardDto dto = pokemonBuilder("xy1-1", List.of("Basic"))
                     .resistances(null).build();
             assertThat(mapper.toEntity(dto).getResistanceType()).isNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("Element (elementType) resolution")
+    class ElementResolution {
+
+        @Test
+        void pokemonElementComesFromApiTypes() {
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-1", List.of("Basic"))
+                    .types(List.of("Water")).build();
+            assertThat(mapper.toEntity(dto).getElementType()).isEqualTo(ElementType.WATER);
+        }
+
+        @Test
+        void basicEnergyElementComesFromName() {
+            PokemonTcgCardDto dto = energyBuilder("xy1-134", List.of("Basic"))
+                    .name("Fire Energy").build();
+            assertThat(mapper.toEntity(dto).getElementType()).isEqualTo(ElementType.FIRE);
+        }
+
+        @Test
+        void specialEnergyHasNoElement() {
+            PokemonTcgCardDto dto = energyBuilder("xy1-132", List.of("Special"))
+                    .name("Double Colorless Energy").build();
+            assertThat(mapper.toEntity(dto).getElementType()).isNull();
+        }
+
+        @Test
+        void trainerHasNoElement() {
+            PokemonTcgCardDto dto = trainerBuilder("xy1-120", List.of("Item")).build();
+            assertThat(mapper.toEntity(dto).getElementType()).isNull();
+        }
+
+        @Test
+        void unparseableBasicEnergyNameThrows() {
+            PokemonTcgCardDto dto = energyBuilder("xy1-999", List.of("Basic"))
+                    .name("Mystery Card").build();
+            assertThatThrownBy(() -> mapper.toEntity(dto))
+                    .isInstanceOf(IllegalArgumentException.class);
         }
     }
 
@@ -290,7 +332,8 @@ class PokemonTcgCardMapperTest {
     }
 
     private static DtoBuilder energyBuilder(String id, List<String> subtypes) {
-        return new DtoBuilder(id, "Energy", subtypes);
+        // Basic energies are named "<Element> Energy"; the element is derived from it.
+        return new DtoBuilder(id, "Energy", subtypes).name("Grass Energy");
     }
 
     /** Tiny test-only builder; production code uses Lombok on the entity. */

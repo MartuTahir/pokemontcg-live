@@ -20,7 +20,33 @@ export const CARD_TYPES = [
 
 export type CardType = (typeof CARD_TYPES)[number];
 
-/** An attack printed on a Pokémon card. `cost` holds energy-type symbols. */
+/**
+ * Canonical energy/element types. Mirrors the backend `ElementType` enum.
+ * Values are the enum names (UPPER_CASE), e.g. `FIRE` — not the pokemontcg.io
+ * `"Fire"` form. A Pokémon's type, a basic Energy's element and weakness/
+ * resistance all use these.
+ */
+export const ELEMENT_TYPES = [
+  'FIRE',
+  'WATER',
+  'GRASS',
+  'LIGHTNING',
+  'PSYCHIC',
+  'FIGHTING',
+  'DARKNESS',
+  'METAL',
+  'FAIRY',
+  'DRAGON',
+  'COLORLESS',
+] as const;
+
+export type ElementType = (typeof ELEMENT_TYPES)[number];
+
+/**
+ * An attack printed on a Pokémon card. `cost` holds the raw energy-symbol
+ * strings as printed (e.g. `["Grass","Colorless"]`); it is display-only and is
+ * NOT mapped to `ElementType` on the backend.
+ */
 export interface Attack {
   name: string;
   cost: string[];
@@ -34,12 +60,15 @@ export interface Card {
   id: string;
   name: string;
   type: CardType;
-  /** Energy type of a Pokémon (Fire, Water, ...); absent for Trainers/Energy. */
-  pokemonType?: string;
+  /**
+   * Element of the card: a Pokémon's type, or the element a basic Energy
+   * provides; absent for Trainers and special energies.
+   */
+  elementType?: ElementType;
   hp?: number;
   attacks?: Attack[];
-  weaknessType?: string;
-  resistanceType?: string;
+  weaknessType?: ElementType;
+  resistanceType?: ElementType;
   retreatCost?: number;
   imageUrl: string;
   setCode: string;

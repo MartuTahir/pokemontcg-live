@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.engine.status;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
+import java.util.List;
 
 /**
  * Applies special conditions to a Pokémon in play and processes them between
@@ -45,4 +46,22 @@ public interface StatusEffectManager {
      * @param target the Pokémon in play whose conditions are cleared
      */
     void clear(CardInPlay target);
+
+    /**
+     * Whether the given Pokémon may declare an attack this turn (RF-01c step 4).
+     * Returns {@code false} when the attacker carries any of the conditions that
+     * block attacking per RF-01e: {@link StatusCondition#DORMIDO} or
+     * {@link StatusCondition#PARALIZADO}. Read-only — does not mutate the target.
+     *
+     * <p>Single source of truth for the "can this Pokémon attack right now?"
+     * predicate consumed by the {@code AttackPrerequisitesHandler}.</p>
+     *
+     * @param attacker the Pokémon attempting to attack
+     * @return {@code true} when no blocking condition is active
+     */
+    default boolean canAttack(CardInPlay attacker) {
+        List<StatusCondition> conditions = attacker.getConditions();
+        return !conditions.contains(StatusCondition.DORMIDO)
+                && !conditions.contains(StatusCondition.PARALIZADO);
+    }
 }
