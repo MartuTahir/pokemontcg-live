@@ -16,6 +16,9 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
+import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
+import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -34,11 +37,17 @@ import org.junit.jupiter.api.Test;
  */
 class DefaultAttackPipelineIntegrationTest {
 
+    /** Always heads: the Charizard scenario doesn't carry CONFUNDIDO, so the
+     *  flipper is never consulted; the value only matters as a default. */
+    private static final CoinFlipper ALWAYS_HEADS = () -> true;
+    private static final StatusEffectManager STATUS_EFFECTS =
+            new DefaultStatusEffectManager(ALWAYS_HEADS);
+
     private static final List<AttackHandler> FULL_CHAIN = List.of(
             new ValidateEnergyHandler(),
-            new ConfusionCheckHandler(),
+            new ConfusionCheckHandler(ALWAYS_HEADS),
             new AttackerSelectionsHandler(),
-            new AttackPrerequisitesHandler(),
+            new AttackPrerequisitesHandler(STATUS_EFFECTS),
             new CancelModifiersHandler(),
             new CalculateDamageHandler(),
             new PostDamageEffectsHandler());

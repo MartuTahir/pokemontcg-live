@@ -8,16 +8,18 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Contractual test for the steps that are still no-ops (RF-01c steps 2, 3, 4, 5
- * and 7 — see #91). Each must leave the context untouched: it neither aborts
- * the chain nor changes the running damage.
+ * Contractual test for the RF-01c steps that are still no-ops (steps 3, 5 and
+ * 7 — pending #91 paths for selections, modifier cancellation and post-damage
+ * effects). Each must leave the context untouched: it neither aborts the chain
+ * nor changes the running damage nor writes self-damage.
+ *
+ * <p>Steps 2 ({@code ConfusionCheckHandler}) and 4 ({@code AttackPrerequisitesHandler})
+ * are no longer no-ops; their behaviour is pinned in their own dedicated tests.</p>
  */
 class NoOpHandlersTest {
 
     private static final List<AttackHandler> NO_OPS = List.of(
-            new ConfusionCheckHandler(),
             new AttackerSelectionsHandler(),
-            new AttackPrerequisitesHandler(),
             new CancelModifiersHandler(),
             new PostDamageEffectsHandler());
 
