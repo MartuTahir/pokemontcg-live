@@ -23,9 +23,8 @@ import java.util.Optional;
  *       and marks the once-per-turn Stadium flag (RF-02: 1/turn, replaces).</li>
  *   <li><b>Herramienta</b> — attaches the Tool to the Active Pokémon (its bonus is
  *       applied later by the DamageCalculator, which reads {@code attachedTool}).</li>
- *   <li><b>Objeto</b> — unlimited per turn, so no flag is set. <b>AS Táctico</b> is
- *       a special Objeto subtype whose "≤1 per game" rule does not affect xy1
- *       (no AS Táctico exists in the set, #82); kept only for enum exhaustiveness.</li>
+ *   <li><b>Objeto</b> — unlimited per turn, so no flag is set. The AS Táctico
+ *       subtype does not apply to xy1 and was removed from the domain (#82).</li>
  * </ul>
  *
  * <p>Stadium and Tool cards are placement, not an immediate effect, so their
@@ -71,9 +70,9 @@ public class TrainerEffectExecutor {
             case ENTRENADOR_PARTIDARIO -> ps.setSupporterPlayedThisTurn(true);
             case ENTRENADOR_ESTADIO -> replaceStadium(state, ps, trainerCard);
             case ENTRENADOR_HERRAMIENTA -> attachTool(ps, trainerCard);
-            // Objeto es ilimitado por turno (RF-02), no marca flag. AS Táctico es un
-            // subtipo de Objeto inexistente en xy1 (#82); va por exhaustividad del enum.
-            case ENTRENADOR_OBJETO, ENTRENADOR_AS_TACTICO -> { }
+            // Objeto es ilimitado por turno (RF-02), no marca flag. El subtipo AS
+            // Táctico no aplica a xy1 y fue removido del dominio (#82).
+            case ENTRENADOR_OBJETO -> { }
             default -> { } // no es una carta de Entrenador; el validador ya lo rechaza
         }
     }
