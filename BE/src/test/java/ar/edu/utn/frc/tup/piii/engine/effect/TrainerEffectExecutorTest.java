@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.FairyGardenEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.MuscleBandEffect;
@@ -165,6 +166,35 @@ class TrainerEffectExecutorTest {
     }
 
     @Test
+    @DisplayName("#101 — el contexto con targets elegidos llega intacto a la strategy")
+    void execute_forwardsEffectContextToStrategy() {
+        ContextRecordingStrategy recording = new ContextRecordingStrategy();
+        TrainerEffectExecutor recordingExecutor =
+                new TrainerEffectExecutor(new DefaultEffectRegistry(List.of(recording)));
+        GameState state = gameWith(activePlayer(), activePlayer());
+        EffectContext context = EffectContext.of(TargetRef.bench(Player.ONE, 0));
+
+        ValidationResult result = recordingExecutor.execute(
+                state, trainer("xy1-999", CardType.ENTRENADOR_OBJETO), context);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(recording.received).isSameAs(context);
+    }
+
+    @Test
+    @DisplayName("#101 — la sobrecarga sin contexto delega con EffectContext.none()")
+    void execute_withoutContext_usesNone() {
+        ContextRecordingStrategy recording = new ContextRecordingStrategy();
+        TrainerEffectExecutor recordingExecutor =
+                new TrainerEffectExecutor(new DefaultEffectRegistry(List.of(recording)));
+        GameState state = gameWith(activePlayer(), activePlayer());
+
+        recordingExecutor.execute(state, trainer("xy1-999", CardType.ENTRENADOR_OBJETO));
+
+        assertThat(recording.received).isSameAs(EffectContext.none());
+    }
+
+    @Test
     @DisplayName("RF-02 — Objeto (Super Potion): aplica el efecto y NO marca flag (ilimitado)")
     void execute_item_appliesEffectAndSetsNoFlag() {
         PlayerState current = activePlayer();
@@ -183,6 +213,21 @@ class TrainerEffectExecutorTest {
     }
 
     // ----- helpers -----
+
+    /** Trainer strategy double that captures the context the executor hands it (#101). */
+    private static final class ContextRecordingStrategy implements TrainerEffectStrategy {
+        private EffectContext received;
+
+        @Override
+        public String cardId() {
+            return "xy1-999";
+        }
+
+        @Override
+        public void apply(GameState state, EffectContext context) {
+            this.received = context;
+        }
+    }
 
     private PlayerState activePlayer() {
         return PlayerState.builder()

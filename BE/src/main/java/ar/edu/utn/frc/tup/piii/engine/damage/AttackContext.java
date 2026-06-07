@@ -1,7 +1,9 @@
 package ar.edu.utn.frc.tup.piii.engine.damage;
 
+import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -56,4 +58,14 @@ public class AttackContext {
     /** When true, the {@link AttackPipeline} stops iterating handlers. */
     @Builder.Default
     private boolean aborted = false;
+
+    /**
+     * Targets the attacker declared for the attack's effect text (#101, RF-01c
+     * step 3), copied from {@code AttackAction.selectedTargets} by the caller
+     * that builds this context. Read by the attack's
+     * {@code AttackEffectStrategy.applySelections}; empty when the attack asks
+     * for no choice.
+     */
+    @Builder.Default
+    private List<TargetRef> selectedTargets = List.of();
 }

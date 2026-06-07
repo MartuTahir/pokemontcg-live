@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.effect.trainer;
 
+import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 
@@ -23,7 +24,7 @@ public final class FairyGardenEffect implements TrainerEffectStrategy {
     }
 
     @Override
-    public void apply(GameState state) {
+    public void apply(GameState state, EffectContext context) {
         // No immediate effect: the Stadium swap is done by the executor and the
         // free-retreat rule is read from the shared field by the retreat logic.
     }

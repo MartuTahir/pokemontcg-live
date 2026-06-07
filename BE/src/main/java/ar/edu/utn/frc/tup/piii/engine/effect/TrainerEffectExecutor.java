@@ -40,16 +40,30 @@ public class TrainerEffectExecutor {
     }
 
     /**
+     * Convenience overload for Trainers that require no selection: delegates
+     * with {@link EffectContext#none()}.
+     *
+     * @param state       current match state, mutated in place when the effect runs
+     * @param trainerCard the Trainer card being played
+     * @return same contract as {@link #execute(GameState, Card, EffectContext)}
+     */
+    public ValidationResult execute(GameState state, Card trainerCard) {
+        return execute(state, trainerCard, EffectContext.none());
+    }
+
+    /**
      * Applies the effect of {@code trainerCard} for the current player and records
      * the play. The caller must have validated legality first.
      *
      * @param state       current match state, mutated in place when the effect runs
      * @param trainerCard the Trainer card being played
+     * @param context     the player's declared targets for the effect, built from
+     *                    the {@code PlayTrainerAction} by the caller (#101)
      * @return {@link ValidationResult#ok()} on success, or
      *         {@link ValidationResult#invalid(String)} with a clear message when no
      *         strategy is registered for the card (the engine is never broken)
      */
-    public ValidationResult execute(GameState state, Card trainerCard) {
+    public ValidationResult execute(GameState state, Card trainerCard, EffectContext context) {
         if (trainerCard == null || trainerCard.getId() == null) {
             return ValidationResult.invalid("Falta indicar la carta de Entrenador.");
         }
@@ -59,7 +73,7 @@ public class TrainerEffectExecutor {
                     "No hay una estrategia de efecto registrada para la carta '"
                             + trainerCard.getId() + "'.");
         }
-        strategy.get().apply(state);
+        strategy.get().apply(state, context);
         recordPlay(state, trainerCard);
         return ValidationResult.ok();
     }
