@@ -199,7 +199,7 @@ Fase 0 done
 | ✅ | [#62](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/62) | `VictoryConditionChecker` — 3 condiciones + muerte súbita | **Bauti** |
 | ⏳ | [#63](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/63) | `TurnManager` — orquesta fases del turno (patrón State) | **Tronco** |
 | ⏳ | [#64](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/64) | `AttackPipeline` — encadena `AttackHandler` de RF-01c | **Jero** |
-| 🟡 | [#65](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/65) | `EffectStrategy` por tipo de Entrenador (Objeto/Partidario/Estadio/Herramienta) — [PR #96](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/96) | **Marti** |
+| ✅ | [#65](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/65) | `EffectStrategy` por tipo de Entrenador (Objeto/Partidario/Estadio/Herramienta) — [PR #96](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/96) | **Marti** |
 | ⏳ | [#66](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/66) | `MatchEngineIntegrationTest` — partida sintética end-to-end | **Mateo Pelado** |
 
 > **⭐ = cobertura ≥90% → pareja (owner · co-owner).** Reparto: 2 tareas por dev, todos tocan engine + tests. Detalle del modelo en [Modelo de trabajo desde Fase 2](#modelo-de-trabajo-desde-fase-2--full-stack-equitativo).
