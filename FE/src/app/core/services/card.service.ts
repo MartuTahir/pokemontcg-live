@@ -12,6 +12,7 @@ import type {
   Attack,
   Card,
   CardType,
+  ElementType,
   PagedResponse,
 } from '../../shared/models/card.model';
 
@@ -69,11 +70,11 @@ function toCard(dto: CardResponseDto): Card {
     id: dto.id ?? '',
     name: dto.name ?? '',
     type: (dto.type ?? 'POKEMON_BASICO') as CardType,
-    pokemonType: dto.pokemonType,
+    elementType: dto.elementType as ElementType | undefined,
     hp: dto.hp,
     attacks: dto.attacks?.map(toAttack),
-    weaknessType: dto.weaknessType,
-    resistanceType: dto.resistanceType,
+    weaknessType: dto.weaknessType as ElementType | undefined,
+    resistanceType: dto.resistanceType as ElementType | undefined,
     retreatCost: dto.retreatCost,
     imageUrl: dto.imageUrl ?? '',
     setCode: dto.setCode ?? '',

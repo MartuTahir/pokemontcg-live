@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.entities;
 
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -43,9 +44,15 @@ public class CardEntity {
     @Column(nullable = false, length = 40)
     private CardType type;
 
-    /** Energy type of a Pokémon (Fire, Water, Grass, ...); null for Trainers/Energy. */
-    @Column(name = "pokemon_type", length = 20)
-    private String pokemonType;
+    /**
+     * Element of the card: a Pokémon's type, or the element a <em>basic</em>
+     * Energy card provides ({@code "Fire Energy"} -> {@link ElementType#FIRE}).
+     * Null for Trainers and special energies. Derived once at import
+     * ({@code PokemonTcgCardMapper}). Stored as the enum name (e.g. {@code FIRE}).
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "element_type", length = 20)
+    private ElementType elementType;
 
     private Integer hp;
 
@@ -53,11 +60,13 @@ public class CardEntity {
     @Column(name = "attacks_json", columnDefinition = "TEXT")
     private String attacksJson;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "weakness_type", length = 20)
-    private String weaknessType;
+    private ElementType weaknessType;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "resistance_type", length = 20)
-    private String resistanceType;
+    private ElementType resistanceType;
 
     @Column(name = "retreat_cost")
     private Integer retreatCost;
