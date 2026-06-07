@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.effect;
 
+import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
@@ -74,17 +75,17 @@ public class TrainerEffectExecutor {
                             + trainerCard.getId() + "'.");
         }
         strategy.get().apply(state, context);
-        recordPlay(state, trainerCard);
+        recordPlay(state, trainerCard, context);
         return ValidationResult.ok();
     }
 
     /** Per-subtype bookkeeping shared by every card of that subtype (RF-02). */
-    private void recordPlay(GameState state, Card trainerCard) {
+    private void recordPlay(GameState state, Card trainerCard, EffectContext context) {
         PlayerState ps = state.getPlayers().get(state.getCurrentPlayer());
         switch (trainerCard.getType()) {
             case ENTRENADOR_PARTIDARIO -> ps.setSupporterPlayedThisTurn(true);
             case ENTRENADOR_ESTADIO -> replaceStadium(state, ps, trainerCard);
-            case ENTRENADOR_HERRAMIENTA -> attachTool(ps, trainerCard);
+            case ENTRENADOR_HERRAMIENTA -> attachTool(state, ps, trainerCard, context);
             // Objeto es ilimitado por turno (RF-02), no marca flag. El subtipo AS
             // Táctico no aplica a xy1 y fue removido del dominio (#82).
             case ENTRENADOR_OBJETO -> { }
@@ -111,16 +112,27 @@ public class TrainerEffectExecutor {
     }
 
     /**
-     * RF-02: a Tool is equipped to the Active Pokémon (max 1 per Pokémon).
+     * RF-02: a Tool is equipped to the player's chosen Pokémon — Active or any
+     * Bench slot (#107), max 1 Tool per Pokémon.
      *
-     * <p>Legality (an Active exists, its Tool slot is free) is the
-     * {@code RuleValidator}'s responsibility — this executor assumes an already
-     * validated play. The null-Active guard here is purely defensive.</p>
+     * <p>The target is the primary {@link EffectContext} entry. Two cases are
+     * intentionally kept apart so a bypassed validator does not silently attach
+     * the Tool to the wrong Pokémon:</p>
+     * <ul>
+     *   <li>no target declared (pre-#107 callers) → fall back to the Active;</li>
+     *   <li>target declared but unresolvable (e.g. out-of-range bench index) →
+     *       do not attach anywhere. In a well-behaved flow the
+     *       {@code RuleValidator} already rejected it; this branch is purely
+     *       defensive and must fail fast rather than guess.</li>
+     * </ul>
      */
-    private void attachTool(PlayerState ps, Card tool) {
-        CardInPlay active = ps.getActivePokemon();
-        if (active != null) {
-            active.setAttachedTool(tool);
+    private void attachTool(GameState state, PlayerState ps, Card tool, EffectContext context) {
+        Optional<TargetRef> declared = context.primaryTarget();
+        CardInPlay target = declared.isEmpty()
+                ? ps.getActivePokemon()
+                : EffectContext.resolve(state, declared.get()).orElse(null);
+        if (target != null) {
+            target.setAttachedTool(tool);
         }
     }
 }

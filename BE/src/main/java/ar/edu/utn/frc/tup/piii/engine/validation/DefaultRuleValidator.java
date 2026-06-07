@@ -9,8 +9,10 @@ import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
+import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
@@ -19,6 +21,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
+import java.util.Optional;
 
 /**
  * Default {@link RuleValidator}. Implements RF-01 / RF-03 in two cohesive
@@ -190,25 +193,39 @@ public class DefaultRuleValidator implements RuleValidator {
             // Objeto es ilimitado por turno (RF-02). La validación de target
             // específico por carta (#99, parte Objeto) queda pendiente para Jero.
             case ENTRENADOR_OBJETO -> ValidationResult.ok();
-            case ENTRENADOR_HERRAMIENTA -> validatePlayTool(ps);
+            case ENTRENADOR_HERRAMIENTA -> validatePlayTool(state, action);
             default -> ValidationResult.invalid("Esa carta no es una carta de Entrenador.");
         };
     }
 
     /**
-     * RF-02: una Herramienta se adjunta al Pokémon Activo (máx 1 por Pokémon). El
-     * límite es por Pokémon, no por turno, así que no consume un flag de turno.
+     * RF-02: una Herramienta se adjunta a un Pokémon del jugador en turno —
+     * Activo o cualquier Pokémon de Banca (#107) — con máx 1 Tool por Pokémon.
+     * El límite es por Pokémon, no por turno, así que no consume un flag de turno.
      *
-     * <p>El {@code TrainerEffectExecutor} (#65) adjunta la Herramienta al Activo;
-     * por eso la legalidad exige que exista un Pokémon Activo al cual unirla.</p>
+     * <p>El target sale del primer {@link TargetRef} declarado en el action; si
+     * el cliente no manda target (compat con clientes previos a #107), se
+     * defaultea al Activo del jugador en turno.</p>
      */
-    private ValidationResult validatePlayTool(PlayerState ps) {
-        CardInPlay active = ps.getActivePokemon();
-        if (active == null) {
+    private ValidationResult validatePlayTool(GameState state, PlayTrainerAction action) {
+        boolean targetIsDefault = action.targets().isEmpty();
+        TargetRef target = targetIsDefault
+                ? TargetRef.active(action.actor())
+                : action.targets().get(0);
+
+        if (target.owner() != action.actor()) {
             return ValidationResult.invalid(
-                    "No hay un Pokémon Activo al cual unir la Herramienta.");
+                    "Solo puedes adjuntar una Herramienta a tus propios Pokémon.");
         }
-        if (active.getAttachedTool() != null) {
+
+        Optional<CardInPlay> targetPokemon = EffectContext.resolve(state, target);
+        if (targetPokemon.isEmpty()) {
+            return ValidationResult.invalid(targetIsDefault
+                    ? "No hay un Pokémon Activo al cual unir la Herramienta."
+                    : "No hay un Pokémon en esa posición al cual unir la Herramienta.");
+        }
+
+        if (targetPokemon.get().getAttachedTool() != null) {
             return ValidationResult.invalid(
                     "No puedes adjuntar más de una Herramienta por Pokémon.");
         }
