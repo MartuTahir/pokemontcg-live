@@ -2,12 +2,14 @@ package ar.edu.utn.frc.tup.piii.engine.damage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -49,6 +51,39 @@ class DefaultDamageCalculatorTest {
         assertThat(pipeline.defender).isSameAs(playerOneActive);
     }
 
+    @Test
+    void computeReturnsBothDamagesAndForwardsSelectedTargets() {
+        CardInPlay playerOneActive = CardInPlay.builder().build();
+        CardInPlay playerTwoActive = CardInPlay.builder().build();
+        GameState state = stateWith(Player.ONE, playerOneActive, playerTwoActive);
+        List<TargetRef> targets = List.of(TargetRef.active(Player.TWO));
+
+        CapturingPipeline pipeline = new CapturingPipeline(50, 20);
+        AttackResolution resolution =
+                new DefaultDamageCalculator(pipeline).compute(state, ATTACK, targets);
+
+        assertThat(resolution.defenderDamage()).isEqualTo(50);
+        assertThat(resolution.additionalAttackerDamage()).isEqualTo(20);
+        assertThat(pipeline.selectedTargets).isEqualTo(targets);
+    }
+
+    @Test
+    void abortedAttackYieldsNoDefenderDamageButKeepsAttackerSelfDamage() {
+        CardInPlay playerOneActive = CardInPlay.builder().build();
+        CardInPlay playerTwoActive = CardInPlay.builder().build();
+        GameState state = stateWith(Player.ONE, playerOneActive, playerTwoActive);
+
+        // Confusion tails (RF-01c step 2): attack fails but the attacker still
+        // takes self-damage. Defender damage must be zeroed; self-damage stays.
+        CapturingPipeline pipeline = new CapturingPipeline(70, 30);
+        pipeline.aborted = true;
+        AttackResolution resolution =
+                new DefaultDamageCalculator(pipeline).compute(state, ATTACK, List.of());
+
+        assertThat(resolution.defenderDamage()).isZero();
+        assertThat(resolution.additionalAttackerDamage()).isEqualTo(30);
+    }
+
     private static GameState stateWith(
             Player current, CardInPlay oneActive, CardInPlay twoActive) {
         Map<Player, PlayerState> players = new EnumMap<>(Player.class);
@@ -57,23 +92,42 @@ class DefaultDamageCalculatorTest {
         return GameState.builder().currentPlayer(current).players(players).build();
     }
 
-    /** Records what the calculator handed to the pipeline; returns a fixed damage. */
+    /** Records what the calculator handed to the pipeline; returns a fixed context. */
     private static final class CapturingPipeline implements AttackPipeline {
-        private final int result;
+        private final int defenderDamage;
+        private final int additionalAttackerDamage;
+        private boolean aborted;
         private CardInPlay attacker;
         private CardInPlay defender;
         private Attack attack;
+        private List<TargetRef> selectedTargets;
 
-        private CapturingPipeline(int result) {
-            this.result = result;
+        private CapturingPipeline(int defenderDamage) {
+            this(defenderDamage, 0);
+        }
+
+        private CapturingPipeline(int defenderDamage, int additionalAttackerDamage) {
+            this.defenderDamage = defenderDamage;
+            this.additionalAttackerDamage = additionalAttackerDamage;
         }
 
         @Override
-        public int resolve(CardInPlay attacker, CardInPlay defender, Attack attack) {
+        public AttackContext resolveContext(
+                CardInPlay attacker, CardInPlay defender, Attack attack,
+                List<TargetRef> selectedTargets) {
             this.attacker = attacker;
             this.defender = defender;
             this.attack = attack;
-            return result;
+            this.selectedTargets = selectedTargets;
+            return AttackContext.builder()
+                    .attacker(attacker)
+                    .defender(defender)
+                    .attack(attack)
+                    .damage(defenderDamage)
+                    .additionalAttackerDamage(additionalAttackerDamage)
+                    .aborted(aborted)
+                    .selectedTargets(selectedTargets)
+                    .build();
         }
     }
 }

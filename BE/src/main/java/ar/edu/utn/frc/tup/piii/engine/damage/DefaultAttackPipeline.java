@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.damage;
 
+import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import java.util.List;
@@ -23,11 +24,13 @@ public class DefaultAttackPipeline implements AttackPipeline {
     }
 
     @Override
-    public int resolve(CardInPlay attacker, CardInPlay defender, Attack attack) {
+    public AttackContext resolveContext(
+            CardInPlay attacker, CardInPlay defender, Attack attack, List<TargetRef> selectedTargets) {
         AttackContext ctx = AttackContext.builder()
                 .attacker(attacker)
                 .defender(defender)
                 .attack(attack)
+                .selectedTargets(selectedTargets)
                 .build();
 
         for (AttackHandler handler : handlers) {
@@ -37,6 +40,6 @@ public class DefaultAttackPipeline implements AttackPipeline {
             handler.handle(ctx);
         }
 
-        return ctx.isAborted() ? 0 : ctx.getDamage();
+        return ctx;
     }
 }
