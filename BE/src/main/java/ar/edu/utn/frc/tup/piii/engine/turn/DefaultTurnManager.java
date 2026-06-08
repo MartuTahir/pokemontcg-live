@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.turn;
 
+import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
@@ -30,15 +31,19 @@ import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 public class DefaultTurnManager implements TurnManager, TurnContext {
 
     private final StatusEffectManager statusEffectManager;
+    private final KnockoutResolver knockoutResolver;
     private final VictoryConditionChecker victoryConditionChecker;
 
     /**
      * @param statusEffectManager     processes special conditions between turns (RF-01e)
+     * @param knockoutResolver        resolves Pokémon Knocked Out by that damage (RF-01d/RF-01f)
      * @param victoryConditionChecker signals match end after a phase mutates the board (RF-01f)
      */
     public DefaultTurnManager(StatusEffectManager statusEffectManager,
+                              KnockoutResolver knockoutResolver,
                               VictoryConditionChecker victoryConditionChecker) {
         this.statusEffectManager = statusEffectManager;
+        this.knockoutResolver = knockoutResolver;
         this.victoryConditionChecker = victoryConditionChecker;
     }
 
@@ -70,6 +75,11 @@ public class DefaultTurnManager implements TurnManager, TurnContext {
     @Override
     public StatusEffectManager statusEffectManager() {
         return statusEffectManager;
+    }
+
+    @Override
+    public KnockoutResolver knockoutResolver() {
+        return knockoutResolver;
     }
 
     @Override
