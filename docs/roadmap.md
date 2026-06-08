@@ -200,13 +200,13 @@ Fase 0 done
 | ✅ | [#63](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/63) | `TurnManager` — orquesta fases del turno (patrón State) — [PR #86](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/86) | **Tronco** |
 | ✅ | [#64](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/64) | `AttackPipeline` — encadena `AttackHandler` de RF-01c — implementado dentro de #60/[#83](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/83) ([PR #97](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/97)); issue cerrada | **Jero** |
 | ✅ | [#65](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/65) | `EffectStrategy` por tipo de Entrenador (Objeto/Partidario/Estadio/Herramienta) — [PR #96](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/96) | **Marti** |
-| ⏳ | [#66](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/66) | `MatchEngineIntegrationTest` — partida sintética end-to-end — **bloqueada por #103** | **Mateo Pelado** |
+| ⏳ | [#66](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/66) | `MatchEngineIntegrationTest` — partida sintética end-to-end — **desbloqueada** (#103 mergeada), lista para arrancar | **Mateo Pelado** |
 | ✅ | [#83](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/83) | Pasos 2–5 y 7 del pipeline — confusión, prerequisitos y `AttackEffectStrategy` (follow-up #60) — [PR #97](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/97) | **Juan** · Bauti |
 | ✅ | [#87](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/87) | `KnockoutResolver` — descarte + premio + reemplazo del Activo (RF-01d/RF-01f) — [PR #92](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/92) | **Tronco** |
 | ✅ | [#100](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/100) | `StadiumInPlay` — dueño del Estadio en `sharedField` para descarte correcto — [PR #104](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/104) | **Bauti** |
 | ✅ | [#101](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/101) | `EffectContext` + `TargetRef` — selección de targets para efectos (Entrenador y ataques) — [PR #105](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/105) | **Bauti** |
 | ✅ | [#102](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/102) | refactor — `EffectRegistry` → `TrainerEffectRegistry` (simetría con `AttackEffectRegistry`) | **Bauti** |
-| ⏳ | [#103](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/103) | `DefaultGameEngine` — facade RNF-04 + dispatch de `PlayerAction` (desbloquea #66) | **Tronco** |
+| ✅ | [#103](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/103) | `DefaultGameEngine` — facade RNF-04 + dispatch de `PlayerAction` (desbloquea #66) — [PR #116](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/116) | **Tronco** |
 
 > **⭐ = cobertura ≥90% → pareja (owner · co-owner).** Reparto: 2 tareas por dev, todos tocan engine + tests. Detalle del modelo en [Modelo de trabajo desde Fase 2](#modelo-de-trabajo-desde-fase-2--full-stack-equitativo).
 
