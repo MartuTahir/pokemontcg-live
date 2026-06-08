@@ -2,7 +2,9 @@ package ar.edu.utn.frc.tup.piii.engine.damage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -56,6 +58,41 @@ class DefaultAttackPipelineTest {
     @Test
     void emptyChainDealsZero() {
         int damage = new DefaultAttackPipeline(List.of()).resolve(null, null, ATTACK);
+
+        assertThat(damage).isZero();
+    }
+
+    @Test
+    void resolveContextCopiesSelectedTargetsIntoTheContext() {
+        List<TargetRef> targets = List.of(TargetRef.active(Player.TWO));
+        AttackHandler readsTargets = ctx -> ctx.setDamage(ctx.getSelectedTargets().size() * 10);
+
+        AttackContext ctx = new DefaultAttackPipeline(List.of(readsTargets))
+                .resolveContext(null, null, ATTACK, targets);
+
+        assertThat(ctx.getSelectedTargets()).isEqualTo(targets);
+        assertThat(ctx.getDamage()).isEqualTo(10);
+    }
+
+    @Test
+    void resolveContextExposesBothDefenderAndAttackerDamage() {
+        AttackHandler step = ctx -> {
+            ctx.setDamage(60);
+            ctx.setAdditionalAttackerDamage(30);
+        };
+
+        AttackContext ctx = new DefaultAttackPipeline(List.of(step))
+                .resolveContext(null, null, ATTACK, List.of());
+
+        assertThat(ctx.getDamage()).isEqualTo(60);
+        assertThat(ctx.getAdditionalAttackerDamage()).isEqualTo(30);
+    }
+
+    @Test
+    void resolveStillShortCircuitsThroughResolveContext() {
+        AttackHandler aborts = ctx -> ctx.setAborted(true);
+
+        int damage = new DefaultAttackPipeline(List.of(aborts)).resolve(null, null, ATTACK);
 
         assertThat(damage).isZero();
     }

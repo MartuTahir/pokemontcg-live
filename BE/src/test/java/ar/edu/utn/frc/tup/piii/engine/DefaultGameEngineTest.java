@@ -1,0 +1,328 @@
+package ar.edu.utn.frc.tup.piii.engine;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import ar.edu.utn.frc.tup.piii.engine.action.AttachEnergyAction;
+import ar.edu.utn.frc.tup.piii.engine.action.AttackAction;
+import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
+import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
+import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
+import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
+import ar.edu.utn.frc.tup.piii.engine.action.PlayerAction;
+import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
+import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
+import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
+import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.damage.AttackResolution;
+import ar.edu.utn.frc.tup.piii.engine.damage.DamageCalculator;
+import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
+import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
+import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventType;
+import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
+import ar.edu.utn.frc.tup.piii.engine.knockout.DefaultKnockoutResolver;
+import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
+import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.turn.TurnManager;
+import ar.edu.utn.frc.tup.piii.engine.validation.RuleValidator;
+import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
+import ar.edu.utn.frc.tup.piii.engine.victory.VictoryReason;
+import ar.edu.utn.frc.tup.piii.engine.victory.VictoryResult;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
+
+/**
+ * The {@code DefaultGameEngine} facade (RNF-04) coordinates the engine islands.
+ * It validates every action first, then dispatches by {@link PlayerAction} type:
+ * attacks flow through damage → KO → events, Trainers through the executor, and
+ * unsupported actions are rejected without mutating the state.
+ *
+ * <p>Collaborators are mocked to assert the wiring; the {@link KnockoutResolver}
+ * is a spy over the real {@link DefaultKnockoutResolver} so the KO aftermath
+ * (discard + prize + cleared Active) actually happens and stays verifiable.</p>
+ */
+class DefaultGameEngineTest {
+
+    private static final Attack ATTACK = Attack.builder().name("Tackle").build();
+
+    private RuleValidator ruleValidator;
+    private DamageCalculator damageCalculator;
+    private KnockoutResolver knockoutResolver;
+    private TrainerEffectExecutor trainerEffectExecutor;
+    private TurnManager turnManager;
+    private VictoryConditionChecker victoryConditionChecker;
+
+    private DefaultGameEngine engine;
+
+    @BeforeEach
+    void setUp() {
+        ruleValidator = mock(RuleValidator.class);
+        damageCalculator = mock(DamageCalculator.class);
+        knockoutResolver = spy(new DefaultKnockoutResolver());
+        trainerEffectExecutor = mock(TrainerEffectExecutor.class);
+        turnManager = mock(TurnManager.class);
+        victoryConditionChecker = mock(VictoryConditionChecker.class);
+        engine = new DefaultGameEngine(
+                ruleValidator, damageCalculator, knockoutResolver,
+                trainerEffectExecutor, turnManager, victoryConditionChecker);
+    }
+
+    // --- validation gate -----------------------------------------------------
+
+    @Test
+    void rejectsAnIllegalActionWithoutTouchingAnyCollaboratorOrState() {
+        CardInPlay defender = inPlay(pokemon("def", 60));
+        GameState state = stateWith(inPlay(pokemon("att", 60)), defender);
+        PlayerAction action = new AttackAction(Player.ONE, ATTACK);
+        when(ruleValidator.validate(state, action))
+                .thenReturn(ValidationResult.invalid("not your turn"));
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.errorMessage()).isEqualTo("not your turn");
+        assertThat(defender.getDamageCounters()).isZero();
+        verifyNoInteractions(damageCalculator, trainerEffectExecutor, turnManager);
+        verify(knockoutResolver, never()).resolve(any());
+    }
+
+    // --- dispatch ------------------------------------------------------------
+
+    @Test
+    void routesAttackActionToTheDamageCalculator() {
+        GameState state = stateWith(inPlay(pokemon("att", 60)), inPlay(pokemon("def", 60)));
+        List<TargetRef> targets = List.of(TargetRef.active(Player.TWO));
+        AttackAction action = new AttackAction(Player.ONE, ATTACK, targets);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+        when(damageCalculator.compute(state, ATTACK, targets)).thenReturn(new AttackResolution(0, 0));
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        verify(damageCalculator).compute(state, ATTACK, targets);
+        verify(knockoutResolver).resolve(state);
+    }
+
+    @Test
+    void routesTrainerActionToTheExecutorWithAnEffectContextBuiltFromTargets() {
+        GameState state = stateWith(inPlay(pokemon("att", 60)), inPlay(pokemon("def", 60)));
+        Card trainer = Card.builder().id("xy1-100").name("Super Potion").build();
+        List<TargetRef> targets = List.of(TargetRef.active(Player.ONE));
+        PlayTrainerAction action = new PlayTrainerAction(Player.ONE, trainer, targets);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+        when(trainerEffectExecutor.execute(eq(state), eq(trainer), any(EffectContext.class)))
+                .thenReturn(ValidationResult.ok());
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        ArgumentCaptor<EffectContext> ctx = ArgumentCaptor.forClass(EffectContext.class);
+        verify(trainerEffectExecutor).execute(eq(state), eq(trainer), ctx.capture());
+        assertThat(ctx.getValue().targets()).isEqualTo(targets);
+    }
+
+    @Test
+    void propagatesTheTrainerExecutorValidationResult() {
+        GameState state = stateWith(inPlay(pokemon("att", 60)), inPlay(pokemon("def", 60)));
+        Card trainer = Card.builder().id("xy1-100").name("Bad Trainer").build();
+        PlayTrainerAction action = new PlayTrainerAction(Player.ONE, trainer);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+        when(trainerEffectExecutor.execute(eq(state), eq(trainer), any(EffectContext.class)))
+                .thenReturn(ValidationResult.invalid("no effect registered"));
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.errorMessage()).isEqualTo("no effect registered");
+    }
+
+    @Test
+    void routesEndTurnActionThroughTheTurnManager() {
+        GameState state = stateWith(inPlay(pokemon("att", 60)), inPlay(pokemon("def", 60)));
+        PlayerAction action = new ar.edu.utn.frc.tup.piii.engine.action.EndTurnAction(Player.ONE);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        verify(turnManager).endTurn(state);
+    }
+
+    @ParameterizedTest
+    @MethodSource("unsupportedActions")
+    void rejectsUnsupportedActionTypesWithAClearMessageAndNoMutation(PlayerAction action) {
+        CardInPlay attacker = inPlay(pokemon("att", 60));
+        GameState state = stateWith(attacker, inPlay(pokemon("def", 60)));
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.errorMessage()).isNotBlank();
+        assertThat(attacker.getDamageCounters()).isZero();
+        verifyNoInteractions(damageCalculator, trainerEffectExecutor, turnManager);
+    }
+
+    private static Stream<PlayerAction> unsupportedActions() {
+        Card card = Card.builder().id("c").name("c").build();
+        return Stream.of(
+                new PlaceBasicAction(Player.ONE, card),
+                new EvolveAction(Player.ONE, card, BoardPosition.active()),
+                new AttachEnergyAction(Player.ONE, card, BoardPosition.active()),
+                new RetreatAction(Player.ONE, BoardPosition.active(), List.of()),
+                new UseAbilityAction(Player.ONE, BoardPosition.active(), "ability-1"));
+    }
+
+    // --- attack flow ---------------------------------------------------------
+
+    @Test
+    void appliesDamageToTheDefenderWithoutAKnockOut() {
+        CardInPlay defender = inPlay(pokemon("def", 60));
+        GameState state = stateWith(inPlay(pokemon("att", 60)), defender);
+        AttackAction action = new AttackAction(Player.ONE, ATTACK);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+        when(damageCalculator.compute(state, ATTACK, List.of())).thenReturn(new AttackResolution(40, 0));
+
+        engine.play(state, action);
+
+        assertThat(defender.getDamageCounters()).isEqualTo(4); // 40 HP / 10
+        assertThat(state.getPlayers().get(Player.TWO).getActivePokemon()).isSameAs(defender);
+        assertThat(state.getPlayers().get(Player.ONE).getPrizeCards()).hasSize(1); // untouched
+    }
+
+    @Test
+    void appliesAttackerSelfDamageToTheAttacker() {
+        CardInPlay attacker = inPlay(pokemon("att", 100));
+        GameState state = stateWith(attacker, inPlay(pokemon("def", 60)));
+        AttackAction action = new AttackAction(Player.ONE, ATTACK);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+        when(damageCalculator.compute(state, ATTACK, List.of())).thenReturn(new AttackResolution(0, 30));
+
+        engine.play(state, action);
+
+        assertThat(attacker.getDamageCounters()).isEqualTo(3); // 30 HP / 10
+    }
+
+    @Test
+    void resolvesALethalAttackTakingAPrizeClearingTheActiveAndAwaitingReplacement() {
+        CardInPlay defender = inPlay(pokemon("def", 60));
+        GameState state = stateWith(inPlay(pokemon("att", 60)), defender);
+        AttackAction action = new AttackAction(Player.ONE, ATTACK);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+        when(damageCalculator.compute(state, ATTACK, List.of())).thenReturn(new AttackResolution(60, 0));
+
+        engine.play(state, action);
+
+        PlayerState two = state.getPlayers().get(Player.TWO);
+        PlayerState one = state.getPlayers().get(Player.ONE);
+        assertThat(two.getActivePokemon()).isNull();          // Active slot cleared
+        assertThat(two.getDiscardPile()).contains(defender.getCard());
+        assertThat(one.getPrizeCards()).isEmpty();            // prize taken...
+        assertThat(one.getHand()).hasSize(1);                 // ...into hand
+        assertThat(two.getBench()).isNotEmpty();              // still owes a new Active
+    }
+
+    // --- endTurn / checkVictory ---------------------------------------------
+
+    @Test
+    void endTurnDelegatesToTheTurnManager() {
+        GameState state = stateWith(inPlay(pokemon("att", 60)), inPlay(pokemon("def", 60)));
+
+        engine.endTurn(state);
+
+        verify(turnManager).endTurn(state);
+    }
+
+    @Test
+    void checkVictoryDelegatesToTheVictoryConditionChecker() {
+        GameState state = stateWith(inPlay(pokemon("att", 60)), inPlay(pokemon("def", 60)));
+        VictoryResult victory = new VictoryResult(Player.ONE, VictoryReason.PRIZES_DEPLETED);
+        when(victoryConditionChecker.check(state)).thenReturn(Optional.of(victory));
+
+        Optional<VictoryResult> result = engine.checkVictory(state);
+
+        assertThat(result).contains(victory);
+    }
+
+    // --- observer ------------------------------------------------------------
+
+    @Test
+    void publishesAttackKnockoutAndPrizeEventsToRegisteredListeners() {
+        CardInPlay defender = inPlay(pokemon("def", 60));
+        GameState state = stateWith(inPlay(pokemon("att", 60)), defender);
+        AttackAction action = new AttackAction(Player.ONE, ATTACK);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+        when(damageCalculator.compute(state, ATTACK, List.of())).thenReturn(new AttackResolution(60, 0));
+
+        List<MatchEvent> received = new ArrayList<>();
+        engine.register(received::add);
+
+        engine.play(state, action);
+
+        assertThat(received).extracting(MatchEvent::type)
+                .containsExactly(
+                        MatchEventType.ATTACK_RESOLVED,
+                        MatchEventType.KNOCKOUT,
+                        MatchEventType.PRIZE_TAKEN);
+        AttackResolvedEvent attackEvent = (AttackResolvedEvent) received.get(0);
+        assertThat(attackEvent.attacker()).isEqualTo(Player.ONE);
+        assertThat(attackEvent.defenderDamage()).isEqualTo(60);
+        KnockedOutEvent koEvent = (KnockedOutEvent) received.get(1);
+        assertThat(koEvent.owner()).isEqualTo(Player.TWO);
+        assertThat(koEvent.fromActive()).isTrue();
+        assertThat(koEvent.awaitingReplacement()).isTrue();
+        PrizeTakenEvent prizeEvent = (PrizeTakenEvent) received.get(2);
+        assertThat(prizeEvent.taker()).isEqualTo(Player.ONE);
+    }
+
+    // --- fixtures ------------------------------------------------------------
+
+    private static Card pokemon(String id, int hp) {
+        return Card.builder().id(id).name(id).hp(hp).build();
+    }
+
+    private static CardInPlay inPlay(Card card) {
+        return CardInPlay.builder().card(card).build();
+    }
+
+    /**
+     * State with ONE to move; ONE holds one prize, TWO has a Benched Pokémon so
+     * a KO of its Active leaves it owing a replacement.
+     */
+    private static GameState stateWith(CardInPlay oneActive, CardInPlay twoActive) {
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(Player.ONE, PlayerState.builder()
+                .activePokemon(oneActive)
+                .prizeCards(new ArrayList<>(List.of(pokemon("prize", 60))))
+                .build());
+        players.put(Player.TWO, PlayerState.builder()
+                .activePokemon(twoActive)
+                .bench(new ArrayList<>(List.of(inPlay(pokemon("bench", 60)))))
+                .build());
+        return GameState.builder().currentPlayer(Player.ONE).players(players).build();
+    }
+}

@@ -1,10 +1,12 @@
 package ar.edu.utn.frc.tup.piii.engine.damage;
 
+import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import java.util.List;
 
 /**
  * Default {@link DamageCalculator} (RF-01c).
@@ -23,11 +25,16 @@ public class DefaultDamageCalculator implements DamageCalculator {
     }
 
     @Override
-    public int compute(GameState state, Attack attack) {
+    public AttackResolution compute(GameState state, Attack attack, List<TargetRef> selectedTargets) {
         Player attacker = state.getCurrentPlayer();
         CardInPlay active = activePokemon(state, attacker);
         CardInPlay defender = activePokemon(state, attacker.opponent());
-        return pipeline.resolve(active, defender, attack);
+        AttackContext ctx = pipeline.resolveContext(active, defender, attack, selectedTargets);
+
+        // An aborted attack deals no damage to the defender; the attacker's
+        // self-damage (RF-01c step 2, Confused tails) still applies even then.
+        int defenderDamage = ctx.isAborted() ? 0 : ctx.getDamage();
+        return new AttackResolution(defenderDamage, ctx.getAdditionalAttackerDamage());
     }
 
     private static CardInPlay activePokemon(GameState state, Player player) {
