@@ -16,7 +16,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
  * it exists so the registry recognises the card instead of reporting it as
  * unknown, exactly like {@link MuscleBandEffect}.</p>
  *
- * <p>TODO(#?): the −20 defensive reduction must be read from {@code attachedTool}
+ * <p>TODO(#119): the −20 defensive reduction must be read from {@code attachedTool}
  * by the DamageCalculator at step 6 (defender modifiers, after Weakness/
  * Resistance). Until that reader exists, the bonus is inert but the card is
  * playable and placed correctly.</p>

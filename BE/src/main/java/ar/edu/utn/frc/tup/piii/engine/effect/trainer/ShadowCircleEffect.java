@@ -15,7 +15,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
  * exists so the registry recognises the card instead of reporting it as unknown,
  * exactly like {@link FairyGardenEffect}.</p>
  *
- * <p>TODO(#?): the Weakness-cancelling rule must be read from the shared field by
+ * <p>TODO(#119): the Weakness-cancelling rule must be read from the shared field by
  * the DamageCalculator at step 3 (Weakness ×2) for any defender carrying Darkness
  * Energy. Until that reader exists, the effect is inert but the card is playable
  * and placed correctly.</p>
