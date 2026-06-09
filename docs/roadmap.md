@@ -207,6 +207,8 @@ Fase 0 done
 | ✅ | [#101](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/101) | `EffectContext` + `TargetRef` — selección de targets para efectos (Entrenador y ataques) — [PR #105](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/105) | **Bauti** |
 | ✅ | [#102](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/102) | refactor — `EffectRegistry` → `TrainerEffectRegistry` (simetría con `AttackEffectRegistry`) | **Bauti** |
 | ✅ | [#103](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/103) | `DefaultGameEngine` — facade RNF-04 + dispatch de `PlayerAction` (desbloquea #66) — [PR #116](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/116) | **Tronco** |
+| ✅ | [#114](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/114) | Implementar los 11 efectos de Entrenador restantes de xy1 (follow-up #65) — [PR #118](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/118) | **Marti** |
+| 🟡 | [#119](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/119) | Cablear los efectos pasivos de Entrenadores (Muscle Band, Hard Charm, Shadow Circle, Fairy Garden) en `CalculateDamageHandler` y `RuleValidator` (follow-up #114) | **Juan** |
 
 > **⭐ = cobertura ≥90% → pareja (owner · co-owner).** Reparto: 2 tareas por dev, todos tocan engine + tests. Detalle del modelo en [Modelo de trabajo desde Fase 2](#modelo-de-trabajo-desde-fase-2--full-stack-equitativo).
 
