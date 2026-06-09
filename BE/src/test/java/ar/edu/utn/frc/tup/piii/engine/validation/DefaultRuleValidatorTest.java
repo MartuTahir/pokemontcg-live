@@ -18,10 +18,12 @@ import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 import java.util.ArrayList;
@@ -614,6 +616,50 @@ class DefaultRuleValidatorTest {
 
             assertThat(result.valid()).isTrue();
         }
+
+        @Test
+        @DisplayName("#119 Fairy Garden + Activo de tipo Hada → costo de retiro tratado como 0 (válida sin Energías)")
+        void fairyGardenWithFairyActive_makesRetreatFree() {
+            CardInPlay active = fairyPokemonInPlay(0, 3);
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    active, 1);
+            state.setSharedField(stadium("xy1-117"));
+
+            ValidationResult result = validator.validate(state,
+                    new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of()));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("#119 Fairy Garden con Activo NO Hada → el costo de retiro normal sigue vigente")
+        void fairyGardenWithNonFairyActive_stillRequiresCost() {
+            CardInPlay active = pokemonInPlayWithEnergies(0, 2);
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    active, 1);
+            state.setSharedField(stadium("xy1-117"));
+
+            ValidationResult result = validator.validate(state,
+                    new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("costo de retiro");
+        }
+
+        @Test
+        @DisplayName("#119 Estadio distinto de Fairy Garden no exonera al Activo Hada del costo")
+        void otherStadiumDoesNotFreeFairyRetreat() {
+            CardInPlay active = fairyPokemonInPlay(0, 2);
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    active, 1);
+            state.setSharedField(stadium("xy1-126"));
+
+            ValidationResult result = validator.validate(state,
+                    new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("costo de retiro");
+        }
     }
 
     @Nested
@@ -813,6 +859,33 @@ class DefaultRuleValidatorTest {
                 .card(pokemon)
                 .attachedEnergies(energies)
                 .conditions(new ArrayList<>())
+                .build();
+    }
+
+    private static CardInPlay fairyPokemonInPlay(int energiesAttached, Integer retreatCost) {
+        Card pokemon = Card.builder()
+                .id("active-fairy")
+                .name("active-fairy")
+                .type(CardType.POKEMON_BASICO)
+                .elementType(ElementType.FAIRY)
+                .hp(60)
+                .retreatCost(retreatCost)
+                .build();
+        List<Card> energies = new ArrayList<>();
+        for (int i = 0; i < energiesAttached; i++) {
+            energies.add(energyCard(CardType.ENERGIA_BASICA));
+        }
+        return CardInPlay.builder()
+                .card(pokemon)
+                .attachedEnergies(energies)
+                .conditions(new ArrayList<>())
+                .build();
+    }
+
+    private static StadiumInPlay stadium(String id) {
+        return StadiumInPlay.builder()
+                .card(Card.builder().id(id).build())
+                .owner(Player.ONE)
                 .build();
     }
 }
