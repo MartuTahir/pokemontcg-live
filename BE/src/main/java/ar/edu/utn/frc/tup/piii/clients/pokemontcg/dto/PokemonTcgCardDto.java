@@ -25,6 +25,7 @@ public record PokemonTcgCardDto(
         String name,
         String supertype,
         List<String> subtypes,
+        String evolvesFrom,
         String hp,
         List<String> types,
         List<PokemonTcgAttackDto> attacks,

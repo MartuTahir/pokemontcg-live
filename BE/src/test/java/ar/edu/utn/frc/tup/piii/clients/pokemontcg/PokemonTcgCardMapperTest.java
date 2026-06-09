@@ -160,6 +160,23 @@ class PokemonTcgCardMapperTest {
         }
 
         @Test
+        void mapsEvolvesFromForEvolutionPokemon() {
+            // Charmeleon evolves from Charmander; the chain must reach the entity
+            // so the engine can resolve Evosoda (xy1-116).
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-18", List.of("Stage 1"))
+                    .name("Charmeleon")
+                    .evolvesFrom("Charmander")
+                    .build();
+            assertThat(mapper.toEntity(dto).getEvolvesFrom()).isEqualTo("Charmander");
+        }
+
+        @Test
+        void basicPokemonHasNullEvolvesFrom() {
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-1", List.of("Basic")).build();
+            assertThat(mapper.toEntity(dto).getEvolvesFrom()).isNull();
+        }
+
+        @Test
         void parsesHpAsInteger() {
             PokemonTcgCardDto dto = pokemonBuilder("xy1-1", List.of("Basic"))
                     .hp("130").build();
@@ -342,6 +359,7 @@ class PokemonTcgCardMapperTest {
         private String supertype;
         private final List<String> subtypes;
         private String name = "Test Card";
+        private String evolvesFrom;
         private String hp;
         private List<String> types;
         private List<PokemonTcgAttackDto> attacks;
@@ -360,6 +378,7 @@ class PokemonTcgCardMapperTest {
 
         DtoBuilder supertype(String v) { this.supertype = v; return this; }
         DtoBuilder name(String v) { this.name = v; return this; }
+        DtoBuilder evolvesFrom(String v) { this.evolvesFrom = v; return this; }
         DtoBuilder hp(String v) { this.hp = v; return this; }
         DtoBuilder types(List<String> v) { this.types = v; return this; }
         DtoBuilder attacks(List<PokemonTcgAttackDto> v) { this.attacks = v; return this; }
@@ -371,8 +390,8 @@ class PokemonTcgCardMapperTest {
         DtoBuilder number(String v) { this.number = v; return this; }
 
         PokemonTcgCardDto build() {
-            return new PokemonTcgCardDto(id, name, supertype, subtypes, hp, types,
-                    attacks, weaknesses, resistances, convertedRetreatCost,
+            return new PokemonTcgCardDto(id, name, supertype, subtypes, evolvesFrom, hp,
+                    types, attacks, weaknesses, resistances, convertedRetreatCost,
                     images, set, number);
         }
     }
