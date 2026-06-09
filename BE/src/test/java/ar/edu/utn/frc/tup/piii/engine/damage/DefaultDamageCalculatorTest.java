@@ -7,7 +7,9 @@ import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -84,6 +86,35 @@ class DefaultDamageCalculatorTest {
         assertThat(resolution.additionalAttackerDamage()).isEqualTo(30);
     }
 
+    @Test
+    void forwardsTheSharedFieldStadiumToThePipeline() {
+        CardInPlay playerOneActive = CardInPlay.builder().build();
+        CardInPlay playerTwoActive = CardInPlay.builder().build();
+        StadiumInPlay stadium = StadiumInPlay.builder()
+                .card(Card.builder().id("xy1-126").build())
+                .owner(Player.ONE)
+                .build();
+        GameState state = stateWith(Player.ONE, playerOneActive, playerTwoActive);
+        state.setSharedField(stadium);
+
+        CapturingPipeline pipeline = new CapturingPipeline(0);
+        new DefaultDamageCalculator(pipeline).compute(state, ATTACK);
+
+        assertThat(pipeline.activeStadium).isSameAs(stadium);
+    }
+
+    @Test
+    void forwardsANullStadiumWhenTheSharedFieldIsEmpty() {
+        CardInPlay playerOneActive = CardInPlay.builder().build();
+        CardInPlay playerTwoActive = CardInPlay.builder().build();
+        GameState state = stateWith(Player.ONE, playerOneActive, playerTwoActive);
+
+        CapturingPipeline pipeline = new CapturingPipeline(0);
+        new DefaultDamageCalculator(pipeline).compute(state, ATTACK);
+
+        assertThat(pipeline.activeStadium).isNull();
+    }
+
     private static GameState stateWith(
             Player current, CardInPlay oneActive, CardInPlay twoActive) {
         Map<Player, PlayerState> players = new EnumMap<>(Player.class);
@@ -101,6 +132,7 @@ class DefaultDamageCalculatorTest {
         private CardInPlay defender;
         private Attack attack;
         private List<TargetRef> selectedTargets;
+        private StadiumInPlay activeStadium;
 
         private CapturingPipeline(int defenderDamage) {
             this(defenderDamage, 0);
@@ -114,11 +146,12 @@ class DefaultDamageCalculatorTest {
         @Override
         public AttackContext resolveContext(
                 CardInPlay attacker, CardInPlay defender, Attack attack,
-                List<TargetRef> selectedTargets) {
+                List<TargetRef> selectedTargets, StadiumInPlay activeStadium) {
             this.attacker = attacker;
             this.defender = defender;
             this.attack = attack;
             this.selectedTargets = selectedTargets;
+            this.activeStadium = activeStadium;
             return AttackContext.builder()
                     .attacker(attacker)
                     .defender(defender)
@@ -127,6 +160,7 @@ class DefaultDamageCalculatorTest {
                     .additionalAttackerDamage(additionalAttackerDamage)
                     .aborted(aborted)
                     .selectedTargets(selectedTargets)
+                    .activeStadium(activeStadium)
                     .build();
         }
     }

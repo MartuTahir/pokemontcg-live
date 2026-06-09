@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.engine.damage;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import java.util.List;
 
 /**
@@ -25,12 +26,14 @@ public class DefaultAttackPipeline implements AttackPipeline {
 
     @Override
     public AttackContext resolveContext(
-            CardInPlay attacker, CardInPlay defender, Attack attack, List<TargetRef> selectedTargets) {
+            CardInPlay attacker, CardInPlay defender, Attack attack,
+            List<TargetRef> selectedTargets, StadiumInPlay activeStadium) {
         AttackContext ctx = AttackContext.builder()
                 .attacker(attacker)
                 .defender(defender)
                 .attack(attack)
                 .selectedTargets(selectedTargets)
+                .activeStadium(activeStadium)
                 .build();
 
         for (AttackHandler handler : handlers) {

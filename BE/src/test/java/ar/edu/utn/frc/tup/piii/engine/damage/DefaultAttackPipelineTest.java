@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -68,7 +70,7 @@ class DefaultAttackPipelineTest {
         AttackHandler readsTargets = ctx -> ctx.setDamage(ctx.getSelectedTargets().size() * 10);
 
         AttackContext ctx = new DefaultAttackPipeline(List.of(readsTargets))
-                .resolveContext(null, null, ATTACK, targets);
+                .resolveContext(null, null, ATTACK, targets, null);
 
         assertThat(ctx.getSelectedTargets()).isEqualTo(targets);
         assertThat(ctx.getDamage()).isEqualTo(10);
@@ -82,10 +84,29 @@ class DefaultAttackPipelineTest {
         };
 
         AttackContext ctx = new DefaultAttackPipeline(List.of(step))
-                .resolveContext(null, null, ATTACK, List.of());
+                .resolveContext(null, null, ATTACK, List.of(), null);
 
         assertThat(ctx.getDamage()).isEqualTo(60);
         assertThat(ctx.getAdditionalAttackerDamage()).isEqualTo(30);
+    }
+
+    @Test
+    void resolveContextCopiesTheActiveStadiumIntoTheContext() {
+        StadiumInPlay stadium = StadiumInPlay.builder()
+                .card(Card.builder().id("xy1-126").build())
+                .owner(Player.ONE)
+                .build();
+        AttackHandler readsStadium = ctx -> {
+            if (ctx.getActiveStadium() != null) {
+                ctx.setDamage(50);
+            }
+        };
+
+        AttackContext ctx = new DefaultAttackPipeline(List.of(readsStadium))
+                .resolveContext(null, null, ATTACK, List.of(), stadium);
+
+        assertThat(ctx.getActiveStadium()).isSameAs(stadium);
+        assertThat(ctx.getDamage()).isEqualTo(50);
     }
 
     @Test
