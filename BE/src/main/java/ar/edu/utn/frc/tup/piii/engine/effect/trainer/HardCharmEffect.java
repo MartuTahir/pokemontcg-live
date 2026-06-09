@@ -11,15 +11,11 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
  *
  * <p>A Tool is placement, not an immediate effect: attaching it to the chosen
  * Pokémon is handled by the {@code TrainerEffectExecutor} (#107), and the −20
- * reduction is applied at attack time by the DamageCalculator (which reads
- * {@code attachedTool}). This strategy therefore has no immediate state change —
- * it exists so the registry recognises the card instead of reporting it as
+ * reduction is read from {@code attachedTool} at attack time by
+ * {@code CalculateDamageHandler} (RF-01c step 6, defender modifiers, floored
+ * at 0; #119). This strategy therefore has no immediate state change — it
+ * exists so the registry recognises the card instead of reporting it as
  * unknown, exactly like {@link MuscleBandEffect}.</p>
- *
- * <p>TODO(#119): the −20 defensive reduction must be read from {@code attachedTool}
- * by the DamageCalculator at step 6 (defender modifiers, after Weakness/
- * Resistance). Until that reader exists, the bonus is inert but the card is
- * playable and placed correctly.</p>
  */
 public final class HardCharmEffect implements TrainerEffectStrategy {
 
@@ -33,6 +29,6 @@ public final class HardCharmEffect implements TrainerEffectStrategy {
     @Override
     public void apply(GameState state, EffectContext context) {
         // No immediate effect: placement is done by the executor and the −20
-        // reduction is read from attachedTool by the DamageCalculator at attack time.
+        // reduction is read from attachedTool by CalculateDamageHandler (#119).
     }
 }

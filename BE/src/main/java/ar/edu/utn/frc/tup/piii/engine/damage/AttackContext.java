@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.engine.damage;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -68,4 +69,13 @@ public class AttackContext {
      */
     @Builder.Default
     private List<TargetRef> selectedTargets = List.of();
+
+    /**
+     * Stadium currently on the shared field (RF-02), or {@code null} when none
+     * is in play. Copied from {@code GameState.sharedField} by the caller so
+     * passive Stadium effects (e.g. xy1-126 Shadow Circle cancelling Weakness)
+     * can be read at damage time without giving handlers the full GameState
+     * (#119).
+     */
+    private StadiumInPlay activeStadium;
 }

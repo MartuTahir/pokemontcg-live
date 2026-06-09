@@ -10,8 +10,10 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
  *
  * <p>A Stadium is placement with an ongoing, passive effect: putting it on the
  * shared field (and discarding the previous Stadium) is handled by the
- * {@code TrainerEffectExecutor}. The free-retreat rule is read at retreat time by
- * the retreat-cost logic, so this strategy has no immediate state change — it
+ * {@code TrainerEffectExecutor}. The free-retreat rule is read from
+ * {@code GameState.sharedField} at retreat time by {@code DefaultRuleValidator}
+ * (#119): the effective retreat cost drops to 0 when the Active Pokémon is
+ * Fairy-typed. This strategy therefore has no immediate state change — it
  * exists so the registry recognises the card instead of reporting it as unknown.</p>
  */
 public final class FairyGardenEffect implements TrainerEffectStrategy {
@@ -26,6 +28,6 @@ public final class FairyGardenEffect implements TrainerEffectStrategy {
     @Override
     public void apply(GameState state, EffectContext context) {
         // No immediate effect: the Stadium swap is done by the executor and the
-        // free-retreat rule is read from the shared field by the retreat logic.
+        // free-retreat rule is read from sharedField by DefaultRuleValidator (#119).
     }
 }

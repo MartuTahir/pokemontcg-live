@@ -29,7 +29,8 @@ public class DefaultDamageCalculator implements DamageCalculator {
         Player attacker = state.getCurrentPlayer();
         CardInPlay active = activePokemon(state, attacker);
         CardInPlay defender = activePokemon(state, attacker.opponent());
-        AttackContext ctx = pipeline.resolveContext(active, defender, attack, selectedTargets);
+        AttackContext ctx = pipeline.resolveContext(
+                active, defender, attack, selectedTargets, state.getSharedField());
 
         // An aborted attack deals no damage to the defender; the attacker's
         // self-damage (RF-01c step 2, Confused tails) still applies even then.
