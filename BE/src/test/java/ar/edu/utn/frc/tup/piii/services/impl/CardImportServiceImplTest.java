@@ -127,7 +127,7 @@ class CardImportServiceImplTest {
 
     private static PokemonTcgCardDto dto(String id) {
         return new PokemonTcgCardDto(id, "Test", "Pokémon", List.of("Basic"),
-                "50", List.of("Grass"), null, null, null, 1, null,
+                null, "50", List.of("Grass"), null, null, null, 1, null,
                 new PokemonTcgSetRefDto("xy1"), id.split("-")[1]);
     }
 

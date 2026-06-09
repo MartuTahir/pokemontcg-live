@@ -45,6 +45,15 @@ public class CardEntity {
     private CardType type;
 
     /**
+     * Name of the Pokémon this card evolves from ({@code "Charmander"} for
+     * Charmeleon), or {@code null} for Basic Pokémon and non-Pokémon cards.
+     * Captured at import from the pokemontcg.io {@code evolvesFrom} field so the
+     * evolution chain is available to the engine (e.g. Evosoda, xy1-116).
+     */
+    @Column(name = "evolves_from", length = 200)
+    private String evolvesFrom;
+
+    /**
      * Element of the card: a Pokémon's type, or the element a <em>basic</em>
      * Energy card provides ({@code "Fire Energy"} -> {@link ElementType#FIRE}).
      * Null for Trainers and special energies. Derived once at import

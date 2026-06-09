@@ -64,6 +64,7 @@ public class PokemonTcgCardMapper {
                 .id(dto.id())
                 .name(dto.name())
                 .type(cardType)
+                .evolvesFrom(dto.evolvesFrom())
                 .elementType(resolveElement(dto, cardType))
                 .hp(parseHp(dto.hp()))
                 .attacksJson(serializeAttacks(dto))

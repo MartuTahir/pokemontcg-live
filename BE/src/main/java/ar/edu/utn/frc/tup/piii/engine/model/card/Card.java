@@ -35,6 +35,14 @@ public class Card {
     private CardType type;
 
     /**
+     * Name of the Pokémon this card evolves from, or {@code null} for Basic
+     * Pokémon and non-Pokémon cards. Drives evolution-chain rules such as
+     * Evosoda (xy1-116), which searches the deck for "a card that evolves from
+     * 1 of your Pokémon". Comes from the pokemontcg.io {@code evolvesFrom} field.
+     */
+    private String evolvesFrom;
+
+    /**
      * Element of the card: a Pokémon's type, or the element a basic Energy card
      * provides; {@code null} for Trainers and special energies.
      */
