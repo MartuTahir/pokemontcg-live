@@ -1,0 +1,69 @@
+package ar.edu.utn.frc.tup.piii.engine.effect.trainer;
+
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
+import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
+import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectStrategy;
+import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import java.util.Deque;
+
+/**
+ * Cassius (xy1-115, Partidario): shuffle 1 of your Pokémon and all cards attached
+ * to it into your deck.
+ *
+ * <p>The Pokémon to remove is the one chosen in the {@link EffectContext} (#101);
+ * without an explicit target it falls back to the current player's Active (see
+ * {@link SuperPotionEffect} for the target + fallback pattern). Everything that
+ * the Pokémon carries — its card, attached Energies and attached Tool — goes back
+ * into the deck, which is then shuffled through an injected {@link DeckShuffler}
+ * for deterministic tests (RNF-04). Removing the Active leaves the slot empty
+ * (the player promotes a new Active next, owned by the TurnManager). With no
+ * resolvable target it is a safe no-op.</p>
+ */
+public final class CassiusEffect implements TrainerEffectStrategy {
+
+    private static final String CARD_ID = "xy1-115";
+
+    private final DeckShuffler shuffler;
+
+    public CassiusEffect(DeckShuffler shuffler) {
+        this.shuffler = shuffler;
+    }
+
+    @Override
+    public String cardId() {
+        return CARD_ID;
+    }
+
+    @Override
+    public void apply(GameState state, EffectContext context) {
+        PlayerState player = state.getPlayers().get(state.getCurrentPlayer());
+        CardInPlay target = context.resolvePrimary(state).orElseGet(player::getActivePokemon);
+        if (target == null) {
+            return;
+        }
+
+        Deque<Card> deck = player.getDeckPile();
+        if (target.getCard() != null) {
+            deck.add(target.getCard());
+        }
+        deck.addAll(target.getAttachedEnergies());
+        if (target.getAttachedTool() != null) {
+            deck.add(target.getAttachedTool());
+        }
+
+        removeFromBoard(player, target);
+        shuffler.shuffle(deck);
+    }
+
+    /** Detaches the Pokémon from wherever it sits (Active or a Bench slot). */
+    private void removeFromBoard(PlayerState player, CardInPlay target) {
+        if (player.getActivePokemon() == target) {
+            player.setActivePokemon(null);
+            return;
+        }
+        player.getBench().remove(target);
+    }
+}

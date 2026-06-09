@@ -34,4 +34,22 @@ class PlacementTrainerEffectsTest {
         assertThat(effect.cardId()).isEqualTo("xy1-117");
         assertThatCode(() -> effect.apply(new GameState(), EffectContext.none())).doesNotThrowAnyException();
     }
+
+    @Test
+    @DisplayName("xy1-119 — Hard Charm declara su id y su apply es no-op")
+    void hardCharm_keyAndNoOp() {
+        HardCharmEffect effect = new HardCharmEffect();
+
+        assertThat(effect.cardId()).isEqualTo("xy1-119");
+        assertThatCode(() -> effect.apply(new GameState(), EffectContext.none())).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("xy1-126 — Shadow Circle declara su id y su apply es no-op")
+    void shadowCircle_keyAndNoOp() {
+        ShadowCircleEffect effect = new ShadowCircleEffect();
+
+        assertThat(effect.cardId()).isEqualTo("xy1-126");
+        assertThatCode(() -> effect.apply(new GameState(), EffectContext.none())).doesNotThrowAnyException();
+    }
 }
