@@ -7,6 +7,9 @@ import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
+import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -97,6 +100,123 @@ class CalculateDamageHandlerTest {
         assertThat(ctx.getDamage()).isEqualTo(20);
     }
 
+    // --- passive Trainer effects (#119) ----------------------------------
+
+    @Test
+    @DisplayName("#119 Muscle Band — atacante con xy1-121 suma +20 al daño base antes de debilidad")
+    void handle_whenAttackerHasMuscleBand_addsTwentyBeforeWeakness() {
+        AttackContext ctx = matchupContext(30, ElementType.FIRE, ElementType.FIRE, null);
+        ctx.getAttacker().setAttachedTool(toolCard("xy1-121"));
+
+        handler.handle(ctx);
+
+        // (30 + 20) * 2 = 100
+        assertThat(ctx.getDamage()).isEqualTo(100);
+    }
+
+    @Test
+    @DisplayName("#119 Muscle Band — ataque efecto-only (base null) NO recibe el +20")
+    void handle_whenAttackerHasMuscleBandOnEffectOnlyAttack_doesNotAddBonus() {
+        AttackContext ctx = matchupContext(null, ElementType.FIRE, ElementType.FIRE, null);
+        ctx.getAttacker().setAttachedTool(toolCard("xy1-121"));
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("#119 Muscle Band — Herramienta distinta de xy1-121 no aplica el +20")
+    void handle_whenAttackerToolIsNotMuscleBand_doesNotAddBonus() {
+        AttackContext ctx = neutralContext(30);
+        ctx.getAttacker().setAttachedTool(toolCard("xy1-999"));
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isEqualTo(30);
+    }
+
+    @Test
+    @DisplayName("#119 Hard Charm — defensor con xy1-119 resta 20 al final, después de debilidad")
+    void handle_whenDefenderHasHardCharm_subtractsTwentyAfterWeakness() {
+        AttackContext ctx = matchupContext(50, ElementType.FIRE, ElementType.FIRE, null);
+        ctx.getDefender().setAttachedTool(toolCard("xy1-119"));
+
+        handler.handle(ctx);
+
+        // 50 * 2 = 100, − 20 Hard Charm = 80
+        assertThat(ctx.getDamage()).isEqualTo(80);
+    }
+
+    @Test
+    @DisplayName("#119 Hard Charm — no puede dejar el daño negativo (piso 0)")
+    void handle_whenHardCharmWouldDriveDamageNegative_clampsAtZero() {
+        AttackContext ctx = neutralContext(10);
+        ctx.getDefender().setAttachedTool(toolCard("xy1-119"));
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("#119 Hard Charm — ataque efecto-only (base null) NO resta 20")
+    void handle_whenDefenderHasHardCharmOnEffectOnlyAttack_doesNotSubtract() {
+        AttackContext ctx = matchupContext(null, ElementType.FIRE, null, null);
+        ctx.getDefender().setAttachedTool(toolCard("xy1-119"));
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("#119 Shadow Circle — defensor con Energía Oscuridad cancela ×2 si el Estadio es xy1-126")
+    void handle_whenShadowCircleAndDefenderHasDarknessEnergy_skipsWeakness() {
+        AttackContext ctx = matchupContext(50, ElementType.FIRE, ElementType.FIRE, null);
+        ctx.getDefender().setAttachedEnergies(List.of(energyCard(ElementType.DARKNESS)));
+        ctx.setActiveStadium(stadium("xy1-126"));
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isEqualTo(50);
+    }
+
+    @Test
+    @DisplayName("#119 Shadow Circle — sin Energía Oscuridad en el defensor, la debilidad sigue aplicando")
+    void handle_whenShadowCircleButDefenderHasNoDarknessEnergy_keepsWeakness() {
+        AttackContext ctx = matchupContext(50, ElementType.FIRE, ElementType.FIRE, null);
+        ctx.getDefender().setAttachedEnergies(List.of(energyCard(ElementType.FIRE)));
+        ctx.setActiveStadium(stadium("xy1-126"));
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isEqualTo(100);
+    }
+
+    @Test
+    @DisplayName("#119 Shadow Circle — Estadio distinto de xy1-126 no cancela debilidad aunque haya Oscuridad")
+    void handle_whenStadiumIsNotShadowCircle_doesNotCancelWeakness() {
+        AttackContext ctx = matchupContext(50, ElementType.FIRE, ElementType.FIRE, null);
+        ctx.getDefender().setAttachedEnergies(List.of(energyCard(ElementType.DARKNESS)));
+        ctx.setActiveStadium(stadium("xy1-117"));
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isEqualTo(100);
+    }
+
+    @Test
+    @DisplayName("#119 Shadow Circle — sin Estadio en juego, la debilidad aplica normal")
+    void handle_whenNoStadium_keepsWeakness() {
+        AttackContext ctx = matchupContext(50, ElementType.FIRE, ElementType.FIRE, null);
+        ctx.getDefender().setAttachedEnergies(List.of(energyCard(ElementType.DARKNESS)));
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isEqualTo(100);
+    }
+
     // --- helpers ---------------------------------------------------------
 
     /** Attacker Fire vs defender with no weakness and no resistance. */
@@ -120,6 +240,21 @@ class CalculateDamageHandlerTest {
                 .elementType(type)
                 .weaknessType(weakness)
                 .resistanceType(resistance)
+                .build();
+    }
+
+    private Card toolCard(String id) {
+        return Card.builder().id(id).build();
+    }
+
+    private Card energyCard(ElementType element) {
+        return Card.builder().elementType(element).build();
+    }
+
+    private StadiumInPlay stadium(String id) {
+        return StadiumInPlay.builder()
+                .card(Card.builder().id(id).build())
+                .owner(Player.ONE)
                 .build();
     }
 }
