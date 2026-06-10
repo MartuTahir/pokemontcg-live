@@ -19,6 +19,11 @@ app:
   dev-name: Equipo 04 - 2026 P3 BE
   dev-email: tpi-2026-p3-be@frc.utn.edu.ar
 
+# CORS: browser origins allowed to call /api/** (comma-separated). The Angular
+# dev server runs on :4200; override per environment for staging/production.
+cors:
+  allowed-origins: http://localhost:4200
+
 # Actuator: expose only the health endpoint over HTTP (used by CI as the
 # backend readiness gate). show-details=always surfaces component status
 # (db, diskSpace) so the Postgres connection is visible in the response body.
