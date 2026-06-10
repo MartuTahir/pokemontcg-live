@@ -14,6 +14,13 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'decks',
+    loadComponent: () =>
+      import('./features/decks/pages/decks-page/decks-page').then(
+        (m) => m.DecksPage,
+      )
+  },
+  {
     path: 'decks/builder',
     loadComponent: () =>
       import('./features/decks/pages/deck-builder-page/deck-builder-page').then(
