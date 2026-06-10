@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.Mockito.mock;
 
 import ar.edu.utn.frc.tup.piii.engine.action.AttackAction;
-import ar.edu.utn.frc.tup.piii.engine.action.EndTurnAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackHandler;
@@ -154,7 +153,7 @@ class MatchEngineIntegrationTest {
 
     /**
      * Construye el estado inicial del partido:
-     * - P1 (Fuego, empieza): Activo FIRE, Banca vacía, {@code INITIAL_PRIZES} premios en mano en el mazo de premios.
+     * - P1 (Fuego, empieza): Activo FIRE, Banca con 1 Pokémon, {@code INITIAL_PRIZES} premios.
      * - P2: Activo WATER (débil a Fuego), Banca con WATER_BENCH, {@code INITIAL_PRIZES} premios.
      * Fase ATTACK del turno 1, para poder probar la excepción RF-01b inmediatamente.
      */
@@ -175,7 +174,7 @@ class MatchEngineIntegrationTest {
 
         PlayerState p1State = PlayerState.builder()
                 .activePokemon(p1Active)
-                .bench(new ArrayList<>())
+                .bench(new ArrayList<>(List.of(buildWaterPokemon("p1-bench-001", WATER_BENCH_HP))))
                 .prizeCards(p1Prizes)
                 .hand(new ArrayList<>())
                 .discardPile(new ArrayList<>())
@@ -234,6 +233,7 @@ class MatchEngineIntegrationTest {
 
             assertThat(p1.getActivePokemon()).as("P1 tiene Activo").isNotNull();
             assertThat(p2.getActivePokemon()).as("P2 tiene Activo").isNotNull();
+            assertThat(p1.getBench()).as("P1 tiene Banca").isNotEmpty();
             assertThat(p2.getBench()).as("P2 tiene Banca").isNotEmpty();
             assertThat(p1.getPrizeCards()).as("P1 tiene premios").hasSize(INITIAL_PRIZES);
             assertThat(p2.getPrizeCards()).as("P2 tiene premios").hasSize(INITIAL_PRIZES);
@@ -365,8 +365,8 @@ class MatchEngineIntegrationTest {
             CardInPlay p2Active = waterActive();
 
             GameState state = buildStateForTurn2Attack(p1PoisonedActive, p2Active, waterBench());
-            // Cambiamos fase a BETWEEN_TURNS para forzar el procesamiento via endTurn
-            // EndTurn llama BetweenTurnsState que ejecuta statusEffects.processBetweenTurns
+            // engine.endTurn() transiciona internamente a BETWEEN_TURNS (vía TurnManager.endTurn)
+            // y ahí StatusEffectManager.processBetweenTurns aplica el veneno — no lo seteamos a mano.
 
             // Registramos el estado antes
             int damageCountersBefore = p1PoisonedActive.getDamageCounters();
