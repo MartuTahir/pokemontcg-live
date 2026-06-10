@@ -696,8 +696,8 @@ class MatchEngineIntegrationTest {
      * este test debe convertirse en un test de integración real de evolución.</p>
      */
     @Test
-    @Disabled("RF-01b — EvolveAction no soportada por DefaultGameEngine (necesita wiring de EvolveAction) — fuera de alcance para #66")
-    @DisplayName("(Deseable) RF-01b — Evolución de un Pokémon Básico a Etapa 1")
+    @Disabled("(Deseable #66) — EvolveAction no soportada por DefaultGameEngine (necesita wiring de EvolveAction) — fuera de alcance")
+    @DisplayName("(Deseable #66) — Evolución de un Pokémon Básico a Etapa 1")
     void evolve_should_applyEvolutionRules_when_evolveActionIsSupported() {
         // Este test es un placeholder. EvolveAction.execute() actualmente devuelve
         // ValidationResult.invalid("Action EVOLVE is not yet supported by the engine").
@@ -872,9 +872,11 @@ class MatchEngineIntegrationTest {
     }
 
     /**
-     * Construye un {@link GameState} en el que {@code current} (jugador inicial =
-     * {@link Player#ONE}) está por iniciar su turno, con un mazo de {@code deckCards}
-     * cartas, listo para invocar {@link TurnManager#startTurn} y verificar el robo.
+     * Construye un {@link GameState} en el que {@code current} es el jugador EN TURNO
+     * (con {@code startingPlayer} fijo en {@link Player#ONE}), listo para invocar
+     * {@link TurnManager#startTurn} con un mazo de {@code deckCards} cartas y verificar
+     * el robo. Si se invoca con {@code current = }{@link Player#TWO}, entonces
+     * {@code current != startingPlayer} y el robo del turno 1 ya no se omite.
      */
     private static GameState buildDrawPhaseState(Player current, int turnNumber, int deckCards) {
         Deque<Card> deck = new ArrayDeque<>();
