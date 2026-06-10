@@ -315,20 +315,19 @@ F1 done
 
 **Objetivo**: dos jugadores pueden crear/unirse a una partida desde el lobby. El estado persiste.
 
-> Las issues se crean al cerrar Fase 3.
+> Reparto **full-stack equitativo** (1 issue por dev, los 7). Las tareas se **rotaron** para que cada uno tome algo distinto a lo que venía haciendo en Fases 2–3. Review obligatorio de cualquier dev. Issues finas creadas (#123–#129).
 
-### Status (preliminar)
+### Status
 
-| Estado | Tarea | Asignado |
-|---|---|---|
-| ⏳ | BE — Modelo `Match`, `MatchPlayer`, `MatchSnapshot`, `MatchLog` + migración Flyway | Jero |
-| ⏳ | BE — `POST /api/v1/matches` (crea con `WAITING`) | Jero |
-| ⏳ | BE — `POST /api/v1/matches/{id}/join` (P2 entra, transición a `SETUP`) | Jero |
-| ⏳ | BE — `GET /api/v1/matches/open` | Jero |
-| ⏳ | BE — `MatchService.persistSnapshot` post-acción | Jero |
-| ⏳ | BE — Log inmutable + reconstrucción desde último snapshot | Jero |
-| ⏳ | FE — Pantalla `/lobby` (listado + crear) | Marti |
-| ⏳ | FE — Pantalla `/match/[id]/waiting` | Marti |
+| Estado | Issue | Tarea | Asignado |
+|---|---|---|---|
+| ⏳ | [#123](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/123) | BE — Modelo de dominio `Match`, `MatchPlayer`, `MatchSnapshot`, `MatchLog` + repos + migración Flyway V5 (cimiento) | **Juan** |
+| ⏳ | [#124](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/124) | BE — `POST /api/v1/matches` (crea con `WAITING`) + `GET /matches/open` + DTOs | **Juli** |
+| ⏳ | [#125](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/125) | BE — `POST /api/v1/matches/{id}/join` (P2 entra, transición a `SETUP`) + validaciones | **Marti** |
+| ⏳ | [#126](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/126) | BE — Persistencia: snapshot + log append-only + reconstrucción + `GET /matches/{id}` + `/log` + surrender | **Jero** |
+| ⏳ | [#127](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/127) | FE — Pantalla `/lobby` (listar partidas abiertas + crear + unirse) | **Tronco** |
+| ⏳ | [#128](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/128) | FE — Pantalla `/match/{id}/waiting` (sala de espera + polling hasta `SETUP`) | **Bauti** |
+| ⏳ | [#129](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/129) | QA — Integración matchmaking + prueba de reinicio del server + E2E lobby→waiting + cobertura | **Mateo Pelado** |
 
 ### Orden y dependencias
 
@@ -338,20 +337,32 @@ F1 done
 - **Fase 2 (engine) idealmente lista** — los snapshots persisten `MatchState` del engine. Si engine no está listo, se puede usar un placeholder JSON inicialmente y refactorear cuando engine se integre.
 - **Fase 3 (Deck Builder) lista** — para crear partida hace falta elegir un mazo válido.
 
-**Orden interno:**
+**Orden interno (con issues):**
 
 ```
 F2 (idealmente) + F3 done
    │
-   ├─► Modelo Match + migración ──► POST /matches ──► POST /join ──► GET /open
-   │                                      │
-   │                                      └─► persistSnapshot + log + reconstruir
-   │
-   └─► FE /lobby ──► FE /waiting
+   └─► #123 Modelo Match + migración V5 (cimiento, bloquea a todos)
+          │
+          ├─► #124 POST /matches (WAITING) + GET /open ─┬─► #125 POST /join (→ SETUP)
+          │                                             │
+          │                                             └─► #126 Persistencia: snapshot + log + reconstrucción + GET /{id} + /log + surrender
+          │
+          ├─► #127 FE /lobby ────────┐ (consume #124/#125; arranca con mock)
+          │                          │
+          └─► #128 FE /waiting ──────┤ (consume #125/#126; arranca con mock)
+                                     │
+                                     ▼
+                            #129 QA (requiere TODO mergeado)
 ```
 
-- FE puede arrancar `/lobby` con mocks apenas el modelo de Match esté definido (acuerdan DTO con Jero).
-- `persistSnapshot` se puede dejar para el final de la fase — el resto del CRUD no depende.
+- **#123 Modelo** no depende de nadie en F4 → arranca primero y **bloquea al resto** (los demás stubbean el repo mientras tanto).
+- **#124 crear/open** usa #123. **#125 join** necesita una partida en `WAITING` (#124) además del modelo.
+- **#126 Persistencia** necesita el modelo (#123) y una partida con estado para snapshotear (#124/#125). El `persistSnapshot` se puede dejar para el final — el resto del CRUD no depende de él.
+- **#127 /lobby** y **#128 /waiting** arrancan con `MatchService` mockeado y enchufan los endpoints reales apenas estén (#124/#125 para lobby; #125/#126 para waiting).
+- **#129 QA** es la última: requiere todo lo anterior mergeado (incluye la prueba de reinicio del server que valida #126).
+
+> **Prerrequisito real vs ideal:** la Fase 2 (engine) ya está prácticamente cerrada, así que `#126` persiste el `MatchState` real serializado (no un placeholder). Si algún detalle del engine faltara, se snapshotea el JSON disponible y se refactorea al integrar.
 
 ### Definition of Done
 
