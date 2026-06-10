@@ -311,6 +311,7 @@ F1 done
 
 ---
 
+## Fase 3.1 — Correcciones de base: Flyweight de cartas (deadline 2026-06-14) — ✅ COMPLETA
 ## Fase 3.1 — Correcciones de base: Flyweight de cartas + ciclo de usuarios/JWT (deadline 2026-06-14)
 
 **Objetivo**: endurecer el modelo de cartas para compartir definiciones como **Flyweight** (GoF) y evitar duplicar la definición de cada carta por slot/partida/snapshot. Además, **reemplazar el stub de identidad `X-User-Id` por autenticación real con JWT** para que el matchmaking de Fase 4 tenga usuarios de verdad.
@@ -324,7 +325,7 @@ F1 done
 | Estado | Issue | Tarea | Asignado   |
 |---|---|---|------------|
 | ✅ | [#131](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/131) | `Card`/`Attack` inmutables — estado intrínseco del Flyweight (quitar setters, campos `final`, copia defensiva, auditar usos que mutan) | **Juli**   |
-| ⏳ | [#132](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/132) | `CardRegistry` — factory Flyweight `CardEntity → Card` canónico (1 instancia por id; boundary mapper de #123/#126) | **Tronco** |
+| ✅ | [#132](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/132) | `CardRegistry` — factory Flyweight `CardEntity → Card` canónico (1 instancia por id; boundary mapper de #123/#126) | **Tronco** |
 
 **Ciclo de usuarios — migración stub `X-User-Id` → JWT** (scope mínimo: username + password; sin roles/email/refresh)
 
