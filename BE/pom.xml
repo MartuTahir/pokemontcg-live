@@ -293,6 +293,44 @@
                     </execution>
                 </executions>
             </plugin>
+            <!--
+              PITest — mutation testing (QA): muta el código de producción y mide
+              cuántas mutaciones matan los tests. Métrica de calidad real de la suite,
+              más estricta que la cobertura de líneas (JaCoCo).
+              No se ata al ciclo de vida: se ejecuta a demanda con
+                ./mvnw test-compile org.pitest:pitest-maven:mutationCoverage
+              Reporte HTML en target/pit-reports/index.html
+            -->
+            <plugin>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-maven</artifactId>
+                <version>1.17.3</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-junit5-plugin</artifactId>
+                        <version>1.2.3</version>
+                    </dependency>
+                    <dependency>
+                        <groupId>org.junit.platform</groupId>
+                        <artifactId>junit-platform-launcher</artifactId>
+                        <version>1.12.2</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <targetClasses>
+                        <param>ar.edu.utn.frc.tup.piii.engine.*</param>
+                    </targetClasses>
+                    <targetTests>
+                        <param>ar.edu.utn.frc.tup.piii.engine.*</param>
+                    </targetTests>
+                    <outputFormats>
+                        <outputFormat>HTML</outputFormat>
+                        <outputFormat>XML</outputFormat>
+                    </outputFormats>
+                    <timestampedReports>false</timestampedReports>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 
