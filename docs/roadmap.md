@@ -319,10 +319,10 @@ F1 done
 
 ### Status
 
-| Estado | Issue | Tarea | Asignado |
-|---|---|---|---|
-| ⏳ | [#131](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/131) | `Card`/`Attack` inmutables — estado intrínseco del Flyweight (quitar setters, campos `final`, copia defensiva, auditar usos que mutan) | **Bauti** |
-| ⏳ | [#132](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/132) | `CardRegistry` — factory Flyweight `CardEntity → Card` canónico (1 instancia por id; boundary mapper de #123/#126) | **Juan** |
+| Estado | Issue | Tarea | Asignado   |
+|---|---|---|------------|
+| 🟡 | [#131](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/131) | `Card`/`Attack` inmutables — estado intrínseco del Flyweight (quitar setters, campos `final`, copia defensiva, auditar usos que mutan) | **Juli**   |
+| ⏳ | [#132](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/132) | `CardRegistry` — factory Flyweight `CardEntity → Card` canónico (1 instancia por id; boundary mapper de #123/#126) | **Tronco** |
 
 ### Orden y dependencias
 

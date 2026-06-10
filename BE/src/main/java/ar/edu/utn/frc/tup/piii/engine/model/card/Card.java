@@ -1,12 +1,9 @@
 package ar.edu.utn.frc.tup.piii.engine.model.card;
 
 import java.util.List;
-import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 /**
  * Immutable definition of a card inside the Game Engine domain.
@@ -17,22 +14,25 @@ import lombok.Setter;
  *
  * <p>The runtime instance with mutable state (damage, attached energies,
  * conditions) is {@code CardInPlay}, not this type.</p>
+ *
+ * <p>Intrinsic state of the card Flyweight (#131): a single canonical instance
+ * per {@code id} is shared by reference across the whole game state (hand,
+ * deck, discard, prizes, attached energies). Sharing a mutable definition would
+ * corrupt every reference, so this type is truly immutable — no setters,
+ * {@code final} fields, and a defensively-copied, unmodifiable {@code attacks}
+ * list. Energy is attached on {@code CardInPlay}, never by mutating the {@code Card}.</p>
  */
 @Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Card {
 
     /** pokemontcg.io identifier (e.g. {@code "xy1-1"}). */
     @EqualsAndHashCode.Include
-    private String id;
+    private final String id;
 
-    private String name;
+    private final String name;
 
-    private CardType type;
+    private final CardType type;
 
     /**
      * Name of the Pokémon this card evolves from, or {@code null} for Basic
@@ -40,26 +40,45 @@ public class Card {
      * Evosoda (xy1-116), which searches the deck for "a card that evolves from
      * 1 of your Pokémon". Comes from the pokemontcg.io {@code evolvesFrom} field.
      */
-    private String evolvesFrom;
+    private final String evolvesFrom;
 
     /**
      * Element of the card: a Pokémon's type, or the element a basic Energy card
      * provides; {@code null} for Trainers and special energies.
      */
-    private ElementType elementType;
+    private final ElementType elementType;
 
     /** Maximum HP; {@code null} for non-Pokémon cards. */
-    private Integer hp;
+    private final Integer hp;
 
     /** Element this Pokémon is weak to (x2 damage, RF-01c); {@code null} if none. */
-    private ElementType weaknessType;
+    private final ElementType weaknessType;
 
     /** Element this Pokémon resists (-20 damage, RF-01c); {@code null} if none. */
-    private ElementType resistanceType;
+    private final ElementType resistanceType;
 
     /** Energy count required to retreat; {@code null} for non-Pokémon cards. */
-    private Integer retreatCost;
+    private final Integer retreatCost;
 
     /** Attacks printed on the card; empty for non-Pokémon cards. */
-    private List<Attack> attacks;
+    private final List<Attack> attacks;
+
+    @Builder
+    public Card(String id, String name, CardType type, String evolvesFrom, ElementType elementType,
+                Integer hp, ElementType weaknessType, ElementType resistanceType, Integer retreatCost,
+                List<Attack> attacks) {
+        this.id = id;
+        this.name = name;
+        this.type = type;
+        this.evolvesFrom = evolvesFrom;
+        this.elementType = elementType;
+        this.hp = hp;
+        this.weaknessType = weaknessType;
+        this.resistanceType = resistanceType;
+        this.retreatCost = retreatCost;
+        // Defensive copy: a shared Flyweight must not be mutable through the list
+        // the caller passed in; getAttacks() returns an unmodifiable view. null is
+        // preserved (vs. empty) to keep existing behaviour unchanged.
+        this.attacks = attacks == null ? null : List.copyOf(attacks);
+    }
 }
