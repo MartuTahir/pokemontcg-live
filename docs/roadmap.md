@@ -311,6 +311,38 @@ F1 done
 
 ---
 
+## Fase 3.1 — Correcciones de base: Flyweight de cartas (deadline 2026-06-14)
+
+**Objetivo**: endurecer el modelo de cartas para compartir definiciones como **Flyweight** (GoF) y evitar duplicar la definición de cada carta por slot/partida/snapshot.
+
+> **Gate previo a Fase 4.** Se detectó que la definición `Card`/`Attack` se documenta como inmutable pero expone setters, y que al construir la partida desde el mazo se materializaría un objeto `Card` por slot (~120 por partida) en vez de referenciar las 146 definiciones xy1 compartidas. Se corrige **antes** de #123/#126 para no hornear el enfoque malo en el modelo y los snapshots.
+
+### Status
+
+| Estado | Issue | Tarea | Asignado |
+|---|---|---|---|
+| ⏳ | [#131](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/131) | `Card`/`Attack` inmutables — estado intrínseco del Flyweight (quitar setters, campos `final`, copia defensiva, auditar usos que mutan) | **Bauti** |
+| ⏳ | [#132](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/132) | `CardRegistry` — factory Flyweight `CardEntity → Card` canónico (1 instancia por id; boundary mapper de #123/#126) | **Juan** |
+
+### Orden y dependencias
+
+```
+#131 Card/Attack inmutables ──► #132 CardRegistry (Flyweight) ──► habilita #123/#126 (Fase 4)
+```
+
+- **#131** es prerrequisito de **#132**: compartir una instancia mutable es inseguro.
+- **#132** es el boundary mapper que la Fase 4 necesita igual: #123 (modelo) lo usa para construir la partida; #126 (snapshot) **serializa ids y rehidrata vía el registry** en lugar de copiar la carta entera por slot.
+
+> **Pendiente con el equipo:** se detectó además que falta el **ciclo de vida de usuarios** (registro + login/JWT; hoy el `CurrentUserProvider` es un stub `X-User-Id` y la tabla `users` arranca vacía). Se evaluará si se implementa ahora (como issues adicionales de esta fase) o cuando sea necesario para el matchmaking real de Fase 4. **No bloquea #131/#132.**
+
+### Definition of Done
+
+- Cero `setX(...)` sobre `Card`/`Attack` en `main`; listas inmodificables.
+- `CardRegistry.forId(id)` devuelve la **misma instancia** para el mismo id.
+- `mvn clean verify` verde, cobertura ≥ 80%.
+
+---
+
 ## Fase 4 — Persistencia de partida + matchmaking (deadline 2026-06-18)
 
 **Objetivo**: dos jugadores pueden crear/unirse a una partida desde el lobby. El estado persiste.
