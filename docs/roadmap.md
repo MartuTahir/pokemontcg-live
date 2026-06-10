@@ -311,20 +311,34 @@ F1 done
 
 ---
 
-## Fase 3.1 — Correcciones de base: Flyweight de cartas (deadline 2026-06-14)
+## Fase 3.1 — Correcciones de base: Flyweight de cartas + ciclo de usuarios/JWT (deadline 2026-06-14)
 
-**Objetivo**: endurecer el modelo de cartas para compartir definiciones como **Flyweight** (GoF) y evitar duplicar la definición de cada carta por slot/partida/snapshot.
+**Objetivo**: endurecer el modelo de cartas para compartir definiciones como **Flyweight** (GoF) y evitar duplicar la definición de cada carta por slot/partida/snapshot. Además, **reemplazar el stub de identidad `X-User-Id` por autenticación real con JWT** para que el matchmaking de Fase 4 tenga usuarios de verdad.
 
 > **Gate previo a Fase 4.** Se detectó que la definición `Card`/`Attack` se documenta como inmutable pero expone setters, y que al construir la partida desde el mazo se materializaría un objeto `Card` por slot (~120 por partida) en vez de referenciar las 146 definiciones xy1 compartidas. Se corrige **antes** de #123/#126 para no hornear el enfoque malo en el modelo y los snapshots.
 
 ### Status
 
+**Flyweight de cartas**
+
 | Estado | Issue | Tarea | Asignado   |
 |---|---|---|------------|
-| 🟡 | [#131](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/131) | `Card`/`Attack` inmutables — estado intrínseco del Flyweight (quitar setters, campos `final`, copia defensiva, auditar usos que mutan) | **Juli**   |
+| ✅ | [#131](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/131) | `Card`/`Attack` inmutables — estado intrínseco del Flyweight (quitar setters, campos `final`, copia defensiva, auditar usos que mutan) | **Juli**   |
 | ⏳ | [#132](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/132) | `CardRegistry` — factory Flyweight `CardEntity → Card` canónico (1 instancia por id; boundary mapper de #123/#126) | **Tronco** |
 
+**Ciclo de usuarios — migración stub `X-User-Id` → JWT** (scope mínimo: username + password; sin roles/email/refresh)
+
+| Estado | Issue | Tarea | Asignado |
+|---|---|---|---|
+| ⏳ | [#138](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/138) | BE — Infra de seguridad JWT: `SecurityConfig` stateless + `JwtService` + `JwtAuthenticationFilter` + `PasswordEncoder` (BCrypt) ⭐ seguridad | **Jero** |
+| ⏳ | [#139](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/139) | BE — `AuthService` + `AuthController` (`POST /auth/register`, `POST /auth/login` → JWT) + DTOs + OpenAPI | **Juan** |
+| ⏳ | [#140](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/140) | BE — Migrar `CurrentUserProvider` a `SecurityContext` + retirar stub `X-User-Id` + adaptar int tests | **Mateo Pelado** |
+| ⏳ | [#141](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/141) | FE — Plomería de auth: `AuthService` + interceptor `Bearer` + route guards + storage del token | **Bauti** |
+| ⏳ | [#142](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/142) | FE — Pantallas `/login` y `/register` (forms, validación, manejo de errores) | **Marti** |
+
 ### Orden y dependencias
+
+**Flyweight:**
 
 ```
 #131 Card/Attack inmutables ──► #132 CardRegistry (Flyweight) ──► habilita #123/#126 (Fase 4)
@@ -333,12 +347,25 @@ F1 done
 - **#131** es prerrequisito de **#132**: compartir una instancia mutable es inseguro.
 - **#132** es el boundary mapper que la Fase 4 necesita igual: #123 (modelo) lo usa para construir la partida; #126 (snapshot) **serializa ids y rehidrata vía el registry** en lugar de copiar la carta entera por slot.
 
-> **Pendiente con el equipo:** se detectó además que falta el **ciclo de vida de usuarios** (registro + login/JWT; hoy el `CurrentUserProvider` es un stub `X-User-Id` y la tabla `users` arranca vacía). Se evaluará si se implementa ahora (como issues adicionales de esta fase) o cuando sea necesario para el matchmaking real de Fase 4. **No bloquea #131/#132.**
+**Usuarios/JWT:**
+
+```
+#138 Infra JWT ──┬─► #139 AuthService/Controller ──► #141 FE plomería ──► #142 FE pantallas
+                 └─► #140 CurrentUserProvider → SecurityContext + adaptar int tests
+```
+
+- **#138** es la base (infra de seguridad) → desbloquea #139 y #140. Es ⭐ de seguridad: review cuidadoso.
+- **#139** necesita el `JwtService` de #138 para emitir el token; **#140** necesita que el filtro de #138 popule el `SecurityContext`.
+- **#141** (FE) puede arrancar con el contrato de login mockeado y enchufar #139 cuando esté; **#142** consume el `AuthService` de #141.
+- **Sin migración Flyway nueva**: la tabla `users` y `password_hash` ya existen desde V2. El contrato `CurrentUserProvider` ya estaba diseñado para que el swap a JWT toque solo su binding.
+
+> Los dos frentes (Flyweight y usuarios) son **independientes entre sí** y corren en paralelo. Reasignación: #131/#132 quedaron a mano en Juli y Tronco; las 5 de usuarios se repartieron entre los miembros que aún no habían tocado la 3.1.
 
 ### Definition of Done
 
 - Cero `setX(...)` sobre `Card`/`Attack` en `main`; listas inmodificables.
 - `CardRegistry.forId(id)` devuelve la **misma instancia** para el mismo id.
+- Un usuario se **registra**, hace **login** y recibe un **JWT**; los endpoints protegidos exigen `Authorization: Bearer` y el stub `X-User-Id` deja de existir.
 - `mvn clean verify` verde, cobertura ≥ 80%.
 
 ---
