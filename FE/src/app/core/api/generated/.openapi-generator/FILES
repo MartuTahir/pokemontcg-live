@@ -4,6 +4,8 @@ api.module.ts
 api/admin.service.ts
 api/admin.serviceInterface.ts
 api/api.ts
+api/auth.service.ts
+api/auth.serviceInterface.ts
 api/cards.service.ts
 api/cards.serviceInterface.ts
 api/decks.service.ts
@@ -15,6 +17,7 @@ encoder.ts
 git_push.sh
 index.ts
 model/attack-response-dto.ts
+model/auth-response.ts
 model/card-response-dto.ts
 model/deck-detail-response-dto.ts
 model/deck-invalid-response-dto.ts
@@ -26,7 +29,9 @@ model/deck-rule-violation-dto.ts
 model/deck-validation-response-dto.ts
 model/error-api.ts
 model/import-cards-response-dto.ts
+model/login-request.ts
 model/models.ts
 model/page-response.ts
+model/register-request.ts
 param.ts
 variables.ts
