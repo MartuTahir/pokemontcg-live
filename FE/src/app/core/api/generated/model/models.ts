@@ -1,4 +1,5 @@
 export * from './attack-response-dto';
+export * from './auth-response';
 export * from './card-response-dto';
 export * from './deck-detail-response-dto';
 export * from './deck-invalid-response-dto';
@@ -10,4 +11,6 @@ export * from './deck-rule-violation-dto';
 export * from './deck-validation-response-dto';
 export * from './error-api';
 export * from './import-cards-response-dto';
+export * from './login-request';
 export * from './page-response';
+export * from './register-request';
