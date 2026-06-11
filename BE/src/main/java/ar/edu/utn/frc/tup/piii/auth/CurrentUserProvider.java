@@ -6,13 +6,12 @@ import ar.edu.utn.frc.tup.piii.entities.UserEntity;
  * Resolves who the "current user" is for the in-flight request, abstracting
  * the controllers and services from how identity is actually obtained.
  *
- * <p>Today there is a single implementation ({@code HeaderCurrentUserProvider})
- * that reads the user id from a request header — useful for #68 while no auth
- * layer exists. When JWT lands (future issue), a second implementation will
- * read the user from Spring Security's {@code SecurityContextHolder}; switching
- * to it must require touching <strong>only</strong> this interface's bindings,
- * not a single controller or service. That is the whole reason this contract
- * exists.</p>
+ * <p>The production implementation ({@code SecurityContextCurrentUserProvider})
+ * reads the authenticated user from Spring Security's
+ * {@code SecurityContextHolder}, populated by the JWT filter (#138). It replaced
+ * an earlier {@code X-User-Id} header stub (#140) by swapping <strong>only</strong>
+ * this interface's binding — not a single controller or service. That is the
+ * whole reason this contract exists.</p>
  */
 public interface CurrentUserProvider {
 
