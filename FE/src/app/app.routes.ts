@@ -7,6 +7,20 @@ export const routes: Routes = [
     component: PokedexPage
   },
   {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/auth/pages/login-page/login-page').then(
+        (m) => m.LoginPage,
+      )
+  },
+  {
+    path: 'register',
+    loadComponent: () =>
+      import('./features/auth/pages/register-page/register-page').then(
+        (m) => m.RegisterPage,
+      )
+  },
+  {
     path: 'cards',
     loadComponent: () =>
       import('./features/cards/pages/cards-page/cards-page').then(

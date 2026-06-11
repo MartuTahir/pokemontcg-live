@@ -1,0 +1,125 @@
+<main class="auth-page">
+  <section class="auth-card" aria-labelledby="register-title">
+    <h1 class="auth-card__title" id="register-title">Crear cuenta</h1>
+
+    <form
+      class="auth-card__form"
+      [formGroup]="form"
+      (ngSubmit)="onSubmit()"
+      novalidate
+    >
+      @if (error()) {
+        <p class="auth-card__error" role="alert" data-testid="error">
+          {{ error() }}
+        </p>
+      }
+
+      <div class="auth-card__field">
+        <label class="auth-card__label" for="register-username">Usuario</label>
+        <input
+          class="auth-card__input"
+          id="register-username"
+          type="text"
+          formControlName="username"
+          autocomplete="username"
+          data-testid="username"
+          [class.auth-card__input--invalid]="
+            form.controls.username.invalid && form.controls.username.touched
+          "
+          aria-describedby="register-username-error"
+        />
+        @if (form.controls.username.invalid && form.controls.username.touched) {
+          <p
+            class="auth-card__hint"
+            id="register-username-error"
+            role="alert"
+            data-testid="username-error"
+          >
+            @if (form.controls.username.errors?.['required']) {
+              Ingresá un usuario.
+            } @else {
+              El usuario debe tener entre 3 y 50 caracteres.
+            }
+          </p>
+        }
+      </div>
+
+      <div class="auth-card__field">
+        <label class="auth-card__label" for="register-password">Contraseña</label>
+        <input
+          class="auth-card__input"
+          id="register-password"
+          type="password"
+          formControlName="password"
+          autocomplete="new-password"
+          data-testid="password"
+          [class.auth-card__input--invalid]="
+            form.controls.password.invalid && form.controls.password.touched
+          "
+          aria-describedby="register-password-error"
+        />
+        @if (form.controls.password.invalid && form.controls.password.touched) {
+          <p
+            class="auth-card__hint"
+            id="register-password-error"
+            role="alert"
+            data-testid="password-error"
+          >
+            @if (form.controls.password.errors?.['required']) {
+              Ingresá una contraseña.
+            } @else {
+              La contraseña debe tener entre 8 y 72 caracteres.
+            }
+          </p>
+        }
+      </div>
+
+      <div class="auth-card__field">
+        <label class="auth-card__label" for="register-confirm">
+          Repetí la contraseña
+        </label>
+        <input
+          class="auth-card__input"
+          id="register-confirm"
+          type="password"
+          formControlName="confirmPassword"
+          autocomplete="new-password"
+          data-testid="confirm"
+          [class.auth-card__input--invalid]="
+            (form.controls.confirmPassword.touched ||
+              form.controls.confirmPassword.dirty) &&
+            (form.controls.confirmPassword.invalid || form.hasError('passwordMismatch'))
+          "
+          aria-describedby="register-confirm-error"
+        />
+        @if (
+          form.hasError('passwordMismatch') &&
+          form.controls.confirmPassword.touched
+        ) {
+          <p
+            class="auth-card__hint"
+            id="register-confirm-error"
+            role="alert"
+            data-testid="confirm-error"
+          >
+            Las contraseñas no coinciden.
+          </p>
+        }
+      </div>
+
+      <button
+        class="auth-card__submit"
+        type="submit"
+        [disabled]="submitting()"
+        data-testid="submit"
+      >
+        {{ submitting() ? 'Creando…' : 'Crear cuenta' }}
+      </button>
+    </form>
+
+    <p class="auth-card__switch">
+      ¿Ya tenés cuenta?
+      <a routerLink="/login" data-testid="to-login">Iniciá sesión</a>
+    </p>
+  </section>
+</main>
