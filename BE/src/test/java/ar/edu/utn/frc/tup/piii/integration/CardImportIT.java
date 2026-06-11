@@ -38,7 +38,7 @@ import org.springframework.test.web.servlet.MvcResult;
  * <p>Asserts the DoD of issue #15: the same import endpoint hit twice does NOT
  * duplicate rows ({@code SELECT count(*) FROM cards} stays at 146).</p>
  */
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(addFilters = false)
 class CardImportIT extends AbstractIntegrationTest {
 
     private static final int CARDS_IN_FIXTURE = 146;
