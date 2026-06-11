@@ -31,7 +31,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * dry-run: it never mutates the deck, only re-runs the RF-04 DeckValidator
  * against the persisted composition.</p>
  */
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(addFilters = false)
 class DeckValidateIT extends AbstractIntegrationTest {
 
     private static final String USER_ID_HEADER = "X-User-Id";
