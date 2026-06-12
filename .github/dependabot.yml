@@ -5,6 +5,7 @@ updates:
   # Backend — Maven (Spring Boot, in /BE)
   - package-ecosystem: maven
     directory: /BE
+    target-branch: develop
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
@@ -17,6 +18,7 @@ updates:
   # Frontend — npm (Angular, in /FE)
   - package-ecosystem: npm
     directory: /FE
+    target-branch: develop
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
@@ -29,6 +31,7 @@ updates:
   # GitHub Actions workflows (in /.github/workflows)
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
