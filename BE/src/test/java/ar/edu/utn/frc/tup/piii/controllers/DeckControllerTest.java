@@ -237,7 +237,7 @@ class DeckControllerTest {
     }
 
     @Test
-    void missingUserHeader_returns401_viaCurrentUserProvider() throws Exception {
+    void unauthenticated_returns401_viaCurrentUserProvider() throws Exception {
         ((StubCurrentUserProvider) currentUserProvider).simulateUnauthenticated();
 
         mockMvc.perform(get("/api/v1/decks"))
@@ -278,7 +278,7 @@ class DeckControllerTest {
         @Override
         public Long currentUserId() {
             if (unauthenticated) {
-                throw new UnauthorizedException("Falta el header X-User-Id que identifica al usuario.");
+                throw new UnauthorizedException("No hay un usuario autenticado en la petición.");
             }
             return USER_ID;
         }
@@ -286,7 +286,7 @@ class DeckControllerTest {
         @Override
         public UserEntity currentUser() {
             if (unauthenticated) {
-                throw new UnauthorizedException("Falta el header X-User-Id que identifica al usuario.");
+                throw new UnauthorizedException("No hay un usuario autenticado en la petición.");
             }
             return UserEntity.builder().id(USER_ID).username("jero").build();
         }

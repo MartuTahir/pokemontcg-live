@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ar.edu.utn.frc.tup.piii.auth.JwtService;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
 import ar.edu.utn.frc.tup.piii.entities.DeckCardEntity;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -31,13 +33,14 @@ import org.springframework.transaction.support.TransactionTemplate;
  * dry-run: it never mutates the deck, only re-runs the RF-04 DeckValidator
  * against the persisted composition.</p>
  */
-@AutoConfigureMockMvc(addFilters = false)
+@AutoConfigureMockMvc
 class DeckValidateIT extends AbstractIntegrationTest {
-
-    private static final String USER_ID_HEADER = "X-User-Id";
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private JwtService jwtService;
 
     @Autowired
     private UserRepository userRepository;
@@ -74,7 +77,7 @@ class DeckValidateIT extends AbstractIntegrationTest {
         DeckEntity deck = persistValidDeck(owner);
 
         mockMvc.perform(post("/api/v1/decks/{id}/validate", deck.getId())
-                        .header(USER_ID_HEADER, owner.getId()))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(owner.getId())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.valid").value(true))
                 .andExpect(jsonPath("$.violations").isArray())
@@ -89,7 +92,7 @@ class DeckValidateIT extends AbstractIntegrationTest {
         DeckEntity deck = persistDeck(owner, "Undersized", 10, 3);
 
         mockMvc.perform(post("/api/v1/decks/{id}/validate", deck.getId())
-                        .header(USER_ID_HEADER, owner.getId()))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(owner.getId())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.valid").value(false))
                 .andExpect(jsonPath("$.violations[?(@.rule == 'SIZE_60')]").exists());
@@ -103,7 +106,7 @@ class DeckValidateIT extends AbstractIntegrationTest {
         DeckEntity deck = persistDeck(owner, "Too many copies", 12, 5);
 
         mockMvc.perform(post("/api/v1/decks/{id}/validate", deck.getId())
-                        .header(USER_ID_HEADER, owner.getId()))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(owner.getId())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.valid").value(false))
                 .andExpect(jsonPath("$.violations[?(@.rule == 'MAX_COPIES_PER_NAME')]").exists());
@@ -116,7 +119,7 @@ class DeckValidateIT extends AbstractIntegrationTest {
         DeckEntity deck = persistAllEnergyDeck(owner);
 
         mockMvc.perform(post("/api/v1/decks/{id}/validate", deck.getId())
-                        .header(USER_ID_HEADER, owner.getId()))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(owner.getId())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.valid").value(false))
                 .andExpect(jsonPath("$.violations[?(@.rule == 'MIN_ONE_BASIC')]").exists());
@@ -128,7 +131,7 @@ class DeckValidateIT extends AbstractIntegrationTest {
         UserEntity owner = persistUser("sabrina");
 
         mockMvc.perform(post("/api/v1/decks/{id}/validate", 999_999L)
-                        .header(USER_ID_HEADER, owner.getId()))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(owner.getId())))
                 .andExpect(status().isNotFound());
     }
 
@@ -140,12 +143,12 @@ class DeckValidateIT extends AbstractIntegrationTest {
         DeckEntity deck = persistValidDeck(owner);
 
         mockMvc.perform(post("/api/v1/decks/{id}/validate", deck.getId())
-                        .header(USER_ID_HEADER, intruder.getId()))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(intruder.getId())))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    @DisplayName("Missing X-User-Id header → 401 Unauthorized")
+    @DisplayName("Missing bearer token → 401 Unauthorized")
     void missingAuthHeaderReturns401() throws Exception {
         UserEntity owner = persistUser("blaine");
         DeckEntity deck = persistValidDeck(owner);
@@ -155,6 +158,11 @@ class DeckValidateIT extends AbstractIntegrationTest {
     }
 
     // ---- fixtures ----------------------------------------------------------
+
+    /** Signs a real JWT for {@code userId} to drive requests through the JWT filter. */
+    private String bearer(Long userId) {
+        return "Bearer " + jwtService.generateToken(userId);
+    }
 
     private UserEntity persistUser(String username) {
         return userRepository.save(UserEntity.builder()
