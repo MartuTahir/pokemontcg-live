@@ -242,6 +242,7 @@ public class DefaultRuleValidator implements RuleValidator {
      * (cost, restrictions, targets) belong to a future ability registry and
      * are intentionally out of scope here.
      */
+    @SuppressWarnings("PMD.UnusedFormalParameter") // Signature kept parallel to the sibling validators for uniform dispatch; rules are out of scope (#59).
     private ValidationResult validateUseAbility(GameState state, UseAbilityAction action) {
         return ValidationResult.ok();
     }
@@ -323,10 +324,8 @@ public class DefaultRuleValidator implements RuleValidator {
      * non-starter's turn 2 (their first time acting).
      */
     private boolean isFirstTurnOf(GameState state, Player actor) {
-        if (state.getTurnNumber() == 1 && actor == state.getStartingPlayer()) {
-            return true;
-        }
-        return state.getTurnNumber() == 2 && actor != state.getStartingPlayer();
+        return (state.getTurnNumber() == 1 && actor == state.getStartingPlayer())
+                || (state.getTurnNumber() == 2 && actor != state.getStartingPlayer());
     }
 
     private PlayerState playerStateOf(GameState state, Player player) {

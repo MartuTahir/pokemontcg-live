@@ -7,6 +7,8 @@ package ar.edu.utn.frc.tup.piii.services.exceptions;
  */
 public class UsernameAlreadyTakenException extends RuntimeException {
 
+    private static final long serialVersionUID = 1L;
+
     public UsernameAlreadyTakenException(String username) {
         super("El nombre de usuario '" + username + "' ya está tomado.");
     }

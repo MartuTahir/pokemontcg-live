@@ -38,7 +38,7 @@ class CardRepositorySpecificationTest {
 
     @Test
     void filterBySetReturnsOnlyMatches() {
-        var spec = Specification.where(CardSpecifications.hasSetCode("xy1"));
+        var spec = Specification.where(CardSpecifications.bySetCode("xy1"));
 
         var page = cardRepository.findAll(spec, PageRequest.of(0, 10, Sort.by("id")));
 
@@ -49,7 +49,7 @@ class CardRepositorySpecificationTest {
 
     @Test
     void filterByTypeReturnsOnlyMatches() {
-        var spec = Specification.where(CardSpecifications.hasType(CardType.POKEMON_EX));
+        var spec = Specification.where(CardSpecifications.byType(CardType.POKEMON_EX));
 
         var matches = cardRepository.findAll(spec, PageRequest.of(0, 10));
 
@@ -60,8 +60,8 @@ class CardRepositorySpecificationTest {
     @Test
     void combinedFiltersAreIntersected() {
         var spec = Specification
-                .where(CardSpecifications.hasSetCode("xy1"))
-                .and(CardSpecifications.hasType(CardType.POKEMON_BASICO));
+                .where(CardSpecifications.bySetCode("xy1"))
+                .and(CardSpecifications.byType(CardType.POKEMON_BASICO));
 
         var matches = cardRepository.findAll(spec, PageRequest.of(0, 10));
 
@@ -72,8 +72,8 @@ class CardRepositorySpecificationTest {
     @Test
     void nullSpecsAreIgnoredAndReturnEverything() {
         var spec = Specification
-                .where(CardSpecifications.hasSetCode(null))
-                .and(CardSpecifications.hasType(null));
+                .where(CardSpecifications.bySetCode(null))
+                .and(CardSpecifications.byType(null));
 
         var all = cardRepository.findAll(spec, PageRequest.of(0, 10));
 

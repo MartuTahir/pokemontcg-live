@@ -9,6 +9,7 @@ import java.util.Optional;
  *
  * <p>Coverage target ≥ 80% (architecture.md).</p>
  */
+@FunctionalInterface
 public interface VictoryConditionChecker {
 
     /**

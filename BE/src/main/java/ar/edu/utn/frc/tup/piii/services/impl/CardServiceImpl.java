@@ -42,8 +42,8 @@ public class CardServiceImpl implements CardService {
     public PageResponse<CardResponseDto> findCards(String setCode, CardType type, int page, int size) {
         Pageable pageable = toPageable(page, size);
         Specification<CardEntity> spec = Specification
-                .where(CardSpecifications.hasSetCode(setCode))
-                .and(CardSpecifications.hasType(type));
+                .where(CardSpecifications.bySetCode(setCode))
+                .and(CardSpecifications.byType(type));
 
         Page<CardEntity> result = cardRepository.findAll(spec, pageable);
         List<CardResponseDto> mapped = result.getContent().stream()

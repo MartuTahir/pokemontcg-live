@@ -8,6 +8,8 @@ package ar.edu.utn.frc.tup.piii.match;
  */
 public class UnknownCardException extends RuntimeException {
 
+    private static final long serialVersionUID = 1L;
+
     public UnknownCardException(String id) {
         super("No card found for id '" + id + "' in the local xy1 cache");
     }

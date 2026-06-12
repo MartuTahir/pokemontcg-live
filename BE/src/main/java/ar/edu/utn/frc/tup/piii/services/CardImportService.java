@@ -9,6 +9,7 @@ import ar.edu.utn.frc.tup.piii.dtos.cards.ImportCardsResponseDto;
  * the same {@code setId} must not duplicate rows. New cards count as
  * {@code imported}; cards already present count as {@code skipped}.</p>
  */
+@FunctionalInterface
 public interface CardImportService {
 
     /**
