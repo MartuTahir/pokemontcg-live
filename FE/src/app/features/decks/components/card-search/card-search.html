@@ -5,6 +5,7 @@
       class="card-search__name"
       placeholder="Buscar por nombre…"
       aria-label="Buscar carta por nombre"
+      data-testid="card-search-name"
       [value]="nameQuery()"
       (input)="onNameInput($event)"
     />
@@ -12,6 +13,7 @@
     <select
       class="card-search__type"
       aria-label="Filtrar por tipo de carta"
+      data-testid="card-search-type"
       [value]="typeFilter()"
       (change)="onTypeChange($event)"
     >

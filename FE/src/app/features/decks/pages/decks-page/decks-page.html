@@ -23,7 +23,7 @@
       @for (deck of decks(); track deck.id) {
         <li class="decks-page__row" data-testid="deck-row">
           <div class="decks-page__info">
-            <span class="decks-page__name">{{ deck.name }}</span>
+            <span class="decks-page__name" [attr.data-testid]="'deck-name-' + deck.id">{{ deck.name }}</span>
             <span class="decks-page__count">{{ deck.cardCount }} cartas</span>
             @if (isComplete(deck)) {
               <span
