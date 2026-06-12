@@ -18,14 +18,14 @@ public final class CardSpecifications {
         // utility class
     }
 
-    public static Specification<CardEntity> hasSetCode(String setCode) {
+    public static Specification<CardEntity> bySetCode(String setCode) {
         if (setCode == null || setCode.isBlank()) {
             return null;
         }
         return (root, query, cb) -> cb.equal(root.get("setCode"), setCode);
     }
 
-    public static Specification<CardEntity> hasType(CardType type) {
+    public static Specification<CardEntity> byType(CardType type) {
         if (type == null) {
             return null;
         }

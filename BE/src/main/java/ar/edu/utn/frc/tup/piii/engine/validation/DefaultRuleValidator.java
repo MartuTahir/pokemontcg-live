@@ -242,6 +242,7 @@ public class DefaultRuleValidator implements RuleValidator {
      * (cost, restrictions, targets) belong to a future ability registry and
      * are intentionally out of scope here.
      */
+    @SuppressWarnings("PMD.UnusedFormalParameter") // Signature kept parallel to the sibling validators for uniform dispatch; rules are out of scope (#59).
     private ValidationResult validateUseAbility(GameState state, UseAbilityAction action) {
         return ValidationResult.ok();
     }

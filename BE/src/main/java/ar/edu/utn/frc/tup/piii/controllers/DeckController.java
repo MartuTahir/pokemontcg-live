@@ -48,6 +48,11 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Decks", description = "CRUD of decks owned by the current user")
 public class DeckController {
 
+    private static final String CODE_OK = "200";
+    private static final String CODE_NOT_FOUND = "404";
+    private static final String DESC_NOT_FOUND = "Deck not found for this user";
+    private static final String DESC_DECK_ID = "Deck identifier";
+
     private final DeckService deckService;
     private final CurrentUserProvider currentUserProvider;
     private final DeckMapper deckMapper;
@@ -60,7 +65,7 @@ public class DeckController {
     )
     @ApiResponses({
             @ApiResponse(
-                    responseCode = "200",
+                    responseCode = CODE_OK,
                     description = "List of decks owned by the user (may be empty)",
                     content = @Content(schema = @Schema(implementation = DeckResponseDto.class))
             ),
@@ -83,19 +88,19 @@ public class DeckController {
     )
     @ApiResponses({
             @ApiResponse(
-                    responseCode = "200",
+                    responseCode = CODE_OK,
                     description = "Deck found and owned by the user",
                     content = @Content(schema = @Schema(implementation = DeckDetailResponseDto.class))
             ),
             @ApiResponse(
-                    responseCode = "404",
-                    description = "Deck not found for this user",
+                    responseCode = CODE_NOT_FOUND,
+                    description = DESC_NOT_FOUND,
                     content = @Content(schema = @Schema(implementation = ErrorApi.class))
             )
     })
     @GetMapping("/{id}")
     public DeckDetailResponseDto getDeck(
-            @Parameter(description = "Deck identifier", example = "12")
+            @Parameter(description = DESC_DECK_ID, example = "12")
             @PathVariable("id") Long id) {
         return deckService.getDeck(id, currentUserProvider.currentUserId());
     }
@@ -140,13 +145,13 @@ public class DeckController {
     )
     @ApiResponses({
             @ApiResponse(
-                    responseCode = "200",
+                    responseCode = CODE_OK,
                     description = "Deck updated",
                     content = @Content(schema = @Schema(implementation = DeckDetailResponseDto.class))
             ),
             @ApiResponse(
-                    responseCode = "404",
-                    description = "Deck not found for this user",
+                    responseCode = CODE_NOT_FOUND,
+                    description = DESC_NOT_FOUND,
                     content = @Content(schema = @Schema(implementation = ErrorApi.class))
             ),
             @ApiResponse(
@@ -157,7 +162,7 @@ public class DeckController {
     })
     @PutMapping("/{id}")
     public DeckDetailResponseDto updateDeck(
-            @Parameter(description = "Deck identifier", example = "12")
+            @Parameter(description = DESC_DECK_ID, example = "12")
             @PathVariable("id") Long id,
             @RequestBody @Valid DeckRequestDto request) {
         return deckService.updateDeck(id, request, currentUserProvider.currentUserId());
@@ -170,15 +175,15 @@ public class DeckController {
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Deck deleted"),
             @ApiResponse(
-                    responseCode = "404",
-                    description = "Deck not found for this user",
+                    responseCode = CODE_NOT_FOUND,
+                    description = DESC_NOT_FOUND,
                     content = @Content(schema = @Schema(implementation = ErrorApi.class))
             )
     })
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteDeck(
-            @Parameter(description = "Deck identifier", example = "12")
+            @Parameter(description = DESC_DECK_ID, example = "12")
             @PathVariable("id") Long id) {
         deckService.deleteDeck(id, currentUserProvider.currentUserId());
     }
@@ -193,7 +198,7 @@ public class DeckController {
     )
     @ApiResponses({
             @ApiResponse(
-                    responseCode = "200",
+                    responseCode = CODE_OK,
                     description = "Validation result (valid + every broken rule)",
                     content = @Content(schema = @Schema(implementation = DeckValidationResponseDto.class))
             ),
@@ -203,14 +208,14 @@ public class DeckController {
                     content = @Content(schema = @Schema(implementation = ErrorApi.class))
             ),
             @ApiResponse(
-                    responseCode = "404",
-                    description = "Deck not found for this user",
+                    responseCode = CODE_NOT_FOUND,
+                    description = DESC_NOT_FOUND,
                     content = @Content(schema = @Schema(implementation = ErrorApi.class))
             )
     })
     @PostMapping("/{id}/validate")
     public DeckValidationResponseDto validateDeck(
-            @Parameter(description = "Deck identifier", example = "12")
+            @Parameter(description = DESC_DECK_ID, example = "12")
             @PathVariable("id") Long id) {
         return deckService.validateExistingDeck(id, currentUserProvider.currentUserId());
     }

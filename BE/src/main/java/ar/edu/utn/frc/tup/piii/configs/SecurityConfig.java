@@ -51,6 +51,7 @@ public class SecurityConfig {
     }
 
     @Bean
+    @SuppressWarnings("PMD.SignatureDeclareThrowsException") // HttpSecurity.build() declares `throws Exception`; the signature is imposed by Spring Security.
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    JwtAuthenticationFilter jwtAuthenticationFilter,
                                                    RestAuthenticationEntryPoint restAuthenticationEntryPoint)
