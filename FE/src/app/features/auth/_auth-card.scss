@@ -1,0 +1,117 @@
+// Shared layout for the auth screens (login / register, issue #142).
+// Component styles are view-encapsulated, so each page `@use`s this partial
+// and the rules get scoped per component. Tokens only — no hardcoded values.
+
+:host {
+  display: block;
+}
+
+.auth-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--space-6);
+}
+
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 360px;
+  padding: var(--space-8);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.auth-card__title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-2xl);
+  color: var(--color-text-primary);
+}
+
+.auth-card__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.auth-card__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.auth-card__label {
+  font-size: var(--font-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.auth-card__input {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-base);
+
+  &:focus {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+  }
+
+  &--invalid {
+    border-color: var(--color-danger);
+  }
+}
+
+.auth-card__hint {
+  margin: 0;
+  font-size: var(--font-xs);
+  color: var(--color-danger);
+}
+
+.auth-card__error {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--color-surface-elevated);
+  color: var(--color-danger);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-sm);
+}
+
+.auth-card__submit {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-primary);
+  color: var(--color-bg);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-base);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+  }
+
+  &:disabled {
+    background: var(--color-disabled);
+    cursor: not-allowed;
+  }
+}
+
+.auth-card__switch {
+  margin: 0;
+  font-size: var(--font-sm);
+  color: var(--color-text-secondary);
+  text-align: center;
+
+  a {
+    color: var(--color-primary);
+    font-weight: var(--font-weight-semibold);
+  }
+}

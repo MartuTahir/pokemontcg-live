@@ -1,0 +1,100 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+
+import type { AuthResponse } from '../../../../core/api/generated';
+import { AuthService } from '../../../../core/services/auth.service';
+import { LoginPage } from './login-page';
+
+const TOKEN: AuthResponse = { token: 'jwt', tokenType: 'Bearer', expiresInMinutes: 60 };
+
+describe('LoginPage (#142)', () => {
+  let fixture: ComponentFixture<LoginPage>;
+  let auth: jasmine.SpyObj<AuthService>;
+  let router: Router;
+
+  function configure(): void {
+    auth = jasmine.createSpyObj<AuthService>('AuthService', ['login']);
+    TestBed.configureTestingModule({
+      imports: [LoginPage],
+      providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
+    });
+    router = TestBed.inject(Router);
+    spyOn(router, 'navigateByUrl');
+  }
+
+  function build(): HTMLElement {
+    fixture = TestBed.createComponent(LoginPage);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function element<T extends HTMLElement>(testId: string): T | null {
+    return fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
+  }
+
+  function fill(username: string, password: string): void {
+    const u = element<HTMLInputElement>('username')!;
+    const p = element<HTMLInputElement>('password')!;
+    u.value = username;
+    u.dispatchEvent(new Event('input'));
+    p.value = password;
+    p.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  function submit(): void {
+    element<HTMLFormElement>('submit')!.closest('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+  }
+
+  it('con credenciales válidas llama a login y redirige a la raíz', () => {
+    configure();
+    auth.login.and.returnValue(of(TOKEN));
+
+    build();
+    fill('ash', 'pikapika');
+    submit();
+
+    expect(auth.login).toHaveBeenCalledWith({ username: 'ash', password: 'pikapika' });
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+  });
+
+  it('un 401 muestra el error inline y no redirige', () => {
+    configure();
+    auth.login.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 401 })),
+    );
+
+    build();
+    fill('ash', 'wrong');
+    submit();
+
+    expect(element('error')!.textContent).toContain('incorrectos');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('un error de red muestra un mensaje genérico', () => {
+    configure();
+    auth.login.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 500 })),
+    );
+
+    build();
+    fill('ash', 'pikapika');
+    submit();
+
+    expect(element('error')!.textContent).toContain('Probá de nuevo');
+  });
+
+  it('no llama a login si el formulario está incompleto', () => {
+    configure();
+
+    build();
+    submit();
+
+    expect(auth.login).not.toHaveBeenCalled();
+    expect(element('username-error')).not.toBeNull();
+  });
+});
