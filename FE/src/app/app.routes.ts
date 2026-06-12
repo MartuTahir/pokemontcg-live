@@ -1,10 +1,26 @@
 import { Routes } from '@angular/router';
+
+import { authGuard } from './core/guards/auth.guard';
 import { PokedexPage } from './features/pokedex/pages/pokedex-page/pokedex-page';
 
 export const routes: Routes = [
   {
     path: '',
     component: PokedexPage
+  },
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/auth/pages/login-page/login-page').then(
+        (m) => m.LoginPage,
+      )
+  },
+  {
+    path: 'register',
+    loadComponent: () =>
+      import('./features/auth/pages/register-page/register-page').then(
+        (m) => m.RegisterPage,
+      )
   },
   {
     path: 'cards',
@@ -15,6 +31,7 @@ export const routes: Routes = [
   },
   {
     path: 'decks',
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./features/decks/pages/decks-page/decks-page').then(
         (m) => m.DecksPage,
@@ -22,6 +39,7 @@ export const routes: Routes = [
   },
   {
     path: 'decks/builder',
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./features/decks/pages/deck-builder-page/deck-builder-page').then(
         (m) => m.DeckBuilderPage,
@@ -29,6 +47,7 @@ export const routes: Routes = [
   },
   {
     path: 'decks/builder/:id',
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./features/decks/pages/deck-builder-page/deck-builder-page').then(
         (m) => m.DeckBuilderPage,

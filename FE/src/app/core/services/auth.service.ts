@@ -1,0 +1,54 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, tap } from 'rxjs';
+
+import { AuthResponse, LoginRequest, RegisterRequest } from '../api/generated';
+import { environment } from '../../../environments/environment';
+import { TokenStorageService } from './token-storage.service';
+
+/**
+ * Owns the front-end auth session.
+ *
+ * Talks to the BE auth endpoints (contract from #139) and exposes the session
+ * as reactive state via signals: `token` for the raw JWT and `isAuthenticated`
+ * for guards/UI. The session is hydrated from {@link TokenStorageService} on
+ * construction so a page reload keeps the user logged in.
+ */
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly storage = inject(TokenStorageService);
+  private readonly baseUrl = `${environment.apiBaseUrl}/api/v1/auth`;
+
+  /** Raw JWT, hydrated from storage so the session survives a reload. */
+  private readonly _token = signal<string | null>(this.storage.token);
+  readonly token = this._token.asReadonly();
+  readonly isAuthenticated = computed(() => this._token() !== null);
+
+  /** Creates a user and auto-logs in (BE returns a JWT on 201). */
+  register(credentials: RegisterRequest): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>(`${this.baseUrl}/register`, credentials)
+      .pipe(tap((res) => this.setSession(res)));
+  }
+
+  /** Exchanges username + password for a JWT and opens the session. */
+  login(credentials: LoginRequest): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>(`${this.baseUrl}/login`, credentials)
+      .pipe(tap((res) => this.setSession(res)));
+  }
+
+  /** Closes the session: clears storage and resets the reactive state. */
+  logout(): void {
+    this.storage.clear();
+    this._token.set(null);
+  }
+
+  /** Persists the issued token and flips the session to authenticated. */
+  private setSession(res: AuthResponse): void {
+    if (!res.token) return;
+    this.storage.save(res.token);
+    this._token.set(res.token);
+  }
+}
