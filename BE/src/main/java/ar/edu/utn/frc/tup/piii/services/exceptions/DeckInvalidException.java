@@ -16,6 +16,8 @@ import lombok.Getter;
 @Getter
 public class DeckInvalidException extends RuntimeException {
 
+    private static final long serialVersionUID = 1L;
+
     private final transient List<DeckRuleViolation> violations;
 
     public DeckInvalidException(List<DeckRuleViolation> violations) {

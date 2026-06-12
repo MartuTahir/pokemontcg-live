@@ -323,10 +323,8 @@ public class DefaultRuleValidator implements RuleValidator {
      * non-starter's turn 2 (their first time acting).
      */
     private boolean isFirstTurnOf(GameState state, Player actor) {
-        if (state.getTurnNumber() == 1 && actor == state.getStartingPlayer()) {
-            return true;
-        }
-        return state.getTurnNumber() == 2 && actor != state.getStartingPlayer();
+        return (state.getTurnNumber() == 1 && actor == state.getStartingPlayer())
+                || (state.getTurnNumber() == 2 && actor != state.getStartingPlayer());
     }
 
     private PlayerState playerStateOf(GameState state, Player player) {

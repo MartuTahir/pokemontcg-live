@@ -23,6 +23,8 @@ import lombok.Setter;
 @EqualsAndHashCode
 public class DeckCardId implements Serializable {
 
+    private static final long serialVersionUID = 1L;
+
     @Column(name = "deck_id")
     private Long deckId;
 

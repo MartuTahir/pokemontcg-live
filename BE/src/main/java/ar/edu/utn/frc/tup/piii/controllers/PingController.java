@@ -22,7 +22,7 @@ public class PingController {
     @Operation(
             summary = "Check healthy of the app",
             description = "If the app it's alive response pong")
-    @ApiResponses(value = {
+    @ApiResponses({
             @ApiResponse(
                     responseCode = "200",
                     description = "Successful operation",

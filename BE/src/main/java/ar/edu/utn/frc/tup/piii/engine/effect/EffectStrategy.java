@@ -26,6 +26,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
  * Target legality is validated upstream by the {@code RuleValidator} (#59) —
  * strategies stay best-effort and degrade safely on missing targets.</p>
  */
+@FunctionalInterface
 public interface EffectStrategy {
 
     /**

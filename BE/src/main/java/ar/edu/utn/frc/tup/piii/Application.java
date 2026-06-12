@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * Main class.
  */
 @SpringBootApplication
+@SuppressWarnings("PMD.UseUtilityClass") // Spring Boot main: es una @Configuration, no una utility class real.
 public class Application {
 
     /**

@@ -104,7 +104,7 @@ public class CardRegistry {
         }
         List<PokemonTcgAttackDto> dtos;
         try {
-            dtos = objectMapper.readValue(json, new TypeReference<List<PokemonTcgAttackDto>>() {});
+            dtos = objectMapper.readValue(json, new TypeReference<>() {});
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException(
                     "Failed to parse attacksJson for card " + entity.getId(), ex);

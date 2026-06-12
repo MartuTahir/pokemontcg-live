@@ -19,6 +19,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
  * <p>Colorless cost is paid by ANY energy; a typed cost (e.g. {@code FIRE}) can
  * only be paid by matching energy. Special energies are out of scope.</p>
  */
+@FunctionalInterface
 public interface EnergyCostValidator {
 
     /**

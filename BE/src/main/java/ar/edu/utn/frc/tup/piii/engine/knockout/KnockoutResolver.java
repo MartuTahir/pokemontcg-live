@@ -14,6 +14,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
  *
  * <p>Core engine component, coverage target ≥ 90% (architecture.md).</p>
  */
+@FunctionalInterface
 public interface KnockoutResolver {
 
     /**

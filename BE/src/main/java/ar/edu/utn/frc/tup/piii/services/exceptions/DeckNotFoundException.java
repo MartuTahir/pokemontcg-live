@@ -9,6 +9,8 @@ package ar.edu.utn.frc.tup.piii.services.exceptions;
  */
 public class DeckNotFoundException extends RuntimeException {
 
+    private static final long serialVersionUID = 1L;
+
     public DeckNotFoundException(String message) {
         super(message);
     }

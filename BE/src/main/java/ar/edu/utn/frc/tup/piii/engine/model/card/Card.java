@@ -64,6 +64,7 @@ public class Card {
     private final List<Attack> attacks;
 
     @Builder
+    @SuppressWarnings("PMD.NullAssignment") // null (vs vacío) se preserva a propósito; ver comentario abajo.
     public Card(String id, String name, CardType type, String evolvesFrom, ElementType elementType,
                 Integer hp, ElementType weaknessType, ElementType resistanceType, Integer retreatCost,
                 List<Attack> attacks) {
