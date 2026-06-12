@@ -53,9 +53,11 @@ Cada fase tiene una **tabla de status** con todas sus tareas. Al cerrar un PR qu
 
 ---
 
-## Fase 0 — Setup (deadline 2026-05-28) — ✅ COMPLETA
+## Fase 0 — Setup ✅ COMPLETA (deadline 2026-05-28, cerrada 2026-05-25)
 
 **Objetivo**: el proyecto compila, tests verdes, CI verde, todos los devs pueden correrlo local.
+
+**Resultado:** entregada **3 días antes** de la deadline.
 
 ### Status
 
