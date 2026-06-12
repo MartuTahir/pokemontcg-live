@@ -1,0 +1,53 @@
+<header class="app-header">
+  <nav class="app-header__nav" aria-label="Navegación principal">
+    <a class="app-header__brand" routerLink="/" data-testid="brand">
+      Pokémon TCG
+    </a>
+
+    <ul class="app-header__links">
+      <li>
+        <a
+          routerLink="/cards"
+          routerLinkActive="app-header__link--active"
+          class="app-header__link"
+          data-testid="nav-cards"
+        >
+          Cartas
+        </a>
+      </li>
+      @if (isAuthenticated()) {
+        <li>
+          <a
+            routerLink="/decks"
+            routerLinkActive="app-header__link--active"
+            class="app-header__link"
+            data-testid="nav-decks"
+          >
+            Mis mazos
+          </a>
+        </li>
+      }
+    </ul>
+
+    <div class="app-header__session">
+      @if (isAuthenticated()) {
+        <button
+          type="button"
+          class="app-header__action"
+          (click)="logout()"
+          data-testid="logout"
+        >
+          Cerrar sesión
+        </button>
+      } @else {
+        <a
+          routerLink="/login"
+          class="app-header__action"
+          data-testid="login"
+        >
+          Iniciar sesión
+        </a>
+      }
+    </div>
+  </nav>
+</header>

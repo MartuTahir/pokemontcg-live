@@ -1,0 +1,50 @@
+<main class="cards-page">
+  <header class="cards-page__header">
+    <h1 class="cards-page__title">Cartas — set xy1</h1>
+
+    <div class="cards-page__filters">
+      <input
+        type="search"
+        class="cards-page__search"
+        placeholder="Buscar por nombre…"
+        aria-label="Buscar carta por nombre"
+        [value]="nameQuery()"
+        (input)="onNameInput($event)"
+      />
+
+      <select
+        class="cards-page__type"
+        aria-label="Filtrar por tipo de carta"
+        [value]="typeFilter()"
+        (change)="onTypeChange($event)"
+      >
+        <option value="ALL">Todos los tipos</option>
+        @for (type of cardTypes; track type) {
+          <option [value]="type">{{ typeLabel(type) }}</option>
+        }
+      </select>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <p class="cards-page__status">Cargando cartas…</p>
+  } @else if (error()) {
+    <p class="cards-page__status cards-page__status--error" data-testid="error">
+      No se pudieron cargar las cartas. Verificá que el backend esté corriendo.
+    </p>
+  } @else {
+    <p class="cards-page__count" data-testid="count">
+      {{ filtered().length }} de {{ total() }} cartas
+    </p>
+
+    @if (filtered().length === 0) {
+      <p class="cards-page__status">No hay cartas que coincidan con el filtro.</p>
+    } @else {
+      <section class="cards-page__grid">
+        @for (card of filtered(); track card.id) {
+          <app-pokemon-card [card]="card" />
+        }
+      </section>
+    }
+  }
+</main>

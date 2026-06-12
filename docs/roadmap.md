@@ -20,12 +20,23 @@ Plan de fases sugerido para el TPI con división de tareas por rol. **El equipo 
 
 > **Por qué este split**: el Game Engine concentra la lógica crítica (RF-01 a RF-07) y se evalúa con coverage estricta (≥90% en 3 componentes). Dos devs en paralelo permiten pair-programming y review cruzado. El rol de WS+API+Persistencia se concentra en una persona porque las 3 capas están muy acopladas en el flujo de "acción del jugador → broadcast del nuevo estado". QA dedicado es **crítico** dado que el TPI evalúa 10 puntos por testing (5 unitarios + 3 integración + 2 E2E).
 
-### Reglas de colaboración con 7 devs
+### Reglas de colaboración (Fases 0-1)
+
+> Estas reglas y la tabla de roles de arriba describen cómo arrancamos en las Fases 0-1. Desde la Fase 2 aplica el modelo full-stack equitativo de la sección siguiente.
 
 - **Pair programming obligatorio del Game Engine** al menos 2 veces por semana entre los devs 2-3 (los más críticos).
 - **El Tech Lead no codea features grandes** — su tiempo va a code review, mantener docs, desbloquear al equipo y revisar el contrato del motor.
 - **2 approves por PR** se cumplen fácil: hay 6 reviewers potenciales por cada autor.
 - **QA/DevOps no espera al final** — desde Fase 0 configura CI y arma tests de integración en paralelo con el avance del backend.
+
+### Modelo de trabajo desde Fase 2 — full-stack equitativo
+
+> **A partir de la Fase 2 dejamos de lado los roles.** La tabla de roles y las reglas de arriba quedan como referencia histórica de cómo arrancamos. De acá en adelante **no hay Tech Lead ni roles fijos**: los 7 somos devs full-stack y cada uno toca backend, frontend, tests y lo que haga falta.
+
+- Las issues de cada fase se reparten **equitativamente** entre los 7. El objetivo es que al cierre del proyecto **todos terminemos con una cantidad de commits parecida**.
+- Si una fase no parte en partes iguales (p. ej. no alcanza para 2 issues por cabeza), no pasa nada: al que le toque una sola, que sea la **más difícil**, para compensar.
+- En tareas **críticas** (las de cobertura ≥90% del engine, marcadas con ⭐) trabajamos en **pareja**: un *owner* responsable + un *co-owner* que revisa y aporta. Así nadie queda solo en lo que más pesa en la nota.
+- El **review de PRs sigue siendo obligatorio (2 approves)**, pero lo hace cualquiera del equipo, no un Tech Lead designado.
 
 ### Convención de status
 
@@ -100,7 +111,7 @@ Cada fase tiene una **tabla de status** con todas sus tareas. Al cerrar un PR qu
 
 ---
 
-## Fase 1 — Modelado del dominio + integración pokemontcg.io (deadline 2026-06-07)
+## Fase 1 — Modelado del dominio + integración pokemontcg.io (deadline 2026-06-07) — ✅ COMPLETA
 
 **Objetivo**: las 146 cartas del set xy1 están cacheadas en DB. El frontend puede consumir el endpoint real.
 
@@ -108,18 +119,19 @@ Cada fase tiene una **tabla de status** con todas sus tareas. Al cerrar un PR qu
 
 | Estado | Issue | Tarea | Asignado |
 |---|---|---|---|
-| ⏳ | [#12](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/12) | Entidades JPA (Card, Deck, User, etc.) | Jero |
-| ⏳ | [#13](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/13) | Migración `V2__cards_and_decks.sql` | Jero |
-| ⏳ | [#14](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/14) | `PokemonTcgClient` (HTTP a pokemontcg.io v2) | Jero |
-| ⏳ | [#15](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/15) | Importador del set xy1 | Jero |
-| ⏳ | [#16](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/16) | `GET /api/v1/cards` con filtros | Jero |
-| ⏳ | [#17](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/17) | OpenAPI annotations | Jero |
-| ⏳ | [#18](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/18) | Modelos TS + `CardService` | Marti |
-| ⏳ | [#19](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/19) | Componente `<app-pokemon-card>` | Bauti |
-| ⏳ | [#20](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/20) | Página dummy `/cards` | Marti |
-| ⏳ | [#23](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/23) | Testcontainers para int tests | Mateo Pelado |
-| ⏳ | [#24](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/24) | Postgres service en CI | Mateo Pelado |
-| ⏳ | [#25](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/25) | Dependabot (Maven + npm + Actions) | Mateo Pelado |
+| ✅  | [#12](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/12) | Entidades JPA (Card, Deck, User, etc.) | Jero |
+| ✅  | [#13](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/13) | Migración `V2__cards_and_decks.sql` | Jero |
+| ✅  | [#14](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/14) | `PokemonTcgClient` (HTTP a pokemontcg.io v2) | Jero |
+| ✅  | [#15](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/15) | Importador del set xy1 | Jero |
+| ✅  | [#16](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/16) | `GET /api/v1/cards` con filtros | Jero |
+| ✅  | [#17](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/17) | OpenAPI annotations | Jero |
+| ✅  | [#18](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/18) | Modelos TS + `CardService` | Marti |
+| ✅ | [#53](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/53) | `AttackResponseDto` en `CardResponseDto` (follow-up de #15) | Jero |
+| ✅ | [#19](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/19) | Componente `<app-pokemon-card>` | Bauti |
+| ✅ | [#20](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/20) | Página dummy `/cards` | Marti |
+| ✅ | [#23](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/23) | Testcontainers para int tests | Mateo Pelado |
+| ✅ | [#24](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/24) | Postgres service en CI (cubierto por Testcontainers #23) | Mateo Pelado |
+| ✅ | [#25](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/25) | Dependabot (Maven + npm + Actions) | Mateo Pelado |
 
 > El **F2-prep** (#21 y #22) también arranca acá en paralelo aunque pertenece a la Fase 2 — ver sección Fase 2.
 
@@ -174,22 +186,33 @@ Fase 0 done
 
 **Objetivo**: el motor de reglas funciona aislado, con coverage ≥ 90% en componentes críticos. Sin Spring REST/WS.
 
-> **Fase más crítica del TPI.** Asignar a los devs más fuertes. Code review obligatorio del Tech Lead. **Issues finas se crean cuando F1 esté ~70%** — por ahora solo el F2-prep.
+> **Fase más crítica del TPI.** Reparto equitativo (2 tareas por dev); los 3 componentes de cobertura ≥90% (⭐) se trabajan en pareja (owner · co-owner). Review obligatorio de cualquier dev. **Issues finas creadas (#59–#66)** — listas para arrancar tras #21/#22.
 
 ### Status
 
-| Estado | Issue | Tarea | Asignado |
+| Estado | Issue | Tarea | Asignado (owner · co-owner) |
 |---|---|---|---|
-| ⏳ | [#21](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/21) | F2-prep — package layout `engine/` + interfaces clave | Juli + Juan (pair) |
-| ⏳ | [#22](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/22) | Test ArchUnit (engine.* ↛ Spring web/messaging/jpa) | Juli |
-| _por crear_ | — | `RuleValidator` — valida `PlayerAction` contra estado actual | Juli/Juan |
-| _por crear_ | — | `DamageCalculator` — Chain of Responsibility con 7 pasos de RF-01c | Juli/Juan |
-| _por crear_ | — | `StatusEffectManager` — aplicar, procesar entre turnos | Juli/Juan |
-| _por crear_ | — | `VictoryConditionChecker` — 3 condiciones + muerte súbita | Juli/Juan |
-| _por crear_ | — | `TurnManager` — orquesta fases del turno (patrón State) | Juli/Juan |
-| _por crear_ | — | `AttackPipeline` — encadena `AttackHandler` de RF-01c | Juli/Juan |
-| _por crear_ | — | `EffectStrategy` por tipo de Entrenador (Objeto/Partidario/Estadio/Herramienta) | Juli/Juan |
-| _por crear_ | — | `MatchEngineIntegrationTest` — partida sintética end-to-end | Juli + Juan |
+| ✅ | [#21](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/21) | F2-prep — package layout `engine/` + interfaces clave | Juli + Juan (pair) |
+| ✅ | [#22](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/22) | Test ArchUnit (engine.* ↛ Spring web/messaging/jpa) | Juli |
+| ✅ | [#76](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/76) | `PlayerState` + board en `GameState` — modelo de estado compartido (desbloquea #59-#66) | **Bauti** |
+| ✅ | [#59](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/59) | ⭐ `RuleValidator` — valida `PlayerAction` contra estado actual — [PR #84](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/84) | **Jero** · Marti |
+| ✅ | [#60](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/60) | ⭐ `DamageCalculator` — Chain of Responsibility con 7 pasos de RF-01c — [PR #97](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/97) | **Juan** · Bauti |
+| ✅ | [#61](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/61) | ⭐ `StatusEffectManager` — aplicar, procesar entre turnos — [PR #85](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/85) | **Tronco** · Mateo Pelado |
+| ✅ | [#62](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/62) | `VictoryConditionChecker` — 3 condiciones + muerte súbita | **Bauti** |
+| ✅ | [#63](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/63) | `TurnManager` — orquesta fases del turno (patrón State) — [PR #86](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/86) | **Tronco** |
+| ✅ | [#64](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/64) | `AttackPipeline` — encadena `AttackHandler` de RF-01c — implementado dentro de #60/[#83](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/83) ([PR #97](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/97)); issue cerrada | **Jero** |
+| ✅ | [#65](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/65) | `EffectStrategy` por tipo de Entrenador (Objeto/Partidario/Estadio/Herramienta) — [PR #96](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/96) | **Marti** |
+| ⏳ | [#66](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/66) | `MatchEngineIntegrationTest` — partida sintética end-to-end — **desbloqueada** (#103 mergeada), lista para arrancar | **Mateo Pelado** |
+| ✅ | [#83](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/83) | Pasos 2–5 y 7 del pipeline — confusión, prerequisitos y `AttackEffectStrategy` (follow-up #60) — [PR #97](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/97) | **Juan** · Bauti |
+| ✅ | [#87](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/87) | `KnockoutResolver` — descarte + premio + reemplazo del Activo (RF-01d/RF-01f) — [PR #92](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/92) | **Tronco** |
+| ✅ | [#100](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/100) | `StadiumInPlay` — dueño del Estadio en `sharedField` para descarte correcto — [PR #104](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/104) | **Bauti** |
+| ✅ | [#101](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/101) | `EffectContext` + `TargetRef` — selección de targets para efectos (Entrenador y ataques) — [PR #105](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/105) | **Bauti** |
+| ✅ | [#102](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/102) | refactor — `EffectRegistry` → `TrainerEffectRegistry` (simetría con `AttackEffectRegistry`) | **Bauti** |
+| ✅ | [#103](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/103) | `DefaultGameEngine` — facade RNF-04 + dispatch de `PlayerAction` (desbloquea #66) — [PR #116](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/116) | **Tronco** |
+| ✅ | [#114](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/114) | Implementar los 11 efectos de Entrenador restantes de xy1 (follow-up #65) — [PR #118](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/118) | **Marti** |
+| 🟡 | [#119](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/119) | Cablear los efectos pasivos de Entrenadores (Muscle Band, Hard Charm, Shadow Circle, Fairy Garden) en `CalculateDamageHandler` y `RuleValidator` (follow-up #114) | **Juan** |
+
+> **⭐ = cobertura ≥90% → pareja (owner · co-owner).** Reparto: 2 tareas por dev, todos tocan engine + tests. Detalle del modelo en [Modelo de trabajo desde Fase 2](#modelo-de-trabajo-desde-fase-2--full-stack-equitativo).
 
 ### Orden y dependencias
 
@@ -233,19 +256,20 @@ Fase 0 done
 
 **Objetivo**: un jugador puede construir y guardar un mazo válido de 60 cartas.
 
-> Las issues se crean cuando F1 esté ~70%.
+> Reparto **full-stack equitativo** (1 issue por dev, los 7). Review obligatorio de cualquier dev. Issues finas creadas (#67–#73).
 
-### Status (preliminar, se rompe en issues al arrancar)
+### Status
 
-| Estado | Tarea | Asignado |
-|---|---|---|
-| ⏳ | BE — `DeckValidator` (60, ≤4 copias, ≤1 AS TÁCTICO ignorado en xy1, ≥1 Básico) | Jero |
-| ⏳ | BE — `GET/POST/PUT/DELETE /api/v1/decks` | Jero |
-| ⏳ | BE — `POST /api/v1/decks/{id}/validate` (dry-run) | Jero |
-| ⏳ | BE — Tests por cada regla (happy + error) | Jero |
-| ⏳ | FE — Pantalla `/decks` (lista de mazos del user) | Marti |
-| ⏳ | FE — Pantalla `/decks/builder/[id?]` con buscador, contador, validación en vivo | Marti |
-| ⏳ | FE — Botón Guardar habilitado solo si el mazo es válido | Marti |
+| Estado | Issue | Tarea | Asignado |
+|---|---|---|---|
+| ✅ | [#67](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/67) | BE — `DeckValidator` (60, ≤4 copias, ≥1 Básico — regla AS TÁCTICO removida en [#82](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/82)) + unit tests | Juli |
+| ✅ | [#68](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/68) | BE — CRUD `GET/POST/PUT/DELETE /api/v1/decks` + DTOs + ownership | Jero |
+| ✅ | [#69](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/69) | BE — `POST /api/v1/decks/{id}/validate` (dry-run) + integration tests | Juan |
+| ✅ | [#70](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/70) | FE — `DeckService` + modelos TS + regen API client — [PR #111](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/111) | Marti |
+| ⏳ | [#71](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/71) | FE — Pantalla `/decks` (lista de mazos del user) | Tronco |
+| ✅ | [#72](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/72) | FE — Pantalla `/decks/builder/[id?]` (buscador, contador, validación en vivo, botón Guardar) | Bauti |
+| ✅ | [#73](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/73) | QA — E2E del deck builder (Playwright: happy + negativo) + cobertura de la fase verificada (BE ≥80% JaCoCo; FE 93% stmts / 74.6% branches — sin gaps) | Mateo Pelado |
+| ✅ | [#82](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/82) | Docs+BE — remover regla AS TÁCTICO del scope obligatorio xy1 (criterio de cátedra 2026-06-04) | Juli |
 
 ### Orden y dependencias
 
@@ -256,24 +280,96 @@ Fase 0 done
 
 **Se puede paralelizar:**
 
-- Jero arranca el BE en cuanto F1 esté mergeada.
-- Marti arranca el FE en paralelo, usando los endpoints de mazo apenas Jero los expone (puede empezar la UI con mocks).
+- BE (#67 Juli, #68 Jero, #69 Juan) arranca en cuanto F1 esté mergeada.
+- FE (#70 Marti, #71 Tronco, #72 Bauti) arranca en paralelo con `DeckService` mockeado y enchufa los endpoints reales apenas estén.
+- QA (#73 Mateo Pelado) es la última: valida la integración FE↔BE.
 
-**Orden interno:**
+**Orden interno (con issues):**
 
 ```
 F1 done
   │
-  ├─► DeckValidator + tests ──► CRUD endpoints ──► validate endpoint
-  │                                  │
-  └─► Pantalla /decks (BE mockeado) ─┴─► Pantalla /builder ──► Botón Guardar
+  ├─► #67 DeckValidator ─┬─► #68 CRUD /decks ─┬─► #69 /validate (dry-run) + int tests
+  │                      │                    │
+  │                      └─► #70 DeckService ─┼─► #71 /decks (lista)
+  │                                           │
+  │                                           └─► #72 /builder (validación en vivo) ─┐
+  │                                                                                  │
+  └──────────────────────────────────────────────────────────────► #73 E2E + cobertura
 ```
+
+- **#67 DeckValidator** no depende de nadie en F3 → arranca primero.
+- **#68 CRUD** usa #67 para validar al guardar (stub mientras tanto).
+- **#69 /validate** necesita #67 (reglas) + #68 (cargar mazo por id).
+- **#70 DeckService** necesita el OpenAPI de #68; el método `validate()` se cierra con #69.
+- **#71 /decks** y **#72 /builder** consumen #70; #72 además usa #69 para la validación en vivo.
+- **#73 QA** es la última: requiere todo lo anterior mergeado.
 
 ### Definition of Done
 
 - Un usuario arma un mazo válido y lo guarda.
 - Intentar guardar un mazo inválido muestra mensajes accionables (RNF-06).
-- **xy1 specific:** la regla de "≤1 AS TÁCTICO" se mantiene en el validator pero no afecta al jugador porque no existen ASes en el set.
+- **xy1 specific:** la regla de "≤1 AS TÁCTICO" **se eliminó del validator** ([#82](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/82), criterio de cátedra 2026-06-04): xy1 no contiene cartas ACE SPEC. Solo aplica si se incorpora opcionalmente un set que las incluya.
+
+---
+
+## Fase 3.1 — Correcciones de base: Flyweight de cartas (deadline 2026-06-14) — ✅ COMPLETA
+## Fase 3.1 — Correcciones de base: Flyweight de cartas + ciclo de usuarios/JWT (deadline 2026-06-14)
+
+**Objetivo**: endurecer el modelo de cartas para compartir definiciones como **Flyweight** (GoF) y evitar duplicar la definición de cada carta por slot/partida/snapshot. Además, **reemplazar el stub de identidad `X-User-Id` por autenticación real con JWT** para que el matchmaking de Fase 4 tenga usuarios de verdad.
+
+> **Gate previo a Fase 4.** Se detectó que la definición `Card`/`Attack` se documenta como inmutable pero expone setters, y que al construir la partida desde el mazo se materializaría un objeto `Card` por slot (~120 por partida) en vez de referenciar las 146 definiciones xy1 compartidas. Se corrige **antes** de #123/#126 para no hornear el enfoque malo en el modelo y los snapshots.
+
+### Status
+
+**Flyweight de cartas**
+
+| Estado | Issue | Tarea | Asignado   |
+|---|---|---|------------|
+| ✅ | [#131](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/131) | `Card`/`Attack` inmutables — estado intrínseco del Flyweight (quitar setters, campos `final`, copia defensiva, auditar usos que mutan) | **Juli**   |
+| ✅ | [#132](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/132) | `CardRegistry` — factory Flyweight `CardEntity → Card` canónico (1 instancia por id; boundary mapper de #123/#126) | **Tronco** |
+
+**Ciclo de usuarios — migración stub `X-User-Id` → JWT** (scope mínimo: username + password; sin roles/email/refresh)
+
+| Estado | Issue | Tarea | Asignado |
+|---|---|---|---|
+| ⏳ | [#138](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/138) | BE — Infra de seguridad JWT: `SecurityConfig` stateless + `JwtService` + `JwtAuthenticationFilter` + `PasswordEncoder` (BCrypt) ⭐ seguridad | **Jero** |
+| ⏳ | [#139](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/139) | BE — `AuthService` + `AuthController` (`POST /auth/register`, `POST /auth/login` → JWT) + DTOs + OpenAPI | **Juan** |
+| ⏳ | [#140](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/140) | BE — Migrar `CurrentUserProvider` a `SecurityContext` + retirar stub `X-User-Id` + adaptar int tests | **Mateo Pelado** |
+| ⏳ | [#141](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/141) | FE — Plomería de auth: `AuthService` + interceptor `Bearer` + route guards + storage del token | **Bauti** |
+| ⏳ | [#142](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/142) | FE — Pantallas `/login` y `/register` (forms, validación, manejo de errores) | **Marti** |
+
+### Orden y dependencias
+
+**Flyweight:**
+
+```
+#131 Card/Attack inmutables ──► #132 CardRegistry (Flyweight) ──► habilita #123/#126 (Fase 4)
+```
+
+- **#131** es prerrequisito de **#132**: compartir una instancia mutable es inseguro.
+- **#132** es el boundary mapper que la Fase 4 necesita igual: #123 (modelo) lo usa para construir la partida; #126 (snapshot) **serializa ids y rehidrata vía el registry** en lugar de copiar la carta entera por slot.
+
+**Usuarios/JWT:**
+
+```
+#138 Infra JWT ──┬─► #139 AuthService/Controller ──► #141 FE plomería ──► #142 FE pantallas
+                 └─► #140 CurrentUserProvider → SecurityContext + adaptar int tests
+```
+
+- **#138** es la base (infra de seguridad) → desbloquea #139 y #140. Es ⭐ de seguridad: review cuidadoso.
+- **#139** necesita el `JwtService` de #138 para emitir el token; **#140** necesita que el filtro de #138 popule el `SecurityContext`.
+- **#141** (FE) puede arrancar con el contrato de login mockeado y enchufar #139 cuando esté; **#142** consume el `AuthService` de #141.
+- **Sin migración Flyway nueva**: la tabla `users` y `password_hash` ya existen desde V2. El contrato `CurrentUserProvider` ya estaba diseñado para que el swap a JWT toque solo su binding.
+
+> Los dos frentes (Flyweight y usuarios) son **independientes entre sí** y corren en paralelo. Reasignación: #131/#132 quedaron a mano en Juli y Tronco; las 5 de usuarios se repartieron entre los miembros que aún no habían tocado la 3.1.
+
+### Definition of Done
+
+- Cero `setX(...)` sobre `Card`/`Attack` en `main`; listas inmodificables.
+- `CardRegistry.forId(id)` devuelve la **misma instancia** para el mismo id.
+- Un usuario se **registra**, hace **login** y recibe un **JWT**; los endpoints protegidos exigen `Authorization: Bearer` y el stub `X-User-Id` deja de existir.
+- `mvn clean verify` verde, cobertura ≥ 80%.
 
 ---
 
@@ -281,20 +377,19 @@ F1 done
 
 **Objetivo**: dos jugadores pueden crear/unirse a una partida desde el lobby. El estado persiste.
 
-> Las issues se crean al cerrar Fase 3.
+> Reparto **full-stack equitativo** (1 issue por dev, los 7). Las tareas se **rotaron** para que cada uno tome algo distinto a lo que venía haciendo en Fases 2–3. Review obligatorio de cualquier dev. Issues finas creadas (#123–#129).
 
-### Status (preliminar)
+### Status
 
-| Estado | Tarea | Asignado |
-|---|---|---|
-| ⏳ | BE — Modelo `Match`, `MatchPlayer`, `MatchSnapshot`, `MatchLog` + migración Flyway | Jero |
-| ⏳ | BE — `POST /api/v1/matches` (crea con `WAITING`) | Jero |
-| ⏳ | BE — `POST /api/v1/matches/{id}/join` (P2 entra, transición a `SETUP`) | Jero |
-| ⏳ | BE — `GET /api/v1/matches/open` | Jero |
-| ⏳ | BE — `MatchService.persistSnapshot` post-acción | Jero |
-| ⏳ | BE — Log inmutable + reconstrucción desde último snapshot | Jero |
-| ⏳ | FE — Pantalla `/lobby` (listado + crear) | Marti |
-| ⏳ | FE — Pantalla `/match/[id]/waiting` | Marti |
+| Estado | Issue | Tarea | Asignado |
+|---|---|---|---|
+| ⏳ | [#123](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/123) | BE — Modelo de dominio `Match`, `MatchPlayer`, `MatchSnapshot`, `MatchLog` + repos + migración Flyway V5 (cimiento) | **Juan** |
+| ⏳ | [#124](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/124) | BE — `POST /api/v1/matches` (crea con `WAITING`) + `GET /matches/open` + DTOs | **Juli** |
+| ⏳ | [#125](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/125) | BE — `POST /api/v1/matches/{id}/join` (P2 entra, transición a `SETUP`) + validaciones | **Marti** |
+| ⏳ | [#126](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/126) | BE — Persistencia: snapshot + log append-only + reconstrucción + `GET /matches/{id}` + `/log` + surrender | **Jero** |
+| ⏳ | [#127](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/127) | FE — Pantalla `/lobby` (listar partidas abiertas + crear + unirse) | **Tronco** |
+| ⏳ | [#128](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/128) | FE — Pantalla `/match/{id}/waiting` (sala de espera + polling hasta `SETUP`) | **Bauti** |
+| ⏳ | [#129](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/129) | QA — Integración matchmaking + prueba de reinicio del server + E2E lobby→waiting + cobertura | **Mateo Pelado** |
 
 ### Orden y dependencias
 
@@ -304,20 +399,32 @@ F1 done
 - **Fase 2 (engine) idealmente lista** — los snapshots persisten `MatchState` del engine. Si engine no está listo, se puede usar un placeholder JSON inicialmente y refactorear cuando engine se integre.
 - **Fase 3 (Deck Builder) lista** — para crear partida hace falta elegir un mazo válido.
 
-**Orden interno:**
+**Orden interno (con issues):**
 
 ```
 F2 (idealmente) + F3 done
    │
-   ├─► Modelo Match + migración ──► POST /matches ──► POST /join ──► GET /open
-   │                                      │
-   │                                      └─► persistSnapshot + log + reconstruir
-   │
-   └─► FE /lobby ──► FE /waiting
+   └─► #123 Modelo Match + migración V5 (cimiento, bloquea a todos)
+          │
+          ├─► #124 POST /matches (WAITING) + GET /open ─┬─► #125 POST /join (→ SETUP)
+          │                                             │
+          │                                             └─► #126 Persistencia: snapshot + log + reconstrucción + GET /{id} + /log + surrender
+          │
+          ├─► #127 FE /lobby ────────┐ (consume #124/#125; arranca con mock)
+          │                          │
+          └─► #128 FE /waiting ──────┤ (consume #125/#126; arranca con mock)
+                                     │
+                                     ▼
+                            #129 QA (requiere TODO mergeado)
 ```
 
-- FE puede arrancar `/lobby` con mocks apenas el modelo de Match esté definido (acuerdan DTO con Jero).
-- `persistSnapshot` se puede dejar para el final de la fase — el resto del CRUD no depende.
+- **#123 Modelo** no depende de nadie en F4 → arranca primero y **bloquea al resto** (los demás stubbean el repo mientras tanto).
+- **#124 crear/open** usa #123. **#125 join** necesita una partida en `WAITING` (#124) además del modelo.
+- **#126 Persistencia** necesita el modelo (#123) y una partida con estado para snapshotear (#124/#125). El `persistSnapshot` se puede dejar para el final — el resto del CRUD no depende de él.
+- **#127 /lobby** y **#128 /waiting** arrancan con `MatchService` mockeado y enchufan los endpoints reales apenas estén (#124/#125 para lobby; #125/#126 para waiting).
+- **#129 QA** es la última: requiere todo lo anterior mergeado (incluye la prueba de reinicio del server que valida #126).
+
+> **Prerrequisito real vs ideal:** la Fase 2 (engine) ya está prácticamente cerrada, así que `#126` persiste el `MatchState` real serializado (no un placeholder). Si algún detalle del engine faltara, se snapshotea el JSON disponible y se refactorea al integrar.
 
 ### Definition of Done
 
@@ -502,8 +609,8 @@ F6 quasi-done
 |---|---|---|---|
 | Fase 0 completa (setup + CI + branch protection) | 2026-05-28 | M0 — Setup | Tronco |
 | Fase 1 — Dominio + caché xy1 | 2026-06-07 | M1 — Dominio + xy1 | Jero |
-| Fase 2 — Game Engine core con cobertura ≥ 90% | 2026-06-14 | M2 — Game Engine core | Juli + Juan |
-| Fase 3 — Deck Builder | 2026-06-14 | M3 — Deck Builder + Matchmaking | Marti + Jero |
+| Fase 2 — Game Engine core con cobertura ≥ 90% | 2026-06-14 | M2 — Game Engine core | Todos (full-stack, equitativo) |
+| Fase 3 — Deck Builder | 2026-06-14 | M3 — Deck Builder + Matchmaking | Todos (full-stack, equitativo) |
 | Fase 4 — Persistencia + matchmaking | 2026-06-18 | M3 — Deck Builder + Matchmaking | Jero |
 | Fase 5 — WebSockets sincronizando | 2026-06-20 | M4 — Realtime + Tablero | Jero + Bauti |
 | Fase 6 — Tablero jugable end-to-end | 2026-06-21 | M4 — Realtime + Tablero | Bauti |

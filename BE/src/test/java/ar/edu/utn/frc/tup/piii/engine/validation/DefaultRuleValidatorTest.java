@@ -1,0 +1,891 @@
+package ar.edu.utn.frc.tup.piii.engine.validation;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ar.edu.utn.frc.tup.piii.engine.action.AttachEnergyAction;
+import ar.edu.utn.frc.tup.piii.engine.action.AttackAction;
+import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
+import ar.edu.utn.frc.tup.piii.engine.action.EndTurnAction;
+import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
+import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
+import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
+import ar.edu.utn.frc.tup.piii.engine.action.PlayerAction;
+import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
+import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
+import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
+import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
+import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
+import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Covers both layers of {@link DefaultRuleValidator} (RF-01 / RF-03):
+ * <ul>
+ *   <li>turn / phase / ownership — the rules that depend only on whose turn it
+ *       is and which phase is active;</li>
+ *   <li>resource / board — bench space, evolution timing, energy/trainer
+ *       per-turn limits, retreat cost and the special-condition block on
+ *       attack.</li>
+ * </ul>
+ *
+ * <p>Each test starts from a "legal" baseline (current player acting in the
+ * right phase with a non-empty board) and breaks exactly one thing, so the
+ * asserted outcome is unambiguous and a single rule is exercised at a time.</p>
+ */
+class DefaultRuleValidatorTest {
+
+    private RuleValidator validator;
+
+    @BeforeEach
+    void setUp() {
+        validator = new DefaultRuleValidator();
+    }
+
+    // ====================================================================
+    // Layer 1 — turn / phase / ownership
+    // ====================================================================
+
+    @Nested
+    @DisplayName("turno / fase / pertenencia")
+    class TurnPhaseOwnership {
+
+        @Test
+        @DisplayName("RF-03 — acción del jugador que no está en turno → inválida")
+        void actorIsNotCurrentPlayer_isInvalid() {
+            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state, new EndTurnAction(Player.TWO));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).isNotBlank();
+        }
+
+        @Test
+        @DisplayName("RF-01b — acción de MAIN intentada en fase ATTACK → inválida")
+        void mainActionOutsideMainPhase_isInvalid() {
+            GameState state = game(TurnPhase.ATTACK, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state,
+                    new PlaceBasicAction(Player.ONE, basicPokemon("pikachu")));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).isNotBlank();
+        }
+
+        @Test
+        @DisplayName("RF-01b — atacar fuera de la fase ATTACK (en MAIN) → inválida")
+        void attackOutsideAttackPhase_isInvalid() {
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    healthyActive());
+
+            ValidationResult result = validator.validate(state, new AttackAction(Player.ONE, sampleAttack()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).isNotBlank();
+        }
+
+        @Test
+        @DisplayName("RF-01b — atacar en fase ATTACK en un turno posterior al primero → válida")
+        void attackInAttackPhaseAfterFirstTurn_isValid() {
+            // Turno 2: juega el jugador que NO empezó, ya puede atacar.
+            GameState state = gameWithActive(TurnPhase.ATTACK, Player.TWO, Player.ONE, 2,
+                    healthyActive());
+
+            ValidationResult result = validator.validate(state, new AttackAction(Player.TWO, sampleAttack()));
+
+            assertThat(result.valid()).isTrue();
+            assertThat(result.errorMessage()).isNull();
+        }
+
+        @Test
+        @DisplayName("RF-01b — el jugador que empieza NO puede atacar en su primer turno → inválida")
+        void startingPlayerAttackingOnFirstTurn_isInvalid() {
+            GameState state = gameWithActive(TurnPhase.ATTACK, Player.ONE, Player.ONE, 1,
+                    healthyActive());
+
+            ValidationResult result = validator.validate(state, new AttackAction(Player.ONE, sampleAttack()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).isNotBlank();
+        }
+
+        @Test
+        @DisplayName("END_TURN no está atado a fase MAIN — pasa la capa de fase")
+        void endTurnIsNotPhaseRestricted() {
+            GameState state = game(TurnPhase.ATTACK, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state, new EndTurnAction(Player.ONE));
+
+            assertThat(result.valid()).isTrue();
+        }
+    }
+
+    // ====================================================================
+    // Layer 2 — resource / board
+    // ====================================================================
+
+    @Nested
+    @DisplayName("colocar Pokémon Básico en Banca (RF-01b)")
+    class PlaceBasic {
+
+        @Test
+        @DisplayName("Banca con espacio + carta Básica → válida")
+        void benchHasSpaceAndCardIsBasic_isValid() {
+            GameState state = gameWithBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, 2);
+
+            ValidationResult result = validator.validate(state,
+                    new PlaceBasicAction(Player.ONE, basicPokemon("squirtle")));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Banca llena (5 Pokémon) → inválida con mensaje accionable")
+        void benchIsFull_isInvalid() {
+            GameState state = gameWithBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, 5);
+
+            ValidationResult result = validator.validate(state,
+                    new PlaceBasicAction(Player.ONE, basicPokemon("squirtle")));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Banca");
+        }
+
+        @Test
+        @DisplayName("Carta no Básica (Fase 1) → inválida")
+        void cardIsNotBasic_isInvalid() {
+            GameState state = gameWithBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, 0);
+            Card phase1 = card("ivysaur", CardType.POKEMON_FASE_1);
+
+            ValidationResult result = validator.validate(state, new PlaceBasicAction(Player.ONE, phase1));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Básicos");
+        }
+    }
+
+    @Nested
+    @DisplayName("evolucionar (RF-01b)")
+    class Evolve {
+
+        @Test
+        @DisplayName("Después del primer turno, target en juego desde antes → válida")
+        void targetSettledAndAfterFirstTurn_isValid() {
+            CardInPlay settled = settledActive();
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, settled);
+
+            ValidationResult result = validator.validate(state,
+                    new EvolveAction(Player.ONE, card("ivysaur", CardType.POKEMON_FASE_1),
+                            BoardPosition.active()));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Primer turno del jugador que empieza → inválida")
+        void startingPlayerOnTurnOne_isInvalid() {
+            CardInPlay settled = settledActive();
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 1, settled);
+
+            ValidationResult result = validator.validate(state,
+                    new EvolveAction(Player.ONE, card("ivysaur", CardType.POKEMON_FASE_1),
+                            BoardPosition.active()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("primer turno");
+        }
+
+        @Test
+        @DisplayName("Primer turno del jugador que no empieza (turno 2) → inválida")
+        void nonStartingPlayerOnTurnTwo_isInvalid() {
+            CardInPlay settled = settledActive();
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.TWO, Player.ONE, 2, settled);
+
+            ValidationResult result = validator.validate(state,
+                    new EvolveAction(Player.TWO, card("ivysaur", CardType.POKEMON_FASE_1),
+                            BoardPosition.active()));
+
+            assertThat(result.valid()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Target entró en juego este turno → inválida")
+        void targetEnteredPlayThisTurn_isInvalid() {
+            CardInPlay justPlaced = healthyActive();
+            justPlaced.setEnteredPlayThisTurn(true);
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, justPlaced);
+
+            ValidationResult result = validator.validate(state,
+                    new EvolveAction(Player.ONE, card("ivysaur", CardType.POKEMON_FASE_1),
+                            BoardPosition.active()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("este turno");
+        }
+
+        @Test
+        @DisplayName("Posición sin Pokémon (bench slot vacío) → inválida")
+        void targetSlotEmpty_isInvalid() {
+            GameState state = gameWithBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, 0);
+
+            ValidationResult result = validator.validate(state,
+                    new EvolveAction(Player.ONE, card("ivysaur", CardType.POKEMON_FASE_1),
+                            BoardPosition.bench(2)));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("posición");
+        }
+    }
+
+    @Nested
+    @DisplayName("unir Energía (RF-01b, 1 por turno)")
+    class AttachEnergy {
+
+        @Test
+        @DisplayName("No unió Energía este turno + target activo → válida")
+        void freshTurnWithActiveTarget_isValid() {
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, healthyActive());
+
+            ValidationResult result = validator.validate(state,
+                    new AttachEnergyAction(Player.ONE, energyCard(CardType.ENERGIA_BASICA),
+                            BoardPosition.active()));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Energía especial cuenta para el mismo límite → válida si es la primera")
+        void specialEnergyCountsAsFirstEnergy_isValid() {
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, healthyActive());
+
+            ValidationResult result = validator.validate(state,
+                    new AttachEnergyAction(Player.ONE, energyCard(CardType.ENERGIA_ESPECIAL),
+                            BoardPosition.active()));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Ya unió Energía este turno → inválida")
+        void energyAlreadyAttachedThisTurn_isInvalid() {
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, healthyActive());
+            playerStateOf(state, Player.ONE).setEnergyAttachedThisTurn(true);
+
+            ValidationResult result = validator.validate(state,
+                    new AttachEnergyAction(Player.ONE, energyCard(CardType.ENERGIA_BASICA),
+                            BoardPosition.active()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Energía");
+        }
+
+        @Test
+        @DisplayName("Carta que no es Energía → inválida")
+        void cardIsNotEnergy_isInvalid() {
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, healthyActive());
+
+            ValidationResult result = validator.validate(state,
+                    new AttachEnergyAction(Player.ONE, basicPokemon("pikachu"), BoardPosition.active()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Energía");
+        }
+
+        @Test
+        @DisplayName("Target sin Pokémon → inválida")
+        void targetSlotEmpty_isInvalid() {
+            GameState state = gameWithBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, 0);
+
+            ValidationResult result = validator.validate(state,
+                    new AttachEnergyAction(Player.ONE, energyCard(CardType.ENERGIA_BASICA),
+                            BoardPosition.bench(0)));
+
+            assertThat(result.valid()).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("jugar Entrenador (RF-01b, límites por subtipo)")
+    class PlayTrainer {
+
+        @Test
+        @DisplayName("Objeto sin límite por turno → válida aun habiendo jugado uno antes")
+        void objectIsUnlimited_isValid() {
+            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE, card("potion", CardType.ENTRENADOR_OBJETO)));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Herramienta sobre un Activo con slot libre → válida (sin límite por turno)")
+        void herramientaOnActiveWithFreeSlot_isValid() {
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    healthyActive());
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("tool", CardType.ENTRENADOR_HERRAMIENTA)));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Herramienta sin Pokémon Activo → inválida (#99)")
+        void herramientaWithoutActive_isInvalid() {
+            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("tool", CardType.ENTRENADOR_HERRAMIENTA)));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Herramienta");
+        }
+
+        @Test
+        @DisplayName("Herramienta sobre un Activo con Tool ya adjunta → inválida (#99)")
+        void herramientaOnActiveWithToolAttached_isInvalid() {
+            CardInPlay active = healthyActive();
+            active.setAttachedTool(card("existing-tool", CardType.ENTRENADOR_HERRAMIENTA));
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, active);
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("new-tool", CardType.ENTRENADOR_HERRAMIENTA)));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage())
+                    .contains("No puedes adjuntar más de una Herramienta por Pokémon");
+        }
+
+        @Test
+        @DisplayName("Herramienta sobre un Pokémon de Banca con slot libre → válida (#107)")
+        void herramientaOnBenchWithFreeSlot_isValid() {
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    healthyActive(), 2);
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("tool", CardType.ENTRENADOR_HERRAMIENTA),
+                            List.of(TargetRef.bench(Player.ONE, 0))));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Herramienta sobre un Pokémon de Banca con Tool adjunta → inválida (#107)")
+        void herramientaOnBenchWithToolAttached_isInvalid() {
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    healthyActive(), 2);
+            playerStateOf(state, Player.ONE).getBench().get(0)
+                    .setAttachedTool(card("existing-tool", CardType.ENTRENADOR_HERRAMIENTA));
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("new-tool", CardType.ENTRENADOR_HERRAMIENTA),
+                            List.of(TargetRef.bench(Player.ONE, 0))));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage())
+                    .contains("No puedes adjuntar más de una Herramienta por Pokémon");
+        }
+
+        @Test
+        @DisplayName("Herramienta sobre una posición de Banca vacía → inválida (#107)")
+        void herramientaOnEmptyBenchSlot_isInvalid() {
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    healthyActive(), 0);
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("tool", CardType.ENTRENADOR_HERRAMIENTA),
+                            List.of(TargetRef.bench(Player.ONE, 0))));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage())
+                    .contains("No hay un Pokémon en esa posición");
+        }
+
+        @Test
+        @DisplayName("Herramienta sobre un Pokémon del rival → inválida (#107)")
+        void herramientaOnRivalPokemon_isInvalid() {
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    healthyActive());
+            playerStateOf(state, Player.TWO).setActivePokemon(healthyActive());
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("tool", CardType.ENTRENADOR_HERRAMIENTA),
+                            List.of(TargetRef.active(Player.TWO))));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage())
+                    .contains("Solo puedes adjuntar una Herramienta a tus propios Pokémon");
+        }
+
+        @Test
+        @DisplayName("Partidario sin haber jugado uno este turno → válida")
+        void supporterNotYetPlayed_isValid() {
+            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("juniper", CardType.ENTRENADOR_PARTIDARIO)));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Partidario ya jugado este turno → inválida")
+        void supporterAlreadyPlayed_isInvalid() {
+            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
+            playerStateOf(state, Player.ONE).setSupporterPlayedThisTurn(true);
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("juniper", CardType.ENTRENADOR_PARTIDARIO)));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Partidario");
+        }
+
+        @Test
+        @DisplayName("Estadio sin haber jugado uno este turno → válida")
+        void stadiumNotYetPlayed_isValid() {
+            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("rough-seas", CardType.ENTRENADOR_ESTADIO)));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Estadio ya jugado este turno → inválida")
+        void stadiumAlreadyPlayed_isInvalid() {
+            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
+            playerStateOf(state, Player.ONE).setStadiumPlayedThisTurn(true);
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE,
+                            card("rough-seas", CardType.ENTRENADOR_ESTADIO)));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Estadio");
+        }
+
+        @Test
+        @DisplayName("Carta que no es Entrenador → inválida")
+        void cardIsNotTrainer_isInvalid() {
+            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE, basicPokemon("pikachu")));
+
+            assertThat(result.valid()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Carta nula → inválida")
+        void cardIsNull_isInvalid() {
+            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state,
+                    new PlayTrainerAction(Player.ONE, null));
+
+            assertThat(result.valid()).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("retirar Activo (RF-01b, 1/turno + costo)")
+    class Retreat {
+
+        @Test
+        @DisplayName("Activo con Energías suficientes + Banca disponible → válida")
+        void enoughEnergyAndReplacement_isValid() {
+            CardInPlay active = pokemonInPlayWithEnergies(2, 2);
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    active, 1);
+
+            ValidationResult result = validator.validate(state,
+                    new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of()));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Ya retiró este turno → inválida")
+        void alreadyRetreatedThisTurn_isInvalid() {
+            CardInPlay active = pokemonInPlayWithEnergies(2, 2);
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    active, 1);
+            playerStateOf(state, Player.ONE).setRetreatedThisTurn(true);
+
+            ValidationResult result = validator.validate(state,
+                    new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("retiraste");
+        }
+
+        @Test
+        @DisplayName("Energías unidas insuficientes para pagar el costo → inválida")
+        void insufficientEnergiesForCost_isInvalid() {
+            CardInPlay active = pokemonInPlayWithEnergies(1, 3); // costo 3, tiene 1
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    active, 1);
+
+            ValidationResult result = validator.validate(state,
+                    new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("costo de retiro");
+        }
+
+        @Test
+        @DisplayName("Costo de retiro 0 (sin Energías necesarias) → válida")
+        void zeroCostRetreat_isValid() {
+            CardInPlay active = pokemonInPlayWithEnergies(0, 0);
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    active, 1);
+
+            ValidationResult result = validator.validate(state,
+                    new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of()));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Sin Banca para reemplazar al Activo → inválida")
+        void noBenchedReplacement_isInvalid() {
+            CardInPlay active = pokemonInPlayWithEnergies(2, 2);
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    active, 0);
+
+            ValidationResult result = validator.validate(state,
+                    new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Banca");
+        }
+
+        @Test
+        @DisplayName("Sin Activo en juego → inválida")
+        void noActivePokemon_isInvalid() {
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    null, 1);
+
+            ValidationResult result = validator.validate(state,
+                    new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Activo");
+        }
+
+        @Test
+        @DisplayName("Costo de retiro null (carta no Pokémon) se trata como 0 → válida")
+        void nullRetreatCostBehavesAsZero_isValid() {
+            CardInPlay active = pokemonInPlayWithEnergies(0, null);
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    active, 1);
+
+            ValidationResult result = validator.validate(state,
+                    new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of()));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("#119 Fairy Garden + Activo de tipo Hada → costo de retiro tratado como 0 (válida sin Energías)")
+        void fairyGardenWithFairyActive_makesRetreatFree() {
+            CardInPlay active = fairyPokemonInPlay(0, 3);
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    active, 1);
+            state.setSharedField(stadium("xy1-117"));
+
+            ValidationResult result = validator.validate(state,
+                    new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of()));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("#119 Fairy Garden con Activo NO Hada → el costo de retiro normal sigue vigente")
+        void fairyGardenWithNonFairyActive_stillRequiresCost() {
+            CardInPlay active = pokemonInPlayWithEnergies(0, 2);
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    active, 1);
+            state.setSharedField(stadium("xy1-117"));
+
+            ValidationResult result = validator.validate(state,
+                    new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("costo de retiro");
+        }
+
+        @Test
+        @DisplayName("#119 Estadio distinto de Fairy Garden no exonera al Activo Hada del costo")
+        void otherStadiumDoesNotFreeFairyRetreat() {
+            CardInPlay active = fairyPokemonInPlay(0, 2);
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    active, 1);
+            state.setSharedField(stadium("xy1-126"));
+
+            ValidationResult result = validator.validate(state,
+                    new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("costo de retiro");
+        }
+    }
+
+    @Nested
+    @DisplayName("atacar — capa de target (RF-01e DORMIDO / PARALIZADO)")
+    class AttackTarget {
+
+        @Test
+        @DisplayName("Activo sin condiciones → válida")
+        void activeWithNoConditions_isValid() {
+            GameState state = gameWithActive(TurnPhase.ATTACK, Player.ONE, Player.TWO, 2, healthyActive());
+
+            ValidationResult result = validator.validate(state, new AttackAction(Player.ONE, sampleAttack()));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Activo DORMIDO → inválida")
+        void activeAsleep_isInvalid() {
+            CardInPlay sleepy = healthyActive();
+            sleepy.getConditions().add(StatusCondition.DORMIDO);
+            GameState state = gameWithActive(TurnPhase.ATTACK, Player.ONE, Player.TWO, 2, sleepy);
+
+            ValidationResult result = validator.validate(state, new AttackAction(Player.ONE, sampleAttack()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("DORMIDO");
+        }
+
+        @Test
+        @DisplayName("Activo PARALIZADO → inválida")
+        void activeParalyzed_isInvalid() {
+            CardInPlay paralyzed = healthyActive();
+            paralyzed.getConditions().add(StatusCondition.PARALIZADO);
+            GameState state = gameWithActive(TurnPhase.ATTACK, Player.ONE, Player.TWO, 2, paralyzed);
+
+            ValidationResult result = validator.validate(state, new AttackAction(Player.ONE, sampleAttack()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("PARALIZADO");
+        }
+
+        @Test
+        @DisplayName("Activo ENVENENADO no bloquea el ataque → válida")
+        void activePoisonedDoesNotBlockAttack_isValid() {
+            CardInPlay poisoned = healthyActive();
+            poisoned.getConditions().add(StatusCondition.ENVENENADO);
+            GameState state = gameWithActive(TurnPhase.ATTACK, Player.ONE, Player.TWO, 2, poisoned);
+
+            ValidationResult result = validator.validate(state, new AttackAction(Player.ONE, sampleAttack()));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Sin Pokémon Activo → inválida")
+        void noActivePokemon_isInvalid() {
+            GameState state = gameWithActive(TurnPhase.ATTACK, Player.ONE, Player.TWO, 2, null);
+
+            ValidationResult result = validator.validate(state, new AttackAction(Player.ONE, sampleAttack()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Activo");
+        }
+    }
+
+    @Nested
+    @DisplayName("usar Habilidad (#59: solo se exige fase MAIN)")
+    class UseAbility {
+
+        @Test
+        @DisplayName("USE_ABILITY en fase MAIN → válida (reglas por habilidad fuera de #59)")
+        void useAbilityInMain_isValid() {
+            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state,
+                    new UseAbilityAction(Player.ONE, BoardPosition.active(), "intimidate"));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("USE_ABILITY fuera de MAIN → inválida (capa de fase)")
+        void useAbilityOutsideMain_isInvalid() {
+            GameState state = game(TurnPhase.ATTACK, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state,
+                    new UseAbilityAction(Player.ONE, BoardPosition.active(), "intimidate"));
+
+            assertThat(result.valid()).isFalse();
+        }
+    }
+
+    // ====================================================================
+    // helpers
+    // ====================================================================
+
+    private static GameState game(TurnPhase phase, Player current, Player starting, int turnNumber) {
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(Player.ONE, PlayerState.builder().build());
+        players.put(Player.TWO, PlayerState.builder().build());
+        return GameState.builder()
+                .matchState(MatchState.ACTIVE)
+                .currentPhase(phase)
+                .currentPlayer(current)
+                .startingPlayer(starting)
+                .turnNumber(turnNumber)
+                .players(players)
+                .build();
+    }
+
+    private static GameState gameWithBench(TurnPhase phase, Player current, Player starting,
+                                           int turnNumber, int benchSize) {
+        GameState state = game(phase, current, starting, turnNumber);
+        List<CardInPlay> bench = new ArrayList<>();
+        for (int i = 0; i < benchSize; i++) {
+            bench.add(settledActive());
+        }
+        playerStateOf(state, current).setBench(bench);
+        return state;
+    }
+
+    private static GameState gameWithActive(TurnPhase phase, Player current, Player starting,
+                                            int turnNumber, CardInPlay active) {
+        GameState state = game(phase, current, starting, turnNumber);
+        playerStateOf(state, current).setActivePokemon(active);
+        return state;
+    }
+
+    private static GameState gameWithActiveAndBench(TurnPhase phase, Player current, Player starting,
+                                                    int turnNumber, CardInPlay active, int benchSize) {
+        GameState state = gameWithActive(phase, current, starting, turnNumber, active);
+        List<CardInPlay> bench = new ArrayList<>();
+        for (int i = 0; i < benchSize; i++) {
+            bench.add(settledActive());
+        }
+        playerStateOf(state, current).setBench(bench);
+        return state;
+    }
+
+    private static PlayerState playerStateOf(GameState state, Player player) {
+        return state.getPlayers().get(player);
+    }
+
+    private static Card basicPokemon(String id) {
+        return Card.builder()
+                .id(id)
+                .name(id)
+                .type(CardType.POKEMON_BASICO)
+                .hp(60)
+                .build();
+    }
+
+    private static Card card(String id, CardType type) {
+        return Card.builder().id(id).name(id).type(type).build();
+    }
+
+    private static Card energyCard(CardType type) {
+        return Card.builder().id("energy-" + type).name("energy").type(type).build();
+    }
+
+    private static Attack sampleAttack() {
+        return Attack.builder().name("scratch").baseDamage(10).build();
+    }
+
+    private static CardInPlay healthyActive() {
+        return CardInPlay.builder()
+                .card(basicPokemon("pikachu"))
+                .attachedEnergies(new ArrayList<>())
+                .conditions(new ArrayList<>())
+                .build();
+    }
+
+    private static CardInPlay settledActive() {
+        CardInPlay c = healthyActive();
+        c.setEnteredPlayThisTurn(false);
+        return c;
+    }
+
+    /**
+     * Active Pokémon with {@code energiesAttached} basic Energies and the given
+     * retreat cost. Pass {@code null} as cost to model a card without retreatCost.
+     */
+    private static CardInPlay pokemonInPlayWithEnergies(int energiesAttached, Integer retreatCost) {
+        Card pokemon = Card.builder()
+                .id("active")
+                .name("active")
+                .type(CardType.POKEMON_BASICO)
+                .hp(60)
+                .retreatCost(retreatCost)
+                .build();
+        List<Card> energies = new ArrayList<>();
+        for (int i = 0; i < energiesAttached; i++) {
+            energies.add(energyCard(CardType.ENERGIA_BASICA));
+        }
+        return CardInPlay.builder()
+                .card(pokemon)
+                .attachedEnergies(energies)
+                .conditions(new ArrayList<>())
+                .build();
+    }
+
+    private static CardInPlay fairyPokemonInPlay(int energiesAttached, Integer retreatCost) {
+        Card pokemon = Card.builder()
+                .id("active-fairy")
+                .name("active-fairy")
+                .type(CardType.POKEMON_BASICO)
+                .elementType(ElementType.FAIRY)
+                .hp(60)
+                .retreatCost(retreatCost)
+                .build();
+        List<Card> energies = new ArrayList<>();
+        for (int i = 0; i < energiesAttached; i++) {
+            energies.add(energyCard(CardType.ENERGIA_BASICA));
+        }
+        return CardInPlay.builder()
+                .card(pokemon)
+                .attachedEnergies(energies)
+                .conditions(new ArrayList<>())
+                .build();
+    }
+
+    private static StadiumInPlay stadium(String id) {
+        return StadiumInPlay.builder()
+                .card(Card.builder().id(id).build())
+                .owner(Player.ONE)
+                .build();
+    }
+}

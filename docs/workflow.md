@@ -27,7 +27,7 @@ Workflow obligatorio para el TPI (RNF-02). Cinco tipos de ramas:
 - Nadie pushea directo a `main` ni `develop`. **Branch protection en GitHub** configurado.
 - Cada PR contra `develop` requiere **mínimo 2 approves** (equipo grande).
 - Cambios al Game Engine, `docs/game-rules.md` o `docs/api-contract.md` requieren **1 approve adicional del Tech Lead**.
-- Squash and merge por default. Si la rama tiene una historia limpia y útil, se puede merge commit (decisión del reviewer).
+- Merge commit por default (preserva la historia de la rama). Si la rama tiene commits ruidosos o intermedios poco útiles, se puede squash and merge (decisión del reviewer).
 - Branch auto-delete después del merge.
 
 ### Diagrama
@@ -66,7 +66,7 @@ feature      ●●            ●●                       (feature/xxx)
 
 - `feature/engine-status-effect-manager`
 - `feature/ui-board-drag-and-drop`
-- `fix/deck-validation-as-tactico-count`
+- `fix/deck-validation-copy-limit-count`
 - `docs/game-rules-clarify-mulligan`
 - `chore/upgrade-spring-boot-3.2`
 

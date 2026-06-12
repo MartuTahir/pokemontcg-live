@@ -1,0 +1,18 @@
+<div class="deck-counter" data-testid="deck-counter">
+  <span
+    class="deck-counter__total"
+    [class.deck-counter__total--complete]="complete()"
+    [class.deck-counter__total--over]="over()"
+    data-testid="total-counter"
+  >
+    {{ total() }}/{{ deckSize }} cartas
+  </span>
+
+  <span
+    class="deck-counter__basics"
+    [class.deck-counter__basics--missing]="basics() === 0"
+    data-testid="basics-counter"
+  >
+    {{ basics() }} Pokémon Básico{{ basics() === 1 ? '' : 's' }}
+  </span>
+</div>

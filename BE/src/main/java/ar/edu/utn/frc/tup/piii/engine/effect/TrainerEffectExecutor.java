@@ -1,0 +1,138 @@
+package ar.edu.utn.frc.tup.piii.engine.effect;
+
+import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
+import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+import java.util.Optional;
+
+/**
+ * Coordinates playing a Trainer card's effect (RF-02). It is the thin layer that
+ * keeps the {@link TrainerEffectStrategy} implementations focused on a single
+ * responsibility: each strategy only encodes <em>what its card does</em>, while
+ * this executor owns the per-turn bookkeeping that is identical for every card of
+ * a given Trainer subtype (Single Responsibility + DRY).
+ *
+ * <p>Whether a Trainer <em>may</em> be played (per-turn limits, phase, ownership)
+ * is the {@code RuleValidator}'s job and must be checked before calling this
+ * executor. Here we resolve the strategy, apply it, and then record the play:</p>
+ * <ul>
+ *   <li><b>Partidario</b> — marks the once-per-turn Supporter flag.</li>
+ *   <li><b>Estadio</b> — replaces the shared Stadium, discarding the previous one,
+ *       and marks the once-per-turn Stadium flag (RF-02: 1/turn, replaces).</li>
+ *   <li><b>Herramienta</b> — attaches the Tool to the Active Pokémon (its bonus is
+ *       applied later by the DamageCalculator, which reads {@code attachedTool}).</li>
+ *   <li><b>Objeto</b> — unlimited per turn, so no flag is set. The AS Táctico
+ *       subtype does not apply to xy1 and was removed from the domain (#82).</li>
+ * </ul>
+ *
+ * <p>Stadium and Tool cards are placement, not an immediate effect, so their
+ * strategies' {@code apply} is a no-op and the placement happens here.</p>
+ */
+public class TrainerEffectExecutor {
+
+    private final TrainerEffectRegistry registry;
+
+    public TrainerEffectExecutor(TrainerEffectRegistry registry) {
+        this.registry = registry;
+    }
+
+    /**
+     * Convenience overload for Trainers that require no selection: delegates
+     * with {@link EffectContext#none()}.
+     *
+     * @param state       current match state, mutated in place when the effect runs
+     * @param trainerCard the Trainer card being played
+     * @return same contract as {@link #execute(GameState, Card, EffectContext)}
+     */
+    public ValidationResult execute(GameState state, Card trainerCard) {
+        return execute(state, trainerCard, EffectContext.none());
+    }
+
+    /**
+     * Applies the effect of {@code trainerCard} for the current player and records
+     * the play. The caller must have validated legality first.
+     *
+     * @param state       current match state, mutated in place when the effect runs
+     * @param trainerCard the Trainer card being played
+     * @param context     the player's declared targets for the effect, built from
+     *                    the {@code PlayTrainerAction} by the caller (#101)
+     * @return {@link ValidationResult#ok()} on success, or
+     *         {@link ValidationResult#invalid(String)} with a clear message when no
+     *         strategy is registered for the card (the engine is never broken)
+     */
+    public ValidationResult execute(GameState state, Card trainerCard, EffectContext context) {
+        if (trainerCard == null || trainerCard.getId() == null) {
+            return ValidationResult.invalid("Falta indicar la carta de Entrenador.");
+        }
+        Optional<EffectStrategy> strategy = registry.find(trainerCard.getId());
+        if (strategy.isEmpty()) {
+            return ValidationResult.invalid(
+                    "No hay una estrategia de efecto registrada para la carta '"
+                            + trainerCard.getId() + "'.");
+        }
+        strategy.get().apply(state, context);
+        recordPlay(state, trainerCard, context);
+        return ValidationResult.ok();
+    }
+
+    /** Per-subtype bookkeeping shared by every card of that subtype (RF-02). */
+    private void recordPlay(GameState state, Card trainerCard, EffectContext context) {
+        PlayerState ps = state.getPlayers().get(state.getCurrentPlayer());
+        switch (trainerCard.getType()) {
+            case ENTRENADOR_PARTIDARIO -> ps.setSupporterPlayedThisTurn(true);
+            case ENTRENADOR_ESTADIO -> replaceStadium(state, ps, trainerCard);
+            case ENTRENADOR_HERRAMIENTA -> attachTool(state, ps, trainerCard, context);
+            // Objeto es ilimitado por turno (RF-02), no marca flag. El subtipo AS
+            // Táctico no aplica a xy1 y fue removido del dominio (#82).
+            case ENTRENADOR_OBJETO -> { }
+            default -> { } // no es una carta de Entrenador; el validador ya lo rechaza
+        }
+    }
+
+    /**
+     * RF-02: a new Stadium replaces the one in play; the previous Stadium is
+     * discarded to <em>its owner's</em> discard pile (#100) — the shared field
+     * tracks who placed it, so a rival's Stadium never lands in the current
+     * player's discard. The new Stadium is registered under the current player.
+     */
+    private void replaceStadium(GameState state, PlayerState ps, Card stadium) {
+        StadiumInPlay previous = state.getSharedField();
+        if (previous != null) {
+            state.getPlayers().get(previous.getOwner()).getDiscardPile().add(previous.getCard());
+        }
+        state.setSharedField(StadiumInPlay.builder()
+                .card(stadium)
+                .owner(state.getCurrentPlayer())
+                .build());
+        ps.setStadiumPlayedThisTurn(true);
+    }
+
+    /**
+     * RF-02: a Tool is equipped to the player's chosen Pokémon — Active or any
+     * Bench slot (#107), max 1 Tool per Pokémon.
+     *
+     * <p>The target is the primary {@link EffectContext} entry. Two cases are
+     * intentionally kept apart so a bypassed validator does not silently attach
+     * the Tool to the wrong Pokémon:</p>
+     * <ul>
+     *   <li>no target declared (pre-#107 callers) → fall back to the Active;</li>
+     *   <li>target declared but unresolvable (e.g. out-of-range bench index) →
+     *       do not attach anywhere. In a well-behaved flow the
+     *       {@code RuleValidator} already rejected it; this branch is purely
+     *       defensive and must fail fast rather than guess.</li>
+     * </ul>
+     */
+    private void attachTool(GameState state, PlayerState ps, Card tool, EffectContext context) {
+        Optional<TargetRef> declared = context.primaryTarget();
+        CardInPlay target = declared.isEmpty()
+                ? ps.getActivePokemon()
+                : EffectContext.resolve(state, declared.get()).orElse(null);
+        if (target != null) {
+            target.setAttachedTool(tool);
+        }
+    }
+}

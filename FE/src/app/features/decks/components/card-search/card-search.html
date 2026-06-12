@@ -1,0 +1,51 @@
+<section class="card-search">
+  <div class="card-search__filters">
+    <input
+      type="search"
+      class="card-search__name"
+      placeholder="Buscar por nombre…"
+      aria-label="Buscar carta por nombre"
+      data-testid="card-search-name"
+      [value]="nameQuery()"
+      (input)="onNameInput($event)"
+    />
+
+    <select
+      class="card-search__type"
+      aria-label="Filtrar por tipo de carta"
+      data-testid="card-search-type"
+      [value]="typeFilter()"
+      (change)="onTypeChange($event)"
+    >
+      <option value="ALL">Todos los tipos</option>
+      @for (type of cardTypes; track type) {
+        <option [value]="type">{{ typeLabel(type) }}</option>
+      }
+    </select>
+  </div>
+
+  @if (filtered().length === 0) {
+    <p class="card-search__empty">No hay cartas que coincidan con el filtro.</p>
+  } @else {
+    <div class="card-search__grid">
+      @for (card of filtered(); track card.id) {
+        <div class="card-search__item">
+          <app-pokemon-card [card]="card" />
+          <button
+            type="button"
+            class="card-search__add"
+            [attr.data-testid]="'add-' + card.id"
+            (click)="add.emit(card)"
+          >
+            Agregar
+            @if (quantityOf(card) > 0) {
+              <span class="card-search__badge" data-testid="badge">
+                ×{{ quantityOf(card) }}
+              </span>
+            }
+          </button>
+        </div>
+      }
+    </div>
+  }
+</section>

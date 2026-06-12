@@ -1,0 +1,53 @@
+package ar.edu.utn.frc.tup.piii.engine.model.state;
+
+import java.util.EnumMap;
+import java.util.Map;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/**
+ * Aggregate root of a match's runtime state — the single object every engine
+ * component reads from and mutates (RuleValidator, TurnManager, DamageCalculator,
+ * StatusEffectManager, VictoryConditionChecker).
+ *
+ * <p>Holds the turn-level fields plus the per-player board ({@link PlayerState},
+ * indexed by {@link Player}) and the shared Stadium field. The action log and any
+ * remaining persistence details are added in later engine issues, per
+ * docs/roadmap.md and the state shape in RF-05.</p>
+ */
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class GameState {
+
+    /** Current lifecycle state of the match (RF-03). */
+    private MatchState matchState;
+
+    /** Current phase within the active player's turn (RF-01b). */
+    private TurnPhase currentPhase;
+
+    /** Player whose turn it currently is. */
+    private Player currentPlayer;
+
+    /** Player who took the first turn; relevant to the turn-1 exceptions (RF-01b). */
+    private Player startingPlayer;
+
+    /** 1-based turn counter, incremented when the turn passes to the next player. */
+    private int turnNumber;
+
+    /** Per-player board, indexed by {@link Player} (RF-05). */
+    @Builder.Default
+    private Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+
+    /**
+     * The active Stadium in the shared field with the player who placed it, or
+     * {@code null} if none (RF-02). The owner determines whose discard pile
+     * receives the card when a new Stadium replaces it (#100).
+     */
+    private StadiumInPlay sharedField;
+}

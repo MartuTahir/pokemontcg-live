@@ -8,6 +8,11 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
+    "e2e": "playwright test",
+    "e2e:ui": "playwright test --ui",
+    "e2e:stack:up": "bash e2e/scripts/stack-up.sh",
+    "e2e:stack:down": "bash e2e/scripts/stack-down.sh",
+    "gen:api": "openapi-generator-cli generate -i ../BE/docs/api_doc/swagger.json -g typescript-angular -o src/app/core/api/generated --additional-properties=ngVersion=20.3.0,providedInRoot=true,supportsES6=true,fileNaming=kebab-case,modelPropertyNaming=original,withInterfaces=true",
     "prepare": "cd .. && husky"
   },
   "prettier": {
@@ -23,7 +28,7 @@
     ]
   },
   "lint-staged": {
-    "*.{ts,html}": "ng lint --fix"
+    "*.{ts,html}": "eslint --fix"
   },
   "private": true,
   "dependencies": {
@@ -41,6 +46,8 @@
     "@angular/build": "^20.3.22",
     "@angular/cli": "^20.3.22",
     "@angular/compiler-cli": "^20.3.0",
+    "@openapitools/openapi-generator-cli": "^2.13.4",
+    "@playwright/test": "^1.60.0",
     "@types/jasmine": "~5.1.0",
     "angular-eslint": "^20.7.0",
     "eslint": "^9.39.1",

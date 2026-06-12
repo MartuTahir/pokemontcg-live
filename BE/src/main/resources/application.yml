@@ -16,8 +16,13 @@ app:
   desc: @project.description@
   version: @project.version@
   url: http://localhost:8080
-  dev-name: John Doe
-  dev-email: dumy@dumy
+  dev-name: Equipo 04 - 2026 P3 BE
+  dev-email: tpi-2026-p3-be@frc.utn.edu.ar
+
+# CORS: browser origins allowed to call /api/** (comma-separated). The Angular
+# dev server runs on :4200; override per environment for staging/production.
+cors:
+  allowed-origins: http://localhost:4200
 
 # Actuator: expose only the health endpoint over HTTP (used by CI as the
 # backend readiness gate). show-details=always surfaces component status
@@ -37,6 +42,29 @@ springdoc:
   swagger-ui:
     disable-swagger-default-url: true
     path: /swagger-ui.html
+
+# JWT (#138). The secret is read from the JWT_SECRET environment variable in
+# every non-local environment (staging/CI/prod). The fallback value below is
+# DEV-ONLY and intentionally public — it lets the team start the app with no
+# extra setup. Must be >= 32 chars (HS256 requires a 256-bit key).
+# Expiration is in minutes; 1440 = 24h.
+security:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-change-me-min-32-chars-please-rotate}
+    expiration-minutes: ${JWT_EXP_MINUTES:1440}
+
+# PokemonTcgClient (#14): outbound integration to https://api.pokemontcg.io/v2.
+# Page size 250 is the API maximum; xy1 (146 cards) fits in a single page but the
+# client paginates automatically. Retry uses exponential backoff for 5xx/timeouts.
+pokemontcg:
+  base-url: https://api.pokemontcg.io/v2
+  page-size: 250
+  connect-timeout-ms: 5000
+  read-timeout-ms: 10000
+  retry:
+    max-attempts: 3
+    initial-backoff-ms: 1000
+    multiplier: 2.0
 
 logging:
   level:

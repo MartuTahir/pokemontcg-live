@@ -1,0 +1,27 @@
+.deck-counter {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  font-weight: 600;
+
+  &__total {
+    font-size: 1.25rem;
+
+    &--complete {
+      color: #1a7f37;
+    }
+
+    &--over {
+      color: #c62828;
+    }
+  }
+
+  &__basics {
+    font-size: 0.9rem;
+    color: #555;
+
+    &--missing {
+      color: #c62828;
+    }
+  }
+}

@@ -19,6 +19,31 @@ Niveles de prueba, cobertura mínima, herramientas y patrones para el TPI. **La 
 
 ---
 
+## Mutation testing (PITest) — opt-in, a demanda
+
+La cobertura (JaCoCo) dice qué líneas **se ejecutaron**; no dice si el test realmente **verifica** algo (ver anti-patrón _Coverage gaming_). PITest cierra ese hueco: muta el código de producción (invierte condiciones, cambia operadores, borra llamadas) y mide cuántas mutaciones **matan** los tests. Es la métrica de calidad real de la suite.
+
+**Convención del equipo:**
+
+- **NO corre automático en el CI** y **NO bloquea el merge.** Es una herramienta de QA, no un gate.
+- **Pero siempre preguntárselo**: antes de mergear cambios que tocan el **Game Engine** o un **componente crítico** (`RuleValidator`, `DamageCalculator`, `StatusEffectManager`), planteate "¿le corro el mutation test a esto?". Si la lógica es delicada, corrélo y adjuntá el score en el PR.
+- Referencia actual de la suite del engine: **~98% mutation score** (495 mutantes, 483 muertos). Si tu cambio lo baja sensiblemente, probablemente falten asserts.
+
+**Cómo correrlo** (a demanda, desde `BE/`):
+
+```bash
+# Toda la suite del engine
+./mvnw test-compile org.pitest:pitest-maven:mutationCoverage
+
+# Solo un test puntual (ej. el de integración)
+./mvnw test-compile org.pitest:pitest-maven:mutationCoverage \
+  -DtargetTests=ar.edu.utn.frc.tup.piii.engine.MatchEngineIntegrationTest
+```
+
+Reporte HTML navegable en `BE/target/pit-reports/index.html` (🟢 mutante muerto / 🔴 sobrevive = punto ciego). El plugin ya está declarado en el `pom.xml`, sin atarse al ciclo de vida del build.
+
+---
+
 ## Niveles de prueba
 
 ### 1. Unitarios (backend)

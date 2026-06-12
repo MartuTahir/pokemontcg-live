@@ -1,0 +1,85 @@
+package ar.edu.utn.frc.tup.piii.engine.damage.handler;
+
+import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.damage.AttackHandler;
+import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
+import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+
+/**
+ * Step 6 of RF-01c. Computes the final damage of the attack in this order:
+ * base → attacker modifiers (Muscle Band) → x2 weakness (cancelled by Shadow
+ * Circle when the defender has Darkness Energy) → -20 resistance (min 0) →
+ * defender modifiers (Hard Charm, floor 0) → round down to a multiple of 10.
+ * Writes the result to {@link AttackContext#setDamage(int)} and never aborts
+ * the chain (effect-only attacks with no base damage flow through to step 7).
+ *
+ * <p>Tool and Stadium modifiers only apply when there is damage to modify: an
+ * effect-only attack ({@code baseDamage == null}) never gains a Muscle Band
+ * +20 nor loses a Hard Charm −20 (#119).</p>
+ */
+public class CalculateDamageHandler implements AttackHandler {
+
+    private static final int RESISTANCE_DAMAGE_REDUCTION = 20;
+    private static final int DAMAGE_COUNTER_HP = 10;
+
+    private static final String MUSCLE_BAND_ID = "xy1-121";
+    private static final int MUSCLE_BAND_BONUS = 20;
+    private static final String HARD_CHARM_ID = "xy1-119";
+    private static final int HARD_CHARM_REDUCTION = 20;
+    private static final String SHADOW_CIRCLE_ID = "xy1-126";
+
+    @Override
+    public void handle(AttackContext ctx) {
+        Integer base = ctx.getAttack().getBaseDamage();
+        int damage = base == null ? 0 : base;
+        if (damage > 0) {
+            damage += attackerToolBonus(ctx);
+        }
+        if (defenderIsWeakToAttacker(ctx) && !weaknessCancelledByStadium(ctx)) {
+            damage *= 2;
+        }
+        if (defenderResistsAttacker(ctx)) {
+            damage = Math.max(0, damage - RESISTANCE_DAMAGE_REDUCTION);
+        }
+        if (damage > 0) {
+            damage = Math.max(0, damage - defenderToolReduction(ctx));
+        }
+        ctx.setDamage((damage / DAMAGE_COUNTER_HP) * DAMAGE_COUNTER_HP);
+    }
+
+    private boolean defenderIsWeakToAttacker(AttackContext ctx) {
+        ElementType attackerType = ctx.getAttacker().getCard().getElementType();
+        ElementType defenderWeakness = ctx.getDefender().getCard().getWeaknessType();
+        return defenderWeakness != null && defenderWeakness == attackerType;
+    }
+
+    private boolean defenderResistsAttacker(AttackContext ctx) {
+        ElementType attackerType = ctx.getAttacker().getCard().getElementType();
+        ElementType defenderResistance = ctx.getDefender().getCard().getResistanceType();
+        return defenderResistance != null && defenderResistance == attackerType;
+    }
+
+    private int attackerToolBonus(AttackContext ctx) {
+        return hasTool(ctx.getAttacker(), MUSCLE_BAND_ID) ? MUSCLE_BAND_BONUS : 0;
+    }
+
+    private int defenderToolReduction(AttackContext ctx) {
+        return hasTool(ctx.getDefender(), HARD_CHARM_ID) ? HARD_CHARM_REDUCTION : 0;
+    }
+
+    private static boolean hasTool(CardInPlay pokemon, String toolId) {
+        Card tool = pokemon.getAttachedTool();
+        return tool != null && toolId.equals(tool.getId());
+    }
+
+    private static boolean weaknessCancelledByStadium(AttackContext ctx) {
+        StadiumInPlay stadium = ctx.getActiveStadium();
+        if (stadium == null || !SHADOW_CIRCLE_ID.equals(stadium.getCard().getId())) {
+            return false;
+        }
+        return ctx.getDefender().getAttachedEnergies().stream()
+                .anyMatch(card -> card.getElementType() == ElementType.DARKNESS);
+    }
+}

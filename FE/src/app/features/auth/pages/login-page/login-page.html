@@ -1,0 +1,84 @@
+<main class="auth-page">
+  <section class="auth-card" aria-labelledby="login-title">
+    <h1 class="auth-card__title" id="login-title">Iniciar sesión</h1>
+
+    <form
+      class="auth-card__form"
+      [formGroup]="form"
+      (ngSubmit)="onSubmit()"
+      novalidate
+    >
+      @if (error()) {
+        <p class="auth-card__error" role="alert" data-testid="error">
+          {{ error() }}
+        </p>
+      }
+
+      <div class="auth-card__field">
+        <label class="auth-card__label" for="login-username">Usuario</label>
+        <input
+          class="auth-card__input"
+          id="login-username"
+          type="text"
+          formControlName="username"
+          autocomplete="username"
+          data-testid="username"
+          [class.auth-card__input--invalid]="
+            form.controls.username.invalid && form.controls.username.touched
+          "
+          aria-describedby="login-username-error"
+        />
+        @if (form.controls.username.invalid && form.controls.username.touched) {
+          <p
+            class="auth-card__hint"
+            id="login-username-error"
+            role="alert"
+            data-testid="username-error"
+          >
+            Ingresá tu usuario.
+          </p>
+        }
+      </div>
+
+      <div class="auth-card__field">
+        <label class="auth-card__label" for="login-password">Contraseña</label>
+        <input
+          class="auth-card__input"
+          id="login-password"
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          data-testid="password"
+          [class.auth-card__input--invalid]="
+            form.controls.password.invalid && form.controls.password.touched
+          "
+          aria-describedby="login-password-error"
+        />
+        @if (form.controls.password.invalid && form.controls.password.touched) {
+          <p
+            class="auth-card__hint"
+            id="login-password-error"
+            role="alert"
+            data-testid="password-error"
+          >
+            Ingresá tu contraseña.
+          </p>
+        }
+      </div>
+
+      <button
+        class="auth-card__submit"
+        type="submit"
+        [disabled]="submitting()"
+        data-testid="submit"
+      >
+        {{ submitting() ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
+
+    <p class="auth-card__switch">
+      ¿No tenés cuenta?
+      <a routerLink="/register" data-testid="to-register">Registrate</a>
+    </p>
+  </section>
+</main>

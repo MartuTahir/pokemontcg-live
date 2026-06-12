@@ -37,7 +37,7 @@ Convenciones:
 |---|---|---|---|---|
 | GET | `/decks` | — | `200 Deck[]` | Mazos del usuario autenticado |
 | GET | `/decks/{id}` | — | `200 Deck` | Detalle del mazo |
-| POST | `/decks` | `{ name, cards: [{cardId, quantity}] }` | `201 Deck` | Crea mazo (valida 60 cartas, ≤4 copias, ≤1 AS TÁCTICO, ≥1 Básico) |
+| POST | `/decks` | `{ name, cards: [{cardId, quantity}] }` | `201 Deck` | Crea mazo (valida 60 cartas, ≤4 copias, ≥1 Básico) |
 | PUT | `/decks/{id}` | `{ name, cards: [...] }` | `200 Deck` | Edita mazo (re-valida) |
 | DELETE | `/decks/{id}` | — | `204` | Elimina mazo |
 | POST | `/decks/{id}/validate` | — | `200 { valid: bool, errors: [] }` | Valida sin guardar |

@@ -53,7 +53,7 @@ Usar estos enums tal cual (`CardType`):
 | `ENERGIA_BASICA` | Sin límite de copias en el mazo |
 | `ENERGIA_ESPECIAL` | Máximo 4 copias |
 | `ENTRENADOR_OBJETO` | Ilimitadas por turno |
-| `ENTRENADOR_AS_TACTICO` | Máximo **1 en todo el mazo** |
+| `ENTRENADOR_AS_TACTICO` | *No existe en xy1.* Máximo 1 en todo el mazo **solo si se agrega opcionalmente un set con cartas ACE SPEC** |
 | `ENTRENADOR_PARTIDARIO` | 1 por turno |
 | `ENTRENADOR_ESTADIO` | 1 por turno; queda en juego compartido |
 | `ENTRENADOR_HERRAMIENTA` | Se une a un Pokémon; máximo 1 por Pokémon |

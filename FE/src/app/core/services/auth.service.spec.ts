@@ -1,0 +1,96 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+
+import { environment } from '../../../environments/environment';
+import { AuthService } from './auth.service';
+import { TokenStorageService } from './token-storage.service';
+
+const LOGIN_URL = `${environment.apiBaseUrl}/api/v1/auth/login`;
+const REGISTER_URL = `${environment.apiBaseUrl}/api/v1/auth/register`;
+
+describe('AuthService', () => {
+  let http: HttpTestingController;
+
+  function setup(): AuthService {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        AuthService,
+        TokenStorageService,
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    return TestBed.inject(AuthService);
+  }
+
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    http.verify();
+    localStorage.clear();
+  });
+
+  it('starts unauthenticated when nothing is stored', () => {
+    const service = setup();
+    expect(service.isAuthenticated()).toBeFalse();
+    expect(service.token()).toBeNull();
+  });
+
+  it('hydrates the session from storage on construction', () => {
+    localStorage.setItem('pkm_auth_token', 'persisted-jwt');
+    const service = setup();
+    expect(service.isAuthenticated()).toBeTrue();
+    expect(service.token()).toBe('persisted-jwt');
+  });
+
+  it('login POSTs credentials and opens the session', () => {
+    const service = setup();
+    service.login({ username: 'ash', password: 'pikachu123' }).subscribe();
+
+    const req = http.expectOne(LOGIN_URL);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ username: 'ash', password: 'pikachu123' });
+    req.flush({ token: 'jwt-abc', tokenType: 'Bearer', expiresInMinutes: 1440 });
+
+    expect(service.token()).toBe('jwt-abc');
+    expect(service.isAuthenticated()).toBeTrue();
+    expect(localStorage.getItem('pkm_auth_token')).toBe('jwt-abc');
+  });
+
+  it('register POSTs credentials and opens the session (auto-login)', () => {
+    const service = setup();
+    service.register({ username: 'misty', password: 'staryu123' }).subscribe();
+
+    const req = http.expectOne(REGISTER_URL);
+    expect(req.request.method).toBe('POST');
+    req.flush({ token: 'jwt-xyz', tokenType: 'Bearer', expiresInMinutes: 1440 });
+
+    expect(service.token()).toBe('jwt-xyz');
+    expect(service.isAuthenticated()).toBeTrue();
+  });
+
+  it('does not open a session when the response carries no token', () => {
+    const service = setup();
+    service.login({ username: 'ash', password: 'bad' }).subscribe();
+    http.expectOne(LOGIN_URL).flush({ tokenType: 'Bearer' });
+
+    expect(service.isAuthenticated()).toBeFalse();
+    expect(localStorage.getItem('pkm_auth_token')).toBeNull();
+  });
+
+  it('logout clears the session and storage', () => {
+    const service = setup();
+    service.login({ username: 'ash', password: 'pikachu123' }).subscribe();
+    http.expectOne(LOGIN_URL).flush({ token: 'jwt-abc' });
+
+    service.logout();
+
+    expect(service.isAuthenticated()).toBeFalse();
+    expect(service.token()).toBeNull();
+    expect(localStorage.getItem('pkm_auth_token')).toBeNull();
+  });
+});
