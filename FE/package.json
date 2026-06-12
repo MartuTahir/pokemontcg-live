@@ -12,7 +12,7 @@
     "e2e:ui": "playwright test --ui",
     "e2e:stack:up": "bash e2e/scripts/stack-up.sh",
     "e2e:stack:down": "bash e2e/scripts/stack-down.sh",
-    "gen:api": "openapi-generator-cli generate -i ../BE/docs/api_doc/swagger.json -g typescript-angular -o src/app/core/api/generated --additional-properties=ngVersion=20.3.0,providedInRoot=true,supportsES6=true,fileNaming=kebab-case,modelPropertyNaming=original,withInterfaces=true",
+    "gen:api": "openapi-generator-cli generate -i ../BE/docs/api_doc/swagger.json -g typescript-angular -o src/app/core/api/generated --additional-properties=ngVersion=21.2.0,providedInRoot=true,supportsES6=true,fileNaming=kebab-case,modelPropertyNaming=original,withInterfaces=true",
     "prepare": "cd .. && husky"
   },
   "prettier": {
@@ -32,20 +32,20 @@
   },
   "private": true,
   "dependencies": {
-    "@angular/common": "^20.3.0",
-    "@angular/compiler": "^20.3.0",
-    "@angular/core": "^20.3.0",
-    "@angular/forms": "^20.3.0",
-    "@angular/platform-browser": "^20.3.0",
-    "@angular/router": "^20.3.0",
+    "@angular/common": "^21.2.17",
+    "@angular/compiler": "^21.2.17",
+    "@angular/core": "^21.2.17",
+    "@angular/forms": "^21.2.17",
+    "@angular/platform-browser": "^21.2.17",
+    "@angular/router": "^21.2.17",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.0"
   },
   "devDependencies": {
-    "@angular/build": "^20.3.22",
-    "@angular/cli": "^20.3.22",
-    "@angular/compiler-cli": "^20.3.0",
+    "@angular/build": "^21.2.15",
+    "@angular/cli": "^21.2.15",
+    "@angular/compiler-cli": "^21.2.17",
     "@openapitools/openapi-generator-cli": "^2.13.4",
     "@playwright/test": "^1.60.0",
     "@types/jasmine": "~5.1.0",
