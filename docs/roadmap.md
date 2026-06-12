@@ -266,7 +266,7 @@ Fase 0 done
 | ✅ | [#70](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/70) | FE — `DeckService` + modelos TS + regen API client — [PR #111](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/111) | Marti |
 | ⏳ | [#71](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/71) | FE — Pantalla `/decks` (lista de mazos del user) | Tronco |
 | ✅ | [#72](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/72) | FE — Pantalla `/decks/builder/[id?]` (buscador, contador, validación en vivo, botón Guardar) | Bauti |
-| ⏳ | [#73](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/73) | QA — E2E del deck builder + cobertura de la fase | Mateo Pelado |
+| ✅ | [#73](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/73) | QA — E2E del deck builder (Playwright: happy + negativo) + cobertura de la fase verificada (BE ≥80% JaCoCo; FE 93% stmts / 74.6% branches — sin gaps) | Mateo Pelado |
 | ✅ | [#82](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/82) | Docs+BE — remover regla AS TÁCTICO del scope obligatorio xy1 (criterio de cátedra 2026-06-04) | Juli |
 
 ### Orden y dependencias

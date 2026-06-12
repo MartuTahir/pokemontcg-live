@@ -41,3 +41,12 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Playwright / E2E (#73)
+/test-results
+/playwright-report
+/blob-report
+/playwright/.cache
+/e2e/.runtime
+/e2e/.artifacts
+/e2e/.report
