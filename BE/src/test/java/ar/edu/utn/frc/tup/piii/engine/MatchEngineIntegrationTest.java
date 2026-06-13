@@ -7,6 +7,8 @@ import static org.mockito.Mockito.mock;
 import ar.edu.utn.frc.tup.piii.engine.action.AttackAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.attack.AttackProcessor;
+import ar.edu.utn.frc.tup.piii.engine.attack.DefaultAttackProcessor;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.DefaultAttackPipeline;
 import ar.edu.utn.frc.tup.piii.engine.damage.DefaultDamageCalculator;
@@ -20,6 +22,8 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.PostDamageEffectsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
+import ar.edu.utn.frc.tup.piii.engine.event.DefaultMatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.knockout.DefaultKnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
@@ -141,10 +145,13 @@ class MatchEngineIntegrationTest {
                 new DefaultTurnManager(statusEffectManager, knockoutResolver, victoryChecker);
         TrainerEffectExecutor trainerExecutor = mock(TrainerEffectExecutor.class);
         RuleValidator ruleValidator = new DefaultRuleValidator();
+        MatchEventPublisher eventPublisher = new DefaultMatchEventPublisher();
+        AttackProcessor attackProcessor =
+                new DefaultAttackProcessor(damageCalculator, knockoutResolver, eventPublisher);
 
         engine = new DefaultGameEngine(
-                ruleValidator, damageCalculator, knockoutResolver,
-                trainerExecutor, turnManager, victoryChecker);
+                ruleValidator, attackProcessor, trainerExecutor,
+                turnManager, victoryChecker, eventPublisher);
     }
 
     // ====================================================================
