@@ -99,7 +99,11 @@ public class MatchServiceImpl implements MatchService {
         // optimistic @Version: if a second player raced into the same slot, one of
         // the two commits fails with an optimistic-lock error instead of both
         // joining.
+        // startedAt is set here per the contract documented on MatchEntity.startedAt
+        // (#129): the match leaves WAITING and both players are committed, so the
+        // history list can render duration without parsing the snapshot log.
         match.setStatus(MatchStatus.SETUP);
+        match.setStartedAt(java.time.LocalDateTime.now());
         matchRepository.save(match);
 
         return JoinMatchResponseDto.builder().matchId(match.getId()).build();
