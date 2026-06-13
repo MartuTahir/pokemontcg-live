@@ -5,10 +5,12 @@ import {
   fakeAsync,
   tick,
 } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
+import { DeckService } from '../../../../core/services/deck.service';
 import { MatchService } from '../../../../core/services/match.service';
+import type { Deck } from '../../../../shared/models/deck.model';
 import type { OpenMatch } from '../../../../shared/models/match.model';
 import { LobbyPage } from './lobby-page';
 
@@ -22,8 +24,12 @@ const OPEN_MATCHES: OpenMatch[] = [
   },
 ];
 
+const COMPLETE_DECK: Deck = { id: 3, name: 'Venusaur stall', cardCount: 60 };
+const INCOMPLETE_DECK: Deck = { id: 4, name: 'WIP', cardCount: 40 };
+
 describe('LobbyPage (#127)', () => {
   let matches: jasmine.SpyObj<MatchService>;
+  let decks: jasmine.SpyObj<DeckService>;
 
   function element<T extends HTMLElement>(
     fixture: ComponentFixture<LobbyPage>,
@@ -38,6 +44,7 @@ describe('LobbyPage (#127)', () => {
       providers: [
         provideRouter([]),
         { provide: MatchService, useValue: matches },
+        { provide: DeckService, useValue: decks },
       ],
     });
     return TestBed.createComponent(LobbyPage);
@@ -49,6 +56,8 @@ describe('LobbyPage (#127)', () => {
       'create',
       'join',
     ]);
+    decks = jasmine.createSpyObj<DeckService>('DeckService', ['list']);
+    decks.list.and.returnValue(of([]));
   });
 
   it('renders a row per open match returned by listOpen()', fakeAsync(() => {
@@ -98,6 +107,65 @@ describe('LobbyPage (#127)', () => {
 
     tick(3000);
     expect(matches.listOpen).toHaveBeenCalledTimes(2);
+
+    discardPeriodicTasks();
+  }));
+
+  it('lists the user decks in the picker, disabling incomplete ones', fakeAsync(() => {
+    matches.listOpen.and.returnValue(of([]));
+    decks.list.and.returnValue(of([COMPLETE_DECK, INCOMPLETE_DECK]));
+
+    const fixture = createComponent();
+    tick(0);
+    fixture.detectChanges();
+
+    element(fixture, 'create-match')?.click();
+    fixture.detectChanges();
+
+    const complete = element<HTMLButtonElement>(fixture, 'create-with-deck-3');
+    const incomplete = element<HTMLButtonElement>(fixture, 'create-with-deck-4');
+    expect(complete?.disabled).toBeFalse();
+    expect(incomplete?.disabled).toBeTrue();
+
+    discardPeriodicTasks();
+  }));
+
+  it('creates a match with the chosen deck and navigates to its waiting room', fakeAsync(() => {
+    matches.listOpen.and.returnValue(of([]));
+    matches.create.and.returnValue(of(42));
+    decks.list.and.returnValue(of([COMPLETE_DECK]));
+
+    const fixture = createComponent();
+    const router = TestBed.inject(Router);
+    const navigate = spyOn(router, 'navigate');
+    tick(0);
+    fixture.detectChanges();
+
+    element(fixture, 'create-match')?.click();
+    fixture.detectChanges();
+    element(fixture, 'create-with-deck-3')?.click();
+
+    expect(matches.create).toHaveBeenCalledWith(3);
+    expect(navigate).toHaveBeenCalledWith(['/match', 42, 'waiting']);
+
+    discardPeriodicTasks();
+  }));
+
+  it('shows an actionable error when creating a match fails', fakeAsync(() => {
+    matches.listOpen.and.returnValue(of([]));
+    matches.create.and.returnValue(throwError(() => new Error('boom')));
+    decks.list.and.returnValue(of([COMPLETE_DECK]));
+
+    const fixture = createComponent();
+    tick(0);
+    fixture.detectChanges();
+
+    element(fixture, 'create-match')?.click();
+    fixture.detectChanges();
+    element(fixture, 'create-with-deck-3')?.click();
+    fixture.detectChanges();
+
+    expect(element(fixture, 'create-error')).not.toBeNull();
 
     discardPeriodicTasks();
   }));

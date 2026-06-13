@@ -1,7 +1,53 @@
 <main class="lobby-page">
   <header class="lobby-page__header">
     <h1 class="lobby-page__title">Partidas abiertas</h1>
+
+    <button
+      type="button"
+      class="lobby-page__create"
+      (click)="toggleDeckPicker()"
+      data-testid="create-match"
+    >
+      Crear partida
+    </button>
   </header>
+
+  @if (pickingDeck()) {
+    <section class="lobby-page__picker" data-testid="deck-picker">
+      <h2 class="lobby-page__picker-title">Elegí un mazo</h2>
+
+      @if (createError()) {
+        <p class="lobby-page__status lobby-page__status--error" role="alert" data-testid="create-error">
+          {{ createError() }}
+        </p>
+      }
+
+      @if (decks().length === 0) {
+        <div class="lobby-page__empty" data-testid="no-decks">
+          <p>No tenés mazos. Creá uno para poder jugar.</p>
+          <a class="lobby-page__create" routerLink="/decks/builder">Crear mazo</a>
+        </div>
+      } @else {
+        <ul class="lobby-page__deck-list">
+          @for (deck of decks(); track deck.id) {
+            <li class="lobby-page__deck-row" data-testid="deck-option">
+              <span class="lobby-page__deck-name">{{ deck.name }}</span>
+              <span class="lobby-page__deck-count">{{ deck.cardCount }} cartas</span>
+              <button
+                type="button"
+                class="lobby-page__deck-pick"
+                [disabled]="!isComplete(deck) || creating()"
+                (click)="createMatch(deck)"
+                [attr.data-testid]="'create-with-deck-' + deck.id"
+              >
+                Crear con este mazo
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
 
   @if (loading()) {
     <p class="lobby-page__status" data-testid="loading">Cargando partidas…</p>
