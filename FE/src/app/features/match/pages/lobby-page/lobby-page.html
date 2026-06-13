@@ -1,0 +1,38 @@
+<main class="lobby-page">
+  <header class="lobby-page__header">
+    <h1 class="lobby-page__title">Partidas abiertas</h1>
+  </header>
+
+  @if (loading()) {
+    <p class="lobby-page__status" data-testid="loading">Cargando partidas…</p>
+  } @else if (error()) {
+    <p class="lobby-page__status lobby-page__status--error" data-testid="error">
+      No se pudieron cargar las partidas. Verificá que el backend esté corriendo.
+    </p>
+  } @else if (openMatches().length === 0) {
+    <div class="lobby-page__empty" data-testid="empty">
+      <p>No hay partidas abiertas por ahora.</p>
+    </div>
+  } @else {
+    <ul class="lobby-page__list">
+      @for (match of openMatches(); track match.id) {
+        <li class="lobby-page__row" data-testid="match-row">
+          <div class="lobby-page__info">
+            <span
+              class="lobby-page__creator"
+              [attr.data-testid]="'match-creator-' + match.id"
+            >
+              {{ match.creatorUsername }}
+            </span>
+            <span class="lobby-page__deck">{{ match.deckName }}</span>
+            @if (match.createdAt) {
+              <span class="lobby-page__date">
+                {{ match.createdAt | date: 'short' }}
+              </span>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</main>
