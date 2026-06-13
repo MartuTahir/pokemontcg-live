@@ -46,15 +46,17 @@ describe('AppHeader (#142)', () => {
     expect(element('login')).not.toBeNull();
     expect(element('logout')).toBeNull();
     expect(element('nav-decks')).toBeNull();
+    expect(element('nav-lobby')).toBeNull();
   });
 
-  it('con sesión muestra mazos y el botón de logout', () => {
+  it('con sesión muestra mazos, el lobby y el botón de logout', () => {
     configure(true);
 
     build();
 
     expect(element('logout')).not.toBeNull();
     expect(element('nav-decks')).not.toBeNull();
+    expect(element('nav-lobby')).not.toBeNull();
     expect(element('login')).toBeNull();
   });
 
