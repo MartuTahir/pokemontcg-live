@@ -386,7 +386,7 @@ F1 done
 | ⏳ | [#123](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/123) | BE — Modelo de dominio `Match`, `MatchPlayer`, `MatchSnapshot`, `MatchLog` + repos + migración Flyway V5 (cimiento) | **Juan** |
 | ⏳ | [#124](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/124) | BE — `POST /api/v1/matches` (crea con `WAITING`) + `GET /matches/open` + DTOs | **Juli** |
 | ⏳ | [#125](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/125) | BE — `POST /api/v1/matches/{id}/join` (P2 entra, transición a `SETUP`) + validaciones | **Marti** |
-| ⏳ | [#126](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/126) | BE — Persistencia: snapshot + log append-only + reconstrucción + `GET /matches/{id}` + `/log` + surrender | **Jero** |
+| ✅ | [#126](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/126) | BE — Persistencia: snapshot + log append-only + reconstrucción + `GET /matches/{id}` + `/log` + surrender | **Mateo Presset** |
 | ⏳ | [#127](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/127) | FE — Pantalla `/lobby` (listar partidas abiertas + crear + unirse) | **Tronco** |
 | ⏳ | [#128](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/128) | FE — Pantalla `/match/{id}/waiting` (sala de espera + polling hasta `SETUP`) | **Bauti** |
 | ⏳ | [#129](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/129) | QA — Integración matchmaking + prueba de reinicio del server + E2E lobby→waiting + cobertura | **Mateo Pelado** |

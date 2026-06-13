@@ -15,4 +15,12 @@ public interface MatchSnapshotRepository extends JpaRepository<MatchSnapshotEnti
      * RF-05) are deterministically resolved.
      */
     Optional<MatchSnapshotEntity> findTopByMatchIdOrderByTurnNumberDescSeqInTurnDesc(Long matchId);
+
+    /**
+     * Highest snapshot already persisted for a given turn — used when writing
+     * the next snapshot to compute its {@code seqInTurn} (previous + 1, or 0 for
+     * the first action of the turn).
+     */
+    Optional<MatchSnapshotEntity> findTopByMatchIdAndTurnNumberOrderBySeqInTurnDesc(
+            Long matchId, int turnNumber);
 }

@@ -69,4 +69,33 @@ class MatchSnapshotRepositoryTest {
         assertThat(snapshotRepository.findTopByMatchIdOrderByTurnNumberDescSeqInTurnDesc(match.getId()))
                 .isEmpty();
     }
+
+    @Test
+    void findsHighestSeqInTurnForGivenTurn() {
+        MatchEntity match = em.persist(MatchEntity.builder().status(MatchStatus.ACTIVE).build());
+
+        snapshotRepository.save(MatchSnapshotEntity.builder()
+                .match(match).turnNumber(4).seqInTurn(0).payload("a").build());
+        snapshotRepository.save(MatchSnapshotEntity.builder()
+                .match(match).turnNumber(4).seqInTurn(1).payload("b").build());
+        // A later turn must not leak into the turn-4 lookup.
+        snapshotRepository.save(MatchSnapshotEntity.builder()
+                .match(match).turnNumber(5).seqInTurn(0).payload("c").build());
+        em.flush();
+
+        assertThat(snapshotRepository
+                .findTopByMatchIdAndTurnNumberOrderBySeqInTurnDesc(match.getId(), 4))
+                .map(MatchSnapshotEntity::getSeqInTurn)
+                .contains(1);
+    }
+
+    @Test
+    void emptyHighestSeqInTurnWhenTurnHasNoSnapshot() {
+        MatchEntity match = em.persist(MatchEntity.builder().status(MatchStatus.ACTIVE).build());
+        em.flush();
+
+        assertThat(snapshotRepository
+                .findTopByMatchIdAndTurnNumberOrderBySeqInTurnDesc(match.getId(), 1))
+                .isEmpty();
+    }
 }
