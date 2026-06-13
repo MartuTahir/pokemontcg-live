@@ -3,6 +3,8 @@ package ar.edu.utn.frc.tup.piii.controllers;
 import ar.edu.utn.frc.tup.piii.dtos.common.ErrorApi;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckInvalidResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CreateMatchRequestDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchRequestDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchCreatedResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.OpenMatchResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
@@ -77,4 +79,45 @@ public interface MatchApi {
             )
     })
     List<OpenMatchResponseDto> listOpenMatches();
+
+    @Operation(
+            operationId = "joinMatch",
+            summary = "Join a match as the second player (WAITING -> SETUP)",
+            description = "Registers the authenticated user as Player TWO of a WAITING match with "
+                    + "the given deck and transitions the match to SETUP. The deck must belong to "
+                    + "the user and be a valid RF-04 deck. You cannot join your own match."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Joined; match is now in SETUP",
+                    content = @Content(schema = @Schema(implementation = JoinMatchResponseDto.class))
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Malformed request (missing deckId)",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No user bound to the request",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Match not found, or deck not found for this user",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "Match is full / not WAITING, or it is your own match",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))
+            ),
+            @ApiResponse(
+                    responseCode = "422",
+                    description = "Deck breaks one or more RF-04 rules",
+                    content = @Content(schema = @Schema(implementation = DeckInvalidResponseDto.class))
+            )
+    })
+    JoinMatchResponseDto joinMatch(Long id, JoinMatchRequestDto request);
 }

@@ -4,20 +4,27 @@ import ar.edu.utn.frc.tup.piii.auth.CurrentUserProvider;
 import ar.edu.utn.frc.tup.piii.dtos.common.ErrorApi;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckInvalidResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CreateMatchRequestDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchRequestDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchCreatedResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.OpenMatchResponseDto;
 import ar.edu.utn.frc.tup.piii.mappers.DeckMapper;
 import ar.edu.utn.frc.tup.piii.services.MatchService;
+import ar.edu.utn.frc.tup.piii.services.exceptions.CannotJoinOwnMatchException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckInvalidException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckNotFoundException;
+import ar.edu.utn.frc.tup.piii.services.exceptions.MatchFullException;
+import ar.edu.utn.frc.tup.piii.services.exceptions.MatchNotFoundException;
 import jakarta.validation.Valid;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -55,6 +62,13 @@ public class MatchController implements MatchApi {
         return matchService.listOpenMatches(currentUserProvider.currentUserId());
     }
 
+    @Override
+    @PostMapping("/{id}/join")
+    public JoinMatchResponseDto joinMatch(
+            @PathVariable Long id, @RequestBody @Valid JoinMatchRequestDto request) {
+        return matchService.joinMatch(id, request.getDeckId(), currentUserProvider.currentUser());
+    }
+
     // -----------------------------------------------------------------
     // Local exception handlers — the deck check reuses the deck flow's
     // exceptions; mapping them here (instead of globally) keeps slices that
@@ -62,13 +76,32 @@ public class MatchController implements MatchApi {
     // DeckController's decision.
     // -----------------------------------------------------------------
 
-    @ExceptionHandler(DeckNotFoundException.class)
-    public ResponseEntity<ErrorApi> handleDeckNotFound(DeckNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorApi.builder()
+    @ExceptionHandler({DeckNotFoundException.class, MatchNotFoundException.class})
+    public ResponseEntity<ErrorApi> handleNotFound(RuntimeException ex) {
+        return error(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler({MatchFullException.class, CannotJoinOwnMatchException.class})
+    public ResponseEntity<ErrorApi> handleConflict(RuntimeException ex) {
+        return error(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    /**
+     * Two players raced for the empty slot: the optimistic {@code @Version} check
+     * on the {@code WAITING -> SETUP} transition lost. The match is no longer
+     * joinable, so this is the same 409 the slow joiner would have seen.
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorApi> handleConcurrentJoin(OptimisticLockingFailureException ex) {
+        return error(HttpStatus.CONFLICT, "Otro jugador se unió primero a la partida.");
+    }
+
+    private ResponseEntity<ErrorApi> error(HttpStatus status, String message) {
+        return ResponseEntity.status(status).body(ErrorApi.builder()
                 .timestamp(Instant.now().toString())
-                .status(HttpStatus.NOT_FOUND.value())
-                .error(HttpStatus.NOT_FOUND.getReasonPhrase())
-                .message(ex.getMessage())
+                .status(status.value())
+                .error(status.getReasonPhrase())
+                .message(message)
                 .build());
     }
 
