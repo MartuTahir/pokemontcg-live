@@ -54,6 +54,14 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'match/:id/waiting',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/match/pages/match-waiting-page/match-waiting-page').then(
+        (m) => m.MatchWaitingPage,
+      )
+  },
+  {
     path: '**',
     redirectTo: ''
   }
