@@ -25,6 +25,24 @@ export interface MatchState {
   status: MatchStatus;
 }
 
+/**
+ * An open match listed in the lobby (GET /api/v1/matches/open). Mirrors the
+ * backend `OpenMatchResponseDto`: a match still in WAITING that another player
+ * can join. The lobby renders these and lets the user join one.
+ */
+export interface OpenMatch {
+  /** Match id (backend `matchId`). */
+  id: number;
+  /** Username of the player who created the match. */
+  creatorUsername: string;
+  /** Id of the deck the creator brought. */
+  deckId: number;
+  /** Display name of the creator's deck. */
+  deckName: string;
+  /** ISO-8601 timestamp of when the match was opened. */
+  createdAt: string;
+}
+
 /** Outcome of surrendering a match (POST /matches/{id}/surrender). */
 export interface SurrenderOutcome {
   id: number;
@@ -43,5 +61,18 @@ export class MatchNotFoundError extends Error {
   constructor(message?: string) {
     super(message ?? 'La partida no existe o fue cancelada.');
     this.name = 'MatchNotFoundError';
+  }
+}
+
+/**
+ * Thrown by {@link MatchService} join when the backend reports the match can no
+ * longer be joined because it is already full (HTTP 409, backend
+ * `MatchFullException`). The lobby surfaces it as an actionable error (RNF-06)
+ * and keeps the user on the screen so they can pick another match.
+ */
+export class MatchFullError extends Error {
+  constructor(message?: string) {
+    super(message ?? 'La partida ya está completa. Probá con otra.');
+    this.name = 'MatchFullError';
   }
 }

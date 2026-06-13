@@ -54,6 +54,14 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'lobby',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/match/pages/lobby-page/lobby-page').then(
+        (m) => m.LobbyPage,
+      )
+  },
+  {
     path: 'match/:id/waiting',
     canActivate: [authGuard],
     loadComponent: () =>

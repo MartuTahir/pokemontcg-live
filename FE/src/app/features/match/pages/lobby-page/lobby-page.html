@@ -1,0 +1,96 @@
+<main class="lobby-page">
+  <header class="lobby-page__header">
+    <h1 class="lobby-page__title">Partidas abiertas</h1>
+
+    <button
+      type="button"
+      class="lobby-page__create"
+      (click)="toggleDeckPicker()"
+      data-testid="create-match"
+    >
+      Crear partida
+    </button>
+  </header>
+
+  @if (pickingDeck()) {
+    <section class="lobby-page__picker" data-testid="deck-picker">
+      <h2 class="lobby-page__picker-title">
+        {{ joinTargetId() === null ? 'Elegí un mazo' : 'Elegí un mazo para unirte' }}
+      </h2>
+
+      @if (pickError()) {
+        <p class="lobby-page__status lobby-page__status--error" role="alert" data-testid="pick-error">
+          {{ pickError() }}
+        </p>
+      }
+
+      @if (decks().length === 0) {
+        <div class="lobby-page__empty" data-testid="no-decks">
+          <p>No tenés mazos. Creá uno para poder jugar.</p>
+          <a class="lobby-page__create" routerLink="/decks/builder">Crear mazo</a>
+        </div>
+      } @else {
+        <ul class="lobby-page__deck-list">
+          @for (deck of decks(); track deck.id) {
+            <li class="lobby-page__deck-row" data-testid="deck-option">
+              <span class="lobby-page__deck-name">{{ deck.name }}</span>
+              <span class="lobby-page__deck-count">{{ deck.cardCount }} cartas</span>
+              <button
+                type="button"
+                class="lobby-page__deck-pick"
+                [disabled]="!isComplete(deck) || busy()"
+                (click)="pickDeck(deck)"
+                [attr.data-testid]="'pick-deck-' + deck.id"
+              >
+                {{ joinTargetId() === null ? 'Crear con este mazo' : 'Unirme con este mazo' }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
+  @if (loading()) {
+    <p class="lobby-page__status" data-testid="loading">Cargando partidas…</p>
+  } @else if (error()) {
+    <p class="lobby-page__status lobby-page__status--error" data-testid="error">
+      No se pudieron cargar las partidas. Verificá que el backend esté corriendo.
+    </p>
+  } @else if (openMatches().length === 0) {
+    <div class="lobby-page__empty" data-testid="empty">
+      <p>No hay partidas abiertas por ahora.</p>
+    </div>
+  } @else {
+    <ul class="lobby-page__list">
+      @for (match of openMatches(); track match.id) {
+        <li class="lobby-page__row" data-testid="match-row">
+          <div class="lobby-page__info">
+            <span
+              class="lobby-page__creator"
+              [attr.data-testid]="'match-creator-' + match.id"
+            >
+              {{ match.creatorUsername }}
+            </span>
+            <span class="lobby-page__deck">{{ match.deckName }}</span>
+            @if (match.createdAt) {
+              <span class="lobby-page__date">
+                {{ match.createdAt | date: 'short' }}
+              </span>
+            }
+          </div>
+
+          <button
+            type="button"
+            class="lobby-page__join"
+            [disabled]="busy()"
+            (click)="startJoin(match)"
+            [attr.data-testid]="'join-' + match.id"
+          >
+            Unirse
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</main>
