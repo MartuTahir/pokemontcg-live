@@ -16,6 +16,7 @@ import java.util.List;
  * <p>The {@link DamageCalculator} depends on this abstraction (DIP). Coverage
  * target ≥ 80% (architecture.md).</p>
  */
+@FunctionalInterface
 public interface AttackPipeline {
 
     /**

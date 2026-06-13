@@ -16,6 +16,7 @@ import java.util.List;
  * Responsibility, RNF-04), so this contract stays free of pipeline plumbing
  * (Dependency Inversion). Coverage target ≥ 90% (architecture.md).</p>
  */
+@FunctionalInterface
 public interface DamageCalculator {
 
     /**

@@ -19,6 +19,7 @@ import java.util.Optional;
  * Trainer card is a play that must be rejected, while an attack without a
  * registered effect is simply an attack with no effect text.)</p>
  */
+@FunctionalInterface
 public interface TrainerEffectRegistry {
 
     /**

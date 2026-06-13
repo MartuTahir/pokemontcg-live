@@ -44,6 +44,9 @@ public class PokemonTcgCardMapper {
     private static final String SUPERTYPE_TRAINER = "Trainer";
     private static final String SUPERTYPE_ENERGY = "Energy";
 
+    /** xy1 never ships more than one weakness/resistance entry; beyond this we persist only the first and warn. */
+    private static final int MAX_PERSISTED_TYPE_ENTRIES = 1;
+
     private final ObjectMapper objectMapper;
 
     /**
@@ -193,7 +196,7 @@ public class PokemonTcgCardMapper {
         if (values == null || values.isEmpty()) {
             return null;
         }
-        if (values.size() > 1) {
+        if (values.size() > MAX_PERSISTED_TYPE_ENTRIES) {
             log.warn("Card {} has {} {} entries; persisting only the first ({}). "
                     + "Extend CardEntity if multi-type support becomes required.",
                     cardId, values.size(), fieldName, values.get(0).type());

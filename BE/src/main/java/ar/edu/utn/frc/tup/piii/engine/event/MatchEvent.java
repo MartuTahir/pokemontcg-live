@@ -8,6 +8,7 @@ package ar.edu.utn.frc.tup.piii.engine.event;
  * engine implementation issues. The transport layer subscribes a listener that
  * pushes these over WebSocket; the engine stays unaware of the transport.</p>
  */
+@FunctionalInterface
 public interface MatchEvent {
 
     /**

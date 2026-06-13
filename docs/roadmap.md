@@ -585,6 +585,39 @@ F6 quasi-done
 
 ---
 
+## Tech-debt — Limpieza PMD 7.17 (bump `maven-pmd-plugin` 3.28)
+
+**Objetivo**: dejar el código con **0 violaciones** bajo PMD 7.17.0 para reabrir el bump de `maven-pmd-plugin` 3.21.0 → 3.28.0, que Dependabot había cerrado (#176) por romper el CI con reglas más estrictas.
+
+> Tech-debt transversal (no pertenece a una fase). La cadena es `#176` (bump bloqueado) ← `#186` (42 violaciones mecánicas/medias) ← `#199` (4 violaciones arquitectónicas que destapó la verificación de #186).
+
+### Status
+
+| Estado | Issue | Tarea | Asignado |
+|---|---|---|---|
+| 🟡 | [#186](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/186) | Resolver las 42 violaciones mecánicas/medias de PMD 7.17 (serialVersionUID, @FunctionalInterface, renames, suppressions justificados) — PR abierta contra `develop` | Juli |
+| 🟡 | [#199](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/199) | Resolver las 4 violaciones arquitectónicas (GodClass en `DefaultRuleValidator`; ExcessiveImports en `DeckController`/`DefaultGameEngine`; CouplingBetweenObjects en `DefaultGameEngine`) — code-complete, PR pendiente | Juli |
+| 🚫 | [#176](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/176) | Reabrir el bump `maven-pmd-plugin` 3.21.0 → 3.28.0 (PMD 7.17.0) — bloqueada hasta mergear #186 y #199 | — |
+
+### Orden y dependencias
+
+```
+#186 (42 mecánicas/medias) ─► #199 (4 arquitectónicas) ─► #176 (reabrir bump 3.28)
+```
+
+- **#186** se hace primero (limpieza masiva de quick wins + medias con criterio).
+- **#199** surge de verificar #186 con PMD 7.17: quedaban 4 violaciones arquitectónicas pre-existentes (refactors, no mecánicas) → se separaron.
+- **#176** (reabrir el bump) queda desbloqueada recién cuando **ambas** estén mergeadas a `develop` y `./mvnw pmd:check` con plugin 3.28.0 dé 0 violaciones.
+
+### Definition of Done
+
+- `./mvnw pmd:check` con `maven-pmd-plugin` 3.28.0 (PMD 7.17.0) → **0 violaciones**.
+- `mvn clean verify` verde (tests + JaCoCo ≥ 90% en `RuleValidator`/`DamageCalculator`).
+- Bump a 3.28.0 reabierto y mergeado (#176).
+- Cambios al Game Engine con approve de ≥ 1 dev distinto al autor (RNF-04).
+
+---
+
 ## Fase 8 — Bonus opcionales (paralelo, si hay tiempo)
 
 | Bonus | Puntos extra | Effort |

@@ -9,6 +9,7 @@ package ar.edu.utn.frc.tup.piii.engine.status;
  * scripted double that returns a fixed heads/tails sequence (RNF-04, the flip
  * must be injectable/mockeable).</p>
  */
+@FunctionalInterface
 public interface CoinFlipper {
 
     /**

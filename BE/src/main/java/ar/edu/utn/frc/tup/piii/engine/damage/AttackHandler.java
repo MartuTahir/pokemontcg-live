@@ -10,6 +10,7 @@ package ar.edu.utn.frc.tup.piii.engine.damage;
  * {@link AttackPipeline} implementations. Adding a new step never requires
  * editing existing handlers (Open/Closed).</p>
  */
+@FunctionalInterface
 public interface AttackHandler {
 
     /**

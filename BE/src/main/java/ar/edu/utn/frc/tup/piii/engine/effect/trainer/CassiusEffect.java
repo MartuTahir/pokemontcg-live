@@ -59,6 +59,9 @@ public final class CassiusEffect implements TrainerEffectStrategy {
     }
 
     /** Detaches the Pokémon from wherever it sits (Active or a Bench slot). */
+    // Identity comparison is intentional: we look for the very same on-board
+    // CardInPlay instance, not a value-equal one (CardInPlay has no value equals).
+    @SuppressWarnings("PMD.CompareObjectsWithEquals")
     private void removeFromBoard(PlayerState player, CardInPlay target) {
         if (player.getActivePokemon() == target) {
             player.setActivePokemon(null);

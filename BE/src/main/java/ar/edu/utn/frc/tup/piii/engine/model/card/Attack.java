@@ -31,6 +31,7 @@ public class Attack {
     private final String effectText;
 
     @Builder
+    @SuppressWarnings("PMD.NullAssignment") // null (vs vacío) se preserva a propósito; ver comentario abajo.
     public Attack(String name, List<ElementType> energyCost, Integer baseDamage, String effectText) {
         this.name = name;
         // Defensive copy: callers cannot mutate the shared definition through the

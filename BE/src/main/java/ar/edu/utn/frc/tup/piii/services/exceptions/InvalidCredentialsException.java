@@ -8,6 +8,8 @@ package ar.edu.utn.frc.tup.piii.services.exceptions;
  */
 public class InvalidCredentialsException extends RuntimeException {
 
+    private static final long serialVersionUID = 1L;
+
     private static final String MESSAGE = "Credenciales inválidas.";
 
     public InvalidCredentialsException() {

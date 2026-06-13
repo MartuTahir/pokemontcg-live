@@ -1,3 +1,4 @@
+
 package ar.edu.utn.frc.tup.piii.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,13 +22,17 @@ import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.attack.AttackProcessor;
+import ar.edu.utn.frc.tup.piii.engine.attack.DefaultAttackProcessor;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackResolution;
 import ar.edu.utn.frc.tup.piii.engine.damage.DamageCalculator;
 import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.DefaultMatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventType;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
 import ar.edu.utn.frc.tup.piii.engine.knockout.DefaultKnockoutResolver;
@@ -86,9 +91,12 @@ class DefaultGameEngineTest {
         trainerEffectExecutor = mock(TrainerEffectExecutor.class);
         turnManager = mock(TurnManager.class);
         victoryConditionChecker = mock(VictoryConditionChecker.class);
+        MatchEventPublisher eventPublisher = new DefaultMatchEventPublisher();
+        AttackProcessor attackProcessor =
+                new DefaultAttackProcessor(damageCalculator, knockoutResolver, eventPublisher);
         engine = new DefaultGameEngine(
-                ruleValidator, damageCalculator, knockoutResolver,
-                trainerEffectExecutor, turnManager, victoryConditionChecker);
+                ruleValidator, attackProcessor, trainerEffectExecutor,
+                turnManager, victoryConditionChecker, eventPublisher);
     }
 
     // --- validation gate -----------------------------------------------------
