@@ -1,0 +1,76 @@
+package ar.edu.utn.frc.tup.piii.engine.validation;
+
+import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
+import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
+import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
+import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import java.util.Optional;
+
+/**
+ * RF-02 per-turn limits for Trainer cards: one Supporter and one Stadium per
+ * turn, Items unlimited, and Tools attached one-per-Pokémon (#107).
+ */
+final class PlayTrainerRuleValidator implements ActionRuleValidator<PlayTrainerAction> {
+
+    @Override
+    public ValidationResult validate(GameState state, PlayTrainerAction action) {
+        Card card = action.trainerCard();
+        if (card == null || card.getType() == null) {
+            return ValidationResult.invalid("Falta indicar la carta de Entrenador.");
+        }
+        PlayerState ps = ValidatorSupport.playerStateOf(state, action.actor());
+        return switch (card.getType()) {
+            case ENTRENADOR_PARTIDARIO -> ps.isSupporterPlayedThisTurn()
+                    ? ValidationResult.invalid(
+                            "Ya jugaste un Partidario este turno: solo se permite uno por turno.")
+                    : ValidationResult.ok();
+            case ENTRENADOR_ESTADIO -> ps.isStadiumPlayedThisTurn()
+                    ? ValidationResult.invalid(
+                            "Ya jugaste un Estadio este turno: solo se permite uno por turno.")
+                    : ValidationResult.ok();
+            // Objeto es ilimitado por turno (RF-02). La validación de target
+            // específico por carta (#99, parte Objeto) queda pendiente para Jero.
+            case ENTRENADOR_OBJETO -> ValidationResult.ok();
+            case ENTRENADOR_HERRAMIENTA -> validatePlayTool(state, action);
+            default -> ValidationResult.invalid("Esa carta no es una carta de Entrenador.");
+        };
+    }
+
+    /**
+     * RF-02: una Herramienta se adjunta a un Pokémon del jugador en turno —
+     * Activo o cualquier Pokémon de Banca (#107) — con máx 1 Tool por Pokémon.
+     * El límite es por Pokémon, no por turno, así que no consume un flag de turno.
+     *
+     * <p>El target sale del primer {@link TargetRef} declarado en el action; si
+     * el cliente no manda target (compat con clientes previos a #107), se
+     * defaultea al Activo del jugador en turno.</p>
+     */
+    private ValidationResult validatePlayTool(GameState state, PlayTrainerAction action) {
+        boolean targetIsDefault = action.targets().isEmpty();
+        TargetRef target = targetIsDefault
+                ? TargetRef.active(action.actor())
+                : action.targets().get(0);
+
+        if (target.owner() != action.actor()) {
+            return ValidationResult.invalid(
+                    "Solo puedes adjuntar una Herramienta a tus propios Pokémon.");
+        }
+
+        Optional<CardInPlay> targetPokemon = EffectContext.resolve(state, target);
+        if (targetPokemon.isEmpty()) {
+            return ValidationResult.invalid(targetIsDefault
+                    ? "No hay un Pokémon Activo al cual unir la Herramienta."
+                    : "No hay un Pokémon en esa posición al cual unir la Herramienta.");
+        }
+
+        if (targetPokemon.get().getAttachedTool() != null) {
+            return ValidationResult.invalid(
+                    "No puedes adjuntar más de una Herramienta por Pokémon.");
+        }
+        return ValidationResult.ok();
+    }
+}

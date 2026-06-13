@@ -1,0 +1,30 @@
+package ar.edu.utn.frc.tup.piii.engine.validation;
+
+import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
+import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+
+/**
+ * RF-01a/RF-01b: only Basic Pokémon may be placed, and only while the Bench has
+ * room ({@value #BENCH_MAX_SIZE} max).
+ */
+final class PlaceBasicRuleValidator implements ActionRuleValidator<PlaceBasicAction> {
+
+    /** Maximum number of Pokémon a player may have benched at once (RF-01a). */
+    private static final int BENCH_MAX_SIZE = 5;
+
+    @Override
+    public ValidationResult validate(GameState state, PlaceBasicAction action) {
+        if (action.card() == null || action.card().getType() != CardType.POKEMON_BASICO) {
+            return ValidationResult.invalid("Solo podés colocar Pokémon Básicos en la Banca.");
+        }
+        PlayerState ps = ValidatorSupport.playerStateOf(state, action.actor());
+        if (ps.getBench().size() >= BENCH_MAX_SIZE) {
+            return ValidationResult.invalid(
+                    "No queda lugar en tu Banca: ya tenés " + BENCH_MAX_SIZE + " Pokémon allí.");
+        }
+        return ValidationResult.ok();
+    }
+}
