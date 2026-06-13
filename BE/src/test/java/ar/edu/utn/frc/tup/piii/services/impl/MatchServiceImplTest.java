@@ -1,0 +1,168 @@
+package ar.edu.utn.frc.tup.piii.services.impl;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import ar.edu.utn.frc.tup.piii.decks.validation.DeckComposition;
+import ar.edu.utn.frc.tup.piii.decks.validation.DeckRule;
+import ar.edu.utn.frc.tup.piii.decks.validation.DeckRuleViolation;
+import ar.edu.utn.frc.tup.piii.decks.validation.DeckValidationResult;
+import ar.edu.utn.frc.tup.piii.decks.validation.DeckValidator;
+import ar.edu.utn.frc.tup.piii.dtos.matches.MatchCreatedResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.OpenMatchResponseDto;
+import ar.edu.utn.frc.tup.piii.entities.DeckEntity;
+import ar.edu.utn.frc.tup.piii.entities.UserEntity;
+import ar.edu.utn.frc.tup.piii.entities.match.MatchEntity;
+import ar.edu.utn.frc.tup.piii.entities.match.MatchPlayerEntity;
+import ar.edu.utn.frc.tup.piii.entities.match.MatchStatus;
+import ar.edu.utn.frc.tup.piii.entities.match.PlayerSlot;
+import ar.edu.utn.frc.tup.piii.mappers.DeckMapper;
+import ar.edu.utn.frc.tup.piii.mappers.MatchMapper;
+import ar.edu.utn.frc.tup.piii.repositories.DeckRepository;
+import ar.edu.utn.frc.tup.piii.repositories.match.MatchPlayerRepository;
+import ar.edu.utn.frc.tup.piii.repositories.match.MatchRepository;
+import ar.edu.utn.frc.tup.piii.services.exceptions.DeckInvalidException;
+import ar.edu.utn.frc.tup.piii.services.exceptions.DeckNotFoundException;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Spy;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+/**
+ * Unit tests for {@link MatchServiceImpl}: the deck check (ownership 404 +
+ * validity 422) is mocked at the {@link DeckValidator}/{@link DeckRepository}
+ * boundary so the tests focus on the match-creation and lobby-filtering logic.
+ */
+@ExtendWith(MockitoExtension.class)
+class MatchServiceImplTest {
+
+    private static final Long CREATOR_ID = 42L;
+    private static final Long DECK_ID = 7L;
+
+    @Mock
+    private MatchRepository matchRepository;
+    @Mock
+    private MatchPlayerRepository matchPlayerRepository;
+    @Mock
+    private DeckRepository deckRepository;
+    @Mock
+    private DeckValidator deckValidator;
+    @Mock
+    private DeckMapper deckMapper;
+    @Spy
+    private MatchMapper matchMapper = new MatchMapper();
+
+    @InjectMocks
+    private MatchServiceImpl service;
+
+    private UserEntity creator() {
+        return UserEntity.builder().id(CREATOR_ID).username("juli").build();
+    }
+
+    @Test
+    void createMatch_validDeck_savesWaitingMatchWithCreatorAsPlayerOne() {
+        DeckEntity deck = DeckEntity.builder().id(DECK_ID).name("Fuego").build();
+        when(deckRepository.findByIdAndUserId(DECK_ID, CREATOR_ID)).thenReturn(Optional.of(deck));
+        when(deckMapper.toComposition(deck)).thenReturn(new DeckComposition(List.of()));
+        when(deckValidator.validate(any())).thenReturn(DeckValidationResult.passed());
+        when(matchRepository.save(any(MatchEntity.class))).thenAnswer(inv -> {
+            MatchEntity m = inv.getArgument(0);
+            m.setId(100L);
+            return m;
+        });
+
+        MatchCreatedResponseDto result = service.createMatch(DECK_ID, creator());
+
+        assertThat(result.getMatchId()).isEqualTo(100L);
+
+        ArgumentCaptor<MatchEntity> matchCaptor = ArgumentCaptor.forClass(MatchEntity.class);
+        verify(matchRepository).save(matchCaptor.capture());
+        assertThat(matchCaptor.getValue().getStatus()).isEqualTo(MatchStatus.WAITING);
+
+        ArgumentCaptor<MatchPlayerEntity> playerCaptor =
+                ArgumentCaptor.forClass(MatchPlayerEntity.class);
+        verify(matchPlayerRepository).save(playerCaptor.capture());
+        MatchPlayerEntity player = playerCaptor.getValue();
+        assertThat(player.getSlot()).isEqualTo(PlayerSlot.ONE);
+        assertThat(player.getUser().getId()).isEqualTo(CREATOR_ID);
+        assertThat(player.getDeck()).isSameAs(deck);
+    }
+
+    @Test
+    void createMatch_deckNotOwnedOrMissing_throwsNotFound_andWritesNothing() {
+        when(deckRepository.findByIdAndUserId(DECK_ID, CREATOR_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.createMatch(DECK_ID, creator()))
+                .isInstanceOf(DeckNotFoundException.class);
+
+        verify(matchRepository, never()).save(any());
+        verify(matchPlayerRepository, never()).save(any());
+    }
+
+    @Test
+    void createMatch_invalidDeck_throwsInvalid_andWritesNothing() {
+        DeckEntity deck = DeckEntity.builder().id(DECK_ID).name("Inválido").build();
+        when(deckRepository.findByIdAndUserId(DECK_ID, CREATOR_ID)).thenReturn(Optional.of(deck));
+        when(deckMapper.toComposition(deck)).thenReturn(new DeckComposition(List.of()));
+        when(deckValidator.validate(any())).thenReturn(DeckValidationResult.failed(
+                List.of(new DeckRuleViolation(DeckRule.SIZE_60, "tiene 1 carta"))));
+
+        assertThatThrownBy(() -> service.createMatch(DECK_ID, creator()))
+                .isInstanceOf(DeckInvalidException.class);
+
+        verify(matchRepository, never()).save(any());
+        verify(matchPlayerRepository, never()).save(any());
+    }
+
+    @Test
+    void listOpenMatches_returnsOnlyWaitingMatchesNotOwnedByTheUser() {
+        MatchPlayerEntity mine = creatorRow(1L, CREATOR_ID, "juli", 7L, "Mío");
+        MatchPlayerEntity others = creatorRow(2L, 99L, "juan", 8L, "Ajeno");
+        when(matchPlayerRepository.findByMatch_StatusAndSlot(MatchStatus.WAITING, PlayerSlot.ONE))
+                .thenReturn(List.of(mine, others));
+
+        List<OpenMatchResponseDto> open = service.listOpenMatches(CREATOR_ID);
+
+        assertThat(open).hasSize(1);
+        OpenMatchResponseDto dto = open.get(0);
+        assertThat(dto.getMatchId()).isEqualTo(2L);
+        assertThat(dto.getCreatorUsername()).isEqualTo("juan");
+        assertThat(dto.getDeckId()).isEqualTo(8L);
+        assertThat(dto.getDeckName()).isEqualTo("Ajeno");
+    }
+
+    @Test
+    void listOpenMatches_currentUserIdNotPassedToMapper_whenNoOpenMatches() {
+        when(matchPlayerRepository.findByMatch_StatusAndSlot(MatchStatus.WAITING, PlayerSlot.ONE))
+                .thenReturn(List.of());
+
+        assertThat(service.listOpenMatches(CREATOR_ID)).isEmpty();
+        verify(matchMapper, never()).toOpenMatchDto(any());
+    }
+
+    private MatchPlayerEntity creatorRow(
+            Long matchId, Long userId, String username, Long deckId, String deckName) {
+        MatchEntity match = MatchEntity.builder()
+                .id(matchId)
+                .status(MatchStatus.WAITING)
+                .createdAt(LocalDateTime.now())
+                .build();
+        return MatchPlayerEntity.builder()
+                .id(matchId)
+                .match(match)
+                .user(UserEntity.builder().id(userId).username(username).build())
+                .deck(DeckEntity.builder().id(deckId).name(deckName).build())
+                .slot(PlayerSlot.ONE)
+                .build();
+    }
+}
