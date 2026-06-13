@@ -1,0 +1,117 @@
+package ar.edu.utn.frc.tup.piii.mappers;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
+import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
+import ar.edu.utn.frc.tup.piii.entities.match.MatchStatus;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Unit tests for the perspective filtering of {@link MatchStateDtoMapper}. The
+ * central rule: the opponent's hand is exposed only as a count (RF-05).
+ */
+class MatchStateDtoMapperTest {
+
+    private final MatchStateDtoMapper mapper = new MatchStateDtoMapper();
+
+    private Card card(String id) {
+        return Card.builder().id(id).name("Card " + id).type(CardType.POKEMON_BASICO).build();
+    }
+
+    private GameState activeState() {
+        PlayerState one = PlayerState.builder()
+                .activePokemon(CardInPlay.builder().card(card("xy1-active1")).damageCounters(3).build())
+                .hand(new ArrayList<>(List.of(card("xy1-h1"), card("xy1-h2"))))
+                .deckPile(new ArrayDeque<>(List.of(card("xy1-d1"), card("xy1-d2"), card("xy1-d3"))))
+                .prizeCards(new ArrayList<>(List.of(card("xy1-p1"), card("xy1-p2"))))
+                .build();
+        PlayerState two = PlayerState.builder()
+                .activePokemon(CardInPlay.builder().card(card("xy1-active2")).build())
+                .hand(new ArrayList<>(List.of(card("xy1-o1"), card("xy1-o2"), card("xy1-o3"))))
+                .deckPile(new ArrayDeque<>(List.of(card("xy1-od1"))))
+                .build();
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(Player.ONE, one);
+        players.put(Player.TWO, two);
+        return GameState.builder()
+                .matchState(MatchState.ACTIVE)
+                .currentPhase(TurnPhase.MAIN)
+                .currentPlayer(Player.ONE)
+                .startingPlayer(Player.ONE)
+                .turnNumber(3)
+                .players(players)
+                .build();
+    }
+
+    @Test
+    void revealsOwnHandButOnlyOpponentHandCount() {
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, null, List.of());
+
+        assertThat(dto.getYou().getHand()).extracting(CardDto::getId)
+                .containsExactly("xy1-h1", "xy1-h2");
+        assertThat(dto.getOpponent().getHandCount()).isEqualTo(3);
+        // OpponentViewDto has no hand field at all — leak is impossible by construction.
+    }
+
+    @Test
+    void mapsCountsAndTurnFromTheRequesterPerspective() {
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, null, List.of());
+
+        assertThat(dto.getState()).isEqualTo("ACTIVE");
+        assertThat(dto.getYou().getDeckCount()).isEqualTo(3);
+        assertThat(dto.getYou().getActive().getDamageCounters()).isEqualTo(3);
+        assertThat(dto.getYou().getPrizes().getRemaining()).isEqualTo(2);
+        assertThat(dto.getYou().getPrizes().getTaken()).isEqualTo(4);
+        assertThat(dto.getOpponent().getDeckCount()).isEqualTo(1);
+        assertThat(dto.getCurrentTurn().getPlayer()).isEqualTo(1);
+        assertThat(dto.getCurrentTurn().getPhase()).isEqualTo("MAIN");
+        assertThat(dto.getCurrentTurn().getTurnNumber()).isEqualTo(3);
+    }
+
+    @Test
+    void swapsYouAndOpponentWhenViewedFromPlayerTwo() {
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, activeState(), Player.TWO, null, List.of());
+
+        // From P2's perspective "you" is the slot-TWO board (hand of 3).
+        assertThat(dto.getYou().getHand()).extracting(CardDto::getId)
+                .containsExactly("xy1-o1", "xy1-o2", "xy1-o3");
+        assertThat(dto.getOpponent().getHandCount()).isEqualTo(2);
+    }
+
+    @Test
+    void buildsLifecycleOnlyViewWhenNoEngineStateYet() {
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.WAITING, null, Player.ONE, null, List.of());
+
+        assertThat(dto.getState()).isEqualTo("WAITING");
+        assertThat(dto.getYou().getHand()).isEmpty();
+        assertThat(dto.getOpponent().getHandCount()).isZero();
+        assertThat(dto.getCurrentTurn()).isNull();
+        assertThat(dto.getWinner()).isNull();
+    }
+
+    @Test
+    void passesWinnerThrough() {
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.FINISHED, activeState(), Player.ONE, 2, List.of());
+
+        assertThat(dto.getWinner()).isEqualTo(2);
+    }
+}

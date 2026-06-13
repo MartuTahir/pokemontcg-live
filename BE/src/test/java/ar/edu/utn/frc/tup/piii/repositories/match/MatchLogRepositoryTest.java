@@ -43,6 +43,21 @@ class MatchLogRepositoryTest {
     }
 
     @Test
+    void findsLastAppendedEventBySeq() {
+        MatchEntity match = em.persist(MatchEntity.builder().status(MatchStatus.ACTIVE).build());
+
+        logRepository.save(MatchLogEntity.builder()
+                .match(match).seq(1L).turnNumber(1).eventType("DRAW").payload("{}").build());
+        logRepository.save(MatchLogEntity.builder()
+                .match(match).seq(2L).turnNumber(1).eventType("ATTACK").payload("{}").build());
+        em.flush();
+
+        assertThat(logRepository.findTopByMatchIdOrderBySeqDesc(match.getId()))
+                .map(MatchLogEntity::getSeq)
+                .contains(2L);
+    }
+
+    @Test
     void rejectsDuplicateSequenceWithinTheSameMatch() {
         MatchEntity match = em.persist(MatchEntity.builder().status(MatchStatus.ACTIVE).build());
 

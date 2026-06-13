@@ -6,15 +6,20 @@ import ar.edu.utn.frc.tup.piii.dtos.decks.DeckInvalidResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CreateMatchRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.LogEntryDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchCreatedResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.OpenMatchResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.SurrenderResponseDto;
 import ar.edu.utn.frc.tup.piii.mappers.DeckMapper;
 import ar.edu.utn.frc.tup.piii.services.MatchService;
+import ar.edu.utn.frc.tup.piii.services.MatchStateService;
 import ar.edu.utn.frc.tup.piii.services.exceptions.CannotJoinOwnMatchException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckInvalidException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckNotFoundException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.MatchFullException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.MatchNotFoundException;
+import ar.edu.utn.frc.tup.piii.services.exceptions.MatchNotInProgressException;
 import jakarta.validation.Valid;
 import java.time.Instant;
 import java.util.List;
@@ -28,6 +33,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -46,6 +52,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class MatchController implements MatchApi {
 
     private final MatchService matchService;
+    private final MatchStateService matchStateService;
     private final CurrentUserProvider currentUserProvider;
     private final DeckMapper deckMapper;
 
@@ -69,6 +76,25 @@ public class MatchController implements MatchApi {
         return matchService.joinMatch(id, request.getDeckId(), currentUserProvider.currentUser());
     }
 
+    @Override
+    @GetMapping("/{id}")
+    public MatchStateDto getMatchState(@PathVariable Long id) {
+        return matchStateService.getMatchState(id, currentUserProvider.currentUserId());
+    }
+
+    @Override
+    @GetMapping("/{id}/log")
+    public List<LogEntryDto> getMatchLog(
+            @PathVariable Long id, @RequestParam(required = false) Integer fromTurn) {
+        return matchStateService.getLog(id, currentUserProvider.currentUserId(), fromTurn);
+    }
+
+    @Override
+    @PostMapping("/{id}/surrender")
+    public SurrenderResponseDto surrender(@PathVariable Long id) {
+        return matchStateService.surrender(id, currentUserProvider.currentUserId());
+    }
+
     // -----------------------------------------------------------------
     // Local exception handlers — the deck check reuses the deck flow's
     // exceptions; mapping them here (instead of globally) keeps slices that
@@ -81,7 +107,10 @@ public class MatchController implements MatchApi {
         return error(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    @ExceptionHandler({MatchFullException.class, CannotJoinOwnMatchException.class})
+    @ExceptionHandler({
+            MatchFullException.class,
+            CannotJoinOwnMatchException.class,
+            MatchNotInProgressException.class})
     public ResponseEntity<ErrorApi> handleConflict(RuntimeException ex) {
         return error(HttpStatus.CONFLICT, ex.getMessage());
     }

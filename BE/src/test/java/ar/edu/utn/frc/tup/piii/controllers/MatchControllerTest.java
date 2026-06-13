@@ -14,16 +14,23 @@ import ar.edu.utn.frc.tup.piii.auth.UnauthorizedException;
 import ar.edu.utn.frc.tup.piii.decks.validation.DeckRule;
 import ar.edu.utn.frc.tup.piii.decks.validation.DeckRuleViolation;
 import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.LogEntryDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchCreatedResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.OpenMatchResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.OpponentViewDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.PlayerViewDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.SurrenderResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.UserEntity;
 import ar.edu.utn.frc.tup.piii.mappers.DeckMapper;
 import ar.edu.utn.frc.tup.piii.services.MatchService;
+import ar.edu.utn.frc.tup.piii.services.MatchStateService;
 import ar.edu.utn.frc.tup.piii.services.exceptions.CannotJoinOwnMatchException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckInvalidException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckNotFoundException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.MatchFullException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.MatchNotFoundException;
+import ar.edu.utn.frc.tup.piii.services.exceptions.MatchNotInProgressException;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,6 +64,9 @@ class MatchControllerTest {
 
     @MockBean
     private MatchService matchService;
+
+    @MockBean
+    private MatchStateService matchStateService;
 
     @Autowired
     private CurrentUserProvider currentUserProvider;
@@ -231,6 +241,87 @@ class MatchControllerTest {
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.status").value(422))
                 .andExpect(jsonPath("$.violations[0].rule").value("SIZE_60"));
+    }
+
+    // -----------------------------------------------------------------
+    // GET /{id}, GET /{id}/log, POST /{id}/surrender (#126)
+    // -----------------------------------------------------------------
+
+    @Test
+    void getMatchState_returns200_filteredToCurrentUser() throws Exception {
+        when(matchStateService.getMatchState(5L, USER_ID)).thenReturn(MatchStateDto.builder()
+                .matchId(5L)
+                .state("ACTIVE")
+                .you(PlayerViewDto.builder().deckCount(50).build())
+                .opponent(OpponentViewDto.builder().handCount(7).build())
+                .build());
+
+        mockMvc.perform(get("/api/v1/matches/5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.matchId").value(5))
+                .andExpect(jsonPath("$.state").value("ACTIVE"))
+                .andExpect(jsonPath("$.opponent.handCount").value(7))
+                // The opponent's hand content is structurally absent from the payload.
+                .andExpect(jsonPath("$.opponent.hand").doesNotExist());
+
+        verify(matchStateService).getMatchState(5L, USER_ID);
+    }
+
+    @Test
+    void getMatchState_matchNotFound_returns404() throws Exception {
+        when(matchStateService.getMatchState(404L, USER_ID))
+                .thenThrow(new MatchNotFoundException("Partida 404 no encontrada."));
+
+        mockMvc.perform(get("/api/v1/matches/404"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void getMatchLog_returns200Array_passingFromTurn() throws Exception {
+        when(matchStateService.getLog(5L, USER_ID, 2)).thenReturn(List.of(
+                LogEntryDto.builder().seq(3L).turnNumber(2).eventType("ATTACK").build()));
+
+        mockMvc.perform(get("/api/v1/matches/5/log").param("fromTurn", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].seq").value(3))
+                .andExpect(jsonPath("$[0].eventType").value("ATTACK"));
+
+        verify(matchStateService).getLog(5L, USER_ID, 2);
+    }
+
+    @Test
+    void getMatchLog_withoutFromTurn_passesNull() throws Exception {
+        when(matchStateService.getLog(5L, USER_ID, null)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/v1/matches/5/log"))
+                .andExpect(status().isOk());
+
+        verify(matchStateService).getLog(5L, USER_ID, null);
+    }
+
+    @Test
+    void surrender_returns200_withWinner_andUsesCurrentUser() throws Exception {
+        when(matchStateService.surrender(5L, USER_ID)).thenReturn(SurrenderResponseDto.builder()
+                .matchId(5L).state("FINISHED").winner(2).endReason("SURRENDER").build());
+
+        mockMvc.perform(post("/api/v1/matches/5/surrender"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("FINISHED"))
+                .andExpect(jsonPath("$.winner").value(2))
+                .andExpect(jsonPath("$.endReason").value("SURRENDER"));
+
+        verify(matchStateService).surrender(5L, USER_ID);
+    }
+
+    @Test
+    void surrender_alreadyFinished_returns409() throws Exception {
+        when(matchStateService.surrender(5L, USER_ID))
+                .thenThrow(new MatchNotInProgressException("La partida 5 ya terminó."));
+
+        mockMvc.perform(post("/api/v1/matches/5/surrender"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409));
     }
 
     // -----------------------------------------------------------------

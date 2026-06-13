@@ -1,0 +1,186 @@
+package ar.edu.utn.frc.tup.piii.mappers;
+
+import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.CardInPlayDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.CurrentTurnDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.LogEntryDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.OpponentViewDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.PlayerViewDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.PrizesDto;
+import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+import ar.edu.utn.frc.tup.piii.entities.match.MatchLogEntity;
+import ar.edu.utn.frc.tup.piii.entities.match.MatchStatus;
+import java.util.List;
+import org.springframework.stereotype.Component;
+
+/**
+ * Builds the per-player {@code MatchStateDto} from the engine's {@code GameState}
+ * and maps log rows to {@code LogEntryDto}.
+ *
+ * <p><strong>Perspective filtering (RF-05 / RNF-05):</strong> the requester's own
+ * board becomes {@link PlayerViewDto} with the full hand; the rival's board
+ * becomes {@link OpponentViewDto}, which structurally exposes only a
+ * {@code handCount} — there is no field that could carry the opponent's hand
+ * content, so a leak is impossible by construction.</p>
+ */
+@Component
+public class MatchStateDtoMapper {
+
+    /** Prize cards dealt to each player at setup (RF-01a). */
+    private static final int INITIAL_PRIZE_COUNT = 6;
+
+    /**
+     * @param matchId     the match id
+     * @param status      persisted lifecycle (source of truth for {@code state})
+     * @param state       engine state, or {@code null} if the match has no snapshot yet
+     * @param perspective the requesting player's slot
+     * @param winner      {@code 1}/{@code 2}/{@code "TIE"}/{@code null} (already resolved)
+     * @param log         chronological log entries
+     */
+    public MatchStateDto toMatchStateDto(Long matchId, MatchStatus status, GameState state,
+            Player perspective, Object winner, List<LogEntryDto> log) {
+        MatchStateDto.MatchStateDtoBuilder dto = MatchStateDto.builder()
+                .matchId(matchId)
+                .state(status.name())
+                .winner(winner)
+                .log(log);
+
+        if (state == null) {
+            return dto.you(emptyPlayerView()).opponent(emptyOpponentView()).build();
+        }
+
+        return dto
+                .currentTurn(toCurrentTurn(state))
+                .you(toPlayerView(state.getPlayers().get(perspective)))
+                .opponent(toOpponentView(state.getPlayers().get(perspective.opponent())))
+                .sharedStadium(toSharedStadium(state.getSharedField()))
+                .build();
+    }
+
+    public LogEntryDto toLogEntryDto(MatchLogEntity entity) {
+        return LogEntryDto.builder()
+                .seq(entity.getSeq())
+                .turnNumber(entity.getTurnNumber())
+                .eventType(entity.getEventType())
+                .payload(entity.getPayload())
+                .createdAt(entity.getCreatedAt())
+                .build();
+    }
+
+    private CurrentTurnDto toCurrentTurn(GameState state) {
+        return CurrentTurnDto.builder()
+                .player(slotNumber(state.getCurrentPlayer()))
+                .phase(state.getCurrentPhase() == null ? null : state.getCurrentPhase().name())
+                .turnNumber(state.getTurnNumber())
+                .build();
+    }
+
+    private PlayerViewDto toPlayerView(PlayerState board) {
+        if (board == null) {
+            return emptyPlayerView();
+        }
+        return PlayerViewDto.builder()
+                .active(toCardInPlayDto(board.getActivePokemon()))
+                .bench(board.getBench().stream().map(this::toCardInPlayDto).toList())
+                .hand(toCardDtos(board.getHand()))
+                .deckCount(board.getDeckPile().size())
+                .discardPile(toCardDtos(board.getDiscardPile()))
+                .prizes(toPrizes(board.getPrizeCards().size()))
+                .build();
+    }
+
+    private OpponentViewDto toOpponentView(PlayerState board) {
+        if (board == null) {
+            return emptyOpponentView();
+        }
+        return OpponentViewDto.builder()
+                .active(toCardInPlayDto(board.getActivePokemon()))
+                .bench(board.getBench().stream().map(this::toCardInPlayDto).toList())
+                .handCount(board.getHand().size())
+                .deckCount(board.getDeckPile().size())
+                .discardPile(toCardDtos(board.getDiscardPile()))
+                .prizes(toPrizes(board.getPrizeCards().size()))
+                .build();
+    }
+
+    private CardInPlayDto toSharedStadium(StadiumInPlay stadium) {
+        if (stadium == null) {
+            return null;
+        }
+        return CardInPlayDto.builder()
+                .card(toCardDto(stadium.getCard()))
+                .attachedEnergies(List.of())
+                .conditions(List.of())
+                .build();
+    }
+
+    private CardInPlayDto toCardInPlayDto(CardInPlay inPlay) {
+        if (inPlay == null) {
+            return null;
+        }
+        return CardInPlayDto.builder()
+                .card(toCardDto(inPlay.getCard()))
+                .damageCounters(inPlay.getDamageCounters())
+                .attachedEnergies(toCardDtos(inPlay.getAttachedEnergies()))
+                .attachedTool(toCardDto(inPlay.getAttachedTool()))
+                .conditions(inPlay.getConditions().stream().map(Enum::name).toList())
+                .enteredPlayThisTurn(inPlay.isEnteredPlayThisTurn())
+                .build();
+    }
+
+    private List<CardDto> toCardDtos(List<Card> cards) {
+        return cards.stream().map(this::toCardDto).toList();
+    }
+
+    private CardDto toCardDto(Card card) {
+        if (card == null) {
+            return null;
+        }
+        return CardDto.builder()
+                .id(card.getId())
+                .name(card.getName())
+                .type(name(card.getType()))
+                .elementType(name(card.getElementType()))
+                .hp(card.getHp())
+                .weaknessType(name(card.getWeaknessType()))
+                .resistanceType(name(card.getResistanceType()))
+                .retreatCost(card.getRetreatCost())
+                .evolvesFrom(card.getEvolvesFrom())
+                .build();
+    }
+
+    private PrizesDto toPrizes(int remaining) {
+        return PrizesDto.builder()
+                .taken(Math.max(0, INITIAL_PRIZE_COUNT - remaining))
+                .remaining(remaining)
+                .build();
+    }
+
+    private PlayerViewDto emptyPlayerView() {
+        return PlayerViewDto.builder()
+                .bench(List.of()).hand(List.of()).discardPile(List.of())
+                .deckCount(0).prizes(toPrizes(0))
+                .build();
+    }
+
+    private OpponentViewDto emptyOpponentView() {
+        return OpponentViewDto.builder()
+                .bench(List.of()).discardPile(List.of())
+                .handCount(0).deckCount(0).prizes(toPrizes(0))
+                .build();
+    }
+
+    private int slotNumber(Player player) {
+        return player == Player.ONE ? 1 : 2;
+    }
+
+    private String name(Enum<?> value) {
+        return value == null ? null : value.name();
+    }
+}

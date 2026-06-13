@@ -1,0 +1,152 @@
+package ar.edu.utn.frc.tup.piii.match.snapshot;
+
+import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+import ar.edu.utn.frc.tup.piii.match.CardRegistry;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+/**
+ * Converts the engine's mutable {@code GameState} to its Jackson-friendly
+ * {@link GameStateSnapshot} and back. Cards travel as ids; on the way back they
+ * are rehydrated through {@link CardRegistry} so the canonical Flyweight
+ * instances are shared by reference, exactly as a freshly dealt match would.
+ *
+ * <p>Lives in {@code match/} (not {@code engine/}) because it touches the
+ * persistence-facing snapshot types and {@link CardRegistry}; the engine must
+ * stay free of those dependencies (ArchUnit isolation).</p>
+ */
+@Component
+@RequiredArgsConstructor
+public class GameStateSnapshotMapper {
+
+    private final CardRegistry cardRegistry;
+
+    public GameStateSnapshot toSnapshot(GameState state) {
+        Map<Player, PlayerStateSnapshot> players = new EnumMap<>(Player.class);
+        state.getPlayers().forEach((player, board) -> players.put(player, toPlayerSnapshot(board)));
+        return GameStateSnapshot.builder()
+                .matchState(state.getMatchState())
+                .currentPhase(state.getCurrentPhase())
+                .currentPlayer(state.getCurrentPlayer())
+                .startingPlayer(state.getStartingPlayer())
+                .turnNumber(state.getTurnNumber())
+                .players(players)
+                .sharedField(toStadiumSnapshot(state.getSharedField()))
+                .build();
+    }
+
+    public GameState toGameState(GameStateSnapshot snapshot) {
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        snapshot.getPlayers().forEach((player, board) -> players.put(player, toPlayerState(board)));
+        return GameState.builder()
+                .matchState(snapshot.getMatchState())
+                .currentPhase(snapshot.getCurrentPhase())
+                .currentPlayer(snapshot.getCurrentPlayer())
+                .startingPlayer(snapshot.getStartingPlayer())
+                .turnNumber(snapshot.getTurnNumber())
+                .players(players)
+                .sharedField(toStadium(snapshot.getSharedField()))
+                .build();
+    }
+
+    private PlayerStateSnapshot toPlayerSnapshot(PlayerState board) {
+        return PlayerStateSnapshot.builder()
+                .active(toCardInPlaySnapshot(board.getActivePokemon()))
+                .bench(board.getBench().stream().map(this::toCardInPlaySnapshot).toList())
+                .handIds(toIds(board.getHand()))
+                .deckPileIds(board.getDeckPile().stream().map(Card::getId).toList())
+                .discardPileIds(toIds(board.getDiscardPile()))
+                .prizeCardIds(toIds(board.getPrizeCards()))
+                .energyAttachedThisTurn(board.isEnergyAttachedThisTurn())
+                .retreatedThisTurn(board.isRetreatedThisTurn())
+                .supporterPlayedThisTurn(board.isSupporterPlayedThisTurn())
+                .stadiumPlayedThisTurn(board.isStadiumPlayedThisTurn())
+                .build();
+    }
+
+    private PlayerState toPlayerState(PlayerStateSnapshot snapshot) {
+        return PlayerState.builder()
+                .activePokemon(toCardInPlay(snapshot.getActive()))
+                .bench(snapshot.getBench().stream().map(this::toCardInPlay)
+                        .collect(Collectors.toCollection(ArrayList::new)))
+                .hand(toCards(snapshot.getHandIds()))
+                .deckPile(new ArrayDeque<>(toCards(snapshot.getDeckPileIds())))
+                .discardPile(toCards(snapshot.getDiscardPileIds()))
+                .prizeCards(toCards(snapshot.getPrizeCardIds()))
+                .energyAttachedThisTurn(snapshot.isEnergyAttachedThisTurn())
+                .retreatedThisTurn(snapshot.isRetreatedThisTurn())
+                .supporterPlayedThisTurn(snapshot.isSupporterPlayedThisTurn())
+                .stadiumPlayedThisTurn(snapshot.isStadiumPlayedThisTurn())
+                .build();
+    }
+
+    private CardInPlaySnapshot toCardInPlaySnapshot(CardInPlay inPlay) {
+        if (inPlay == null) {
+            return null;
+        }
+        Card tool = inPlay.getAttachedTool();
+        return CardInPlaySnapshot.builder()
+                .cardId(inPlay.getCard().getId())
+                .damageCounters(inPlay.getDamageCounters())
+                .attachedEnergyIds(toIds(inPlay.getAttachedEnergies()))
+                .attachedToolId(tool == null ? null : tool.getId())
+                .conditions(new ArrayList<>(inPlay.getConditions()))
+                .enteredPlayThisTurn(inPlay.isEnteredPlayThisTurn())
+                .build();
+    }
+
+    private CardInPlay toCardInPlay(CardInPlaySnapshot snapshot) {
+        if (snapshot == null) {
+            return null;
+        }
+        String toolId = snapshot.getAttachedToolId();
+        return CardInPlay.builder()
+                .card(cardRegistry.forId(snapshot.getCardId()))
+                .damageCounters(snapshot.getDamageCounters())
+                .attachedEnergies(toCards(snapshot.getAttachedEnergyIds()))
+                .attachedTool(toolId == null ? null : cardRegistry.forId(toolId))
+                .conditions(new ArrayList<>(snapshot.getConditions()))
+                .enteredPlayThisTurn(snapshot.isEnteredPlayThisTurn())
+                .build();
+    }
+
+    private StadiumSnapshot toStadiumSnapshot(StadiumInPlay stadium) {
+        if (stadium == null) {
+            return null;
+        }
+        return StadiumSnapshot.builder()
+                .cardId(stadium.getCard().getId())
+                .owner(stadium.getOwner())
+                .build();
+    }
+
+    private StadiumInPlay toStadium(StadiumSnapshot snapshot) {
+        if (snapshot == null) {
+            return null;
+        }
+        return StadiumInPlay.builder()
+                .card(cardRegistry.forId(snapshot.getCardId()))
+                .owner(snapshot.getOwner())
+                .build();
+    }
+
+    private List<String> toIds(List<Card> cards) {
+        return cards.stream().map(Card::getId).toList();
+    }
+
+    private List<Card> toCards(List<String> ids) {
+        return ids.stream().map(cardRegistry::forId)
+                .collect(Collectors.toCollection(ArrayList::new));
+    }
+}
