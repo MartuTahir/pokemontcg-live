@@ -6,7 +6,10 @@ import {
 } from '@angular/common/http/testing';
 
 import { environment } from '../../../environments/environment';
-import { MatchNotFoundError } from '../../shared/models/match.model';
+import {
+  MatchFullError,
+  MatchNotFoundError,
+} from '../../shared/models/match.model';
 import { MatchService } from './match.service';
 
 const MATCHES_URL = `${environment.apiBaseUrl}/api/v1/matches`;
@@ -28,6 +31,87 @@ describe('MatchService', () => {
   });
 
   afterEach(() => http.verify());
+
+  it('listOpen() GETs /api/v1/matches/open and maps each open match', (done) => {
+    service.listOpen().subscribe((matches) => {
+      expect(matches).toEqual([
+        {
+          id: 7,
+          creatorUsername: 'ash',
+          deckId: 3,
+          deckName: 'Venusaur stall',
+          createdAt: '2026-06-13T20:00:00Z',
+        },
+      ]);
+      done();
+    });
+
+    const req = http.expectOne(`${MATCHES_URL}/open`);
+    expect(req.request.method).toBe('GET');
+    req.flush([
+      {
+        matchId: 7,
+        creatorUsername: 'ash',
+        deckId: 3,
+        deckName: 'Venusaur stall',
+        createdAt: '2026-06-13T20:00:00Z',
+      },
+    ]);
+  });
+
+  it('create(deckId) POSTs /api/v1/matches and resolves to the new match id', (done) => {
+    service.create(3).subscribe((id) => {
+      expect(id).toBe(42);
+      done();
+    });
+
+    const req = http.expectOne(MATCHES_URL);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ deckId: 3 });
+    req.flush({ matchId: 42 });
+  });
+
+  it('join(id, deckId) POSTs /api/v1/matches/{id}/join and resolves to the match id', (done) => {
+    service.join(42, 3).subscribe((id) => {
+      expect(id).toBe(42);
+      done();
+    });
+
+    const req = http.expectOne(`${MATCHES_URL}/42/join`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ deckId: 3 });
+    req.flush({ matchId: 42 });
+  });
+
+  it('join(id, deckId) maps a 409 into a MatchFullError', (done) => {
+    service.join(42, 3).subscribe({
+      next: () => fail('expected the 409 to surface as an error'),
+      error: (err: unknown) => {
+        expect(err).toBeInstanceOf(MatchFullError);
+        done();
+      },
+    });
+
+    http.expectOne(`${MATCHES_URL}/42/join`).flush(
+      { message: 'Match is full' },
+      { status: 409, statusText: 'Conflict' },
+    );
+  });
+
+  it('join(id, deckId) maps a 404 into a MatchNotFoundError', (done) => {
+    service.join(42, 3).subscribe({
+      next: () => fail('expected the 404 to surface as an error'),
+      error: (err: unknown) => {
+        expect(err).toBeInstanceOf(MatchNotFoundError);
+        done();
+      },
+    });
+
+    http.expectOne(`${MATCHES_URL}/42/join`).flush(null, {
+      status: 404,
+      statusText: 'Not Found',
+    });
+  });
 
   it('getState(id) GETs /api/v1/matches/{id} and maps id + status', (done) => {
     service.getState(5).subscribe((state) => {
