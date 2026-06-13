@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.services.impl;
 
 import ar.edu.utn.frc.tup.piii.decks.validation.DeckValidationResult;
 import ar.edu.utn.frc.tup.piii.decks.validation.DeckValidator;
+import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchCreatedResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.OpenMatchResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.DeckEntity;
@@ -16,8 +17,11 @@ import ar.edu.utn.frc.tup.piii.repositories.DeckRepository;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchPlayerRepository;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchRepository;
 import ar.edu.utn.frc.tup.piii.services.MatchService;
+import ar.edu.utn.frc.tup.piii.services.exceptions.CannotJoinOwnMatchException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckInvalidException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckNotFoundException;
+import ar.edu.utn.frc.tup.piii.services.exceptions.MatchFullException;
+import ar.edu.utn.frc.tup.piii.services.exceptions.MatchNotFoundException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -43,14 +47,7 @@ public class MatchServiceImpl implements MatchService {
 
     @Override
     public MatchCreatedResponseDto createMatch(Long deckId, UserEntity creator) {
-        DeckEntity deck = deckRepository.findByIdAndUserId(deckId, creator.getId())
-                .orElseThrow(() -> new DeckNotFoundException(
-                        "Mazo " + deckId + " no encontrado para este usuario."));
-
-        DeckValidationResult validation = deckValidator.validate(deckMapper.toComposition(deck));
-        if (!validation.valid()) {
-            throw new DeckInvalidException(validation.violations());
-        }
+        DeckEntity deck = requireValidOwnedDeck(deckId, creator.getId());
 
         MatchEntity match = matchRepository.save(MatchEntity.builder()
                 .status(MatchStatus.WAITING)
@@ -64,6 +61,65 @@ public class MatchServiceImpl implements MatchService {
                 .build());
 
         return MatchCreatedResponseDto.builder().matchId(match.getId()).build();
+    }
+
+    @Override
+    public JoinMatchResponseDto joinMatch(Long matchId, Long deckId, UserEntity joiner) {
+        MatchEntity match = matchRepository.findById(matchId)
+                .orElseThrow(() -> new MatchNotFoundException(
+                        "Partida " + matchId + " no encontrada."));
+
+        // Only a WAITING match has a free second slot — any other status means it
+        // is already full or in progress.
+        if (match.getStatus() != MatchStatus.WAITING) {
+            throw new MatchFullException(
+                    "La partida " + matchId + " ya no acepta jugadores.");
+        }
+
+        // You cannot play against yourself (RNF-06). The creator (slot ONE) is the
+        // only player in a WAITING match, so finding the joiner among its players
+        // means they are that creator.
+        boolean alreadyInMatch = matchPlayerRepository.findByMatchId(matchId).stream()
+                .anyMatch(player -> player.getUser().getId().equals(joiner.getId()));
+        if (alreadyInMatch) {
+            throw new CannotJoinOwnMatchException(
+                    "No podés unirte a tu propia partida. Esperá a que otro jugador se una.");
+        }
+
+        DeckEntity deck = requireValidOwnedDeck(deckId, joiner.getId());
+
+        matchPlayerRepository.save(MatchPlayerEntity.builder()
+                .match(match)
+                .user(joiner)
+                .deck(deck)
+                .slot(PlayerSlot.TWO)
+                .build());
+
+        // Transition WAITING -> SETUP. Saving the modified match bumps its
+        // optimistic @Version: if a second player raced into the same slot, one of
+        // the two commits fails with an optimistic-lock error instead of both
+        // joining.
+        match.setStatus(MatchStatus.SETUP);
+        matchRepository.save(match);
+
+        return JoinMatchResponseDto.builder().matchId(match.getId()).build();
+    }
+
+    /**
+     * Resolves a deck the user owns and that passes RF-04 validation, or throws:
+     * {@link DeckNotFoundException} (404) when missing/foreign,
+     * {@link DeckInvalidException} (422) when it breaks a construction rule.
+     */
+    private DeckEntity requireValidOwnedDeck(Long deckId, Long userId) {
+        DeckEntity deck = deckRepository.findByIdAndUserId(deckId, userId)
+                .orElseThrow(() -> new DeckNotFoundException(
+                        "Mazo " + deckId + " no encontrado para este usuario."));
+
+        DeckValidationResult validation = deckValidator.validate(deckMapper.toComposition(deck));
+        if (!validation.valid()) {
+            throw new DeckInvalidException(validation.violations());
+        }
+        return deck;
     }
 
     @Override

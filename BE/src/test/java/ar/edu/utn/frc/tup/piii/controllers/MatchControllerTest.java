@@ -13,18 +13,23 @@ import ar.edu.utn.frc.tup.piii.auth.CurrentUserProvider;
 import ar.edu.utn.frc.tup.piii.auth.UnauthorizedException;
 import ar.edu.utn.frc.tup.piii.decks.validation.DeckRule;
 import ar.edu.utn.frc.tup.piii.decks.validation.DeckRuleViolation;
+import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchCreatedResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.OpenMatchResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.UserEntity;
 import ar.edu.utn.frc.tup.piii.mappers.DeckMapper;
 import ar.edu.utn.frc.tup.piii.services.MatchService;
+import ar.edu.utn.frc.tup.piii.services.exceptions.CannotJoinOwnMatchException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckInvalidException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckNotFoundException;
+import ar.edu.utn.frc.tup.piii.services.exceptions.MatchFullException;
+import ar.edu.utn.frc.tup.piii.services.exceptions.MatchNotFoundException;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -134,6 +139,98 @@ class MatchControllerTest {
         mockMvc.perform(get("/api/v1/matches/open"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
+    }
+
+    // -----------------------------------------------------------------
+    // POST /{id}/join (#125)
+    // -----------------------------------------------------------------
+
+    @Test
+    void joinMatch_returns200_withMatchId_andUsesCurrentUser() throws Exception {
+        when(matchService.joinMatch(eq(5L), eq(7L), any(UserEntity.class)))
+                .thenReturn(JoinMatchResponseDto.builder().matchId(5L).build());
+
+        mockMvc.perform(post("/api/v1/matches/5/join")
+                        .contentType("application/json")
+                        .content("{\"deckId\": 7}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.matchId").value(5));
+
+        verify(matchService).joinMatch(eq(5L), eq(7L), any(UserEntity.class));
+    }
+
+    @Test
+    void joinMatch_missingDeckId_returns400() throws Exception {
+        mockMvc.perform(post("/api/v1/matches/5/join")
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void joinMatch_matchNotFound_returns404() throws Exception {
+        when(matchService.joinMatch(eq(404L), eq(7L), any(UserEntity.class)))
+                .thenThrow(new MatchNotFoundException("Partida 404 no encontrada."));
+
+        mockMvc.perform(post("/api/v1/matches/404/join")
+                        .contentType("application/json")
+                        .content("{\"deckId\": 7}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Partida 404 no encontrada."));
+    }
+
+    @Test
+    void joinMatch_full_returns409() throws Exception {
+        when(matchService.joinMatch(eq(5L), eq(7L), any(UserEntity.class)))
+                .thenThrow(new MatchFullException("La partida 5 ya no acepta jugadores."));
+
+        mockMvc.perform(post("/api/v1/matches/5/join")
+                        .contentType("application/json")
+                        .content("{\"deckId\": 7}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message").value("La partida 5 ya no acepta jugadores."));
+    }
+
+    @Test
+    void joinMatch_ownMatch_returns409() throws Exception {
+        when(matchService.joinMatch(eq(5L), eq(7L), any(UserEntity.class)))
+                .thenThrow(new CannotJoinOwnMatchException("No podés unirte a tu propia partida."));
+
+        mockMvc.perform(post("/api/v1/matches/5/join")
+                        .contentType("application/json")
+                        .content("{\"deckId\": 7}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409));
+    }
+
+    @Test
+    void joinMatch_concurrentRaceLosesOptimisticLock_returns409() throws Exception {
+        when(matchService.joinMatch(eq(5L), eq(7L), any(UserEntity.class)))
+                .thenThrow(new OptimisticLockingFailureException("version mismatch"));
+
+        mockMvc.perform(post("/api/v1/matches/5/join")
+                        .contentType("application/json")
+                        .content("{\"deckId\": 7}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409));
+    }
+
+    @Test
+    void joinMatch_invalidDeck_returns422WithViolations() throws Exception {
+        DeckRuleViolation v = new DeckRuleViolation(DeckRule.SIZE_60,
+                "El mazo debe tener exactamente 60 cartas (tiene 1).");
+        when(matchService.joinMatch(eq(5L), eq(7L), any(UserEntity.class)))
+                .thenThrow(new DeckInvalidException(List.of(v)));
+
+        mockMvc.perform(post("/api/v1/matches/5/join")
+                        .contentType("application/json")
+                        .content("{\"deckId\": 7}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.status").value(422))
+                .andExpect(jsonPath("$.violations[0].rule").value("SIZE_60"));
     }
 
     // -----------------------------------------------------------------

@@ -12,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.decks.validation.DeckRule;
 import ar.edu.utn.frc.tup.piii.decks.validation.DeckRuleViolation;
 import ar.edu.utn.frc.tup.piii.decks.validation.DeckValidationResult;
 import ar.edu.utn.frc.tup.piii.decks.validation.DeckValidator;
+import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchCreatedResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.OpenMatchResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.DeckEntity;
@@ -25,8 +26,11 @@ import ar.edu.utn.frc.tup.piii.mappers.MatchMapper;
 import ar.edu.utn.frc.tup.piii.repositories.DeckRepository;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchPlayerRepository;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchRepository;
+import ar.edu.utn.frc.tup.piii.services.exceptions.CannotJoinOwnMatchException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckInvalidException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckNotFoundException;
+import ar.edu.utn.frc.tup.piii.services.exceptions.MatchFullException;
+import ar.edu.utn.frc.tup.piii.services.exceptions.MatchNotFoundException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -48,6 +52,8 @@ class MatchServiceImplTest {
 
     private static final Long CREATOR_ID = 42L;
     private static final Long DECK_ID = 7L;
+    private static final Long JOINER_ID = 99L;
+    private static final Long MATCH_ID = 100L;
 
     @Mock
     private MatchRepository matchRepository;
@@ -148,6 +154,97 @@ class MatchServiceImplTest {
 
         assertThat(service.listOpenMatches(CREATOR_ID)).isEmpty();
         verify(matchMapper, never()).toOpenMatchDto(any());
+    }
+
+    // -----------------------------------------------------------------
+    // joinMatch (#125)
+    // -----------------------------------------------------------------
+
+    private UserEntity joiner() {
+        return UserEntity.builder().id(JOINER_ID).username("juan").build();
+    }
+
+    private MatchEntity waitingMatch() {
+        return MatchEntity.builder().id(MATCH_ID).status(MatchStatus.WAITING).build();
+    }
+
+    @Test
+    void joinMatch_validDeck_registersPlayerTwo_andTransitionsToSetup() {
+        MatchEntity match = waitingMatch();
+        DeckEntity deck = DeckEntity.builder().id(DECK_ID).name("Agua").build();
+        when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.of(match));
+        when(matchPlayerRepository.findByMatchId(MATCH_ID))
+                .thenReturn(List.of(creatorRow(MATCH_ID, CREATOR_ID, "juli", 8L, "Fuego")));
+        when(deckRepository.findByIdAndUserId(DECK_ID, JOINER_ID)).thenReturn(Optional.of(deck));
+        when(deckMapper.toComposition(deck)).thenReturn(new DeckComposition(List.of()));
+        when(deckValidator.validate(any())).thenReturn(DeckValidationResult.passed());
+
+        JoinMatchResponseDto result = service.joinMatch(MATCH_ID, DECK_ID, joiner());
+
+        assertThat(result.getMatchId()).isEqualTo(MATCH_ID);
+
+        ArgumentCaptor<MatchPlayerEntity> playerCaptor =
+                ArgumentCaptor.forClass(MatchPlayerEntity.class);
+        verify(matchPlayerRepository).save(playerCaptor.capture());
+        MatchPlayerEntity p2 = playerCaptor.getValue();
+        assertThat(p2.getSlot()).isEqualTo(PlayerSlot.TWO);
+        assertThat(p2.getUser().getId()).isEqualTo(JOINER_ID);
+        assertThat(p2.getDeck()).isSameAs(deck);
+
+        // transition persisted on the same match instance (bumps optimistic version)
+        verify(matchRepository).save(match);
+        assertThat(match.getStatus()).isEqualTo(MatchStatus.SETUP);
+    }
+
+    @Test
+    void joinMatch_matchNotFound_throwsNotFound_andWritesNothing() {
+        when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.joinMatch(MATCH_ID, DECK_ID, joiner()))
+                .isInstanceOf(MatchNotFoundException.class);
+
+        verify(matchPlayerRepository, never()).save(any());
+        verify(matchRepository, never()).save(any());
+    }
+
+    @Test
+    void joinMatch_matchNotWaiting_throwsMatchFull_andWritesNothing() {
+        MatchEntity setup = MatchEntity.builder().id(MATCH_ID).status(MatchStatus.SETUP).build();
+        when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.of(setup));
+
+        assertThatThrownBy(() -> service.joinMatch(MATCH_ID, DECK_ID, joiner()))
+                .isInstanceOf(MatchFullException.class);
+
+        verify(matchPlayerRepository, never()).save(any());
+        verify(matchRepository, never()).save(any());
+    }
+
+    @Test
+    void joinMatch_ownMatch_throwsCannotJoinOwn_andDoesNotValidateDeck() {
+        when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.of(waitingMatch()));
+        when(matchPlayerRepository.findByMatchId(MATCH_ID))
+                .thenReturn(List.of(creatorRow(MATCH_ID, JOINER_ID, "juan", 8L, "Fuego")));
+
+        assertThatThrownBy(() -> service.joinMatch(MATCH_ID, DECK_ID, joiner()))
+                .isInstanceOf(CannotJoinOwnMatchException.class);
+
+        verify(deckValidator, never()).validate(any());
+        verify(matchPlayerRepository, never()).save(any());
+        verify(matchRepository, never()).save(any());
+    }
+
+    @Test
+    void joinMatch_foreignOrMissingDeck_throwsNotFound_andDoesNotTransition() {
+        when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.of(waitingMatch()));
+        when(matchPlayerRepository.findByMatchId(MATCH_ID))
+                .thenReturn(List.of(creatorRow(MATCH_ID, CREATOR_ID, "juli", 8L, "Fuego")));
+        when(deckRepository.findByIdAndUserId(DECK_ID, JOINER_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.joinMatch(MATCH_ID, DECK_ID, joiner()))
+                .isInstanceOf(DeckNotFoundException.class);
+
+        verify(matchPlayerRepository, never()).save(any());
+        verify(matchRepository, never()).save(any());
     }
 
     private MatchPlayerEntity creatorRow(
