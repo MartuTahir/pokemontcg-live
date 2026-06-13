@@ -147,3 +147,19 @@
   color: var(--color-text-secondary);
   font-size: var(--font-sm);
 }
+
+.lobby-page__join {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-primary);
+  color: var(--color-bg);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-family-base);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.lobby-page__join:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}

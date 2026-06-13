@@ -11,7 +11,10 @@ import { of, throwError } from 'rxjs';
 import { DeckService } from '../../../../core/services/deck.service';
 import { MatchService } from '../../../../core/services/match.service';
 import type { Deck } from '../../../../shared/models/deck.model';
-import type { OpenMatch } from '../../../../shared/models/match.model';
+import {
+  MatchFullError,
+  type OpenMatch,
+} from '../../../../shared/models/match.model';
 import { LobbyPage } from './lobby-page';
 
 const OPEN_MATCHES: OpenMatch[] = [
@@ -122,8 +125,8 @@ describe('LobbyPage (#127)', () => {
     element(fixture, 'create-match')?.click();
     fixture.detectChanges();
 
-    const complete = element<HTMLButtonElement>(fixture, 'create-with-deck-3');
-    const incomplete = element<HTMLButtonElement>(fixture, 'create-with-deck-4');
+    const complete = element<HTMLButtonElement>(fixture, 'pick-deck-3');
+    const incomplete = element<HTMLButtonElement>(fixture, 'pick-deck-4');
     expect(complete?.disabled).toBeFalse();
     expect(incomplete?.disabled).toBeTrue();
 
@@ -143,7 +146,7 @@ describe('LobbyPage (#127)', () => {
 
     element(fixture, 'create-match')?.click();
     fixture.detectChanges();
-    element(fixture, 'create-with-deck-3')?.click();
+    element(fixture, 'pick-deck-3')?.click();
 
     expect(matches.create).toHaveBeenCalledWith(3);
     expect(navigate).toHaveBeenCalledWith(['/match', 42, 'waiting']);
@@ -162,10 +165,52 @@ describe('LobbyPage (#127)', () => {
 
     element(fixture, 'create-match')?.click();
     fixture.detectChanges();
-    element(fixture, 'create-with-deck-3')?.click();
+    element(fixture, 'pick-deck-3')?.click();
     fixture.detectChanges();
 
-    expect(element(fixture, 'create-error')).not.toBeNull();
+    expect(element(fixture, 'pick-error')).not.toBeNull();
+
+    discardPeriodicTasks();
+  }));
+
+  it('joins the chosen match with a deck and navigates to its waiting room', fakeAsync(() => {
+    matches.listOpen.and.returnValue(of(OPEN_MATCHES));
+    matches.join.and.returnValue(of(7));
+    decks.list.and.returnValue(of([COMPLETE_DECK]));
+
+    const fixture = createComponent();
+    const router = TestBed.inject(Router);
+    const navigate = spyOn(router, 'navigate');
+    tick(0);
+    fixture.detectChanges();
+
+    element(fixture, 'join-7')?.click();
+    fixture.detectChanges();
+    element(fixture, 'pick-deck-3')?.click();
+
+    expect(matches.join).toHaveBeenCalledWith(7, 3);
+    expect(navigate).toHaveBeenCalledWith(['/match', 7, 'waiting']);
+
+    discardPeriodicTasks();
+  }));
+
+  it('shows the full-match error when joining a match that filled up (409)', fakeAsync(() => {
+    matches.listOpen.and.returnValue(of(OPEN_MATCHES));
+    matches.join.and.returnValue(throwError(() => new MatchFullError()));
+    decks.list.and.returnValue(of([COMPLETE_DECK]));
+
+    const fixture = createComponent();
+    tick(0);
+    fixture.detectChanges();
+
+    element(fixture, 'join-7')?.click();
+    fixture.detectChanges();
+    element(fixture, 'pick-deck-3')?.click();
+    fixture.detectChanges();
+
+    const error = element(fixture, 'pick-error');
+    expect(error).not.toBeNull();
+    expect(error?.textContent).toContain('completa');
 
     discardPeriodicTasks();
   }));

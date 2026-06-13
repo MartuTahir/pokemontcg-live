@@ -14,11 +14,13 @@
 
   @if (pickingDeck()) {
     <section class="lobby-page__picker" data-testid="deck-picker">
-      <h2 class="lobby-page__picker-title">Elegí un mazo</h2>
+      <h2 class="lobby-page__picker-title">
+        {{ joinTargetId() === null ? 'Elegí un mazo' : 'Elegí un mazo para unirte' }}
+      </h2>
 
-      @if (createError()) {
-        <p class="lobby-page__status lobby-page__status--error" role="alert" data-testid="create-error">
-          {{ createError() }}
+      @if (pickError()) {
+        <p class="lobby-page__status lobby-page__status--error" role="alert" data-testid="pick-error">
+          {{ pickError() }}
         </p>
       }
 
@@ -36,11 +38,11 @@
               <button
                 type="button"
                 class="lobby-page__deck-pick"
-                [disabled]="!isComplete(deck) || creating()"
-                (click)="createMatch(deck)"
-                [attr.data-testid]="'create-with-deck-' + deck.id"
+                [disabled]="!isComplete(deck) || busy()"
+                (click)="pickDeck(deck)"
+                [attr.data-testid]="'pick-deck-' + deck.id"
               >
-                Crear con este mazo
+                {{ joinTargetId() === null ? 'Crear con este mazo' : 'Unirme con este mazo' }}
               </button>
             </li>
           }
@@ -77,6 +79,16 @@
               </span>
             }
           </div>
+
+          <button
+            type="button"
+            class="lobby-page__join"
+            [disabled]="busy()"
+            (click)="startJoin(match)"
+            [attr.data-testid]="'join-' + match.id"
+          >
+            Unirse
+          </button>
         </li>
       }
     </ul>
