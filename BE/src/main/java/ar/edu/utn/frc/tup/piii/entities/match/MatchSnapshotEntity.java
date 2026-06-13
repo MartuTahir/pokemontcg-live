@@ -7,7 +7,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
@@ -63,7 +62,10 @@ public class MatchSnapshotEntity {
     @Column(name = "seq_in_turn", nullable = false)
     private int seqInTurn;
 
-    @Lob
+    // No @Lob: on PostgreSQL @Lob on a String maps to a Large Object (oid),
+    // which stores the JSON in pg_largeobject and reads the column as a long —
+    // breaking raw SQL access and pg_dump. The payload is plain JSON in a TEXT
+    // column (same convention as CardEntity.attacksJson).
     @Column(nullable = false, columnDefinition = "TEXT")
     private String payload;
 
