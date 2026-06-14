@@ -70,6 +70,16 @@ export const routes: Routes = [
       )
   },
   {
+    // FD-01: foundational canvas route. The proper overworld shell + guards are
+    // FD-04's responsibility; this just mounts the GameHost so the canvas is
+    // visible at /overworld (issue #230 DoD).
+    path: 'overworld',
+    loadComponent: () =>
+      import('./features/overworld/game-host/game-host').then(
+        (m) => m.GameHost,
+      )
+  },
+  {
     path: '**',
     redirectTo: ''
   }
