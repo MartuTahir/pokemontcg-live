@@ -14,10 +14,13 @@
 //     Mapeo: row0=down, row1=up, row2=left, row3=right. Idle = frame central de cada fila (1/4/7/10).
 //   - Enfermera (4 frames idle) → 64 × 24 (4 cols × 1 fila): down, up, left, right.
 //
-// Uso:
-//   node scripts/extract-sprites.mjs --inspect          # medir sheet fuente
-//   node scripts/extract-sprites.mjs                    # extraer todos
-//   node scripts/extract-sprites.mjs --only player_male # un personaje
+// Uso (desde FE/):
+//   npm run sprites:slice:inspect          # medir el sheet fuente
+//   npm run sprites:slice                  # generar los 8 sub-sheets
+//   npm run sprites:slice -- --only player_male   # un personaje
+//
+// Verificación visual obligatoria post-recorte: ver FE/scripts/README.md y
+// docs/frontend-assets-spec.md §9.6.
 
 import sharp from 'sharp';
 import { mkdir } from 'node:fs/promises';
