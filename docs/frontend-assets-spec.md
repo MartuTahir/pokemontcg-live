@@ -203,15 +203,22 @@ El script vive en `FE/scripts/slice-sprites.mjs` y está documentado en
 - **Uso:** tiles sueltos + edificios mini ya compuestos (Pokémon Center, Mart, Gym pequeños).
   Útil para prototipar rápido un edificio sin componerlo tile a tile.
 
-### 5.4 `buildings`
+### 5.4 `buildings` — atlas crudo (NO es tileset 16×16)
 - **Archivo:** `public/assets/tilesets/buildings.png` (1096 × 1090, RGBA — medido FD-06)
-- **Tipo:** edificios grandes **pre-ensamblados** (Centro Pokémon, Mart, Gym, Dept. Store,
-  Torre, Lab de Oak, Bike Shop, etc.).
-- **Uso recomendado:** importar como tileset en Tiled y colocar el edificio elegido como un
-  bloque de tiles. **Para cada edificio que se quiera modelar, indicar al agente cuál** y
-  se compone desde aquí (o desde `overworld_misc` si se quiere la versión chica).
-- **Colisión:** la base del edificio bloquea; la puerta es el único tile transitable
-  (trigger de entrada). Ver sección 6.
+- **Tipo real (corregido en FD-07):** atlas de edificios pre-ensamblados con **padding
+  interno no uniforme**. Verificado: `1096 / 16 = 68.5` y `1090 / 16 = 68.125` — no
+  divisible. Los edificios tienen offsets variables (típicamente ~5 px arriba + 1 px a la
+  derecha de cada bloque) que impiden calibrar un grid 16×16 en Tiled. Cualquier valor de
+  `margin` corre algunos edificios y rompe otros.
+- **Conclusión:** `buildings.png` se trata igual que `overworld_extra` — atlas, no tileset
+  navegable. **NO se importa directo a Tiled.**
+- **Cómo se usa en la práctica:** cada edificio necesario para un mapa se recorta a mano en
+  Photoshop a un PNG individual y se guarda en `public/assets/buildings/`. Después se arma
+  un único tileset Tiled tipo **"Collection of Images"** (`buildings/buildings.tsx`) que
+  referencia esos PNGs. Detalle, convenciones de recorte e inventario en
+  [`FE/public/assets/buildings/README.md`](../FE/public/assets/buildings/README.md) (FD-07).
+- **Colisión:** misma regla — pintar la huella del edificio en la capa `collision` del
+  mapa, dejando libre el tile de la puerta (trigger de entrada).
 
 ### 5.5 `animated_tiles`
 - **Archivo:** `public/assets/tilesets/animated_tiles.png` (269 × 390, RGB — medido FD-06)
