@@ -1,0 +1,113 @@
+# Tilesets — paletas de celdas 16×16 para Tiled
+
+Esta carpeta contiene los **tilesets** desde los que se construyen los mapas del overworld
+en [Tiled](https://www.mapeditor.org/). Son las "paletas" desde las que se eligen las
+celdas que se pintan en cada `.json` de `FE/public/assets/maps/`.
+
+> **NO recortar, NO renombrar, NO recomprimir.** Los tilesets se importan tal cual a
+> Tiled. Tiled + Phaser trocean internamente la grilla de 16×16; partirlos en celdas
+> individuales sería contraproducente (rompe el atlas de textura GPU y multiplica los HTTP
+> requests).
+
+## Inventario (dimensiones + padding medidos)
+
+| Archivo | Dimensión | Modo de uso | Padding entre celdas | Para qué |
+|---|---|---|---|---|
+| `overworld_main.png` | 477 × 800 | **Tileset 16×16 estándar** | 1 px transparente | Exteriores FRLG: pasto, caminos, agua, árboles, vallas, escaleras, bordes, interiores chicos. Base de Pewter City (FD-07). |
+| `overworld_extra.png` | 754 × 521 | **Atlas de fachadas completas** (no se trocea en celdas de 16) | — | Frentes de edificios enteros pre-armados + objetos urbanos sueltos (carteles, buzones, fuentes). En Tiled se importa como **"Collection of Images"** o se coloca el bloque entero, NO se pinta tile a tile. |
+| `overworld_misc.png` | 300 × 450 | **Tileset 16×16 estándar** | 1 px magenta (`#ff00ff`) | Tiles sueltos + edificios **mini** pre-compuestos (Centro / Mart / Gym chiquitos). Útil para prototipar un edificio sin componerlo tile a tile. |
+| `buildings.png` | 1096 × 1090 | **Tileset estándar** (las piezas grandes ocupan bloques de varios tiles) | 1 px transparente | Edificios grandes pre-ensamblados: Centro Pokémon, Mart, Gym, Dept. Store, Torre, Lab de Oak, Bike Shop. Se coloca el bloque completo en Tiled. |
+| `animated_tiles.png` | 269 × 390 | **Tileset 16×16 estándar** | 1 px naranja | Tiles animados: agua de fuente, flores, etc. Opcional v1 — agregan vida. |
+
+### Detalles del padding / origen (importante para configurar Tiled)
+
+Todos los tilesets de spriters-resource vienen con **1 px de separación entre cada
+celda** y **un margen de N px desde la esquina (0,0)** hasta el inicio de la primera
+celda — el origen no es (0,0) puro. Al importar en Tiled, configurar:
+
+```
+Edit Tileset > Margin: <medir px desde esquina hasta primer tile>
+              > Spacing: 1
+```
+
+> Los valores exactos de `margin` por tileset se calibran en **FD-07** (al importar a
+> Tiled por primera vez se ve si la grilla calza). Si calza con `margin=0`, mejor; si
+> queda corrida, se ajusta hasta que la cuadrícula amarilla de Tiled caiga perfecto sobre
+> los bordes de los tiles. **El PNG no se toca** — todo se resuelve con `margin/spacing`.
+
+> Los colores de padding (transparente / magenta / naranja) son por diseño del ripper de
+> spriters-resource y NO importan a Phaser: Tiled solo indexa las celdas internas, el
+> padding queda fuera del índice.
+
+### `overworld_extra` — caso especial
+
+Este archivo **NO es un tileset 16×16 navegable**. Cada edificio está dibujado como una
+unidad de varias decenas de tiles, sin grilla limpia entre ellos. Dos formas de usarlo en
+Tiled:
+
+1. **"Collection of Images"** (recomendado): recortar cada edificio como una imagen
+   independiente al importarlo. Cada uno entra al mapa como un solo objeto grande.
+2. **Tileset con tile grande** (ej. 16×16 igual): aceptar que cada edificio ocupa muchas
+   celdas y colocar tile por tile copiando del original — más trabajo, menos limpio.
+
+La decisión final se toma en FD-07/08/09 cuando aparezcan los casos concretos. Hasta
+entonces, `overworld_extra` queda disponible pero **sin configuración de tileset
+predefinida**.
+
+## Asignación de tilesets por mapa (Tiled `.json` futuros)
+
+| Mapa | Issue | Tilesets que importa |
+|---|---|---|
+| `pewter_city.json` (exterior) | FD-07 (#226) | `overworld_main` + `overworld_extra` + `buildings` (opcional: `animated_tiles` para fuentes) |
+| `pokemon_center.json` (interior) | FD-08 (#227) | `overworld_main` (suelo/paredes) + `overworld_extra` (mostrador) |
+| `trainer_fan_club.json` (interior del Gym) | FD-09 (#231) | `overworld_main` + `overworld_extra` |
+
+> Si al armar el mapa hace falta un tile que ningún tileset tiene, **NO** descargar uno
+> nuevo: ver si está en `overworld_misc` (versión mini) o componerlo con celdas existentes.
+> Si realmente falta, levantar issue para discutir.
+
+## Reglas de uso (recordatorio)
+
+- **Pixel-perfect:** `pixelArt: true` en Phaser, filtro `NEAREST`. Cero antialiasing.
+- **Tile base 16 × 16**: nunca pintar a mano un edificio en código.
+- **Atlas único por carga:** un tileset = una `this.load.image(key, path)`. Tiled lo
+  trocea solo:
+  ```js
+  this.load.image('tiles_main', 'assets/tilesets/overworld_main.png');
+  // ...
+  const map = this.make.tilemap({ key: 'pewter' });
+  const ts  = map.addTilesetImage('overworld_main', 'tiles_main', 16, 16);
+  map.createLayer('ground', ts);
+  ```
+
+## Decisión: naming FRLG vs `tileset_<scope>`
+
+El cuerpo de la issue #225 sugería renombrar a `tileset_exterior.png`, `tileset_pokecenter.png`,
+`tileset_gym.png`. **Se descartó** porque:
+
+1. Cada mapa usa **varios tilesets juntos** (ej. Pewter = `overworld_main` + `overworld_extra` + `buildings`) — un solo nombre por scope colapsaría información y no se puede dividir limpio sin perder data.
+2. Los nombres FRLG mantienen la **trazabilidad 1:1 con spriters-resource** (auditable).
+3. `docs/frontend-assets-spec.md §5` y los ejemplos de carga en Phaser ya usan estos nombres.
+4. El commit `0f11b14` (mergeado a `develop`) ya consolidó este naming en toda la
+   estructura de `FE/public/assets/`.
+
+## Atribución
+
+Todos los tilesets provienen de **[The Spriters Resource](https://www.spriters-resource.com/game_boy_advance/pokemonfireredleafgreen/)**
+(rip de **Pokémon FireRed / LeafGreen**, Nintendo / Game Freak, 2004). Uso académico no
+comercial dentro del marco del TPI de Programación III (UTN-FRC). Se conservan los nombres
+originales del archivo del ripper para facilitar la verificación.
+
+## Cómo regenerar / actualizar
+
+Si algún tileset original cambiara (lo cual sería raro — son rips fijos):
+
+1. Sustituir el PNG en esta carpeta manteniendo nombre.
+2. **No recomprimir** (importar tal cual con `cp`, no abrir y guardar desde un editor que
+   pueda aplicar antialiasing).
+3. Verificar con `sharp` que dimensiones y canales no cambiaron:
+   ```bash
+   cd FE && node -e "import('sharp').then(async({default:s})=>{const m=await s('public/assets/tilesets/overworld_main.png').metadata(); console.log(m.width,m.height,m.channels,m.hasAlpha)})"
+   ```
+4. Si cambiaron dimensiones, **revisar todos los `.json` de mapas que lo importan** — los
+   índices de celda pueden haberse corrido.

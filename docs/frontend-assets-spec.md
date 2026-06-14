@@ -168,8 +168,16 @@ Más detalles del pipeline en §9.
 > Los tilesets son la **paleta** de celdas 16×16 con la que se arman los mapas. NO son el
 > mapa. El mapa (qué celda va dónde) se arma en **Tiled** y se exporta a `maps/*.json`.
 
+> **Padding entre celdas (FD-06):** todos los tilesets de spriters-resource vienen con
+> 1 px de separación entre celdas y un margen desde la esquina (0,0). Al importar en
+> Tiled, configurar `Margin: N` + `Spacing: 1` por tileset (N se calibra visualmente en
+> FD-07). El PNG NO se modifica. Colores de padding: transparente (`overworld_main`,
+> `buildings`), magenta `#ff00ff` (`overworld_misc`), naranja (`animated_tiles`). El caso
+> de `overworld_extra` es especial — ver §5.2. Detalle completo en
+> [`FE/public/assets/tilesets/README.md`](../FE/public/assets/tilesets/README.md).
+
 ### 5.1 `overworld_main`
-- **Archivo:** `public/assets/tilesets/overworld_main.png` (1096 × 1090)
+- **Archivo:** `public/assets/tilesets/overworld_main.png` (477 × 800, RGBA — medido FD-06)
 - **Tipo:** tileset principal de exteriores FRLG (pasto, caminos, agua, árboles, vallas,
   escaleras, bordes, interiores varios).
 - **Uso:** base para construir el suelo y la estructura del lobby en Tiled.
@@ -179,17 +187,23 @@ Más detalles del pipeline en §9.
   // luego: const ts = map.addTilesetImage('overworld_main', 'tiles_main', 16, 16);
   ```
 
-### 5.2 `overworld_extra`
-- **Archivo:** `public/assets/tilesets/overworld_extra.png` (477 × 800)
-- **Uso:** tiles de edificios, carteles y animaciones de fuentes.
+### 5.2 `overworld_extra` (caso especial — NO es un tileset 16×16)
+- **Archivo:** `public/assets/tilesets/overworld_extra.png` (754 × 521, RGB — medido FD-06)
+- **Contenido:** fachadas de edificios **completas** (vistas de frente, ya armadas como
+  bloques) + objetos urbanos sueltos (carteles, buzones, fuentes).
+- **Particularidad:** los edificios **no se trocean en una grilla limpia de 16 px** —
+  cada uno es una unidad de varias decenas de tiles sin separación regular entre
+  edificios. En Tiled se importa como **"Collection of Images"** (cada edificio como una
+  imagen suelta) o se trata el bloque entero como un único objeto a colocar. La decisión
+  final se toma en FD-07/08/09 según el caso.
 
 ### 5.3 `overworld_misc`
-- **Archivo:** `public/assets/tilesets/overworld_misc.png` (300 × 450)
+- **Archivo:** `public/assets/tilesets/overworld_misc.png` (300 × 450, RGBA — medido FD-06)
 - **Uso:** tiles sueltos + edificios mini ya compuestos (Pokémon Center, Mart, Gym pequeños).
   Útil para prototipar rápido un edificio sin componerlo tile a tile.
 
 ### 5.4 `buildings`
-- **Archivo:** `public/assets/tilesets/buildings.png` (754 × 521)
+- **Archivo:** `public/assets/tilesets/buildings.png` (1096 × 1090, RGBA — medido FD-06)
 - **Tipo:** edificios grandes **pre-ensamblados** (Centro Pokémon, Mart, Gym, Dept. Store,
   Torre, Lab de Oak, Bike Shop, etc.).
 - **Uso recomendado:** importar como tileset en Tiled y colocar el edificio elegido como un
@@ -199,9 +213,12 @@ Más detalles del pipeline en §9.
   (trigger de entrada). Ver sección 6.
 
 ### 5.5 `animated_tiles`
-- **Archivo:** `public/assets/tilesets/animated_tiles.png` (269 × 390)
+- **Archivo:** `public/assets/tilesets/animated_tiles.png` (269 × 390, RGB — medido FD-06)
 - **Tipo:** tiles **animados** (agua de fuente, flores, etc.).
 - **Uso:** animar mediante frames de tile en Phaser/Tiled. Opcional para v1; agrega vida.
+
+> **Detalle por tileset, asignación por mapa y atribución a spriters-resource:** ver
+> [`FE/public/assets/tilesets/README.md`](../FE/public/assets/tilesets/README.md) (FD-06).
 
 ---
 
