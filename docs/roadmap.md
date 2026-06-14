@@ -1,4 +1,4 @@
-# Roadmap
+        # Roadmap
 
 Plan de fases sugerido para el TPI con división de tareas por rol. **El equipo es de 7 personas** — esta división es un punto de partida; ajustar según habilidades y disponibilidad de cada uno.
 
@@ -438,20 +438,24 @@ F2 (idealmente) + F3 done
 
 **Objetivo**: el estado se sincroniza en tiempo real entre ambos clientes. Tema NO dictado en clase — espíritu investigativo del TPI.
 
-> Las issues se crean al cerrar Fase 4.
+> **Equipo Fase 5 (3 devs)**: Tronco · Mateo Pelado · Jero. Corre **en paralelo** a la Ventana A de Fase 6 (Marti, Juli, Bauti, Juan). Las issues se crean al cerrar Fase 4.
 
 ### Status (preliminar)
 
 | Estado | Tarea | Asignado |
 |---|---|---|
-| ⏳ | BE — `spring-boot-starter-websocket` con STOMP | Jero |
+| ⏳ | BE — `spring-boot-starter-websocket` + STOMP setup | Jero |
 | ⏳ | BE — `WebSocketConfig` (endpoint `/ws`, broker `/topic` `/queue` `/app`) | Jero |
 | ⏳ | BE — `MatchWebSocketController` (`/app/match/{id}/action`) | Jero |
-| ⏳ | BE — `MatchEventPublisher` (Observer) broadcastea events + state | Jero |
-| ⏳ | BE — Filtrado de `MatchStateDTO` por perspectiva del jugador | Jero |
-| ⏳ | BE — Reconexión: re-suscripción reenvía snapshot | Jero |
-| ⏳ | FE — `WebSocketService` singleton (STOMP + exponential backoff) | Bauti |
-| ⏳ | FE — `MatchStateService` con `Observable<MatchState>` | Bauti |
+| ⏳ | FE — `MatchStateService` con `Observable<MatchState>` | Jero |
+| ⏳ | BE — `MatchEventPublisher` (Observer) broadcastea events + state | Mateo Pelado |
+| ⏳ | BE — Filtrado de `MatchStateDTO` por perspectiva del jugador | Mateo Pelado |
+| ⏳ | FE — `WebSocketService` singleton (STOMP + exponential backoff) | Mateo Pelado |
+| ⏳ | BE — Persistir snapshot + log append-only en cada acción (engancha al publisher) | Tronco |
+| ⏳ | BE — Reconexión: re-suscripción reenvía último snapshot | Tronco |
+| ⏳ | BE — Integration test del flow WS end-to-end | Tronco |
+
+> **Criterio del reparto**: los 3 son full-stack — cada uno arranca por una pieza BE distinta (infra/transport, broadcast/filtrado, persistencia/reconexión) y se queda con **al menos una tarea FE o de test** para no encasillarse. El IT WS y la persistencia van juntos porque cubren el mismo flujo (acción → snapshot → reconexión).
 
 ### Orden y dependencias
 
@@ -465,9 +469,16 @@ F2 (idealmente) + F3 done
 ```
 F2 + F4 done
    │
-   ├─► WebSocketConfig ──► MatchWebSocketController ──► MatchEventPublisher ──► filtrado por perspectiva ──► reconexión
+   ├─► WebSocketConfig (Jero) ──► MatchWebSocketController (Jero) ──┐
+   │                                                                 │
+   ├─► MatchEventPublisher (Pelado) ──► Filtrado por perspectiva (Pelado)
+   │                                                                 │
+   ├─► snapshot+log per-action (Tronco) ──► reconexión (Tronco) ─────┤
+   │                                                                 ▼
+   │                                                        IT WS end-to-end (Tronco)
    │
-   └─► FE WebSocketService ──► FE MatchStateService (puede arrancar en paralelo apenas el WS responda)
+   └─► FE WebSocketService (Pelado) ──► FE MatchStateService (Jero)
+       (arranca apenas el BE expone /ws con un evento de eco)
 ```
 
 - BE y FE se pueden testear juntos con dos navegadores apenas BE expone `/ws` y un evento de eco.
@@ -491,20 +502,103 @@ F2 + F4 done
 
 ### Estructura temporal
 
-- **Ventana A** (≈ días 1-6): 3 devs → Fase 5 (WS) · 4 devs → fundaciones + overworld + overlays + matchmaking hasta sala de espera.
+- **Ventana A** (≈ días 1-6): **3 devs** (Tronco, Mateo Pelado, Jero) → Fase 5 (WS) · **4 devs** (Marti, Juli, Bauti, Juan) → fundaciones + overworld + overlays + matchmaking hasta sala de espera.
 - **Ventana B** (≈ días 7-10): los **7 convergen** → tablero jugable (sobre WS ya listo) + transversales (responsive, Nielsen, optimización, QA, integración).
 
-### Status (preliminar)
+### Restricciones de asignación
+
+- **Tareas de Tiled (FD-06/07/08/09) van obligatoriamente a Juan y Bauti**, además de las otras tareas que cada uno toma. Acuerdo del equipo (2026-06-14).
+- **Equidad por commit-count + complejidad**: los 4 de Ventana A reciben entre 4 y 6 tareas; los de Fase 5 se compensan en Ventana B con MB-* y transversales.
+
+### Status — Ventana A (4 devs, frontend-design)
+
+> Referencia completa de cada tarea en [frontend-design-plan.md §6](./frontend-design-plan.md#6-épicas-y-tareas-candidatas-a-issues). Tags: ⭐ Tiled · `[L/M/S]` tamaño.
+
+#### Juan (yo) — Tiled Pewter/Centro + assets + matchmaking + input
+
+| Estado | Tarea | Tag |
+|---|---|---|
+| ⏳ | FD-05 Script `sharp` de recorte de sprites | M |
+| ⏳ | FD-06 Tilesets a `public/assets/tilesets/` | S |
+| ⏳ | FD-07 Mapa Pewter City (Tiled) | ⭐ L |
+| ⏳ | FD-08 Interior Centro Pokémon (Tiled) | ⭐ M |
+| ⏳ | FD-04 Routing/shell overworld + abstracción de input (teclado + táctil) | M |
+| ⏳ | FD-21 Matchmaking overlay (reusa `Match` domain de #123) | L |
+
+#### Bauti — Phaser end-to-end + Tiled Gym
+
+| Estado | Tarea | Tag |
+|---|---|---|
+| ⏳ | FD-01 Phaser 3 + `GameHostComponent` (Scale FIT, `runOutsideAngular`) | M |
+| ⏳ | FD-09 Interior Gym = Trainer Fan Club (Tiled) | ⭐ M |
+| ⏳ | FD-10 BootScene / preload (barra de carga + lazy load de assets) | S |
+| ⏳ | FD-11 Tilemap + colisiones + overhead (culling) | M |
+| ⏳ | FD-12 Player grid-based + animaciones + idle + cámara (State) | M |
+
+#### Marti — Design system + overlays auth/catálogo
+
+| Estado | Tarea | Tag |
+|---|---|---|
+| ⏳ | FD-02 Design system GBA (tokens, Google Fonts, caja/botón/chip/modal) | L |
+| ⏳ | FD-17 Login overlay (restyle + reusa `AuthService`) | M |
+| ⏳ | FD-18 Registro overlay (restyle) | S |
+| ⏳ | FD-19 Pokédex overlay (3 pestañas + Virtual Scroll del catálogo) | L |
+| ⏳ | FD-22 Componente iconos de tipo | S |
+
+#### Juli — GameBridge + NPCs + diálogo + deck builder restyle
+
+| Estado | Tarea | Tag |
+|---|---|---|
+| ⏳ | FD-03 `GameBridge` (Observer/signals: openDialog, openPokedex, requestTeleport, unlockPokedex, inputEnabled) | M |
+| ⏳ | FD-13 NPCs (profesor, enfermera, mesa) + rutinas + interacción (Strategy + Object Pool) | M |
+| ⏳ | FD-16 Componente diálogo NPC GBA (typewriter + blip + `ESPACIO ▸`) | M |
+| ⏳ | FD-20 Deck builder restyle (consume su `DeckValidator` RF-04, Command para deshacer) | L |
+
+#### Compartido Ventana A
 
 | Estado | Tarea | Asignado |
 |---|---|---|
-| ⏳ | Épica 0 — Fundaciones (Phaser 3 + host, design system GBA, GameBridge, routing + input táctil) | Equipo FE (Ventana A) |
-| ⏳ | Épica 1 — Assets (script `sharp` de recorte, tilemaps Tiled: Pewter / Centro / Gym) | Equipo FE (Ventana A) |
-| ⏳ | Épica 2 — Overworld core (tilemap + colisiones, player grid-based, NPCs, puertas/teleport) | Equipo FE (Ventana A) |
-| ⏳ | Épica 3 — Diálogo NPC (DOM GBA, typewriter) | Equipo FE (Ventana A) |
-| ⏳ | Épica 4 — Overlays (login, Pokédex `(P)`, deck builder, matchmaking) | Equipo FE (Ventana A) |
-| ⏳ | Épica 5 — Tablero jugable (`MB-01..12`, consume WS de Fase 5) | Los 7 (Ventana B) |
-| ⏳ | Épica 6 — Transversales (responsive, Nielsen, optimización, QA, integración WS↔matchmaking↔tablero) | Los 7 (Ventana B) |
+| ⏳ | MB-01 Layout estático del tablero (con mocks, adelanto para Ventana B) | Bauti + Juan |
+
+### Status — Ventana B (los 7 convergen)
+
+#### Épica 5 — Tablero jugable (`MB-02..12`) sobre WS de Fase 5
+
+| Estado | Tarea | Asignado |
+|---|---|---|
+| ⏳ | MB-02 Render del estado en vivo (consume stream WS, Observer) | Bauti |
+| ⏳ | MB-03 Mano + drag&drop (Angular CDK) + tap (alternativa táctil) | Marti |
+| ⏳ | MB-04 Highlights de targets válidos | Juan |
+| ⏳ | MB-05 Panel de acciones contextual | Juli |
+| ⏳ | MB-06 Envío de `PlayerAction` por WS + manejo de `ACTION_REJECTED` (Command) | Jero |
+| ⏳ | MB-07 Log de acciones + toasts | Mateo Pelado |
+| ⏳ | MB-08 Condiciones especiales (badges/rotación) | Juan |
+| ⏳ | MB-09 Premios face-down + reveal | Marti |
+| ⏳ | MB-10 Modal de selección de target (Entrenadores) | Juli |
+| ⏳ | MB-11 Pantalla de fin de partida | Tronco |
+| ⏳ | MB-12 UI de reconexión | Jero |
+
+#### Épica 6 — Transversales
+
+| Estado | Tarea | Asignado |
+|---|---|---|
+| ⏳ | FD-RESP Auditoría responsive (mobile/tablet/desktop, targets ≥44px) | Bauti + Marti |
+| ⏳ | FD-NIELSEN Pasada de 10 heurísticas H1-H10 (correcciones) | Juli + Juan |
+| ⏳ | FD-PERF Optimización (atlases, pooling, virtual scroll, lazy load, bundle) | Tronco + Juli |
+| ⏳ | FD-QA Tests unit overlays + diálogo + Playwright E2E del flujo overworld→tablero | Mateo Pelado + Marti |
+| ⏳ | FD-INT Integración WS ↔ matchmaking ↔ tablero (handoff sala→tablero) | Jero + Bauti |
+
+### Equidad estimada (Fase 5 + Fase 6)
+
+| Dev | Carga | Tiled | Notas |
+|---|---|---|---|
+| Juan | 6 V-A + 2 MB + 1 transversal | ✅ 2 maps + tilesets + sharp | Alta complejidad |
+| Bauti | 5 V-A + 1 shared + 1 MB + 2 transversales | ✅ 1 map | Dueño Phaser end-to-end |
+| Marti | 5 V-A + 2 MB + 1 transversal | — | Dueña DS (cimiento L) |
+| Juli | 4 V-A + 2 MB + 1 transversal | — | GameBridge + diálogo + restyle + perf |
+| Tronco | 3 F5 BE + 1 MB + 1 transversal | — | Persistence + reconexión + IT + perf |
+| Mateo Pelado | 2 F5 BE + 1 F5 FE + 1 MB + 1 transversal | — | Publisher + perspectiva + FE WS + QA |
+| Jero | 3 F5 BE + 1 F5 FE + 2 MB + 1 transversal | — | Infra WS + FE MatchState + integración |
 
 ### Orden y dependencias
 
@@ -517,12 +611,16 @@ F2 + F4 done
 **Orden interno:**
 
 ```
-Ventana A (4 devs)                         Ventana B (los 7)
-Épica 0 (fundaciones) ─┐
-Épica 1 (assets) ──────┼─► Épica 2 (overworld) ─► Épica 4 (overlays) ─┐
-Épica 3 (diálogo) ─────┘                                              │
-MB-01 (layout, mock) ────────────────────────────────────────────────┤
-Fase 5 (WS) ──────────────────────► WS listo ─► Épica 5 (MB-02..12) ─► Épica 6 (transversales)
+Ventana A (4 devs)                                Ventana B (los 7)
+─────────────────────────                         ────────────────────────────
+FD-02 (Marti) ─────────────► overlays (Marti/Juli)
+FD-01 (Bauti) ─► FD-03 (Juli) ─► FD-16 (Juli) ─► FD-13 (Juli)
+FD-05 (Juan) ─► FD-06 (Juan) ─► FD-07 (Juan) ─► FD-08 (Juan)
+                              └► FD-09 (Bauti)
+                                                  ► FD-10 ─► FD-11 ─► FD-12 (Bauti) ─► FD-14
+FD-04 (Juan) ──────────────────────────────────┐
+MB-01 mock (Bauti + Juan) ─────────────────────┤
+Fase 5 (Tronco/Pelado/Jero) ──► WS listo ──────┴─► MB-02..12 ─► FD-INT ─► FD-QA
 ```
 
 ### Definition of Done
