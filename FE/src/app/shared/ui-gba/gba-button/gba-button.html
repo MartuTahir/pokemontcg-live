@@ -1,0 +1,17 @@
+<button
+  type="button"
+  class="gba-button"
+  [class.gba-button--primary]="variant() === 'primary'"
+  [class.gba-button--close]="variant() === 'close'"
+  [class.gba-button--loading]="loading()"
+  [disabled]="disabled() || loading()"
+  [attr.aria-busy]="loading()"
+  [attr.title]="hint() ?? null"
+  (click)="onClick()"
+  data-testid="button"
+>
+  @if (loading()) {
+    <span class="gba-button__spinner" aria-hidden="true" data-testid="spinner"></span>
+  }
+  <span class="gba-button__label"><ng-content></ng-content></span>
+</button>

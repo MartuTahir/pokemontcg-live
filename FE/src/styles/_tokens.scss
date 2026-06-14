@@ -87,6 +87,48 @@ $radii: (
 );
 
 // ---------------------------------------------------------------------------
+// GBA design system (FireRed/LeafGreen) — see docs/design-system.md.
+// Additive: the dark-theme tokens above stay until each screen is restyled
+// (FD-17/18/19/20). New screens and ui-gba/ components consume these.
+// ---------------------------------------------------------------------------
+$gba-box: (
+  'bg-top': #f8fbff,
+  'bg-bottom': #e7eefb,
+  'ink': #20283a,
+  'border': #2b3550,
+  'inner-border': #b9c6e0,
+  'shadow-hard': #98a4c4,
+);
+
+$gba-accents: (
+  'red': #e23b3b,
+  'yellow': #ffcb05,
+  'gold': #f6b800,
+  'blue': #2a4fb0,
+);
+
+// Secondary inks, separators and bars (literal token names per the doc).
+$gba-ink: (
+  'ink-medium': #46546f,
+  'ink-faint': #76829e,
+  'separator': #cdd7e8,
+  'bar-bg': #eef3fb,
+);
+
+$gba-fonts: (
+  'pixel': "'Silkscreen', monospace",
+  'mono': "'VT323', monospace",
+  'sans': "'Outfit', system-ui, sans-serif",
+);
+
+$gba-radii: (
+  'chip': 999px,
+  'btn': 11px,
+  'box': 12px,
+  'modal': 18px,
+);
+
+// ---------------------------------------------------------------------------
 // Compile-time accessors (optional sugar for `@use`)
 // ---------------------------------------------------------------------------
 @function color($key) {
@@ -147,6 +189,31 @@ $radii: (
 
     // Radii
     @each $name, $value in $radii {
+      --radius-#{$name}: #{$value};
+    }
+
+    // GBA box surface
+    @each $name, $value in $gba-box {
+      --box-#{$name}: #{$value};
+    }
+
+    // GBA brand accents
+    @each $name, $value in $gba-accents {
+      --accent-#{$name}: #{$value};
+    }
+
+    // GBA secondary inks, separators and bars (literal names)
+    @each $name, $value in $gba-ink {
+      --#{$name}: #{$value};
+    }
+
+    // GBA font families
+    @each $name, $value in $gba-fonts {
+      --font-#{$name}: #{$value};
+    }
+
+    // GBA radii
+    @each $name, $value in $gba-radii {
       --radius-#{$name}: #{$value};
     }
   }
