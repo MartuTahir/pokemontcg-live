@@ -132,11 +132,12 @@ FE/reference/
 
 ### 4.3 Generación (script versionado)
 ```
-cd FE && node scripts/extract-sprites.mjs --inspect   # medir el sheet fuente
-cd FE && node scripts/extract-sprites.mjs             # generar los 8 sub-sheets
-cd FE && node scripts/extract-sprites.mjs --only player_male
+cd FE && npm run sprites:slice:inspect          # medir el sheet fuente
+cd FE && npm run sprites:slice                  # generar los 8 sub-sheets
+cd FE && npm run sprites:slice -- --only player_male
 ```
-Más detalles del pipeline en §9.
+El script vive en `FE/scripts/slice-sprites.mjs` y está documentado en
+`FE/scripts/README.md`. Más detalles del pipeline en §9.
 
 ### 4.4 Carga en Phaser
 - Para los sub-sheets walking (48×96 = 3 cols × 4 filas de 16×24):
@@ -317,7 +318,7 @@ Flujo por escena (lobby, interior de centro, etc.):
 
 ### 9.1 Por qué un solo PNG y no frames sueltos
 El sheet fuente `npc_overworld_full.png` tiene muchos personajes con espaciado de 1 px
-horizontal y vertical. El script `FE/scripts/extract-sprites.mjs` recorta los 12 frames
+horizontal y vertical. El script `FE/scripts/slice-sprites.mjs` recorta los 12 frames
 de cada personaje (16×24 cada uno) **y los recompone en un sub-sheet limpio y regular sin
 gaps** de 3 columnas × 4 filas = 12 frames → imagen final **48×96**. Ese sub-sheet se
 carga una sola vez y Phaser lo indexa solo:

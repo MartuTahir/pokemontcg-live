@@ -13,8 +13,8 @@
     "e2e:stack:up": "bash e2e/scripts/stack-up.sh",
     "e2e:stack:down": "bash e2e/scripts/stack-down.sh",
     "gen:api": "openapi-generator-cli generate -i ../BE/docs/api_doc/swagger.json -g typescript-angular -o src/app/core/api/generated --additional-properties=ngVersion=21.2.0,providedInRoot=true,supportsES6=true,fileNaming=kebab-case,modelPropertyNaming=original,withInterfaces=true",
-    "extract-sprites": "node scripts/extract-sprites.mjs",
-    "extract-sprites:inspect": "node scripts/extract-sprites.mjs --inspect",
+    "sprites:slice": "node scripts/slice-sprites.mjs",
+    "sprites:slice:inspect": "node scripts/slice-sprites.mjs --inspect",
     "prepare": "cd .. && husky"
   },
   "prettier": {
