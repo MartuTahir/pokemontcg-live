@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { authGuard } from './core/guards/auth.guard';
+import { devOnlyGuard } from './core/guards/dev-only.guard';
 import { PokedexPage } from './features/pokedex/pages/pokedex-page/pokedex-page';
 
 export const routes: Routes = [
@@ -78,6 +79,16 @@ export const routes: Routes = [
       import('./features/overworld/game-host/game-host').then(
         (m) => m.GameHost,
       )
+  },
+  {
+    // FD-02: living documentation for the GBA design system. Dev-only —
+    // devOnlyGuard redirects to '' in production builds.
+    path: 'dev/ds',
+    canMatch: [devOnlyGuard],
+    loadComponent: () =>
+      import(
+        './features/dev/design-system-playground/design-system-playground'
+      ).then((m) => m.DesignSystemPlayground)
   },
   {
     path: '**',

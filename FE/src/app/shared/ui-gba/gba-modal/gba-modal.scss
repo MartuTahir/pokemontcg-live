@@ -1,0 +1,43 @@
+.gba-modal__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: radial-gradient(
+    120% 100% at 50% -10%,
+    rgba(20, 30, 48, 0.55),
+    rgba(4, 6, 10, 0.8)
+  );
+  animation: gba-modal-fade 0.18s ease;
+}
+
+.gba-modal__box {
+  position: relative;
+  width: 100%;
+  max-width: min(560px, 100%);
+  max-height: calc(100% - var(--space-8));
+  overflow: auto;
+}
+
+.gba-modal__close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+.gba-modal__content {
+  padding-right: var(--space-8); // clear the close button.
+  font-family: var(--font-sans);
+}
+
+@keyframes gba-modal-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

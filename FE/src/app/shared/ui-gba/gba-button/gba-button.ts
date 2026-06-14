@@ -1,0 +1,31 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+
+export type GbaButtonVariant = 'standard' | 'primary' | 'close';
+
+/**
+ * GBA button. Variants: `standard`, `primary` (gold gradient) and `close` (×).
+ * Supports `disabled` (with an explanatory tooltip — H5) and `loading` (inline
+ * spinner + aria-busy). Touch target ≥ 44px (H7). See docs/design-system.md.
+ */
+@Component({
+  selector: 'gba-button',
+  imports: [],
+  templateUrl: './gba-button.html',
+  styleUrl: './gba-button.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class GbaButton {
+  readonly variant = input<GbaButtonVariant>('standard');
+  readonly disabled = input(false);
+  readonly loading = input(false);
+  /** Tooltip text — typically explains why the button is disabled (H5). */
+  readonly hint = input<string>();
+  readonly pressed = output<void>();
+
+  onClick(): void {
+    if (this.disabled() || this.loading()) {
+      return;
+    }
+    this.pressed.emit();
+  }
+}

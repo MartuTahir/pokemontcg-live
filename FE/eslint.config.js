@@ -30,7 +30,8 @@ module.exports = defineConfig([
         "error",
         {
           type: "element",
-          prefix: "app",
+          // `gba` namespaces the GBA design-system components (shared/ui-gba).
+          prefix: ["app", "gba"],
           style: "kebab-case",
         },
       ],
