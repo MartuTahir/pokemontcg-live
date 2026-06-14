@@ -1,0 +1,339 @@
+# Plan de Implementación — Frontend Design (Overworld GBA + UI TCG + Tablero)
+
+> Documento de planificación para la rama `frontend-design`.
+> Traduce la spec [frontend-assets-spec.md](./frontend-assets-spec.md) en un plan ejecutable y **decomponible en issues**.
+> Basado en el contrato real del backend (`docs/api-contract.md`) y el estado actual del FE.
+>
+> **Restricciones transversales (obligatorias, ver sección 2):** entrega en **10 días corridos**,
+> **responsive**, **10 heurísticas de Nielsen** como base de cada decisión de diseño,
+> **optimización de recursos** y **mejores patrones de diseño** por implementación.
+>
+> **Estado:** planificación cerrada. NADA está implementado todavía.
+
+---
+
+## 0. Contexto verificado (lo que HAY hoy)
+
+**Backend (`BE/`, Spring Boot + JWT):**
+- REST bajo `/api/v1` (JWT): `auth`, `cards` (paginado), `decks` (CRUD + validate), `matches` (create/open/join/state/log/surrender).
+- **WebSocket/STOMP NO implementado** → lo construye **Fase 5** (otro grupo, en paralelo). Hay Observer en el engine (`MatchEventPublisher`) listo para enchufar transporte.
+- **Sin ownership de cartas:** `/cards` = catálogo global; `/decks` = mazos del usuario.
+- Import real: `POST /api/v1/admin/cards/import?set=xy1`.
+
+**Frontend (`FE/`, Angular 21.2.17 standalone + signals · TS 5.9.2 · `@angular/build`/esbuild):**
+- Capa core funcionando y testeada (SE CONSERVA): OpenAPI client, `AuthService` (signals), interceptor JWT, `authGuard`, services (`card`/`deck`/`match`), validación RF-04 (`deck-draft.ts`), modelos.
+- UI actual Angular plano (sin GBA): login, register, deck builder, `match/:id/waiting` (polling).
+- **Phaser NO instalado.** Assets crudos ya en `FE/public/assets/`; `public/assets/maps/` vacío (tilemaps `.json` van ahí); sub-sheets recortados aún no existen (solo `*_full.png`). Mapas de referencia en `FE/reference/maps/`.
+
+---
+
+## 1. Decisiones tomadas
+
+### 1.1 Arquitectura y alcance
+
+| # | Decisión | Resolución |
+|---|----------|-----------|
+| D1 | Overworld ↔ Angular actual | El overworld **reemplaza la capa visual/UX** completa. |
+| D2 | Alcance | **Toda la spec** + **tablero de partida jugable** (ver D6'), decomponible en issues. |
+| D3 | UI compleja | **Opción A pura.** Phaser solo el mundo; **TODA la UI** (diálogos incluidos) es **DOM Angular** con el **único** design system sección 10. → Es además la heurística **H4 (consistencia)** llevada a la arquitectura: una sola fuente de estilo. |
+| D4 | Capa core | **Se conserva intacta.** La UI consume los services existentes. |
+| D5 | Assets | Pipeline de recorte + tilemaps planificados (Épica 1). |
+| D6' | Match en vivo | **DENTRO de alcance** (reemplaza la D6 anterior). El **tablero jugable** consume el WS de Fase 5 y se construye en la **Ventana B** (sección 2.1), cuando el WS ya existe y los 7 convergen. |
+
+### 1.2 Técnicas
+
+| # | Tema | Resolución | Porqué |
+|---|------|-----------|--------|
+| T1 | Phaser | **Phaser 3** (última estable) | Sin peerDeps; compatible Angular 21/TS 5.9/esbuild; ecosistema maduro; lazy load por su peso. |
+| T2 | Movimiento | **Grid-based** (16px) | Fiel a FRLG; simplifica colisiones/triggers/diálogos. |
+| T3 | Montaje Phaser↔Angular | `GameHostComponent` + `ngZone.runOutsideAngular` + `destroy(true)` en `ngOnDestroy` | Performance (el loop 60fps no dispara CD de Angular) + limpieza de memoria. |
+| T4 | Tipografía | **Silkscreen + VT323 + Outfit** (Google Fonts) | UI es DOM → las bitmap fonts de Phaser no aplican. |
+| T5 | Recorte de sprites | **Script Node `sharp`** versionado | Reproducible, auditable, regenerable. |
+
+### 1.3 Diseño del mundo y flujo (resumen — detalle en sección 5)
+
+Mundo = **Pewter City**. Hotkey **(P)** → Pokédex (Perfil / Card Storage = catálogo / Mis Mazos = ver). **Profesor** entrega la Pokédex (gate de sesión). **Enfermera** (Centro Pokémon) → deck builder. **Gym** (interior Trainer Fan Club) → matchmaking: mesa con NPC = buscar, mesa vacía = crear; **puerta bloqueada si `GET /decks` == 0**. Sala de espera → **tablero jugable** (Ventana B, sobre WS).
+
+---
+
+## 2. Restricciones transversales (las 4, obligatorias)
+
+### 2.1 Entrega en 10 días corridos — capacidad y timeline
+
+**Capacidad:** 7 devs. **3** → Fase 5 (WebSocket). **4** → frontend-design (este plan). En **Fase 6 los 7 convergen** a terminar este plan + el tablero.
+
+**Estructura temporal (10 días corridos ≈ 7-8 efectivos):**
+
+```
+VENTANA A (≈ días 1-6)              VENTANA B / Fase 6 (≈ días 7-10)
+─────────────────────────          ─────────────────────────────────
+3 devs → Fase 5 (WS BE+FE)         LOS 7 convergen:
+4 devs → frontend-design:           - terminar overlays/escenas pendientes
+  • Fundaciones (Phaser, DS, bridge) - TABLERO JUGABLE sobre el WS ya listo
+  • Assets (sprites, mapas)          - integración WS ↔ matchmaking ↔ tablero
+  • Overworld + overlays + matchmaking - pulido, QA, responsive, accesibilidad
+  (hasta sala de espera)
+```
+
+**Por qué el tablero cae en Ventana B:** depende del WS (Fase 5). Cuando el WS está listo (fin de Ventana A) y los 7 están disponibles, es el momento natural para construirlo. **Es el punto de convergencia del proyecto.**
+
+**Criterio MVP vs spillover** (cada tarea está etiquetada `[A]` Ventana A o `[B]` Ventana B en la sección 6):
+- **MVP imprescindible (Ventana A):** entrar al mundo, caminar, hablar con profesor, abrir Pokédex, armar mazo (enfermera), entrar al Gym, crear/unir partida hasta la sala de espera.
+- **Convergencia (Ventana B):** tablero jugable + integración WS + pulido transversal.
+
+**Equidad (acordada):** las tareas **fundacionales** (FD-01/02/03) pesan más que el commit-count que generan → se **distribuyen entre los 4** y se reconocen como complejidad alta, no se concentran en una persona.
+
+### 2.2 Responsive
+
+**Regla:** la app funciona en mobile, tablet y desktop. Dos mundos, dos estrategias:
+
+| Capa | Estrategia responsive |
+|---|---|
+| **Phaser (canvas)** | **Scale Manager** en modo `FIT` + `autoCenter`. Resolución lógica base fija (estilo GBA, ej. 240×160 o 320×240) que **escala al viewport** manteniendo aspect ratio (letterbox en los bordes). `pixelArt: true` se mantiene; se acepta escalado no-entero antes que romper el layout. Re-`scale.refresh()` en `resize`. |
+| **UI DOM (overlays)** | CSS responsive sobre el design system: `clamp()`/`max-width`/`min()` en cajas, **CSS Grid `auto-fill`** para catálogos y listas, el diálogo ya es `width: calc(100% - 28px); max-width: 560px` (responsive nativo). Breakpoints mobile/tablet/desktop. **Targets táctiles ≥ 44px** (H7). |
+| **Input** | Abstracción de input (patrón **Strategy**): **teclado** (desktop) + **controles táctiles** (mobile): D-pad virtual para caminar + tap en overlays. La tecla `(P)` tiene botón táctil equivalente. |
+
+> Tarea transversal `FD-RESP` (sección 6) audita responsive en las 3 familias de pantalla.
+
+### 2.3 Heurísticas de Nielsen — base de cada decisión de diseño
+
+Cada decisión de UI se justifica contra estas 10. Las tareas referencian los IDs `H1..H10`.
+
+| ID | Heurística | Cómo se aplica en este proyecto |
+|----|-----------|--------------------------------|
+| **H1** | Visibilidad del estado del sistema | Barra de carga en `BootScene`; indicador de turno y fase en el tablero; banner de (re)conexión WS; contador de cartas vivo en el deck builder; `ESPACIO ▸` parpadeante; toasts de eventos. |
+| **H2** | Correspondencia con el mundo real | Metáforas Pokémon (Pokédex, PC/box, Centro Pokémon, enfermera, profesor, Gym); lenguaje de dominio en español; términos de carta fieles al TCG. |
+| **H3** | Control y libertad del usuario | `ESC` cierra diálogos/modales; cancelar acciones; quitar carta del mazo; botón "Ir al Centro" como salida; rendirse; navegación atrás. |
+| **H4** | Consistencia y estándares | **Un único design system** (sección 10) → es la arquitectura D3. Patrones de botón/modal/chip idénticos en todas las pantallas; convenciones GBA. |
+| **H5** | Prevención de errores | Validación RF-04 viva (impide guardar mazo inválido); gate del Gym (no entrás sin mazo); confirmación en destructivo (borrar mazo, rendirse); **deshabilitar** acciones inválidas en vez de permitir y luego errar. |
+| **H6** | Reconocer antes que recordar | Imágenes de carta + iconos de tipo; acciones como botones contextuales; **highlights de targets válidos** en el tablero; mano visible; nunca pedir IDs de memoria. |
+| **H7** | Flexibilidad y eficiencia | Atajos (`P`, espacio/enter, `ESC`); **drag&drop + click** como alternativas; teleport directo; targets táctiles para mobile. |
+| **H8** | Estética y diseño minimalista | Minimalismo GBA; solo info relevante por pantalla; **divulgación progresiva** (resumen → detalle); sin clutter. |
+| **H9** | Ayudar a reconocer/diagnosticar/recuperar de errores | Mensajes claros (mostrar `reason` de `ACTION_REJECTED`, listar violaciones de mazo, **nunca stacktraces** — usar el shape de error del api-contract); guía ("Necesitás un mazo. Andá al Centro Pokémon."). |
+| **H10** | Ayuda y documentación | Diálogos de NPC como tutorial in-world; onboarding del profesor explica el flujo; hints contextuales. |
+
+### 2.4 Optimización de recursos + mejores patrones
+
+**Optimización (consumo mínimo):**
+- **Assets:** texture atlases (empacar sprites); reusar la imagen de tileset entre capas; **cargar solo** los mapas/sprites de la escena activa y **descargar al salir** (`scene` lifecycle); comprimir PNGs; `game` feature **lazy-loaded** (Angular).
+- **Runtime canvas:** `runOutsideAngular` (T3); **object pooling** para entidades repetidas (NPCs, contadores de daño, tiles); culling de tilemap (Phaser nativo); destruir escenas/texturas al salir; cap de framerate si hace falta.
+- **Runtime Angular:** **signals + OnPush** (CD mínima); `@for` con `track`; **CDK Virtual Scroll** para el catálogo de 146 cartas (no renderizar 146 nodos DOM); `NgOptimizedImage` para estáticos.
+
+**Mejores patrones por implementación:**
+
+| Patrón | Dónde |
+|--------|-------|
+| **State** | Estados del player (idle/walk/talking), de escena, y **fases del match** (DRAW/MAIN/ATTACK). |
+| **Observer** | `GameBridge` (signals), stream de WS, `MatchEventPublisher`. |
+| **Command** | Envío de `PlayerAction` (cada acción = comando) + deshacer en deck builder. |
+| **Strategy** | Rutinas de NPC (quieto/patrulla/gira); **input** (teclado vs táctil). |
+| **Object Pool** | NPCs, contadores de daño, sprites de tile. |
+| **Facade** | Services que envuelven el OpenAPI client (ya existe). |
+| **Adapter** | Mapeo DTOs del BE → modelos de dominio FE (ya existe). |
+| **Flyweight** | Definiciones de carta compartidas (el BE ya lo hace con `CardRegistry`; el FE referencia, no copia). |
+| **Singleton** | `GameBridge`, `WebSocketService` (`providedIn: 'root'`). |
+
+---
+
+## 3. Arquitectura objetivo
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│ Angular (shell, routing, providers, responsive)                      │
+│  ┌──────────────────────────┐   ┌────────────────────────────────┐  │
+│  │ Phaser 3 (canvas)        │   │ UI DOM (overlays, design system)│  │
+│  │  SOLO el mundo:          │   │  TODA la interfaz:              │  │
+│  │  - tilemaps por capas    │◄─►│  - diálogos NPC · Pokédex (P)   │  │
+│  │  - player grid-based     │   │  - login · deck builder         │  │
+│  │  - NPCs (Strategy)       │   │  - matchmaking · TABLERO        │  │
+│  │  - Scale FIT (responsive)│   │  - responsive (Grid/clamp)      │  │
+│  └──────────────────────────┘   └────────────────────────────────┘  │
+│        └────── GameBridge (Observer/signals) ──────┘                 │
+│  ┌────────────────────────────────────────────────────────────────┐ │
+│  │ CORE (se conserva): OpenAPI client · Auth · JWT · guards ·      │ │
+│  │  services (Facade/Adapter) · RF-04 · modelos                   │ │
+│  │  + WebSocketService (Fase 5, Singleton) → stream de MatchState │ │
+│  └────────────────────────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────────────────────────┘
+              │ REST /api/v1   +   WS /ws (STOMP)  →  Backend
+```
+
+---
+
+## 4. Reglas duras
+
+1. Solo assets de la spec, en `FE/public/assets/`. No inventar sprites.
+2. `pixelArt: true`/`NEAREST`; escala ×3 base, Scale Manager `FIT` para responsive.
+3. Escenarios como **tilemaps de Tiled** (capas), nunca tiles a mano.
+4. Solo caminata normal; idle = frame central. Sin bici/surf/batalla.
+5. **Toda** la UI con el **único** design system sección 10 (DOM). Ningún recuadro en canvas. (**H4**)
+6. La capa core no se reescribe.
+7. Movimiento grid-based; gate del Gym derivado de `/decks`.
+8. **Cada decisión de UI se justifica contra una heurística de Nielsen** (sección 2.3).
+9. **Responsive** en mobile/tablet/desktop; targets táctiles ≥ 44px.
+10. **Optimizar recursos** (atlases, pooling, lazy load, virtual scroll) y aplicar el **patrón** indicado por implementación (sección 2.4).
+11. Ante dato faltante de sprite: **medir el sheet**, anotar (9.6 de la spec).
+
+---
+
+## 5. Diseño del mundo y flujo (Pewter City)
+
+```
+1. PROFESOR (NPC, cerca del spawn) → entrega la Pokédex [gate de sesión]  (H2,H10)
+2. POKÉDEX — tecla (P) / botón táctil, 3 pestañas:                        (H2,H7,H8)
+   • Perfil (trainer_card_kit) · Card Storage = catálogo GET /cards (Virtual Scroll)
+   • Mis Mazos = ver GET /decks + botón "Ir al Centro Pokémon" (teleport)
+3. CENTRO POKÉMON → ENFERMERA → deck builder (RF-04 vivo)                 (H1,H5,H6)
+4. GYM (interior Trainer Fan Club) — puerta bloqueada si GET /decks == 0  (H5,H9)
+   • mesa con NPC → buscar partida (lista open + join)
+   • mesa vacía  → crear partida (POST /matches) → sala de espera (polling)
+5. SALA DE ESPERA → TABLERO JUGABLE (Ventana B, sobre WS)                 (H1,H3,H6)
+```
+
+---
+
+## 6. Épicas y tareas (candidatas a issues)
+
+> Formato: **`[Ventana]` objetivo · dep · tags(`[Hx]` heurísticas, `[resp]`, `[perf]`, `[pat:X]`) · tamaño**.
+
+### ÉPICA 0 — Fundaciones técnicas
+
+- **FD-01 `[A]` · Phaser 3 + `GameHostComponent`** — *M* · dep: — · `[perf][resp]` Scale `FIT`, `runOutsideAngular`, `destroy(true)`, lazy feature.
+- **FD-02 `[A]` · Design system GBA (sección 10)** — *L* · dep: — · `[H4][H8][resp]` tokens, Google Fonts, caja/botón/chip/modal base responsive. **Cimiento de consistencia.**
+- **FD-03 `[A]` · `GameBridge`** — *M* · dep: FD-01 · `[pat:Observer]` openDialog/openPokedex/openMatchmaking/requestTeleport/unlockPokedex/inputEnabled.
+- **FD-04 `[A]` · Routing/shell overworld + abstracción de input** — *M* · dep: FD-01 · `[H7][resp][pat:Strategy]` teclado + táctil (D-pad virtual).
+
+### ÉPICA 1 — Pipeline de assets
+
+- **FD-05 `[A]` · Script `sharp` de recorte de sprites** — *M* · dep: — · `[perf]` sub-sheets player/NPC; verificación 9.6.
+- **FD-06 `[A]` · Tilesets a `public/assets/tilesets/`** — *S* · dep: —
+- **FD-07 `[A]` · Mapa Pewter City (Tiled)** — *L* · dep: FD-06 · capas + objetos (spawn, puertas, NPCs, zonas). Plano: `pewter_city.png`.
+- **FD-08 `[A]` · Interior Centro Pokémon (Tiled)** — *M* · dep: FD-06,07
+- **FD-09 `[A]` · Interior Gym = Trainer Fan Club (Tiled)** — *M* · dep: FD-06,07 · 2 mesas como objetos.
+
+### ÉPICA 2 — Overworld core (Phaser)
+
+- **FD-10 `[A]` · BootScene/preload** — *S* · dep: FD-01,05,07 · `[H1][perf]` barra de carga; cargar solo escena activa.
+- **FD-11 `[A]` · Tilemap + colisiones + overhead** — *M* · dep: FD-07,10 · `[perf]` culling.
+- **FD-12 `[A]` · Player grid-based + animaciones + idle + cámara** — *M* · dep: FD-05,11 · `[pat:State]`
+- **FD-13 `[A]` · NPCs (profesor, enfermera, mesa) + rutinas + interacción** — *M* · dep: FD-05,11,03 · `[pat:Strategy][pat:ObjectPool]`
+- **FD-14 `[A]` · Puertas/triggers + teleport** — *M* · dep: FD-07,08,09,12 · `[H3]`
+- **FD-15 `[B]` · (Opcional) Tiles animados** — *S* · dep: FD-11
+
+### ÉPICA 3 — Diálogo de NPC (DOM)
+
+- **FD-16 `[A]` · Componente de diálogo GBA** — *M* · dep: FD-02,03 · `[H1][H2][H10]` typewriter+blip, `ESPACIO ▸`, esc/avanzar, pausa input.
+
+### ÉPICA 4 — Overlays DOM (restyle + reuso core)
+
+- **FD-17 `[A]` · Login / ingreso de nombre** — *M* · dep: FD-02 · `[H2][H9][resp]` reusa `AuthService`.
+- **FD-18 `[A]` · Registro** — *S* · dep: FD-02 · `[H5][H9][resp]`
+- **FD-19 `[A]` · Pokédex overlay (P), 3 pestañas** — *L* · dep: FD-02,03,22 · `[H6][H7][H8][resp][perf:VirtualScroll]`
+- **FD-20 `[A]` · Deck builder (restyle + reuso)** — *L* · dep: FD-02,22 · `[H1][H5][H6][resp][pat:Command]` RF-04 vivo.
+- **FD-21 `[A]` · Matchmaking (buscar/crear/waiting)** — *L* · dep: FD-02,03 · `[H1][H3][H9][resp]` reusa `MatchService`.
+- **FD-22 `[A]` · Iconos de tipo (componente)** — *S* · dep: FD-02 · `[H6]`
+
+### ÉPICA 5 — Tablero de partida jugable (Ventana B — los 7 convergen, sobre WS de Fase 5)
+
+> Depende del **WebSocketService + MatchStateService** que entrega Fase 5. El **layout estático** puede arrancar antes con datos mock.
+
+- **MB-01 `[A→B]` · Layout estático del tablero** — *M* · dep: FD-02 · `[H8][resp]` zonas (activo, banca, mano, descarte, premios, stadium); arranca con mocks en Ventana A.
+- **MB-02 `[B]` · Render del estado en vivo** — *M* · dep: MB-01, WS(F5) · `[H1][pat:Observer]` consume el stream filtrado por perspectiva.
+- **MB-03 `[B]` · Mano + drag&drop / tap** — *M* · dep: MB-02 · `[H6][H7][resp]` Angular CDK + alternativa táctil.
+- **MB-04 `[B]` · Highlights de targets válidos** — *S* · dep: MB-03 · `[H5][H6]`
+- **MB-05 `[B]` · Panel de acciones contextual** — *M* · dep: MB-03 · `[H6][H7]`
+- **MB-06 `[B]` · Envío de `PlayerAction` por WS + manejo de `ACTION_REJECTED`** — *M* · dep: MB-05, WS(F5) · `[H5][H9][pat:Command]`
+- **MB-07 `[B]` · Log de acciones + toasts** — *M* · dep: MB-02 · `[H1]`
+- **MB-08 `[B]` · Condiciones especiales (badges/rotación)** — *S* · dep: MB-02 · `[H6]`
+- **MB-09 `[B]` · Premios face-down + reveal** — *S* · dep: MB-02 · `[H1]`
+- **MB-10 `[B]` · Modal de selección de target (Entrenadores)** — *M* · dep: MB-05 · `[H3][H6]`
+- **MB-11 `[B]` · Pantalla de fin de partida** — *S* · dep: MB-02 · `[H1]`
+- **MB-12 `[B]` · UI de reconexión** — *S* · dep: MB-02, WS(F5) · `[H1][H3][H9]`
+
+### ÉPICA 6 — Transversales (Ventana B, los 7)
+
+- **FD-RESP `[B]` · Auditoría responsive** — *M* · dep: features · mobile/tablet/desktop en las 3 familias de pantalla.
+- **FD-NIELSEN `[B]` · Pasada de heurísticas** — *M* · dep: features · revisar cada pantalla contra H1-H10; corregir.
+- **FD-PERF `[B]` · Optimización** — *M* · dep: features · atlases, pooling, virtual scroll, lazy load, bundle size.
+- **FD-QA `[B]` · Tests** — *M* · dep: todo · unit de overlays/diálogo; e2e Playwright del flujo.
+- **FD-INT `[B]` · Integración WS ↔ matchmaking ↔ tablero** — *M* · dep: FD-21, MB-*, WS(F5) · handoff sala de espera → tablero.
+
+---
+
+## 7. Asignación por frentes (Ventana A, 4 devs)
+
+> Las fundacionales (FD-01/02/03) se reparten para equidad de complejidad, no se concentran.
+
+| Frente | Dev | Tareas Ventana A |
+|--------|-----|------------------|
+| **A — Mundo (Phaser)** | Dev 1 | FD-01, FD-10, FD-11, FD-12, FD-14 |
+| **B — UI/Design system** | Dev 2 | FD-02, FD-16, FD-17, FD-18 |
+| **C — Overlays de datos** | Dev 3 | FD-03, FD-19, FD-20, FD-22 |
+| **D — Assets + matchmaking** | Dev 4 | FD-05, FD-06, FD-07, FD-08, FD-09, FD-21 |
+| compartido | Dev 1+3 | FD-04, FD-13 · MB-01 (layout con mocks) |
+
+**Ventana B (Fase 6):** los **7** sobre la Épica 5 (tablero) + Épica 6 (transversales). Los 3 de WS llegan con el `WebSocketService`/`MatchStateService` ya construidos → enchufan directo a MB-02/06/12.
+
+---
+
+## 8. Critical path
+
+```
+FD-02 ───────────────────────► Épica 4 (overlays)
+FD-01 ─► FD-03 ─► FD-16 ─► FD-13
+FD-05+06 ─► FD-07 ─► FD-08/09 ─► FD-10 ─► FD-11 ─► FD-12 ─► FD-14
+                                                   MB-01 (mock) ──┐
+   Fase 5 (WS) ────────────────────────────────► WS listo ──► MB-02..12 ─► FD-INT ─► FD-QA
+```
+**Cuello de botella:** el WS de Fase 5 habilita MB-02+. Por eso MB arranca por el layout estático (MB-01) en Ventana A y el resto en Ventana B.
+
+---
+
+## 9. Estado de recursos (verificado)
+
+| Recurso | Estado | Nota |
+|---|---|---|
+| `reference/maps/pewter_city.png` | ✅ | Pewter exterior + **Pokémon Center** + Gym rocoso + Mart + casas + Museo. **La spec sección 7 lo mal-etiqueta como "Saffron City"** — es Pewter (verificado). |
+| `reference/maps/trainer_fan_club.png` | ✅ Provisto | 2 mesas + sillas + entrada. Interior del Gym. |
+| `reference/maps/saffron_city.png` | ⚠️ No usado | Resuelto con `trainer_fan_club.png`. |
+| Tilesets | ✅ | A copiar (FD-06). |
+| Sub-sheets recortados / tilemaps `.json` | ❌ A generar | FD-05 / Épica 1. |
+
+---
+
+## 10. Fuera de alcance
+
+- **Backend de WebSocket** (lo hace Fase 5; este plan lo **consume**).
+- Mecánica real de colección/ownership de cartas (el BE no la tiene; "reclamar cartas" es narrativo).
+- Animaciones de tile (FD-15) son opcionales.
+
+---
+
+## 11. Riesgos
+
+| Riesgo | Mitigación |
+|--------|-----------|
+| 10 días corridos es ajustado (~7-8 efectivos) | MVP claro en Ventana A; tablero y transversales en Ventana B con los 7; layout del tablero (MB-01) adelantado con mocks. |
+| Dependencia del WS (Fase 5) para el tablero | MB arranca por layout estático; coordinar el contrato del stream temprano; `FD-INT` como handoff explícito. |
+| Pixel-art responsive (escalado no-entero shimmer) | Scale `FIT` + resolución lógica base; aceptar leve no-entero antes que romper layout; `pixelArt:true`. |
+| Rampa de los 3 de WS al entrar en Ventana B | Plan modular + esta doc; entran por MB-02/06/12 (su zona de WS). |
+| Índices de frames ≠ tabla 9.3 | Verificación visual (FD-05). |
+| Inconsistencia canvas vs DOM | Eliminada por diseño (D3/H4). |
+| Equidad por commit-count | Reconocer que frontend genera más commits y WS menos pero más densos; evaluar por complejidad, no cantidad. |
+
+---
+
+## 12. Checklist de cierre
+
+- [ ] Assets en `public/assets/` y listados en la spec; `pixelArt`/`NEAREST`; ×3 + Scale `FIT`.
+- [ ] Caminata 4 direcciones verificada; sub-sheets 48×64; idle = frame central; naming `<actor>_walk_<dir>`.
+- [ ] Tilemaps por capas (Pewter/Centro/Gym) con `collision`/`overhead`; puertas + teleport + NPCs con zona.
+- [ ] Toda la UI con el único design system (DOM); ningún recuadro en canvas. (**H4**)
+- [ ] Pokédex bloqueada hasta el profesor; Gym bloqueado sin mazo.
+- [ ] Tablero jugable consume el WS; envía `PlayerAction`; maneja `ACTION_REJECTED` sin stacktrace. (**H9**)
+- [ ] **Cada pantalla revisada contra las 10 heurísticas** (FD-NIELSEN).
+- [ ] **Responsive** en mobile/tablet/desktop; targets ≥ 44px. (FD-RESP)
+- [ ] **Optimización** aplicada: atlases, pooling, lazy load, virtual scroll, bundle medido. (FD-PERF)
+- [ ] Patrón correcto por implementación (sección 2.4).
+- [ ] Capa core intacta; la UI consume los services existentes.
+```
