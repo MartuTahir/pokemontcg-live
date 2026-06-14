@@ -1,17 +1,25 @@
-# E2E — Deck builder (#73)
+# E2E — Deck builder (#73) + Matchmaking (#129)
 
-End-to-end tests del deck builder con **Playwright**, última tarea de Fase 3.
-Validan la integración FE↔BE de RF-04 contra el **sistema completo levantado**
-(Angular + API Spring Boot + PostgreSQL + catálogo xy1).
+End-to-end tests con **Playwright** sobre el **sistema completo levantado**
+(Angular + API Spring Boot + PostgreSQL + catálogo xy1) — cierran las Fases
+3 y 4.
 
 ## Qué cubren
 
-- `deck-builder.spec.ts`
+- `deck-builder.spec.ts` (#73, Fase 3)
   - **happy**: login → `/decks` → nuevo mazo → agregar cartas (56 Energía Básica
     + 4 Pokémon Básico = 60 legales) → validación en vivo OK → guardar → el mazo
     aparece en `/decks`.
   - **negativo**: mazo incompleto → botón **Guardar** deshabilitado + violación
     `SIZE_60` (RF-04) visible.
+
+- `matchmaking.spec.ts` (#129, Fase 4)
+  - **happy lobby→waiting**: P1 y P2 corren en `BrowserContext` aislados (mismo
+    browser, distintos storage). P1 crea desde `/lobby` y cae en `/waiting`;
+    P2 ve la partida en `/lobby` y se une; P1 detecta `SETUP` (el indicador de
+    waiting desaparece).
+  - **surrender**: P2 se rinde vía API y el `endReason` queda como `SURRENDER`
+    con `state=FINISHED`.
 
 ## Cómo correrlo
 
