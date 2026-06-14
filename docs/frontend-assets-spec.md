@@ -35,8 +35,8 @@ estética GBA original; NO se moderniza el apartado visual.
 | Parámetro | Valor | Nota |
 |---|---|---|
 | Tile base | **16 × 16 px** | Unidad del mundo FRLG |
-| Sprite overworld (player/NPC) | **16 × 16 px** por frame | Caminata estándar FRLG |
-| Frames por personaje | **3 por dirección × 4 direcciones = 12** | Orden: down, up, left, right |
+| Sprite overworld (player/NPC) | **16 × 24 px** por frame (medido en `npc_overworld_full`, FD-05) | Caminata estándar FRLG (corrige el supuesto inicial de 16×16) |
+| Frames por personaje | **12 en una sola fila horizontal** (3 down · 3 up · 3 left · 3 right) | Excepción: la enfermera tiene **4 frames idle** (uno por dirección) |
 | Patrón de animación de caminata | `[quieto, pie A, quieto, pie B]` | Los 3 frames son: parado, paso-izq, paso-der |
 | Escala de render | **×3** (fija en todo el proyecto) | Ajustable en un solo lugar, nunca por escena |
 | Filtro de textura | `NEAREST` / `pixelArt: true` | Nitidez pixel art |
@@ -96,44 +96,70 @@ FE/reference/
 
 ## 4. Inventario — Sprites animados
 
-### 4.1 `player_sprites_full`
-- **Archivo:** `public/assets/sprites/player/player_sprites_full.png`
-- **Tipo:** spritesheet de personajes jugables (contiene Red/masculino y Leaf/femenino).
-- **Qué se usa:** SOLO la caminata normal de ambos personajes (la franja de 12 frames
-  16×16 de cada uno, arriba a la izquierda de cada bloque "Red"/"Leaf").
-- **Qué se ignora:** correr, bici, surf, pesca, sprites grandes de menú, "Unused" (verde).
-- **Carga en Phaser:**
+> **Fuente única (FD-05):** todos los sub-sheets de personajes (player Y NPCs) se recortan
+> desde `npc_overworld_full.png`. El archivo `player_sprites_full.png` queda como
+> **referencia histórica** y NO se usa en el pipeline — los personajes principales (Red/Leaf)
+> también están dentro del sheet de NPCs, en las dos primeras filas.
+
+### 4.1 `npc_overworld_full` (sheet fuente)
+- **Archivo:** `public/assets/sprites/npcs/npc_overworld_full.png` (238 × 2967 px)
+- **Layout medido (FD-05):**
+  - Cada personaje ocupa **una sola fila horizontal de 12 frames** (no 3×4 como decía
+    la versión anterior de esta spec).
+  - Frame: **16 × 24 px** con **1 px de separación horizontal** entre frames y
+    **1 px de separación vertical** entre filas de personajes.
+  - Origen del primer frame de la fila 0: `left=9, top=42`.
+  - Orden por fila: `[down·A, down·B, down·C, up·A, up·B, up·C, left·A, left·B, left·C, right·A, right·B, right·C]`.
+  - Fondo: mezcla de naranja (`rgb(255,127,39)` = "Used"), verde y blanco según el
+    personaje y a veces **dentro de una misma fila** (ej. enfermera: 3 frames sobre
+    naranja + 1 sobre verde). Por eso el chroma key se samplea **por frame**, no global
+    ni por fila (ver §9.6).
+
+### 4.2 Personajes extraídos (FD-05)
+| Sub-sheet | Fila en el sheet | Frames | Salida (px) | Notas |
+|---|---|---|---|---|
+| `player/player_male.png` | 0 | 12 (walking) | 48 × 96 | Red |
+| `player/player_female.png` | 1 | 12 (walking) | 48 × 96 | Leaf |
+| `npcs/profesor.png` | 3 | 12 (walking) | 48 × 96 | NPC del overworld (FD-13) |
+| `npcs/npc_f2.png` | 5 | 12 (walking) | 48 × 96 | Niña vestido verde |
+| `npcs/npc_m2.png` | 7 | 12 (walking) | 48 × 96 | Chico gordito |
+| `npcs/npc_m1.png` | 11 | 12 (walking) | 48 × 96 | Sr. explorador/guardaparque |
+| `npcs/enfermera.png` | 12 | **4 idle** | 64 × 24 | NPC estático (mostrador del Centro, FD-13). Sub-sheet 4×1: down, up, left, right. |
+| `npcs/npc_f1.png` | 23 | 12 (walking) | 48 × 96 | Chica con coleta |
+
+> El stride vertical entre filas es **25 px** (24 alto + 1 gap) consistente desde la fila 0
+> hasta la 23. El script de FD-05 calcula `top = 42 + row*25` automáticamente.
+
+### 4.3 Generación (script versionado)
+```
+cd FE && node scripts/extract-sprites.mjs --inspect   # medir el sheet fuente
+cd FE && node scripts/extract-sprites.mjs             # generar los 8 sub-sheets
+cd FE && node scripts/extract-sprites.mjs --only player_male
+```
+Más detalles del pipeline en §9.
+
+### 4.4 Carga en Phaser
+- Para los sub-sheets walking (48×96 = 3 cols × 4 filas de 16×24):
   ```js
-  this.load.spritesheet('player_m', 'assets/sprites/player/player_sprites_full.png',
-    { frameWidth: 16, frameHeight: 16 });
+  this.load.spritesheet('player_m', 'assets/sprites/player/player_male.png',
+    { frameWidth: 16, frameHeight: 24 });
   ```
-  > El sheet tiene espaciado irregular: lo más robusto es **recortar primero** los 12
-  > frames de cada personaje a un sub-sheet limpio (`player_male.png`, `player_female.png`)
-  > de 48×64 (3 cols × 4 filas) y cargar ESE. Ver sección 7 (pipeline de recorte).
-- **Animaciones a crear** (sobre el sub-sheet limpio de 3×4):
+  Mapeo de animaciones (sin cambios respecto a la versión anterior):
   | clave | dirección | frames |
   |---|---|---|
   | `walk_down`  | abajo     | 0,1,2 |
   | `walk_up`    | arriba    | 3,4,5 |
   | `walk_left`  | izquierda | 6,7,8 |
   | `walk_right` | derecha   | 9,10,11 |
-  - `frameRate: 6`, `repeat: -1`. Frame "quieto"/idle = frame **central** de cada fila
-    (down=1, up=4, left=7, right=10). NO hay sprite de stand aparte. Ver sección 9.4.
-  - **Troceo, naming de archivos y de animaciones:** ver sección 9 (regla completa).
-- **Cuándo:** el `player_m` o `player_f` según selección del jugador, siempre en el overworld.
 
-### 4.2 `npc_overworld_full`
-- **Archivo:** `public/assets/sprites/npcs/npc_overworld_full.png`
-- **Tipo:** spritesheet vertical (238 × 2967 px) con MUCHOS NPCs, 12 frames cada uno.
-- **Qué se usa:** **6 NPCs** — 3 masculinos y 3 femeninos, los más genéricos/básicos
-  (civiles del top del sheet). Solo caminata normal.
-- **Qué se ignora:** entrenadores temáticos, líderes, Pokémon, vehículos, "Miscellaneous".
-- **Selección concreta (a definir con el agente al modelar cada escena):** elegir 6 bloques
-  de 3×4 frames del bloque "Characters" superior. Recortar cada uno a su propio sub-sheet
-  limpio: `npc_m1.png` … `npc_f3.png` (48×64 c/u).
-- **Carga en Phaser:** igual patrón que el player (frame 16×16; animar `walk_*` con los
-  mismos índices 0-11).
-- **Cuándo:** poblar el lobby; cada NPC con su rutina (quieto, patrulla, o gira a hablar).
+  `frameRate: 6`, `repeat: -1`. Idle = frame central de cada fila (down=1, up=4, left=7, right=10).
+
+- Para la enfermera (64×24 = 4 cols × 1 fila):
+  ```js
+  this.load.spritesheet('enfermera', 'assets/sprites/npcs/enfermera.png',
+    { frameWidth: 16, frameHeight: 24 });
+  // setFrame(0)=down, 1=up, 2=left, 3=right. Sin animación de caminata.
+  ```
 
 ---
 
@@ -290,28 +316,32 @@ Flujo por escena (lobby, interior de centro, etc.):
 > no en nombres de archivo.
 
 ### 9.1 Por qué un solo PNG y no frames sueltos
-Los sheets originales (`*_full.png`) tienen muchos personajes y espaciado irregular. El
-agente extrae, por cada personaje que se vaya a usar, un sub-sheet **limpio y regular** de
-**3 columnas × 4 filas = 12 frames**, cada frame **16×16** → imagen final **48×64**. Ese
-sub-sheet se carga una sola vez y Phaser lo indexa solo:
+El sheet fuente `npc_overworld_full.png` tiene muchos personajes con espaciado de 1 px
+horizontal y vertical. El script `FE/scripts/extract-sprites.mjs` recorta los 12 frames
+de cada personaje (16×24 cada uno) **y los recompone en un sub-sheet limpio y regular sin
+gaps** de 3 columnas × 4 filas = 12 frames → imagen final **48×96**. Ese sub-sheet se
+carga una sola vez y Phaser lo indexa solo:
 ```js
 this.load.spritesheet('player_male',
   'assets/sprites/player/player_male.png',
-  { frameWidth: 16, frameHeight: 16 });   // → frames 0..11 automáticos
+  { frameWidth: 16, frameHeight: 24 });   // → frames 0..11 automáticos
 ```
+La enfermera es la única excepción: 4 frames idle recompuestos en 4×1 = **64×24**
+(ver §4.4 y §4.2).
 
 ### 9.2 Archivos de salida (nombres fijos, todo minúscula)
 ```
-public/assets/sprites/player/player_male.png      # 48×64, 12 frames
-public/assets/sprites/player/player_female.png    # 48×64, 12 frames
-public/assets/sprites/npcs/npc_m1.png             # 3 masculinos
-public/assets/sprites/npcs/npc_m2.png
-public/assets/sprites/npcs/npc_m3.png
-public/assets/sprites/npcs/npc_f1.png             # 3 femeninos
-public/assets/sprites/npcs/npc_f2.png
-public/assets/sprites/npcs/npc_f3.png
+public/assets/sprites/player/player_male.png      # 48×96, 12 frames
+public/assets/sprites/player/player_female.png    # 48×96, 12 frames
+public/assets/sprites/npcs/profesor.png           # 48×96, 12 frames
+public/assets/sprites/npcs/npc_m1.png             # 48×96, civil masculino
+public/assets/sprites/npcs/npc_m2.png             # 48×96
+public/assets/sprites/npcs/npc_f1.png             # 48×96, civil femenino
+public/assets/sprites/npcs/npc_f2.png             # 48×96
+public/assets/sprites/npcs/enfermera.png          # 64×24, 4 frames idle
 ```
-Los `*_full.png` quedan como **fuente inmutable**; nunca se animan directo ni se borran.
+`npc_overworld_full.png` queda como **fuente inmutable**; `player_sprites_full.png` queda
+como referencia histórica (no se usa en el pipeline — los players salen del sheet de NPCs).
 
 ### 9.3 Mapa de frames (idéntico para player y NPCs)
 Cada sub-sheet, en orden de filas:
@@ -351,11 +381,20 @@ player.anims.stop(); player.setFrame(1); // 1=down idle, 4=up, 7=left, 10=right
 ```
 Para cada NPC se replica con su prefijo: `npc_m1_walk_down`, etc.
 
-### 9.6 Verificación obligatoria
+### 9.6 Verificación obligatoria y chroma key
 Antes de fijar los índices, el agente **abre el sub-sheet recortado y lo verifica
 visualmente**. Si el orden de filas no coincide con 9.3 (puede pasar por cómo cae el
 recorte), corrige los índices y **lo deja anotado en este MD**. Lo que se ve en el sheet
 manda sobre la tabla.
+
+**Chroma key (transparencia del fondo) — implementación FD-05:** el sheet mezcla zonas con
+fondo naranja, verde y blanco, e incluso varía **dentro de una misma fila** (la enfermera
+tiene 3 frames naranja + 1 verde). Por eso el script samplea el color de fondo **por
+frame**, leyendo el píxel (0,0) del frame recortado — siempre es bg porque el sprite va
+centrado abajo. Cualquier píxel dentro de la tolerancia ±8 RGB respecto al sample pasa a
+`alpha=0`. Si en el futuro se incorpora un personaje cuyo sprite llegue a la esquina
+superior-izquierda del frame, ajustar la estrategia (sample en otra esquina libre o
+chroma key explícito por personaje).
 
 ---
 
