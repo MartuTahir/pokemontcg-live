@@ -480,55 +480,57 @@ F2 + F4 done
 
 ---
 
-## Fase 6 — Tablero interactivo (deadline 2026-06-21)
+## Fase 6 — Rediseño Frontend (Overworld GBA) + Tablero jugable (deadline 2026-06-21)
 
-**Objetivo**: el frontend tiene un tablero usable con drag & drop. Una partida se puede jugar de inicio a fin manualmente.
+**Objetivo**: el frontend se rehace bajo el **nuevo diseño** de la rama `frontend-design`: overworld estilo Pokémon FRLG en **Phaser 3** embebido en Angular, **toda la UI en DOM con estética GBA** (un único design system, ver [design-system.md](./design-system.md)), y el **tablero de partida jugable** sobre el WebSocket de Fase 5. Los 7 convergen.
 
-> Las issues se crean al cerrar Fase 5. Bauti puede arrancar el layout estático desde mucho antes — ver dependencias.
+> **Plan detallado y decomponible en issues**: [frontend-design-plan.md](./frontend-design-plan.md) (épicas, tareas `FD-xx`/`MB-xx`, dependencias, criterios de aceptación, asignación por frentes).
+> La versión anterior de esta fase (tablero suelto con drag&drop) queda **reescrita** por este plan.
+
+**Restricciones transversales obligatorias**: entrega en **10 días corridos** · **responsive** (mobile/tablet/desktop) · cada decisión de UI justificada contra las **10 heurísticas de Nielsen** · **optimización de recursos** + patrón de diseño por implementación.
+
+### Estructura temporal
+
+- **Ventana A** (≈ días 1-6): 3 devs → Fase 5 (WS) · 4 devs → fundaciones + overworld + overlays + matchmaking hasta sala de espera.
+- **Ventana B** (≈ días 7-10): los **7 convergen** → tablero jugable (sobre WS ya listo) + transversales (responsive, Nielsen, optimización, QA, integración).
 
 ### Status (preliminar)
 
 | Estado | Tarea | Asignado |
 |---|---|---|
-| ⏳ | Layout estático del tablero (ver [design-system.md](./design-system.md)) | Bauti |
-| ⏳ | Drag & drop con Angular CDK | Bauti |
-| ⏳ | Highlights de targets válidos | Bauti |
-| ⏳ | Panel de acciones con botones contextuales | Bauti |
-| ⏳ | Log de acciones visible | Bauti |
-| ⏳ | Notificaciones (toasts) para eventos | Bauti |
-| ⏳ | Visualización de condiciones especiales (rotación + badges) | Bauti |
-| ⏳ | Cartas de Premio con face-down → reveal animado | Bauti |
-| ⏳ | Modal de selección de target para Entrenadores | Bauti |
-| ⏳ | Pantalla de fin de partida con resultado | Bauti |
+| ⏳ | Épica 0 — Fundaciones (Phaser 3 + host, design system GBA, GameBridge, routing + input táctil) | Equipo FE (Ventana A) |
+| ⏳ | Épica 1 — Assets (script `sharp` de recorte, tilemaps Tiled: Pewter / Centro / Gym) | Equipo FE (Ventana A) |
+| ⏳ | Épica 2 — Overworld core (tilemap + colisiones, player grid-based, NPCs, puertas/teleport) | Equipo FE (Ventana A) |
+| ⏳ | Épica 3 — Diálogo NPC (DOM GBA, typewriter) | Equipo FE (Ventana A) |
+| ⏳ | Épica 4 — Overlays (login, Pokédex `(P)`, deck builder, matchmaking) | Equipo FE (Ventana A) |
+| ⏳ | Épica 5 — Tablero jugable (`MB-01..12`, consume WS de Fase 5) | Los 7 (Ventana B) |
+| ⏳ | Épica 6 — Transversales (responsive, Nielsen, optimización, QA, integración WS↔matchmaking↔tablero) | Los 7 (Ventana B) |
 
 ### Orden y dependencias
 
 **Prerrequisitos:**
 
-- **Layout estático puede arrancar apenas Fase 1 esté lista** (con `<app-pokemon-card>` y tokens SCSS, Bauti arma el grid del tablero con datos mockeados).
-- **Drag & drop + paneles interactivos** necesitan Fase 5 (WS funcionando) — son inútiles sin estado real.
-- **Log y notificaciones** dependen de los eventos del `MatchEventPublisher` (Fase 5).
+- **Fase 5 (WS)** habilita el tablero en vivo (`MB-02`+). El `WebSocketService`/`MatchStateService` los entrega Fase 5.
+- **Layout estático del tablero (`MB-01`)** puede arrancar con datos mock en Ventana A, sin esperar a F5.
+- **Fase 3 (deck builder) y Fase 4 (matchmaking)** existentes se **re-estilizan** a GBA y se reusan (la capa core/services se conserva).
 
 **Orden interno:**
 
 ```
-F1 done
-   │
-   └─► Layout estático ──► Drag & drop (necesita F5) ──► Highlights ──► Panel acciones
-                                                              │
-                                                              ├─► Log + toasts
-                                                              ├─► Condiciones especiales
-                                                              ├─► Premios face-down
-                                                              ├─► Modal target
-                                                              └─► Pantalla fin
+Ventana A (4 devs)                         Ventana B (los 7)
+Épica 0 (fundaciones) ─┐
+Épica 1 (assets) ──────┼─► Épica 2 (overworld) ─► Épica 4 (overlays) ─┐
+Épica 3 (diálogo) ─────┘                                              │
+MB-01 (layout, mock) ────────────────────────────────────────────────┤
+Fase 5 (WS) ──────────────────────► WS listo ─► Épica 5 (MB-02..12) ─► Épica 6 (transversales)
 ```
-
-- Bauti **arranca el layout estático cuando termine `<app-pokemon-card>` (#19)**, sin esperar a F5.
-- Apenas F5 le entrega `Observable<MatchState>`, conecta los componentes y arranca el drag & drop.
 
 ### Definition of Done
 
-- Dos navegadores conectados a la misma partida pueden jugar un match completo manualmente, sin intervención del backend más allá de los WS.
+- El usuario entra al overworld (Pewter City), camina, habla con el profesor (desbloquea la Pokédex), arma un mazo con la enfermera del Centro, entra al Gym (con ≥1 mazo) y crea/se une a una partida.
+- El **tablero jugable** consume el estado por WS y permite jugar una partida de inicio a fin; las acciones van por WS y los errores (`ACTION_REJECTED`) se muestran sin stacktrace.
+- Toda la UI sigue el **design system GBA** ([design-system.md](./design-system.md)); ningún recuadro de interfaz dibujado en canvas.
+- **Responsive** verificado en mobile/tablet/desktop; cada pantalla revisada contra las 10 heurísticas de Nielsen; optimización aplicada (atlases, pooling, lazy load, virtual scroll).
 
 ---
 

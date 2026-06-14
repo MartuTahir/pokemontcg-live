@@ -1,0 +1,579 @@
+# RESOURCES.md — Fuente única de verdad de assets (FireRed/LeafGreen → Lobby Phaser)
+
+> Este archivo es el **contrato de uso de assets** para el agente.
+> El agente debe construir el frontend del lobby usando EXCLUSIVAMENTE los recursos
+> listados aquí, respetando las reglas duras de la sección 1.
+
+---
+
+## 1. Contexto y reglas duras
+
+**Proyecto:** TCG Pokémon. Este módulo es el **lobby overworld**: un personaje principal
+camina por un mapa estilo Pokémon FireRed/LeafGreen (GBA), entra a edificios, habla con
+NPCs y accede a funciones del TCG (almacenamiento de cartas/mazos, etc.). Se mantiene la
+estética GBA original; NO se moderniza el apartado visual.
+
+**Stack:** Backend Java · Frontend Angular · Motor de juego **Phaser 3** (embebido en Angular).
+
+**Reglas duras (no negociables):**
+
+1. Usar **solo** los archivos listados en este documento, ubicados en `public/assets/`.
+   No generar, inventar, ni descargar sprites nuevos. No mezclar otras generaciones.
+2. **Pixel-perfect:** filtro de textura `NEAREST`. Prohibido el suavizado/antialiasing.
+   En Phaser: `pixelArt: true` en la config del juego.
+3. **No** redibujar tiles a mano en código. Los escenarios se construyen como **tilemaps**
+   (ver sección 6). Los sprites animados (player, NPCs) van **encima** del tilemap.
+4. De los sheets de player y NPC se usan **únicamente las animaciones de caminata normal**.
+   Ignorar bici, surf, pesca, poses de batalla, etc.
+5. Toda decisión de tamaño/escala/coordenadas sale de este documento. Ante un dato faltante,
+   el agente **mide el sheet** (no asume) y deja registrado el valor; no improvisa.
+
+---
+
+## 2. Convenciones técnicas
+
+| Parámetro | Valor | Nota |
+|---|---|---|
+| Tile base | **16 × 16 px** | Unidad del mundo FRLG |
+| Sprite overworld (player/NPC) | **16 × 16 px** por frame | Caminata estándar FRLG |
+| Frames por personaje | **3 por dirección × 4 direcciones = 12** | Orden: down, up, left, right |
+| Patrón de animación de caminata | `[quieto, pie A, quieto, pie B]` | Los 3 frames son: parado, paso-izq, paso-der |
+| Escala de render | **×3** (fija en todo el proyecto) | Ajustable en un solo lugar, nunca por escena |
+| Filtro de textura | `NEAREST` / `pixelArt: true` | Nitidez pixel art |
+| Color de fondo de sheets | Naranja / verde (legend "Used"/"Unused") | Recortar/transparentar al importar |
+
+> **Importante sobre el orden de frames:** los sheets de spriters-resource tienen
+> espaciado y orden de filas que el agente DEBE verificar visualmente antes de fijar los
+> índices. La sección 4 da el layout esperado; si al recortar no coincide, prevalece lo
+> que se ve en el sheet y se corrige el índice, dejándolo anotado.
+
+---
+
+## 3. Mapa de carpetas
+
+> **Convención de serving (verificada contra `angular.json`):** el build sirve estáticos
+> **solo desde `FE/public/`** (`assets.input: "public"`). Por eso los assets buildeables viven
+> en **`FE/public/assets/`** y se sirven en `/assets/...` — que es exactamente la ruta con la
+> que Phaser los carga (`this.load.image(..., 'assets/tilesets/overworld_main.png')`). **Sin
+> tocar `angular.json`.** Los mapas de referencia van a **`FE/reference/`** (fuera de `public/`,
+> para que **no** se buildeen).
+
+```
+FE/public/assets/                          # se sirve en /assets/...
+  sprites/
+    player/  player_sprites_full.png      # sheet completo masc+fem (FireRed/LeafGreen)
+    npcs/    npc_overworld_full.png        # sheet vertical de todos los NPCs
+  tilesets/
+    overworld_main.png                     # tileset principal de exteriores
+    overworld_extra.png                    # tileset celda de edificios
+    overworld_misc.png                     # tiles sueltos / edificios mini
+    buildings.png                          # edificios grandes pre-armados
+    animated_tiles.png                     # agua, flores, fuentes (animados)
+  maps/                                     # (vacío) tilemaps .json de Tiled van aquí
+  ui/
+    intro_screens.png                      # login / pantalla de nombre / fuente
+    pc_interface.png                        # base visual del storage de cartas/mazos
+    menu_frames.png          — marcos 9-slice de diálogos/menús
+    trainer_card_kit.png     — perfil/tarjeta del jugador
+    bag_screens.png          — inventario de cartas/ítems
+    type_status_icons.png    — iconos de tipo de carta
+    summary_menu.png         — ficha de detalle (opcional)
+    pokemon_menu.png         — patrón de lista (opcional)
+
+FE/reference/
+  maps/                      — mapas originales de referencia (NO se buildean)
+    pokemon_center_mart.png
+    celadon_dept_store.png
+    saffron_city.png
+    pewter_city.png
+    trainer_fan_club.png     — interior del Gym (matchmaking)
+```
+
+> **Nota sobre carpetas:** todas las carpetas en **minúscula** (`sprites/`, `player/`, `npcs/`,
+> `tilesets/`, `ui/`, `maps/`, `reference/`). Los archivos mantienen su nombre `snake_case`.
+
+---
+
+## 4. Inventario — Sprites animados
+
+### 4.1 `player_sprites_full`
+- **Archivo:** `public/assets/sprites/player/player_sprites_full.png`
+- **Tipo:** spritesheet de personajes jugables (contiene Red/masculino y Leaf/femenino).
+- **Qué se usa:** SOLO la caminata normal de ambos personajes (la franja de 12 frames
+  16×16 de cada uno, arriba a la izquierda de cada bloque "Red"/"Leaf").
+- **Qué se ignora:** correr, bici, surf, pesca, sprites grandes de menú, "Unused" (verde).
+- **Carga en Phaser:**
+  ```js
+  this.load.spritesheet('player_m', 'assets/sprites/player/player_sprites_full.png',
+    { frameWidth: 16, frameHeight: 16 });
+  ```
+  > El sheet tiene espaciado irregular: lo más robusto es **recortar primero** los 12
+  > frames de cada personaje a un sub-sheet limpio (`player_male.png`, `player_female.png`)
+  > de 48×64 (3 cols × 4 filas) y cargar ESE. Ver sección 7 (pipeline de recorte).
+- **Animaciones a crear** (sobre el sub-sheet limpio de 3×4):
+  | clave | dirección | frames |
+  |---|---|---|
+  | `walk_down`  | abajo     | 0,1,2 |
+  | `walk_up`    | arriba    | 3,4,5 |
+  | `walk_left`  | izquierda | 6,7,8 |
+  | `walk_right` | derecha   | 9,10,11 |
+  - `frameRate: 6`, `repeat: -1`. Frame "quieto"/idle = frame **central** de cada fila
+    (down=1, up=4, left=7, right=10). NO hay sprite de stand aparte. Ver sección 9.4.
+  - **Troceo, naming de archivos y de animaciones:** ver sección 9 (regla completa).
+- **Cuándo:** el `player_m` o `player_f` según selección del jugador, siempre en el overworld.
+
+### 4.2 `npc_overworld_full`
+- **Archivo:** `public/assets/sprites/npcs/npc_overworld_full.png`
+- **Tipo:** spritesheet vertical (238 × 2967 px) con MUCHOS NPCs, 12 frames cada uno.
+- **Qué se usa:** **6 NPCs** — 3 masculinos y 3 femeninos, los más genéricos/básicos
+  (civiles del top del sheet). Solo caminata normal.
+- **Qué se ignora:** entrenadores temáticos, líderes, Pokémon, vehículos, "Miscellaneous".
+- **Selección concreta (a definir con el agente al modelar cada escena):** elegir 6 bloques
+  de 3×4 frames del bloque "Characters" superior. Recortar cada uno a su propio sub-sheet
+  limpio: `npc_m1.png` … `npc_f3.png` (48×64 c/u).
+- **Carga en Phaser:** igual patrón que el player (frame 16×16; animar `walk_*` con los
+  mismos índices 0-11).
+- **Cuándo:** poblar el lobby; cada NPC con su rutina (quieto, patrulla, o gira a hablar).
+
+---
+
+## 5. Inventario — Tilesets (mundo estático)
+
+> Los tilesets son la **paleta** de celdas 16×16 con la que se arman los mapas. NO son el
+> mapa. El mapa (qué celda va dónde) se arma en **Tiled** y se exporta a `maps/*.json`.
+
+### 5.1 `overworld_main`
+- **Archivo:** `public/assets/tilesets/overworld_main.png` (1096 × 1090)
+- **Tipo:** tileset principal de exteriores FRLG (pasto, caminos, agua, árboles, vallas,
+  escaleras, bordes, interiores varios).
+- **Uso:** base para construir el suelo y la estructura del lobby en Tiled.
+- **Carga en Phaser:**
+  ```js
+  this.load.image('tiles_main', 'assets/tilesets/overworld_main.png');
+  // luego: const ts = map.addTilesetImage('overworld_main', 'tiles_main', 16, 16);
+  ```
+
+### 5.2 `overworld_extra`
+- **Archivo:** `public/assets/tilesets/overworld_extra.png` (477 × 800)
+- **Uso:** tiles de edificios, carteles y animaciones de fuentes.
+
+### 5.3 `overworld_misc`
+- **Archivo:** `public/assets/tilesets/overworld_misc.png` (300 × 450)
+- **Uso:** tiles sueltos + edificios mini ya compuestos (Pokémon Center, Mart, Gym pequeños).
+  Útil para prototipar rápido un edificio sin componerlo tile a tile.
+
+### 5.4 `buildings`
+- **Archivo:** `public/assets/tilesets/buildings.png` (754 × 521)
+- **Tipo:** edificios grandes **pre-ensamblados** (Centro Pokémon, Mart, Gym, Dept. Store,
+  Torre, Lab de Oak, Bike Shop, etc.).
+- **Uso recomendado:** importar como tileset en Tiled y colocar el edificio elegido como un
+  bloque de tiles. **Para cada edificio que se quiera modelar, indicar al agente cuál** y
+  se compone desde aquí (o desde `overworld_misc` si se quiere la versión chica).
+- **Colisión:** la base del edificio bloquea; la puerta es el único tile transitable
+  (trigger de entrada). Ver sección 6.
+
+### 5.5 `animated_tiles`
+- **Archivo:** `public/assets/tilesets/animated_tiles.png` (269 × 390)
+- **Tipo:** tiles **animados** (agua de fuente, flores, etc.).
+- **Uso:** animar mediante frames de tile en Phaser/Tiled. Opcional para v1; agrega vida.
+
+---
+
+## 6. Inventario — UI / Menús
+
+### 6.1 `intro_screens`
+- **Archivo:** `public/assets/ui/intro_screens.png` (500 × 500)
+- **Contiene:** marcos de diálogo, la pantalla **"YOUR NAME?"** con teclado on-screen, la
+  **fuente bitmap** FRLG (mayúsculas, minúsculas, números, símbolos), y retratos.
+- **Uso:** modelar la pantalla de **login / ingreso de nombre** con el look-and-feel y la
+  **tipografía** GBA. La grilla de glifos del fondo sirve para recortar una bitmap font.
+- **Cómo:** recortar el bloque de caracteres a un atlas de fuente (o usar como referencia
+  para una BitmapText de Phaser, `load.bitmapFont`). Marcos de diálogo → 9-slice.
+
+### 6.2 `pc_interface`
+- **Archivo:** `public/assets/ui/pc_interface.png` (641 × 1240)
+- **Contiene:** interfaz de la **PC/PokéBox** (cajas, slots, marcos "PKMN DATA", botones
+  CLOSE/PARTY, fondos de caja, marcos de nombre).
+- **Uso:** base visual del **almacenamiento de cartas y mazos** del TCG. Los slots de PKMN
+  se reinterpretan como slots de carta/mazo. Recortar paneles y botones como sprites de UI
+  (9-slice para los marcos redimensionables).
+- **Nota:** es UI estática, no tilemap. Va en una escena/overlay de Phaser o en un componente
+  Angular superpuesto, según se decida.
+
+### 6.3 UI extendida — PENDIENTE DE DESCARGA
+
+> Recursos de la sección **Menu Elements** de spriters-resource que conviene incorporar para
+> resolver funciones del lobby y la metacapa del TCG **con estética GBA nativa** (en vez de
+> improvisar UI). Descargar y colocar en `public/assets/ui/`. Mientras no estén, el agente NO
+> debe inventar estos elementos: deja la función como placeholder y avisa que falta el asset.
+
+| Archivo destino (sugerido) | Sheet original (Menu Elements) | Para qué sirve en el proyecto |
+|---|---|---|
+| `ui/menu_frames.png` | **Menu Frames** | Marcos de ventana/diálogo 9-slice. Base de **todos** los cuadros de diálogo de NPC, carteles y menús. Unifica el look de toda la UI. **Alta prioridad.** |
+| `ui/trainer_card_kit.png` | **Trainer Card Kit** | **Perfil del jugador**: nombre, avatar, ID, badges, stats. Encaja perfecto como tarjeta de jugador del TCG. **Alta prioridad.** |
+| `ui/bag_screens.png` | **Interface & Bag Screens** | Mochila/bolsa → base visual de un **inventario** de cartas o ítems del jugador. |
+| `ui/type_status_icons.png` | **Type / Status Icons** | Iconos de tipo (fuego, agua, etc.) → reutilizables como **iconos de tipo de carta**. |
+| `ui/summary_menu.png` | **Pokémon Summary Menu** | Molde de **ficha de detalle**. Si se quiere una pantalla de detalle de carta en estilo GBA en vez de moderno. |
+| `ui/pokemon_menu.png` | **Pokémon Menu** | Estructura de menú de lista (party). Útil como patrón para listas seleccionables. Opcional. |
+
+**Convención de uso de marcos:** todos los recuadros redimensionables (diálogos, paneles)
+se implementan con **9-slice** a partir de `menu_frames.png`, para que escalen sin deformar
+el pixel art. La fuente bitmap sale de `intro_screens.png` (sección 6.1).
+
+---
+
+## 7. Mapas de referencia —  (opcional pero recomendado)
+
+> De la sección **Maps (Towns, Buildings, Etc.)** de spriters-resource. NO son assets que se
+> usen directamente: son los mapas **ya ensamblados** del juego original, que sirven de
+> **plano de referencia** para que el agente replique fielmente un edificio/interior en Tiled
+> en vez de inventar su composición. Colocar en `reference/maps/` (fuera de `assets/`, ya que
+> no se cargan en el build). Eliminan ambigüedad al modelar cada edificio entrable.
+
+| Archivo destino (sugerido) | Mapa original | Para qué sirve |
+|---|---|---|
+| `reference/maps/pokemon_center_mart.png` | **Pokémon Center / Mart** | Plano del **interior** del Centro y Mart. Referencia directa para el primer edificio entrable del lobby. **Prioridad.** |
+| `reference/maps/celadon_dept_store.png` | **Celadon Department Store** | Referencia de edificio grande de varios pisos (si se modela una tienda). |
+| `reference/maps/pewter_city.png` | **Pewter City** | Referencia de ciudad densa con muchos edificios, para inspirar el layout del lobby. |
+| `reference/maps/<otros>.png` | (los que hagan falta) | Bajar bajo demanda según qué edificio se decida modelar. |
+
+**Flujo:** al pedir "modelá el Centro Pokémon", el agente abre el mapa de referencia
+correspondiente y lo reconstruye en Tiled con los tilesets de la sección 5, respetando la
+disposición original.
+
+---
+
+## 8. Construcción de escenarios (Tiled → Phaser)
+
+> **Decisión del equipo:** usar **Tiled** 
+
+Flujo por escena (lobby, interior de centro, etc.):
+
+1. En **Tiled**, crear un mapa con tamaño de tile 16×16.
+2. Importar los tilesets necesarios (`overworld_main`, etc.) como *tilesets* del mapa.
+3. Pintar en **capas**, mínimo:
+   - `ground` (suelo, caminos, agua)
+   - `structures` (edificios, árboles, vallas)
+   - `overhead` (copas de árbol / techos altos por donde el player pasa por **detrás**)
+   - `collision` (capa/propiedad que marca tiles intransitables)
+   - capa de **objetos** para puntos de interés: spawn del player, puertas (triggers de
+     entrada), posiciones de NPC, zonas de diálogo.
+4. Exportar a `public/assets/maps/<escena>.json` (formato JSON de Tiled).
+5. En Phaser:
+   ```js
+   this.load.tilemapTiledJSON('lobby', 'assets/maps/lobby.json');
+   // ...
+   const map = this.make.tilemap({ key: 'lobby' });
+   const ts  = map.addTilesetImage('overworld_main', 'tiles_main', 16, 16);
+   map.createLayer('ground', ts);
+   map.createLayer('structures', ts);
+   const over = map.createLayer('overhead', ts);
+   over.setDepth(10);                  // el player camina por detrás
+   const col = map.createLayer('collision', ts);
+   col.setCollisionByProperty({ collides: true });
+   this.physics.add.collider(player, col);
+   ```
+
+**Reglas de profundidad/colisión (errores clásicos a evitar):**
+- El player y NPCs tienen `depth` intermedio; `overhead` siempre por encima.
+- Edificios: cuerpo con colisión, **puerta** transitable con trigger de cambio de escena.
+- NPCs: cuerpo con colisión + zona de interacción al frente para disparar diálogo.
+
+---
+
+## 9. Pipeline de recorte y convención de sprites animados
+
+> **Regla central:** la salida del recorte es **UN sub-sheet PNG por personaje** (grilla de
+> frames), **NUNCA un archivo por frame**. Phaser trocea el sub-sheet por índice
+> automáticamente; partirlo en PNGs sueltos es incorrecto (más requests, sin ventaja).
+> Los nombres "intuitivos" (walk_down, idle, etc.) viven en las **animaciones de código**,
+> no en nombres de archivo.
+
+### 9.1 Por qué un solo PNG y no frames sueltos
+Los sheets originales (`*_full.png`) tienen muchos personajes y espaciado irregular. El
+agente extrae, por cada personaje que se vaya a usar, un sub-sheet **limpio y regular** de
+**3 columnas × 4 filas = 12 frames**, cada frame **16×16** → imagen final **48×64**. Ese
+sub-sheet se carga una sola vez y Phaser lo indexa solo:
+```js
+this.load.spritesheet('player_male',
+  'assets/sprites/player/player_male.png',
+  { frameWidth: 16, frameHeight: 16 });   // → frames 0..11 automáticos
+```
+
+### 9.2 Archivos de salida (nombres fijos, todo minúscula)
+```
+public/assets/sprites/player/player_male.png      # 48×64, 12 frames
+public/assets/sprites/player/player_female.png    # 48×64, 12 frames
+public/assets/sprites/npcs/npc_m1.png             # 3 masculinos
+public/assets/sprites/npcs/npc_m2.png
+public/assets/sprites/npcs/npc_m3.png
+public/assets/sprites/npcs/npc_f1.png             # 3 femeninos
+public/assets/sprites/npcs/npc_f2.png
+public/assets/sprites/npcs/npc_f3.png
+```
+Los `*_full.png` quedan como **fuente inmutable**; nunca se animan directo ni se borran.
+
+### 9.3 Mapa de frames (idéntico para player y NPCs)
+Cada sub-sheet, en orden de filas:
+| Fila | Frames | Dirección |
+|---|---|---|
+| 0 | 0, 1, 2 | abajo (down) |
+| 1 | 3, 4, 5 | arriba (up) |
+| 2 | 6, 7, 8 | izquierda (left) |
+| 3 | 9, 10, 11 | derecha (right) |
+
+Patrón de cada fila: **`[quieto, paso A, quieto, paso B]`** representado en 3 frames como
+`[paso A, QUIETO (centro), paso B]`.
+
+### 9.4 Stand / idle: NO es un sprite aparte
+**No existe un asset de "parado" separado.** El frame de reposo de cada dirección es el
+**frame central** de su fila:
+| Dirección | Frame idle |
+|---|---|
+| down  | 1 |
+| up    | 4 |
+| left  | 7 |
+| right | 10 |
+
+Al detenerse, el actor muestra el frame central de la **última dirección encarada**. El
+agente NO debe buscar, generar ni inventar un sprite de stand: usa estos índices.
+
+### 9.5 Convención de nombres de ANIMACIONES (en código)
+Formato: **`<actor>_walk_<dir>`**. El idle no es animación, es `setFrame(<idle>)`.
+```js
+// ejemplo para player_male
+this.anims.create({ key: 'player_male_walk_down',  frames: this.anims.generateFrameNumbers('player_male', { frames: [0,1,2] }),  frameRate: 6, repeat: -1 });
+this.anims.create({ key: 'player_male_walk_up',    frames: this.anims.generateFrameNumbers('player_male', { frames: [3,4,5] }),  frameRate: 6, repeat: -1 });
+this.anims.create({ key: 'player_male_walk_left',  frames: this.anims.generateFrameNumbers('player_male', { frames: [6,7,8] }),  frameRate: 6, repeat: -1 });
+this.anims.create({ key: 'player_male_walk_right', frames: this.anims.generateFrameNumbers('player_male', { frames: [9,10,11] }), frameRate: 6, repeat: -1 });
+// idle al soltar tecla:
+player.anims.stop(); player.setFrame(1); // 1=down idle, 4=up, 7=left, 10=right
+```
+Para cada NPC se replica con su prefijo: `npc_m1_walk_down`, etc.
+
+### 9.6 Verificación obligatoria
+Antes de fijar los índices, el agente **abre el sub-sheet recortado y lo verifica
+visualmente**. Si el orden de filas no coincide con 9.3 (puede pasar por cómo cae el
+recorte), corrige los índices y **lo deja anotado en este MD**. Lo que se ve en el sheet
+manda sobre la tabla.
+
+---
+
+### 10 # Especificación de Estética — Diálogos y Modales estilo Pokémon GBA
+
+> Todos los diálogos y modales de la interfaz siguen esta estética: caja de mensaje clásica de Pokémon (Game Boy Advance, FireRed/LeafGreen) con detalles modernos (radios suaves, sombras y tipografía limpia).
+
+---
+
+## Tipografías (Google Fonts)
+
+| Rol | Fuente | Uso |
+|-----|--------|-----|
+| Pixel / títulos / diálogos | **Silkscreen** | Títulos, etiquetas, texto de diálogo |
+| Mono retro / números | **VT323** | Descripciones largas y cifras grandes |
+| Sans moderna / UI secundaria | **Outfit** | Subtítulos y datos secundarios |
+
+Render pixel-perfect en sprites e imágenes pixeladas:
+```css
+image-rendering: pixelated;
+```
+
+---
+
+## Superficie de caja (común a diálogos y modales)
+
+| Propiedad | Valor |
+|-----------|-------|
+| Fondo | Degradado vertical `#f8fbff` (arriba) → `#e7eefb` (abajo) |
+| Color de texto base | `#20283a` (tinta oscura azulada) |
+| Borde exterior | `3px solid #2b3550` |
+| Border-radius | `12px` (modales grandes: `18px`) |
+| Sombra dura (retro) | `0 5px 0 #98a4c4` |
+| Sombra difusa (moderna) | `0 16px 36px -12px rgba(0,0,0,.6)` |
+
+### Doble borde interno (pseudo-elemento)
+
+```css
+/* Diálogos y modales estándar */
+inset: 4px;
+border: 1.5px solid #b9c6e0;
+border-radius: 8px;
+pointer-events: none;
+
+/* Modales grandes */
+inset: 5px;
+border-radius: 13px;
+```
+
+---
+
+## Diálogos (caja de NPC / carteles)
+
+### Layout y posición
+
+```css
+position: fixed;
+bottom: 14px;
+left: 50%;
+transform: translateX(-50%);
+width: calc(100% - 28px);
+max-width: 560px;
+```
+
+### Etiqueta de hablante (`who`)
+
+Tab flotante en esquina superior izquierda:
+
+```css
+position: absolute;
+top: -13px;
+left: 14px;
+background: #e23b3b;
+color: #fff;
+border: 2px solid #2b3550;
+border-radius: 7px;
+padding: 3px 10px;
+font-family: Silkscreen;
+font-size: 9px;
+letter-spacing: .5px;
+```
+
+### Texto
+
+- Fuente: **Silkscreen**, `14px`, `line-height: 1.5`
+- Efecto **typewriter**: revela el texto carácter por carácter (~`22ms` por letra)
+- Sonido de **blip** por carácter
+
+### Indicador de avance
+
+```
+ESPACIO ▸
+```
+
+```css
+position: absolute;
+bottom: right;
+font-family: Silkscreen;
+font-size: 8px;
+color: #8a96b4;
+animation: blink 1s step-end infinite;
+```
+
+### Comportamiento
+
+| Acción | Resultado |
+|--------|-----------|
+| `ESPACIO` / `Enter` / Clic (texto en curso) | Completa el texto de golpe |
+| `ESPACIO` / `Enter` / Clic (texto completo) | Avanza a la siguiente línea |
+| Última línea completada | Cierra el diálogo |
+| `ESC` | Cierra el diálogo |
+
+---
+
+## Modales (PC/almacenamiento, detalle de carta, ayuda, etc.)
+
+### Overlay de fondo
+
+```css
+background: radial-gradient(120% 100% at 50% -10%, rgba(20,30,48,.55), rgba(4,6,10,.8));
+animation: fadeIn .18s ease;  /* opacity: 0 → 1 */
+```
+
+### Tipografía interna
+
+| Elemento | Fuente | Tamaño | Color |
+|----------|--------|--------|-------|
+| Encabezados / títulos | Silkscreen | `14–16px` | `#20283a` · `letter-spacing: .5px` |
+| Descripciones y cifras | VT323 | — | — |
+| Subtítulos y datos secundarios | Outfit | — | `#46546f` (medio) / `#76829e` (tenue) |
+
+---
+
+## Botones
+
+### Botón estándar
+
+```css
+background: #fff;
+border: 2px solid #2b3550;
+border-radius: 11px;
+box-shadow: 0 3px 0 #b9c6e0;
+font-family: Silkscreen;
+font-size: 11px;
+```
+
+| Estado | Cambio |
+|--------|--------|
+| `:hover` | Sube `-1px` · borde → `#e23b3b` |
+| `:active` | Baja `2px` |
+
+### Botón primario (acción principal)
+
+```css
+background: linear-gradient(#ffd84a, #f6b800);
+color: #1c1500;
+box-shadow: 0 4px 0 #b88600;
+```
+
+### Botón de cerrar (×)
+
+```css
+width: 38px;
+height: 38px;
+background: #fff;
+border: 2px solid #2b3550;
+border-radius: 10px;
+box-shadow: 0 3px 0 #b9c6e0;
+/* hover: fondo/borde → #e23b3b */
+```
+
+---
+
+## Chips / Pills
+
+```css
+background: #fff;
+border: 2px solid #2b3550;
+border-radius: 999px;
+font-family: Silkscreen;
+font-size: 9px;
+```
+
+Cuando están **activos**: se rellenan con el color de acento correspondiente.
+
+---
+
+## Separadores y barras
+
+| Elemento | Estilo |
+|----------|--------|
+| Separadores internos | `2px solid #cdd7e8` |
+| Barras superior/inferior | `background: #eef3fb` |
+
+---
+
+## Acentos de marca
+
+| Nombre | Color |
+|--------|-------|
+| Rojo Pokémon | `#e23b3b` |
+| Amarillo | `#ffcb05` |
+| Dorado | `#f6b800` |
+| Azul | `#2a4fb0` |
+
+---
+
+> **Regla de coherencia:** mantener esta misma estética en cualquier ventana, modal o diálogo nuevo que se cree, para que toda la interfaz sea consistente.
+
+
+## 11. Checklist para el agente (antes de dar por hecha una escena)
+
+- [ ] ¿Todos los assets usados están en `public/assets/` y listados en este MD?
+- [ ] ¿`pixelArt: true` / `NEAREST` activo? ¿Escala ×3 consistente?
+- [ ] ¿Caminata animada en las 4 direcciones con frames verificados contra el sheet?
+- [ ] ¿Tilemap por capas, con `collision` y `overhead` correctos?
+- [ ] ¿Puertas con trigger y NPCs con zona de interacción?
+- [ ] ¿Solo se usaron caminatas normales (sin bici/surf/batalla)?
+- [ ] ¿Cada personaje es UN sub-sheet 48×64 (no frames sueltos) y el idle usa el frame central?
+- [ ] ¿Las animaciones siguen el naming `<actor>_walk_<dir>`?
+- [ ] ¿La UI (diálogos, perfil, inventario) usa marcos 9-slice de `menu_frames` cuando ya esté disponible?
