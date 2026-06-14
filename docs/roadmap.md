@@ -518,7 +518,7 @@ F2 + F4 done
 | Estado | Issue | Tarea | Tag |
 |---|---|---|---|
 | ✅ | [#224](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/224) | FD-05 Script `sharp` de recorte de sprites | M |
-| ⏳ | [#225](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/225) | FD-06 Tilesets a `public/assets/tilesets/` | S |
+| ✅ | [#225](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/225) | FD-06 Tilesets a `public/assets/tilesets/` | S |
 | ⏳ | [#226](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/226) | FD-07 Mapa Pewter City (Tiled) | ⭐ L |
 | ⏳ | [#227](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/227) | FD-08 Interior Centro Pokémon (Tiled) | ⭐ M |
 | ⏳ | [#228](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/228) | FD-04 Routing/shell overworld + abstracción de input (teclado + táctil) | M |
