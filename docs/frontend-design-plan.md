@@ -54,6 +54,8 @@
 
 Mundo = **Pewter City**. Hotkey **(P)** → Pokédex (Perfil / Card Storage = catálogo / Mis Mazos = ver). **Profesor** entrega la Pokédex (gate de sesión). **Enfermera** (Centro Pokémon) → deck builder. **Gym** (interior Trainer Fan Club) → matchmaking: mesa con NPC = buscar, mesa vacía = crear; **puerta bloqueada si `GET /decks` == 0**. Sala de espera → **tablero jugable** (Ventana B, sobre WS).
 
+> **Museo (FD-07, spillover Ventana B / Fase 7):** se reserva el edificio del Museo de Pewter como **sala de historial de partidas** (lista las partidas jugadas por el usuario con resultado/turnos/oponente y permite abrir un detalle). Marker `museo_door` ya colocado en `pewter_city.json` para no tener que retocar el mapa cuando se implemente la feature. Backend del historial es no-MVP; queda como issue futura.
+
 ---
 
 ## 2. Restricciones transversales (las 4, obligatorias)
