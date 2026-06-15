@@ -22,12 +22,7 @@
       (contextmenu)="onContextMenu($event)"
       [attr.data-testid]="'dpad-' + dir"
     >
-      @switch (dir) {
-        @case ('up')    { ▲ }
-        @case ('down')  { ▼ }
-        @case ('left')  { ◀ }
-        @case ('right') { ▶ }
-      }
+      <span class="gba-dpad__arrow" aria-hidden="true">▶</span>
     </button>
   }
 </div>

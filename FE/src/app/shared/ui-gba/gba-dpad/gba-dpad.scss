@@ -51,6 +51,17 @@
 .gba-dpad__btn--right { grid-column: 3; grid-row: 2; }
 .gba-dpad__btn--down  { grid-column: 2; grid-row: 3; }
 
+// Una sola flecha rotada — garantiza métricas idénticas entre las 4 direcciones
+// (la familia ▲▼◀▶ se renderiza con tamaños distintos en Silkscreen).
+.gba-dpad__arrow {
+  display: inline-block;
+  line-height: 1;
+}
+.gba-dpad__btn--right .gba-dpad__arrow { transform: rotate(0deg); }
+.gba-dpad__btn--down  .gba-dpad__arrow { transform: rotate(90deg); }
+.gba-dpad__btn--left  .gba-dpad__arrow { transform: rotate(180deg); }
+.gba-dpad__btn--up    .gba-dpad__arrow { transform: rotate(-90deg); }
+
 // Estado activo (apretado) — mismo lenguaje visual que gba-button:active.
 .gba-dpad__btn--active,
 .gba-dpad__btn:active {
