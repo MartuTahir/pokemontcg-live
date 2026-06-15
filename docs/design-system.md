@@ -255,3 +255,77 @@ Angular CDK (`@angular/cdk/drag-drop`). **Siempre con alternativa de click-to-se
 - Drag & drop con alternativa click-to-select-then-place.
 - Mensajes de error legibles (no "Error 422", ni stacktraces).
 - Targets táctiles ≥ 44px.
+
+---
+
+## Tono de voz — copies in-game
+
+Lineamientos del lenguaje que usa el juego para hablarle al jugador. **Aplica a TODO el texto que ve el jugador**: títulos, botones, mensajes de estado, errores, diálogos, vacíos, confirmaciones. **No aplica** a comentarios de código, nombres de variables, mensajes técnicos de logs ni a documentación de devs.
+
+### Persona del narrador
+
+El juego le habla al jugador como **el Profesor** (estilo Oak/Birch): un mentor cálido que acompaña la aventura. No es un sistema impersonal ni un NPC concreto del mapa — es la voz transversal del juego.
+
+- **Cálido y motivador siempre**. Aun en errores, el tono sigue siendo de acompañamiento, nunca de reto ni de regaño.
+- **Voseo neutro**, sin modismos regionales. Entendible para cualquier hispanohablante.
+- **Léxico Pokémon como default**: entrenador, combate, rival, Gym, Centro Pokémon, equipo, mazo.
+- **Lenguaje inclusivo**: cero masculino genérico. Nunca usamos "entrenador" como vocativo del jugador ni "jugadores/bienvenido" como saludo. Reformulamos.
+
+### Energía visual del texto
+
+- **Sin emojis**. La estética GBA es pixel art, los emojis chocan.
+- **Exclamaciones puntuales**, reservadas para momentos que las ameritan (transiciones, éxitos, errores importantes). Si todo lleva `!`, nada lo lleva.
+- **MAYÚSCULAS solo en botones cortos** (`CREAR`, `VOLVER`, `ESC`). Nunca en frases.
+- **Cortos pero cálidos**: 1-3 palabras en botones, 1-2 frases breves en mensajes. Si una frase pide tres líneas, parta en dos.
+
+### Manejo de errores y bloqueos
+
+Tres pasos siempre:
+
+1. **Empatía** — reconocer la fricción ("Otra persona se adelantó", "Tu aventura no puede arrancar todavía").
+2. **Narrativa de aventura** — encuadrar el problema dentro del mundo Pokémon, no como un fallo de sistema.
+3. **Acción sugerida** — qué puede hacer el jugador ahora ("Probá con otra mesa", "Pasá por el Centro Pokémon").
+
+Nunca: códigos de error, stacktraces, palabras como "request", "endpoint", "validación", "servidor", "token".
+
+### Cómo nos dirigimos al jugador
+
+- **Si tenemos el username** (sesión activa): usamos el nombre en saludos, transiciones y mensajes de éxito. Ej: *"¡Hola, Juan!"*, *"¡Buen combate, Juan!"*.
+- **Si no lo tenemos**: segunda persona neutra, sin vocativo. Ej: *"¡Qué bueno verte!"*.
+- **Nunca**: "Bienvenido", "Jugador", "Entrenador" como vocativo, "amigo/a", barras (`bienvenido/a`), `@` o `x` inclusivos (rompen el lector de pantalla).
+
+### Tabla de ejemplos — DO / DON'T
+
+| Situación | ✅ DO | ❌ DON'T |
+|---|---|---|
+| Saludo inicial | ¡Hola, Juan! / ¡Qué bueno verte! | ¡Bienvenido! / Welcome back |
+| Botón crear partida | `CREAR COMBATE` | `Create new match` / `Crear nueva partida (60 cartas)` |
+| Botón unirse | `UNIRSE` | `JOIN MATCH` / `Confirmar acceso a la sala` |
+| Botón cancelar | `VOLVER` | `CANCEL` / `Salir del overlay` |
+| Lista vacía | No hay mesas abiertas todavía. ¡Animáte a crear la primera! | No matches found. / Error: empty list. |
+| Estado de espera | Tu rival ya casi llega... | Esperando jugador 2 / Polling match state... |
+| Éxito al crear | ¡Mesa lista! Esperando a tu rival... | Match created successfully (id: 42) |
+| Éxito al entrar a combate | ¡Que empiece el combate! | Redirecting to /match/42 |
+| Error sin mazos | Tu aventura no puede arrancar sin equipo. ¡Acercate al Centro Pokémon! | No tenés mazos válidos. Creá uno antes. |
+| Error mesa llena | ¡Otra persona se adelantó! Probá con otra mesa o creá la tuya. | Error 409: match is full. |
+| Error red caída | El camino se cortó por un momento. Probá de nuevo en unos segundos. | Network error / Failed to fetch |
+| Confirmar cancelar | ¿Seguro que querés dejar la mesa? Tu rival va a tener que buscar otra. | ¿Confirma rendirse? |
+| Cancelado por rival | Tu rival decidió no seguir. Cuando quieras, buscamos otra aventura. | Match cancelled by opponent. |
+| Lista de mesas (título) | Mesas abiertas | Open matches / Partidas disponibles |
+| Tooltip botón ESC | Volver al Gym | Close overlay (ESC) |
+
+### Reglas rápidas para escribir un copy nuevo
+
+1. **Leelo en voz alta**. Si suena a manual de instrucciones, reescribilo.
+2. **Sacale toda palabra técnica**. Reemplazá "request", "estado", "id", "polling", "API" por algo del mundo Pokémon o por nada.
+3. **Pasale el filtro de género**. Tachá cualquier "o" final que sea masculino genérico y reescribí.
+4. **Contá las palabras del botón**. Si pasa de 3, repensalo.
+5. **Si es un error, ¿hay acción sugerida?** Si no, no es un copy terminado.
+
+### Dónde NO aplica este tono
+
+- Comentarios de código y JSDoc → inglés técnico, neutral.
+- Mensajes de log y telemetría → estructurados, sin emoción.
+- Mensajes de `console.error` para devs → técnicos.
+- Commit messages, PR descriptions, ADRs → inglés convencional + conventional commits.
+- Documentación interna de devs (este archivo, el `frontend-design-plan.md`, etc.) → técnico.
