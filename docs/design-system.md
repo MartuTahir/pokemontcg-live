@@ -164,6 +164,7 @@ color: #1c1500;  box-shadow: 0 4px 0 #b88600;
 - `<gba-dpad>` — cruz direccional GBA para input táctil (4 botones contiguos en grid 3×3). Inputs: `active: Set<'up'|'down'|'left'|'right'>`. Outputs: `press`, `release`. Reusa tokens `--box-bg-top/bottom`, `--box-border`, `--box-inner-border`, sombra retro `0 3px 0`, accent rojo en estado activo, focus `--accent-blue`. FD-04 / #228. *(H7)*
 - `<gba-dialog>` — diálogo de NPC (typewriter + blip + tab).
 - `<gba-modal>` — wrapper de modal (overlay + caja grande).
+- `<gba-tabs>` — pestañas tipo lengüeta de fichero para alternar vistas dentro de un mismo modal/box. Inputs: `items: { id, label, controls? }[]`, `activeId: string`, `ariaLabel?: string`. Output: `activeIdChange: string` (compatible con `[(activeId)]`). Navegación: Tab recorre las pestañas en orden, ←/→ saltan cíclicamente, Home/End van a los extremos. Estética: ancho content-hugging con `min-width: 140px`, `inset shadow` inferior que hunde las inactivas, fusión con el contenido vía `box-shadow` strip en la activa. Tokens: `--box-bg-top/bottom`, `--box-border`, `--box-ink`, `--ink-medium`, `--shadow-hard`, `--accent-blue` (focus), `--radius-btn`, `--font-pixel`. Consumers previstos: FD-19 Pokédex (3 tabs), FD-20 Deck Builder, FD-21 Matchmaking. *(H4, H7)*
 - `<gba-toast>` — notificación no bloqueante (premio, knockout). *(H1)*
 - `<app-pokemon-card>` — carta en el tablero. Props: `card`, `hp`, `damageCounters`, `status[]`, `energies[]`, `tool`, `selectable`, `target`. Eventos: `(click)`, `(dragstart)`, `(drop)`.
 - `<gba-energy-icon>` — ícono de tipo (recorta `type_status_icons`). *(H6)*
@@ -255,3 +256,77 @@ Angular CDK (`@angular/cdk/drag-drop`). **Siempre con alternativa de click-to-se
 - Drag & drop con alternativa click-to-select-then-place.
 - Mensajes de error legibles (no "Error 422", ni stacktraces).
 - Targets táctiles ≥ 44px.
+
+---
+
+## Tono de voz — copies in-game
+
+Lineamientos del lenguaje que usa el juego para hablarle al jugador. **Aplica a TODO el texto que ve el jugador**: títulos, botones, mensajes de estado, errores, diálogos, vacíos, confirmaciones. **No aplica** a comentarios de código, nombres de variables, mensajes técnicos de logs ni a documentación de devs.
+
+### Persona del narrador
+
+El juego le habla al jugador como **el Profesor** (estilo Oak/Birch): un mentor cálido que acompaña la aventura. No es un sistema impersonal ni un NPC concreto del mapa — es la voz transversal del juego.
+
+- **Cálido y motivador siempre**. Aun en errores, el tono sigue siendo de acompañamiento, nunca de reto ni de regaño.
+- **Voseo neutro**, sin modismos regionales. Entendible para cualquier hispanohablante.
+- **Léxico Pokémon como default**: entrenador, combate, rival, Gym, Centro Pokémon, equipo, mazo.
+- **Lenguaje inclusivo**: cero masculino genérico. Nunca usamos "entrenador" como vocativo del jugador ni "jugadores/bienvenido" como saludo. Reformulamos.
+
+### Energía visual del texto
+
+- **Sin emojis**. La estética GBA es pixel art, los emojis chocan.
+- **Exclamaciones puntuales**, reservadas para momentos que las ameritan (transiciones, éxitos, errores importantes). Si todo lleva `!`, nada lo lleva.
+- **MAYÚSCULAS solo en botones cortos** (`CREAR`, `VOLVER`, `ESC`). Nunca en frases.
+- **Cortos pero cálidos**: 1-3 palabras en botones, 1-2 frases breves en mensajes. Si una frase pide tres líneas, parta en dos.
+
+### Manejo de errores y bloqueos
+
+Tres pasos siempre:
+
+1. **Empatía** — reconocer la fricción ("Otra persona se adelantó", "Tu aventura no puede arrancar todavía").
+2. **Narrativa de aventura** — encuadrar el problema dentro del mundo Pokémon, no como un fallo de sistema.
+3. **Acción sugerida** — qué puede hacer el jugador ahora ("Probá con otra mesa", "Pasá por el Centro Pokémon").
+
+Nunca: códigos de error, stacktraces, palabras como "request", "endpoint", "validación", "servidor", "token".
+
+### Cómo nos dirigimos al jugador
+
+- **Si tenemos el username** (sesión activa): usamos el nombre en saludos, transiciones y mensajes de éxito. Ej: *"¡Hola, Juan!"*, *"¡Buen combate, Juan!"*.
+- **Si no lo tenemos**: segunda persona neutra, sin vocativo. Ej: *"¡Qué bueno verte!"*.
+- **Nunca**: "Bienvenido", "Jugador", "Entrenador" como vocativo, "amigo/a", barras (`bienvenido/a`), `@` o `x` inclusivos (rompen el lector de pantalla).
+
+### Tabla de ejemplos — DO / DON'T
+
+| Situación | ✅ DO | ❌ DON'T |
+|---|---|---|
+| Saludo inicial | ¡Hola, Juan! / ¡Qué bueno verte! | ¡Bienvenido! / Welcome back |
+| Botón crear partida | `CREAR COMBATE` | `Create new match` / `Crear nueva partida (60 cartas)` |
+| Botón unirse | `UNIRSE` | `JOIN MATCH` / `Confirmar acceso a la sala` |
+| Botón cancelar | `VOLVER` | `CANCEL` / `Salir del overlay` |
+| Lista vacía | No hay mesas abiertas todavía. ¡Animáte a crear la primera! | No matches found. / Error: empty list. |
+| Estado de espera | Tu rival ya casi llega... | Esperando jugador 2 / Polling match state... |
+| Éxito al crear | ¡Mesa lista! Esperando a tu rival... | Match created successfully (id: 42) |
+| Éxito al entrar a combate | ¡Que empiece el combate! | Redirecting to /match/42 |
+| Error sin mazos | Tu aventura no puede arrancar sin equipo. ¡Acercate al Centro Pokémon! | No tenés mazos válidos. Creá uno antes. |
+| Error mesa llena | ¡Otra persona se adelantó! Probá con otra mesa o creá la tuya. | Error 409: match is full. |
+| Error red caída | El camino se cortó por un momento. Probá de nuevo en unos segundos. | Network error / Failed to fetch |
+| Confirmar cancelar | ¿Seguro que querés dejar la mesa? Tu rival va a tener que buscar otra. | ¿Confirma rendirse? |
+| Cancelado por rival | Tu rival decidió no seguir. Cuando quieras, buscamos otra aventura. | Match cancelled by opponent. |
+| Lista de mesas (título) | Mesas abiertas | Open matches / Partidas disponibles |
+| Tooltip botón ESC | Volver al Gym | Close overlay (ESC) |
+
+### Reglas rápidas para escribir un copy nuevo
+
+1. **Leelo en voz alta**. Si suena a manual de instrucciones, reescribilo.
+2. **Sacale toda palabra técnica**. Reemplazá "request", "estado", "id", "polling", "API" por algo del mundo Pokémon o por nada.
+3. **Pasale el filtro de género**. Tachá cualquier "o" final que sea masculino genérico y reescribí.
+4. **Contá las palabras del botón**. Si pasa de 3, repensalo.
+5. **Si es un error, ¿hay acción sugerida?** Si no, no es un copy terminado.
+
+### Dónde NO aplica este tono
+
+- Comentarios de código y JSDoc → inglés técnico, neutral.
+- Mensajes de log y telemetría → estructurados, sin emoción.
+- Mensajes de `console.error` para devs → técnicos.
+- Commit messages, PR descriptions, ADRs → inglés convencional + conventional commits.
+- Documentación interna de devs (este archivo, el `frontend-design-plan.md`, etc.) → técnico.

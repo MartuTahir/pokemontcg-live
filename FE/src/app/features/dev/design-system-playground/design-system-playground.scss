@@ -32,3 +32,16 @@
   gap: var(--space-4);
   align-items: center;
 }
+
+.playground__hint {
+  margin-bottom: var(--space-4);
+  font-family: var(--font-sans);
+  color: var(--color-text-secondary);
+}
+
+// Tabs sentadas pegadas al box: el strip que tapa la línea inferior de
+// <gba-tabs> se fusiona con el borde superior del <gba-box>.
+.playground__tabs-demo gba-box {
+  display: block;
+  margin-top: -2px;
+}

@@ -5,6 +5,7 @@ import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaChip } from '../../../shared/ui-gba/gba-chip/gba-chip';
 import { GbaDpad, GbaDpadDirection } from '../../../shared/ui-gba/gba-dpad/gba-dpad';
 import { GbaModal } from '../../../shared/ui-gba/gba-modal/gba-modal';
+import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 
 /**
  * Living documentation for the GBA design system (issue #235, FD-02).
@@ -12,7 +13,7 @@ import { GbaModal } from '../../../shared/ui-gba/gba-modal/gba-modal';
  */
 @Component({
   selector: 'app-design-system-playground',
-  imports: [GbaBox, GbaButton, GbaChip, GbaDpad, GbaModal],
+  imports: [GbaBox, GbaButton, GbaChip, GbaDpad, GbaModal, GbaTabs],
   templateUrl: './design-system-playground.html',
   styleUrl: './design-system-playground.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,6 +27,16 @@ export class DesignSystemPlayground {
     const set = this.dpadActive();
     return set.size === 0 ? '(ninguna)' : Array.from(set).join(', ');
   });
+
+  readonly tabsItems: readonly GbaTabItem[] = [
+    { id: 'browse', label: 'Mesas abiertas' },
+    { id: 'create', label: 'Crear mesa' },
+  ];
+  readonly activeTab = signal<string>('browse');
+
+  selectTab(id: string): void {
+    this.activeTab.set(id);
+  }
 
   onDpadPress(dir: GbaDpadDirection): void {
     this.dpadActive.update((set) => new Set(set).add(dir));

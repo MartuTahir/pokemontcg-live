@@ -47,6 +47,30 @@
     </gba-modal>
   </section>
 
+  <section class="playground__section" aria-labelledby="ds-tabs">
+    <h2 id="ds-tabs" class="playground__heading">gba-tabs</h2>
+    <p class="playground__hint">
+      FD-21 · pestañas tipo lengüeta de fichero. Estado controlado por el
+      padre; navegación con ←/→, Home/End. Pensado para alternar vistas
+      dentro de un mismo modal/box.
+    </p>
+    <div class="playground__tabs-demo">
+      <gba-tabs
+        [items]="tabsItems"
+        [activeId]="activeTab()"
+        ariaLabel="Demo de pestañas"
+        (activeIdChange)="selectTab($event)"
+      ></gba-tabs>
+      <gba-box>
+        @if (activeTab() === 'browse') {
+          <p>Acá iría la lista de mesas abiertas. Mirá quién te está esperando.</p>
+        } @else {
+          <p>Acá iría el selector de mazo. ¡Empezá un combate nuevo!</p>
+        }
+      </gba-box>
+    </div>
+  </section>
+
   <section class="playground__section" aria-labelledby="ds-dpad">
     <h2 id="ds-dpad" class="playground__heading">gba-dpad</h2>
     <p class="playground__hint">

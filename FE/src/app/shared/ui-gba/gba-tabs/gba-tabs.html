@@ -1,0 +1,24 @@
+<div
+  class="gba-tabs"
+  role="tablist"
+  [attr.aria-label]="ariaLabel() ?? 'Pestañas'"
+  data-testid="gba-tabs"
+>
+  @for (item of items(); track item.id; let i = $index) {
+    <button
+      type="button"
+      role="tab"
+      class="gba-tabs__tab"
+      [class.gba-tabs__tab--active]="item.id === activeId()"
+      [attr.aria-selected]="item.id === activeId()"
+      [attr.aria-controls]="item.controls ?? null"
+      tabindex="0"
+      [id]="'gba-tab-' + item.id"
+      (click)="select(item.id)"
+      (keydown)="onKeydown($event, i)"
+      [attr.data-testid]="'gba-tab-' + item.id"
+    >
+      {{ item.label }}
+    </button>
+  }
+</div>
