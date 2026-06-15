@@ -58,8 +58,13 @@
       >
         ×
       </gba-button>
-      <h3 class="matchmaking-overlay__title">Esperando a tu rival</h3>
-      <p data-testid="waiting-placeholder">Tu rival ya casi llega...</p>
+      @if (currentMatchId(); as id) {
+        <app-matchmaking-waiting-view
+          [matchId]="id"
+          (setupReady)="onWaitingSetup($event)"
+          (cancelled)="onWaitingCancelled()"
+        />
+      }
     </gba-box>
   }
 </gba-modal>

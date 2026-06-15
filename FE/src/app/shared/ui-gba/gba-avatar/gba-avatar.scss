@@ -3,12 +3,14 @@
   line-height: 0;
 }
 
+// Tamaño override-able vía --gba-avatar-size. La inicial escala
+// proporcionalmente con --gba-avatar-initial-size (default 14px para 36px).
 .gba-avatar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: var(--gba-avatar-size, 36px);
+  height: var(--gba-avatar-size, 36px);
   overflow: hidden;
   border: 2px solid var(--box-border);
   border-radius: 50%;
@@ -19,7 +21,7 @@
 
 .gba-avatar__initial {
   font-family: var(--font-pixel);
-  font-size: 14px;
+  font-size: var(--gba-avatar-initial-size, 14px);
   letter-spacing: 0;
   color: #fff;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);

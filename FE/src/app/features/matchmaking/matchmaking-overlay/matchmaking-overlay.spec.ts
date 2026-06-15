@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
 import { DeckService } from '../../../core/services/deck.service';
@@ -28,6 +29,7 @@ describe('MatchmakingOverlay (FD-21)', () => {
     TestBed.configureTestingModule({
       imports: [MatchmakingOverlay],
       providers: [
+        provideRouter([]),
         { provide: MatchService, useValue: matchService },
         { provide: DeckService, useValue: deckService },
       ],

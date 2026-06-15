@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 
 import { GameBridge } from '../../../core/services/game-bridge';
 import { MatchService } from '../../../core/services/match.service';
@@ -19,6 +20,7 @@ import {
 } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import { BrowseView } from '../browse-view/browse-view';
 import { CreateView } from '../create-view/create-view';
+import { WaitingView } from '../waiting-view/waiting-view';
 
 /** Sub-vistas internas del overlay (state machine simple). */
 type View = 'browse' | 'create' | 'waiting';
@@ -40,7 +42,15 @@ type View = 'browse' | 'create' | 'waiting';
  */
 @Component({
   selector: 'app-matchmaking-overlay',
-  imports: [BrowseView, CreateView, GbaBox, GbaButton, GbaModal, GbaTabs],
+  imports: [
+    BrowseView,
+    CreateView,
+    GbaBox,
+    GbaButton,
+    GbaModal,
+    GbaTabs,
+    WaitingView,
+  ],
   templateUrl: './matchmaking-overlay.html',
   styleUrl: './matchmaking-overlay.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +58,7 @@ type View = 'browse' | 'create' | 'waiting';
 export class MatchmakingOverlay {
   private readonly bridge = inject(GameBridge);
   private readonly matches = inject(MatchService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly tabs: readonly GbaTabItem[] = [
@@ -124,6 +135,25 @@ export class MatchmakingOverlay {
   protected onCreateOpenBuilder(): void {
     this.bridge.closeMatchmaking();
     this.bridge.openDeckBuilder();
+  }
+
+  /**
+   * WaitingView detectó que el rival llegó (state = SETUP): cerramos el
+   * overlay y navegamos al tablero.
+   */
+  protected onWaitingSetup(matchId: number): void {
+    this.bridge.closeMatchmaking();
+    void this.router.navigate(['/match', matchId]);
+  }
+
+  /**
+   * WaitingView se canceló (surrender propio o el rival borró la mesa):
+   * volvemos a la pestaña BROWSE para que el jugador busque otra mesa o
+   * cree una nueva.
+   */
+  protected onWaitingCancelled(): void {
+    this.currentMatchId.set(null);
+    this.view.set('browse');
   }
 
   protected close(): void {
