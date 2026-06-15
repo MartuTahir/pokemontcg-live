@@ -1,27 +1,39 @@
 import * as Phaser from 'phaser';
 
+import { GbaLoadingBar } from './loading-bar';
+import { queuePewterAssets } from './pewter-assets';
+
 /**
- * Placeholder boot scene for FD-01 (issue #230).
+ * Location to boot into. Per the per-location scene architecture, this is a real
+ * scene key (it matches a GameBridge `TeleportTarget`), not a generic overworld.
+ */
+const FIRST_SCENE = 'pewter';
+
+/**
+ * BootScene (#232 / FD-10) — replaces the FD-01 placeholder.
  *
- * It only proves the canvas mounts and the render loop runs. FD-10 replaces it
- * with real asset preloading + a loading bar. Per the issue's hard rules, this
- * scene loads NO assets and registers NO input listeners — assets belong to
- * FD-10 (BootScene/preload) and input to FD-04 (InputStrategy).
+ * Preloads the active location's assets (Pewter only — Centro/Gym load lazily on
+ * teleport, §2.4) while showing a GBA loading bar, then hands off to the location
+ * scene. Phaser calls `create()` automatically once `preload()` finishes, so the
+ * transition fires exactly when the bar reaches 100%.
  */
 export class BootScene extends Phaser.Scene {
+  private bar?: GbaLoadingBar;
+
   constructor() {
     super('boot');
   }
 
+  preload(): void {
+    // Draw the bar before queuing so the canvas is never empty (hard rule).
+    this.bar = new GbaLoadingBar(this);
+    this.load.on('progress', (value: number) => this.bar?.setProgress(value));
+    this.load.on('complete', () => this.bar?.destroy());
+
+    queuePewterAssets(this.load);
+  }
+
   create(): void {
-    const { width, height } = this.scale;
-    this.cameras.main.setBackgroundColor('#1a1a2e');
-    this.add
-      .text(width / 2, height / 2, 'OVERWORLD', {
-        fontFamily: 'monospace',
-        fontSize: '16px',
-        color: '#ffffff',
-      })
-      .setOrigin(0.5);
+    this.scene.start(FIRST_SCENE, { spawn: 'pewter' });
   }
 }
