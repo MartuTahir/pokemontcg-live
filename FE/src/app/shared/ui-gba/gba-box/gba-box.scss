@@ -29,3 +29,16 @@
   inset: 5px;
   border-radius: 13px;
 }
+
+// Chromeless: el wrapper se vuelve transparente, sin chrome alguno.
+:host(.gba-box--chromeless) {
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:host(.gba-box--chromeless)::before {
+  display: none;
+}

@@ -1,4 +1,9 @@
-<gba-modal [open]="true" [label]="modalLabel()" (closed)="close()">
+<gba-modal
+  [open]="true"
+  [label]="modalLabel()"
+  [chromeless]="true"
+  (closed)="close()"
+>
   @if (view() !== 'waiting') {
     <gba-tabs
       class="matchmaking-overlay__tabs"
@@ -7,30 +12,45 @@
       ariaLabel="Modo de matchmaking"
       (activeIdChange)="onTabChange($event)"
     />
+    <gba-box class="matchmaking-overlay__panel" data-testid="matchmaking-panel">
+      <gba-button
+        class="matchmaking-overlay__close"
+        variant="ghost-close"
+        hint="Volver al Gym"
+        (pressed)="close()"
+        data-testid="matchmaking-close"
+      >
+        ×
+      </gba-button>
+      @switch (view()) {
+        @case ('browse') {
+          <p data-testid="browse-placeholder">
+            Mirá quién te está esperando para combatir.
+          </p>
+        }
+        @case ('create') {
+          <p data-testid="create-placeholder">
+            ¡Empezá un combate nuevo eligiendo tu mazo!
+          </p>
+        }
+      }
+    </gba-box>
+  } @else {
+    <section
+      class="matchmaking-overlay__panel matchmaking-overlay__panel--solo"
+      data-testid="matchmaking-panel"
+    >
+      <gba-button
+        class="matchmaking-overlay__close"
+        variant="ghost-close"
+        hint="Volver al Gym"
+        (pressed)="close()"
+        data-testid="matchmaking-close"
+      >
+        ×
+      </gba-button>
+      <h3 class="matchmaking-overlay__title">Esperando a tu rival</h3>
+      <p data-testid="waiting-placeholder">Tu rival ya casi llega...</p>
+    </section>
   }
-
-  <section
-    class="matchmaking-overlay__panel"
-    [class.matchmaking-overlay__panel--solo]="view() === 'waiting'"
-    data-testid="matchmaking-panel"
-  >
-    @switch (view()) {
-      @case ('browse') {
-        <p data-testid="browse-placeholder">
-          Mirá quién te está esperando para combatir.
-        </p>
-      }
-      @case ('create') {
-        <p data-testid="create-placeholder">
-          ¡Empezá un combate nuevo eligiendo tu mazo!
-        </p>
-      }
-      @case ('waiting') {
-        <h3 class="matchmaking-overlay__title">Esperando a tu rival</h3>
-        <p data-testid="waiting-placeholder">
-          Tu rival ya casi llega...
-        </p>
-      }
-    }
-  </section>
 </gba-modal>

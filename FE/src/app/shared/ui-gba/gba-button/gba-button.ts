@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
-export type GbaButtonVariant = 'standard' | 'primary' | 'close';
+export type GbaButtonVariant = 'standard' | 'primary' | 'close' | 'ghost-close';
 
 /**
- * GBA button. Variants: `standard`, `primary` (gold gradient) and `close` (×).
- * Supports `disabled` (with an explanatory tooltip — H5) and `loading` (inline
- * spinner + aria-busy). Touch target ≥ 44px (H7). See docs/design-system.md.
+ * GBA button. Variants: `standard`, `primary` (gold gradient), `close` (×) y
+ * `ghost-close` (× sin chrome para modales chromeless). Soporta `disabled`
+ * (con tooltip explicativo — H5) y `loading` (spinner inline + aria-busy).
+ * Touch target ≥ 44px (H7). Ver docs/design-system.md.
  */
 @Component({
   selector: 'gba-button',

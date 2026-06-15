@@ -7,6 +7,8 @@ import {
 } from '@angular/core';
 
 import { GameBridge } from '../../../core/services/game-bridge';
+import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
+import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaModal } from '../../../shared/ui-gba/gba-modal/gba-modal';
 import {
   GbaTabs,
@@ -33,7 +35,7 @@ type View = 'browse' | 'create' | 'waiting';
  */
 @Component({
   selector: 'app-matchmaking-overlay',
-  imports: [GbaModal, GbaTabs],
+  imports: [GbaBox, GbaButton, GbaModal, GbaTabs],
   templateUrl: './matchmaking-overlay.html',
   styleUrl: './matchmaking-overlay.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
