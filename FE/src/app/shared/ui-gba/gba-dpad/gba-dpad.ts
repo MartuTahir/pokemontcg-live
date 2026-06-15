@@ -38,7 +38,13 @@ export class GbaDpad {
   onPointerDown(dir: GbaDpadDirection, event: PointerEvent): void {
     // setPointerCapture: el pointer queda atado al botón hasta el up — sin esto,
     // deslizar el dedo de "up" a "right" no genera nuevos pointerdown en "right".
-    (event.target as Element).setPointerCapture(event.pointerId);
+    // try/catch: navegadores sin soporte o eventos sintéticos en tests pueden
+    // tirar; el D-pad sigue funcionando aunque la captura no esté disponible.
+    try {
+      (event.target as Element).setPointerCapture(event.pointerId);
+    } catch {
+      // graceful degradation — sin captura, pero el press/release sigue andando.
+    }
     event.preventDefault();
     this.press.emit(dir);
   }
