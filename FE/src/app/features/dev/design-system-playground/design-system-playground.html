@@ -123,6 +123,34 @@
     </div>
   </section>
 
+  <section class="playground__section" aria-labelledby="ds-cards">
+    <h2 id="ds-cards" class="playground__heading">card-cell + card-detail</h2>
+    <p class="playground__hint">
+      FD-21 · grilla tipo inventario de cartas (4 cols) + detalle al hacer
+      click. Reusable en el deck builder (FD-20) y donde haya que listar
+      cartas con cantidades. Estética GBA: borde, bajorrelieve, badge de
+      cantidad en el accent rojo del DS.
+    </p>
+    <div class="playground__cards-demo">
+      @if (focusedDemoCard(); as card) {
+        <app-card-detail [card]="card" />
+        <div class="playground__row">
+          <gba-button (pressed)="clearFocusedCard()">REGRESAR</gba-button>
+        </div>
+      } @else {
+        <div class="playground__cards-grid">
+          @for (card of demoCards; track card.id; let i = $index) {
+            <app-card-cell
+              [card]="card"
+              [quantity]="demoCardQuantities[i]"
+              (pressed)="focusCard($event)"
+            />
+          }
+        </div>
+      }
+    </div>
+  </section>
+
   <section class="playground__section" aria-labelledby="ds-dpad">
     <h2 id="ds-dpad" class="playground__heading">gba-dpad</h2>
     <p class="playground__hint">

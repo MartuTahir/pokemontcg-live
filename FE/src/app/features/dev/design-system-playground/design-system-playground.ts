@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 
+import { CardCell } from '../../../shared/components/card-cell/card-cell';
+import { CardDetail } from '../../../shared/components/card-detail/card-detail';
+import type { Card } from '../../../shared/models/card.model';
 import { GbaAvatar } from '../../../shared/ui-gba/gba-avatar/gba-avatar';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
@@ -14,7 +17,17 @@ import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-ta
  */
 @Component({
   selector: 'app-design-system-playground',
-  imports: [GbaAvatar, GbaBox, GbaButton, GbaChip, GbaDpad, GbaModal, GbaTabs],
+  imports: [
+    CardCell,
+    CardDetail,
+    GbaAvatar,
+    GbaBox,
+    GbaButton,
+    GbaChip,
+    GbaDpad,
+    GbaModal,
+    GbaTabs,
+  ],
   templateUrl: './design-system-playground.html',
   styleUrl: './design-system-playground.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,6 +38,52 @@ export class DesignSystemPlayground {
   readonly chipSelected = signal(false);
   readonly loading = signal(false);
   readonly demoUsernames = ['juan', 'Ana', 'Leo', 'Sol', 'Martín', 'juanetecosmic'];
+
+  // Cartas de muestra para card-cell + card-detail.
+  readonly demoCards: readonly Card[] = [
+    {
+      id: 'xy1-1',
+      name: 'Venusaur-EX',
+      type: 'POKEMON_EX',
+      elementType: 'GRASS',
+      hp: 180,
+      weaknessType: 'FIRE',
+      retreatCost: 4,
+      attacks: [
+        { name: 'Poison Powder', cost: ['Grass', 'Colorless', 'Colorless'], damage: '60', text: 'Tu rival queda envenenado.' },
+        { name: 'Jungle Hammer', cost: ['Grass', 'Grass', 'Colorless', 'Colorless'], damage: '90', text: 'Curá 30 a este Pokémon.' },
+      ],
+      imageUrl: 'https://images.pokemontcg.io/xy1/1_hires.png',
+      setCode: 'xy1',
+      cardNumber: '1',
+    },
+    {
+      id: 'xy1-10',
+      name: 'Pansage',
+      type: 'POKEMON_BASICO',
+      elementType: 'GRASS',
+      hp: 60,
+      weaknessType: 'FIRE',
+      retreatCost: 1,
+      attacks: [
+        { name: 'Vine Whip', cost: ['Grass'], damage: '10' },
+      ],
+      imageUrl: 'https://images.pokemontcg.io/xy1/10_hires.png',
+      setCode: 'xy1',
+      cardNumber: '10',
+    },
+    {
+      id: 'xy1-132',
+      name: 'Grass Energy',
+      type: 'ENERGIA_BASICA',
+      elementType: 'GRASS',
+      imageUrl: 'https://images.pokemontcg.io/xy1/132_hires.png',
+      setCode: 'xy1',
+      cardNumber: '132',
+    },
+  ];
+  readonly demoCardQuantities = [4, 2, 56];
+  readonly focusedDemoCard = signal<Card | null>(null);
   readonly dpadActive = signal<ReadonlySet<GbaDpadDirection>>(new Set());
   readonly dpadActiveLabel = computed(() => {
     const set = this.dpadActive();
@@ -75,5 +134,13 @@ export class DesignSystemPlayground {
 
   toggleLoading(): void {
     this.loading.update((value) => !value);
+  }
+
+  focusCard(card: Card): void {
+    this.focusedDemoCard.set(card);
+  }
+
+  clearFocusedCard(): void {
+    this.focusedDemoCard.set(null);
   }
 }

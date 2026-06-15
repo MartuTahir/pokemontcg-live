@@ -1,0 +1,80 @@
+@let c = card();
+
+<article class="card-detail" data-testid="card-detail">
+  <header class="card-detail__header">
+    <h3 class="card-detail__name" data-testid="card-detail-name">{{ c.name }}</h3>
+    @if (c.hp !== undefined && c.hp !== null) {
+      <span class="card-detail__hp" data-testid="card-detail-hp">
+        <span class="card-detail__hp-value">{{ c.hp }}</span> HP
+      </span>
+    }
+  </header>
+
+  <div class="card-detail__body">
+    <img
+      class="card-detail__image"
+      [src]="c.imageUrl"
+      [alt]="c.name"
+      loading="lazy"
+    />
+
+    <dl class="card-detail__stats">
+      <div class="card-detail__stat">
+        <dt>Tipo</dt>
+        <dd>{{ typeLabel() }}</dd>
+      </div>
+      @if (elementLabel(); as e) {
+        <div class="card-detail__stat">
+          <dt>Elemento</dt>
+          <dd>{{ e }}</dd>
+        </div>
+      }
+      @if (weaknessLabel(); as w) {
+        <div class="card-detail__stat">
+          <dt>Debilidad</dt>
+          <dd>{{ w }}</dd>
+        </div>
+      }
+      @if (resistanceLabel(); as r) {
+        <div class="card-detail__stat">
+          <dt>Resistencia</dt>
+          <dd>{{ r }}</dd>
+        </div>
+      }
+      @if (c.retreatCost !== undefined && c.retreatCost !== null) {
+        <div class="card-detail__stat">
+          <dt>Retirada</dt>
+          <dd>{{ c.retreatCost }}</dd>
+        </div>
+      }
+      <div class="card-detail__stat">
+        <dt>Nº</dt>
+        <dd>{{ c.setCode }}-{{ c.cardNumber ?? '?' }}</dd>
+      </div>
+    </dl>
+  </div>
+
+  @if (c.attacks?.length) {
+    <section class="card-detail__attacks" data-testid="card-detail-attacks">
+      <h4 class="card-detail__section-title">Ataques</h4>
+      @for (attack of c.attacks; track attack.name) {
+        <article class="card-detail__attack">
+          <header class="card-detail__attack-header">
+            <span class="card-detail__attack-name">{{ attack.name }}</span>
+            @if (attack.damage) {
+              <span class="card-detail__attack-damage">{{ attack.damage }}</span>
+            }
+          </header>
+          @if (attack.cost.length) {
+            <span class="card-detail__attack-cost">
+              Costo: {{ attack.cost.join(' · ') }}
+            </span>
+          }
+          @if (attack.text) {
+            <p class="card-detail__attack-text">{{ attack.text }}</p>
+          }
+        </article>
+      }
+    </section>
+  }
+</article>

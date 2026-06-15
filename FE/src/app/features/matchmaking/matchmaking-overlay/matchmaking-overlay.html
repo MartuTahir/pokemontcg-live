@@ -31,14 +31,21 @@
           />
         }
         @case ('create') {
-          <p data-testid="create-placeholder">
-            ¡Empezá un combate nuevo eligiendo tu mazo!
-          </p>
+          <app-matchmaking-create-view
+            (requestCreate)="onCreateConfirm($event)"
+            (requestDeckBuilder)="onCreateOpenBuilder()"
+            (back)="close()"
+          />
+          @if (createError(); as msg) {
+            <p class="matchmaking-overlay__error" data-testid="create-error">
+              {{ msg }}
+            </p>
+          }
         }
       }
     </gba-box>
   } @else {
-    <section
+    <gba-box
       class="matchmaking-overlay__panel matchmaking-overlay__panel--solo"
       data-testid="matchmaking-panel"
     >
@@ -53,6 +60,6 @@
       </gba-button>
       <h3 class="matchmaking-overlay__title">Esperando a tu rival</h3>
       <p data-testid="waiting-placeholder">Tu rival ya casi llega...</p>
-    </section>
+    </gba-box>
   }
 </gba-modal>

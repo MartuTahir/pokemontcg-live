@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
 
+import { DeckService } from '../../../core/services/deck.service';
 import { GameBridge } from '../../../core/services/game-bridge';
 import { MatchService } from '../../../core/services/match.service';
 
@@ -14,12 +15,22 @@ describe('MatchmakingOverlay (FD-21)', () => {
   beforeEach(() => {
     const matchService = jasmine.createSpyObj<MatchService>('MatchService', [
       'listOpen',
+      'create',
     ]);
     matchService.listOpen.and.returnValue(of([]));
+    matchService.create.and.returnValue(of(123));
+
+    const deckService = jasmine.createSpyObj<DeckService>('DeckService', [
+      'list',
+    ]);
+    deckService.list.and.returnValue(of([]));
 
     TestBed.configureTestingModule({
       imports: [MatchmakingOverlay],
-      providers: [{ provide: MatchService, useValue: matchService }],
+      providers: [
+        { provide: MatchService, useValue: matchService },
+        { provide: DeckService, useValue: deckService },
+      ],
     });
     bridge = TestBed.inject(GameBridge);
   });
@@ -42,8 +53,7 @@ describe('MatchmakingOverlay (FD-21)', () => {
 
   function isCreateVisible(): boolean {
     return (
-      fixture.nativeElement.querySelector('[data-testid="create-placeholder"]')
-      !== null
+      fixture.debugElement.query(By.css('app-matchmaking-create-view')) !== null
     );
   }
 

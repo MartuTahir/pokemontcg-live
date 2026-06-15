@@ -1,12 +1,15 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { GameBridge } from '../../../core/services/game-bridge';
+import { MatchService } from '../../../core/services/match.service';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaModal } from '../../../shared/ui-gba/gba-modal/gba-modal';
@@ -15,6 +18,7 @@ import {
   type GbaTabItem,
 } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import { BrowseView } from '../browse-view/browse-view';
+import { CreateView } from '../create-view/create-view';
 
 /** Sub-vistas internas del overlay (state machine simple). */
 type View = 'browse' | 'create' | 'waiting';
@@ -36,13 +40,15 @@ type View = 'browse' | 'create' | 'waiting';
  */
 @Component({
   selector: 'app-matchmaking-overlay',
-  imports: [BrowseView, GbaBox, GbaButton, GbaModal, GbaTabs],
+  imports: [BrowseView, CreateView, GbaBox, GbaButton, GbaModal, GbaTabs],
   templateUrl: './matchmaking-overlay.html',
   styleUrl: './matchmaking-overlay.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MatchmakingOverlay {
   private readonly bridge = inject(GameBridge);
+  private readonly matches = inject(MatchService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly tabs: readonly GbaTabItem[] = [
     { id: 'browse', label: 'Mesas abiertas' },
@@ -50,6 +56,9 @@ export class MatchmakingOverlay {
   ];
 
   protected readonly view = signal<View>('browse');
+  /** Id de la mesa propia cuando estamos en WAITING (la trae c8). */
+  protected readonly currentMatchId = signal<number | null>(null);
+  protected readonly createError = signal<string | null>(null);
 
   /** Label de aria del modal — varía según la sub-vista. */
   protected readonly modalLabel = computed(() =>
@@ -82,6 +91,39 @@ export class MatchmakingOverlay {
   /** BrowseView (empty state) pidió pasar a la pestaña de crear mesa. */
   protected onBrowseCreate(): void {
     this.view.set('create');
+  }
+
+  /**
+   * CreateView confirmó. Pegamos al backend; en éxito guardamos el matchId
+   * y saltamos a la sala de espera, en error volvemos a CREATE con un copy
+   * amigable.
+   */
+  protected onCreateConfirm(deckId: number): void {
+    this.createError.set(null);
+    this.matches
+      .create(deckId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (matchId) => {
+          this.currentMatchId.set(matchId);
+          this.view.set('waiting');
+        },
+        error: () => {
+          this.createError.set(
+            'La mesa no se pudo armar. Probá de nuevo en unos segundos.',
+          );
+        },
+      });
+  }
+
+  /**
+   * CreateView (empty state) pidió ir al Centro Pokémon (deck builder).
+   * Cerramos matchmaking y abrimos el deck builder vía el bridge — el shell
+   * hace el swap visual automáticamente.
+   */
+  protected onCreateOpenBuilder(): void {
+    this.bridge.closeMatchmaking();
+    this.bridge.openDeckBuilder();
   }
 
   protected close(): void {
