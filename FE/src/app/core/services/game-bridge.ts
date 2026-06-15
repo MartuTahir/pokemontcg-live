@@ -1,0 +1,157 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+
+import { TokenStorageService } from './token-storage.service';
+
+/** localStorage namespace for the per-user "Pokédex unlocked" flag. */
+const UNLOCK_KEY_PREFIX = 'pkm_pokedex_unlocked';
+
+/** Payload the scene sends to the UI to render a dialog box (FD-16). */
+export interface DialogPayload {
+  /** Who is speaking — an NPC id or display name. */
+  speaker: string;
+  /** Ordered lines to show, one screen at a time. */
+  lines: string[];
+}
+
+/** How the matchmaking overlay (FD-21) should open. */
+export type MatchmakingMode = 'browse' | 'create';
+
+/** Destinations the teleport can target. */
+export type TeleportTarget = 'centro' | 'gym' | 'pewter';
+
+/**
+ * Singleton bridge between the Phaser scene and the Angular DOM UI (FD-03).
+ *
+ * Phaser and the UI never touch each other directly: the scene emits intent
+ * through the signals below and the UI reacts, and vice-versa (Observer). This
+ * service only coordinates state — it never talks HTTP.
+ */
+@Injectable({ providedIn: 'root' })
+export class GameBridge {
+  private readonly tokens = inject(TokenStorageService);
+
+  /** Open dialog box, or `null` when none is showing. Scene → UI. */
+  private readonly _dialog = signal<DialogPayload | null>(null);
+  readonly dialog = this._dialog.asReadonly();
+
+  /** Whether the Pokédex overlay (FD-19) is open. */
+  private readonly _pokedexOpen = signal(false);
+  readonly pokedexOpen = this._pokedexOpen.asReadonly();
+
+  /** Active matchmaking mode (FD-21), or `null` when closed. */
+  private readonly _matchmaking = signal<MatchmakingMode | null>(null);
+  readonly matchmaking = this._matchmaking.asReadonly();
+
+  /** Whether the deck builder overlay (FD-20) is open. */
+  private readonly _deckBuilderOpen = signal(false);
+  readonly deckBuilderOpen = this._deckBuilderOpen.asReadonly();
+
+  /** Pending teleport the scene must perform, or `null`. UI/scene → scene. */
+  private readonly _teleportRequest = signal<TeleportTarget | null>(null);
+  readonly teleportRequest = this._teleportRequest.asReadonly();
+
+  /**
+   * Whether the player has unlocked the Pokédex (the professor grants it once).
+   * Persisted in localStorage, namespaced per user, so it survives reloads.
+   */
+  private readonly _pokedexUnlocked = signal(this.readUnlocked());
+  readonly pokedexUnlocked = this._pokedexUnlocked.asReadonly();
+
+  /**
+   * Whether the scene should accept player input. Goes `false` while any
+   * overlay is open so the player can't walk behind a dialog/menu.
+   */
+  readonly inputEnabled = computed(
+    () =>
+      this._dialog() === null &&
+      !this._pokedexOpen() &&
+      this._matchmaking() === null &&
+      !this._deckBuilderOpen(),
+  );
+
+  // --- Scene → UI ----------------------------------------------------------
+
+  /** NPC interaction: ask the UI to show a dialog box. */
+  openDialog(payload: DialogPayload): void {
+    this._dialog.set(payload);
+  }
+
+  /** Touch input / `P` key: ask the UI to open the Pokédex. */
+  openPokedex(): void {
+    this._pokedexOpen.set(true);
+  }
+
+  /** Matchmaking NPC: ask the UI to open the matchmaking overlay. */
+  openMatchmaking(mode: MatchmakingMode): void {
+    this._matchmaking.set(mode);
+  }
+
+  /** Nurse NPC: ask the UI to open the deck builder. */
+  openDeckBuilder(): void {
+    this._deckBuilderOpen.set(true);
+  }
+
+  // --- UI → Scene ----------------------------------------------------------
+
+  /** UI closed the dialog; the player's TalkingState ends. */
+  closeDialog(): void {
+    this._dialog.set(null);
+  }
+
+  /** UI closed the Pokédex overlay. */
+  closePokedex(): void {
+    this._pokedexOpen.set(false);
+  }
+
+  /** UI closed the matchmaking overlay. */
+  closeMatchmaking(): void {
+    this._matchmaking.set(null);
+  }
+
+  /** UI closed the deck builder overlay. */
+  closeDeckBuilder(): void {
+    this._deckBuilderOpen.set(false);
+  }
+
+  // --- Teleport ------------------------------------------------------------
+
+  /** Request the scene to move the player to another map. */
+  requestTeleport(target: TeleportTarget): void {
+    this._teleportRequest.set(target);
+  }
+
+  /** Scene calls this once it has performed the pending teleport. */
+  consumeTeleport(): void {
+    this._teleportRequest.set(null);
+  }
+
+  // --- Persistent state ----------------------------------------------------
+
+  /** The professor calls this when his intro dialog ends. Persists per user. */
+  unlockPokedex(): void {
+    this._pokedexUnlocked.set(true);
+    localStorage.setItem(this.storageKey(), 'true');
+  }
+
+  /** Reads the persisted flag for the current user on construction. */
+  private readUnlocked(): boolean {
+    return localStorage.getItem(this.storageKey()) === 'true';
+  }
+
+  /** Per-user localStorage key, derived from the JWT `sub` claim. */
+  private storageKey(): string {
+    return `${UNLOCK_KEY_PREFIX}:${this.userId()}`;
+  }
+
+  /** Extracts a stable user id from the JWT, or `'anon'` when unavailable. */
+  private userId(): string {
+    const token = this.tokens.token;
+    if (!token) return 'anon';
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1] ?? ''));
+      return String(payload.sub ?? 'anon');
+    } catch {
+      return 'anon';
+    }
+  }
+}

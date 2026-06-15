@@ -1,0 +1,117 @@
+import { TestBed } from '@angular/core/testing';
+
+import { GameBridge } from './game-bridge';
+
+/** TOKEN_KEY used by TokenStorageService — kept in sync for the per-user test. */
+const TOKEN_KEY = 'pkm_auth_token';
+
+describe('GameBridge', () => {
+  /** Builds the singleton lazily so tests can seed localStorage first. */
+  function bridge(): GameBridge {
+    return TestBed.inject(GameBridge);
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({});
+  });
+
+  afterEach(() => localStorage.clear());
+
+  it('starts with input enabled and nothing open', () => {
+    const b = bridge();
+    expect(b.inputEnabled()).toBeTrue();
+    expect(b.dialog()).toBeNull();
+    expect(b.pokedexOpen()).toBeFalse();
+  });
+
+  it('openDialog updates the dialog signal', () => {
+    const b = bridge();
+    const payload = { speaker: 'Profesor', lines: ['Hola', 'Bienvenido'] };
+
+    b.openDialog(payload);
+
+    expect(b.dialog()).toEqual(payload);
+  });
+
+  it('disables input while a dialog is open and re-enables on close', () => {
+    const b = bridge();
+
+    b.openDialog({ speaker: 'NPC', lines: ['...'] });
+    expect(b.inputEnabled()).toBeFalse();
+
+    b.closeDialog();
+    expect(b.dialog()).toBeNull();
+    expect(b.inputEnabled()).toBeTrue();
+  });
+
+  it('toggles the Pokédex overlay and pauses input', () => {
+    const b = bridge();
+
+    b.openPokedex();
+    expect(b.pokedexOpen()).toBeTrue();
+    expect(b.inputEnabled()).toBeFalse();
+
+    b.closePokedex();
+    expect(b.pokedexOpen()).toBeFalse();
+    expect(b.inputEnabled()).toBeTrue();
+  });
+
+  it('opens and closes matchmaking with the requested mode', () => {
+    const b = bridge();
+
+    b.openMatchmaking('create');
+    expect(b.matchmaking()).toBe('create');
+    expect(b.inputEnabled()).toBeFalse();
+
+    b.closeMatchmaking();
+    expect(b.matchmaking()).toBeNull();
+  });
+
+  it('toggles the deck builder overlay', () => {
+    const b = bridge();
+
+    b.openDeckBuilder();
+    expect(b.deckBuilderOpen()).toBeTrue();
+    expect(b.inputEnabled()).toBeFalse();
+
+    b.closeDeckBuilder();
+    expect(b.deckBuilderOpen()).toBeFalse();
+  });
+
+  it('queues a teleport request and clears it once consumed', () => {
+    const b = bridge();
+
+    b.requestTeleport('gym');
+    expect(b.teleportRequest()).toBe('gym');
+
+    b.consumeTeleport();
+    expect(b.teleportRequest()).toBeNull();
+  });
+
+  it('unlockPokedex persists to localStorage and flips the signal', () => {
+    const b = bridge();
+    expect(b.pokedexUnlocked()).toBeFalse();
+
+    b.unlockPokedex();
+
+    expect(b.pokedexUnlocked()).toBeTrue();
+    expect(localStorage.getItem('pkm_pokedex_unlocked:anon')).toBe('true');
+  });
+
+  it('hydrates pokedexUnlocked from a previous session', () => {
+    localStorage.setItem('pkm_pokedex_unlocked:anon', 'true');
+
+    expect(bridge().pokedexUnlocked()).toBeTrue();
+  });
+
+  it('namespaces the persisted flag per user (JWT sub)', () => {
+    const jwt = `h.${btoa(JSON.stringify({ sub: '42' }))}.s`;
+    localStorage.setItem(TOKEN_KEY, jwt);
+
+    bridge().unlockPokedex();
+
+    expect(localStorage.getItem('pkm_pokedex_unlocked:42')).toBe('true');
+    expect(localStorage.getItem('pkm_pokedex_unlocked:anon')).toBeNull();
+  });
+});
