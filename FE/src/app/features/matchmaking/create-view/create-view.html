@@ -1,6 +1,6 @@
 @if (inspectingId() === null) {
   <header class="create-view__header">
-    <h2 class="create-view__title">Elegí tu mazo</h2>
+    <h2 class="create-view__title">{{ title() }}</h2>
   </header>
 
   @if (loading()) {
@@ -80,7 +80,7 @@
         (pressed)="onConfirm()"
         data-testid="create-confirm"
       >
-        CREAR MESA
+        {{ primaryLabel() }}
       </gba-button>
     }
   </div>

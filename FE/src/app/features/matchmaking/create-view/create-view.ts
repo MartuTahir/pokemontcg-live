@@ -4,6 +4,7 @@ import {
   DestroyRef,
   computed,
   inject,
+  input,
   output,
   signal,
 } from '@angular/core';
@@ -18,15 +19,21 @@ import { DeckInspector } from '../deck-inspector/deck-inspector';
 const LEGAL_DECK_SIZE = 60;
 
 /**
- * Sub-vista CREATE del overlay de matchmaking (FD-21, #229).
+ * Sub-vista CREATE/JOIN del overlay de matchmaking (FD-21, #229).
  *
  * Lista los mazos del jugador (`GET /decks`), marca los legales (60 cartas)
  * como seleccionables y los incompletos como bloqueados. Cuando ninguno
  * llega a 60, ofrece una salida narrativa al Centro Pokémon (deck builder).
  *
- * Smart container: maneja su propia carga y el estado de selección. Emite
- * `requestCreate(deckId)` cuando el jugador confirma; el padre encadena la
- * llamada al `MatchService.create()` y la transición a WAITING.
+ * Reusa el mismo picker para los dos flujos: crear mesa nueva (sin
+ * `joinMatchId`) o unirse a una existente (`joinMatchId` con el id de
+ * la mesa). El título y el label del botón principal cambian según el
+ * modo, y el output al confirmar es distinto: `requestCreate(deckId)`
+ * para crear, `requestJoin({matchId, deckId})` para unirse.
+ *
+ * TODO(FD-20): cuando el deck builder consuma este mismo picker, extraer
+ * un componente DeckPicker compartido y dejar a CreateView solo el wrapper
+ * de modo crear.
  */
 @Component({
   selector: 'app-matchmaking-create-view',
@@ -47,12 +54,24 @@ export class CreateView {
   /** Mazo bajo inspección o `null` cuando estamos en la lista. */
   protected readonly inspectingId = signal<number | null>(null);
 
+  /** Id de la mesa a la que el jugador quiere unirse; null = modo crear mesa nueva. */
+  readonly joinMatchId = input<number | null>(null);
+
+  protected readonly isJoinMode = computed(() => this.joinMatchId() !== null);
+  protected readonly title = computed(() =>
+    this.isJoinMode() ? 'Elegí con qué mazo te sumás' : 'Elegí tu mazo',
+  );
+  protected readonly primaryLabel = computed(() =>
+    this.isJoinMode() ? 'UNIRME' : 'CREAR MESA',
+  );
+
   protected readonly legalDecks = computed(() =>
     this.allDecks().filter((deck) => deck.cardCount === LEGAL_DECK_SIZE),
   );
   protected readonly hasAnyLegal = computed(() => this.legalDecks().length > 0);
 
   readonly requestCreate = output<number>();
+  readonly requestJoin = output<{ matchId: number; deckId: number }>();
   readonly requestDeckBuilder = output<void>();
   readonly back = output<void>();
 
@@ -86,8 +105,12 @@ export class CreateView {
 
   protected onConfirm(): void {
     const id = this.selectedId();
-    if (id !== null && !this.creating()) {
-      this.creating.set(true);
+    if (id === null || this.creating()) return;
+    this.creating.set(true);
+    const matchId = this.joinMatchId();
+    if (matchId !== null) {
+      this.requestJoin.emit({ matchId, deckId: id });
+    } else {
       this.requestCreate.emit(id);
     }
   }

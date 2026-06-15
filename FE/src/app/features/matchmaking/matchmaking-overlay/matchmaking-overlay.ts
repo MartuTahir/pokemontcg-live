@@ -11,6 +11,7 @@ import { Router } from '@angular/router';
 
 import { GameBridge } from '../../../core/services/game-bridge';
 import { MatchService } from '../../../core/services/match.service';
+import { MatchFullError } from '../../../shared/models/match.model';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaModal } from '../../../shared/ui-gba/gba-modal/gba-modal';
@@ -23,7 +24,7 @@ import { CreateView } from '../create-view/create-view';
 import { WaitingView } from '../waiting-view/waiting-view';
 
 /** Sub-vistas internas del overlay (state machine simple). */
-type View = 'browse' | 'create' | 'waiting';
+type View = 'browse' | 'create' | 'join' | 'waiting';
 
 /**
  * Overlay de matchmaking del Gym (FD-21, #229).
@@ -69,12 +70,22 @@ export class MatchmakingOverlay {
   protected readonly view = signal<View>('browse');
   /** Id de la mesa propia cuando estamos en WAITING (la trae c8). */
   protected readonly currentMatchId = signal<number | null>(null);
+  /** Mesa que el jugador eligió en BROWSE para unirse (modo JOIN). */
+  protected readonly joinTargetId = signal<number | null>(null);
   protected readonly createError = signal<string | null>(null);
+  protected readonly browseError = signal<string | null>(null);
 
   /** Label de aria del modal — varía según la sub-vista. */
-  protected readonly modalLabel = computed(() =>
-    this.view() === 'waiting' ? 'Esperando a tu rival' : 'Sala de combate',
-  );
+  protected readonly modalLabel = computed(() => {
+    switch (this.view()) {
+      case 'waiting':
+        return 'Esperando a tu rival';
+      case 'join':
+        return 'Sumarse a una mesa';
+      default:
+        return 'Sala de combate';
+    }
+  });
 
   constructor() {
     const mode = this.bridge.matchmaking();
@@ -90,13 +101,13 @@ export class MatchmakingOverlay {
   }
 
   /**
-   * BrowseView pidió unirse a una mesa. El picker de mazo (c7) va a
-   * encadenarse acá; por ahora solo registramos el intento para que el
-   * commit sea testeable end-to-end sin romper el flujo.
+   * BrowseView pidió unirse a una mesa: pasamos al picker de mazo en
+   * modo JOIN. Confirmar dispara `onJoinConfirm`.
    */
   protected onBrowseJoin(matchId: number): void {
-    // TODO(FD-21 c7/c8): abrir picker de mazo y llamar matches.join(id, deckId).
-    void matchId;
+    this.browseError.set(null);
+    this.joinTargetId.set(matchId);
+    this.view.set('join');
   }
 
   /** BrowseView (empty state) pidió pasar a la pestaña de crear mesa. */
@@ -153,6 +164,46 @@ export class MatchmakingOverlay {
    */
   protected onWaitingCancelled(): void {
     this.currentMatchId.set(null);
+    this.view.set('browse');
+  }
+
+  /**
+   * CreateView confirmó en modo JOIN: pegamos al backend. Si la mesa se
+   * llenó antes (MatchFullError), volvemos a BROWSE con un mensaje GBA
+   * en tono de voz. Cualquier otro error vuelve a BROWSE con copia
+   * genérica.
+   */
+  protected onJoinConfirm({
+    matchId,
+    deckId,
+  }: {
+    matchId: number;
+    deckId: number;
+  }): void {
+    this.matches
+      .join(matchId, deckId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (id) => {
+          this.currentMatchId.set(id);
+          this.joinTargetId.set(null);
+          this.view.set('waiting');
+        },
+        error: (err: unknown) => {
+          this.joinTargetId.set(null);
+          this.view.set('browse');
+          this.browseError.set(
+            err instanceof MatchFullError
+              ? '¡Otra persona se adelantó! Probá con otra mesa o creá la tuya.'
+              : 'No pudimos sumarte a la mesa. Probá de nuevo en unos segundos.',
+          );
+        },
+      });
+  }
+
+  /** Picker en modo JOIN canceló: volvemos a BROWSE sin tocar nada. */
+  protected onJoinBack(): void {
+    this.joinTargetId.set(null);
     this.view.set('browse');
   }
 

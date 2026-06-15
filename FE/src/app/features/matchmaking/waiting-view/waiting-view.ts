@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  effect,
   inject,
   input,
   output,
@@ -54,21 +55,31 @@ export class WaitingView {
   protected readonly cancelling = signal(false);
   protected readonly notFound = signal(false);
 
+  /** Flag para evitar disparar las subscripciones más de una vez. */
+  private bootstrapped = false;
+
   constructor() {
-    this.loadOwnMatchInfo();
-    this.startPolling();
+    // El effect espera a que el input matchId esté disponible (los
+    // required inputs no son leíbles desde el constructor).
+    effect(() => {
+      const id = this.matchId();
+      if (this.bootstrapped) return;
+      this.bootstrapped = true;
+      this.loadOwnMatchInfo(id);
+      this.startPolling(id);
+    });
   }
 
   /**
    * Carga creator+mazo desde la lista de mesas abiertas. Mientras estemos
    * en WAITING nuestra propia mesa todavía aparece ahí.
    */
-  private loadOwnMatchInfo(): void {
+  private loadOwnMatchInfo(matchId: number): void {
     this.matches
       .listOpen()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((opens: OpenMatch[]) => {
-        const mine = opens.find((m) => m.id === this.matchId());
+        const mine = opens.find((m) => m.id === matchId);
         if (mine) {
           this.myUsername.set(mine.creatorUsername);
           this.deckName.set(mine.deckName);
@@ -76,17 +87,17 @@ export class WaitingView {
       });
   }
 
-  private startPolling(): void {
+  private startPolling(matchId: number): void {
     timer(0, POLL_INTERVAL_MS)
       .pipe(
-        switchMap(() => this.matches.getState(this.matchId())),
+        switchMap(() => this.matches.getState(matchId)),
         takeWhile((state) => state.status === 'WAITING', true),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: (state) => {
           if (state.status === 'SETUP') {
-            this.setupReady.emit(this.matchId());
+            this.setupReady.emit(matchId);
           }
         },
         error: (err: unknown) => {

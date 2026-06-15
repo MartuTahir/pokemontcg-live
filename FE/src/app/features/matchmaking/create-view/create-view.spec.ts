@@ -84,7 +84,7 @@ describe('CreateView (FD-21)', () => {
       .toBeFalse();
   });
 
-  it('emite requestCreate con el id del mazo seleccionado', () => {
+  it('emite requestCreate con el id del mazo seleccionado en modo crear', () => {
     mountWith(mockDecks([
       deck({ id: 7, cardCount: 60 }),
     ]));
@@ -96,6 +96,23 @@ describe('CreateView (FD-21)', () => {
     el('create-confirm')!.querySelector('button')!.click();
 
     expect(spy).toHaveBeenCalledOnceWith(7);
+  });
+
+  it('en modo join emite requestJoin con matchId + deckId y cambia el label del botón', () => {
+    mountWith(mockDecks([deck({ id: 7, cardCount: 60 })]));
+    fixture.componentRef.setInput('joinMatchId', 99);
+    fixture.detectChanges();
+
+    expect(el('create-confirm')!.textContent).toContain('UNIRME');
+
+    const spy = jasmine.createSpy('requestJoin');
+    fixture.componentInstance.requestJoin.subscribe(spy);
+
+    el('create-row-7')!.click();
+    fixture.detectChanges();
+    el('create-confirm')!.querySelector('button')!.click();
+
+    expect(spy).toHaveBeenCalledOnceWith({ matchId: 99, deckId: 7 });
   });
 
   it('muestra empty + CTA al Centro Pokémon cuando no hay mazos legales', () => {

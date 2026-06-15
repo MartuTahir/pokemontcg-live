@@ -17,9 +17,11 @@ describe('MatchmakingOverlay (FD-21)', () => {
     const matchService = jasmine.createSpyObj<MatchService>('MatchService', [
       'listOpen',
       'create',
+      'join',
     ]);
     matchService.listOpen.and.returnValue(of([]));
     matchService.create.and.returnValue(of(123));
+    matchService.join.and.returnValue(of(123));
 
     const deckService = jasmine.createSpyObj<DeckService>('DeckService', [
       'list',
