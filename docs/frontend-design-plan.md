@@ -101,7 +101,7 @@ VENTANA A (≈ días 1-6)              VENTANA B / Fase 6 (≈ días 7-10)
 |---|---|
 | **Phaser (canvas)** | **Scale Manager** en modo `FIT` + `autoCenter`. Resolución lógica base fija (estilo GBA, ej. 240×160 o 320×240) que **escala al viewport** manteniendo aspect ratio (letterbox en los bordes). `pixelArt: true` se mantiene; se acepta escalado no-entero antes que romper el layout. Re-`scale.refresh()` en `resize`. |
 | **UI DOM (overlays)** | CSS responsive sobre el design system: `clamp()`/`max-width`/`min()` en cajas, **CSS Grid `auto-fill`** para catálogos y listas, el diálogo ya es `width: calc(100% - 28px); max-width: 560px` (responsive nativo). Breakpoints mobile/tablet/desktop. **Targets táctiles ≥ 44px** (H7). |
-| **Input** | Abstracción de input (patrón **Strategy**): **teclado** (desktop) + **controles táctiles** (mobile): D-pad virtual para caminar + tap en overlays. La tecla `(P)` tiene botón táctil equivalente. |
+| **Input** | Abstracción de input (patrón **Strategy** — FD-04 / #228): **teclado** (`KeyboardInputStrategy`, WASD + E + P + ESC) y **táctil** (`TouchInputStrategy` alimentado por `<gba-dpad>` + 3 `<gba-button>` A/P/ESC). Contrato: `isDown` (sostenido), `justPressed` (edge polling), `presses$` (push event-driven para consumers DOM), `update()` (snapshot end-of-frame), `destroy()`. Detección de plataforma con `matchMedia('(hover:none) and (pointer:coarse)')` + override por `localStorage`. |
 
 > Tarea transversal `FD-RESP` (sección 6) audita responsive en las 3 familias de pantalla.
 
@@ -211,7 +211,7 @@ Cada decisión de UI se justifica contra estas 10. Las tareas referencian los ID
 - **FD-01 `[A]` · Phaser 3 + `GameHostComponent`** — *M* · dep: — · `[perf][resp]` Scale `FIT`, `runOutsideAngular`, `destroy(true)`, lazy feature.
 - **FD-02 `[A]` · Design system GBA (sección 10)** — *L* · dep: — · `[H4][H8][resp]` tokens, Google Fonts, caja/botón/chip/modal base responsive. **Cimiento de consistencia.**
 - **FD-03 `[A]` · `GameBridge`** — *M* · dep: FD-01 · `[pat:Observer]` openDialog/openPokedex/openMatchmaking/requestTeleport/unlockPokedex/inputEnabled.
-- **FD-04 `[A]` · Routing/shell overworld + abstracción de input** — *M* · dep: FD-01 · `[H7][resp][pat:Strategy]` teclado + táctil (D-pad virtual).
+- **FD-04 `[A]` · Routing/shell overworld + abstracción de input** — *M* · dep: FD-01 · `[H7][resp][pat:Strategy]` teclado (WASD/E/P/ESC) + táctil (D-pad virtual). Contrato `InputStrategy`: `isDown` + `justPressed` + `presses$` + `update()`. Shell con `<router-outlet>` para futuras pantallas + rutas hijas de overlay con resolver one-shot (deep-link). `GameBridge.requestClose()` cierra el overlay activo por prioridad ante ESC.
 
 ### ÉPICA 1 — Pipeline de assets
 
