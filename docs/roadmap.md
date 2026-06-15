@@ -548,9 +548,9 @@ F2 + F4 done
 
 | Estado | Issue | Tarea | Tag |
 |---|---|---|---|
-| ⏳ | [#240](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/240) | FD-03 `GameBridge` (Observer/signals: openDialog, openPokedex, requestTeleport, unlockPokedex, inputEnabled) | M |
+| ✅ | [#240](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/240) | FD-03 `GameBridge` (Observer/signals: openDialog, openPokedex, requestTeleport, unlockPokedex, inputEnabled) | M |
 | ⏳ | [#241](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/241) | FD-13 NPCs (profesor, enfermera, mesa) + rutinas + interacción (Strategy + Object Pool) | M |
-| ⏳ | [#242](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/242) | FD-16 Componente diálogo NPC GBA (typewriter + blip + `ESPACIO ▸`) | M |
+| ✅ | [#242](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/242) | FD-16 Componente diálogo NPC GBA (typewriter + blip + `ESPACIO ▸`) | M |
 | ⏳ | [#243](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/243) | FD-20 Deck builder restyle (consume su `DeckValidator` RF-04, Command para deshacer) | L |
 
 #### Compartido Ventana A

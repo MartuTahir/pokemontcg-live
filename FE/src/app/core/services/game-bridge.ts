@@ -11,6 +11,12 @@ export interface DialogPayload {
   speaker: string;
   /** Ordered lines to show, one screen at a time. */
   lines: string[];
+  /**
+   * Optional callback the UI runs once the last block is dismissed (e.g. the
+   * professor passes `() => bridge.unlockPokedex()`). The NPC owns the action;
+   * FD-16 only fires it (see game-rules / FD-13).
+   */
+  onClose?: () => void;
 }
 
 /** How the matchmaking overlay (FD-21) should open. */
