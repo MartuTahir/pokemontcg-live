@@ -1,5 +1,5 @@
 <button
-  type="button"
+  [attr.type]="type()"
   class="gba-button"
   [class.gba-button--primary]="variant() === 'primary'"
   [class.gba-button--close]="variant() === 'close'"
