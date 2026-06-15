@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 
+import { GbaAvatar } from '../../../shared/ui-gba/gba-avatar/gba-avatar';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaChip } from '../../../shared/ui-gba/gba-chip/gba-chip';
@@ -13,15 +14,17 @@ import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-ta
  */
 @Component({
   selector: 'app-design-system-playground',
-  imports: [GbaBox, GbaButton, GbaChip, GbaDpad, GbaModal, GbaTabs],
+  imports: [GbaAvatar, GbaBox, GbaButton, GbaChip, GbaDpad, GbaModal, GbaTabs],
   templateUrl: './design-system-playground.html',
   styleUrl: './design-system-playground.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DesignSystemPlayground {
   readonly modalOpen = signal(false);
+  readonly chromelessOpen = signal(false);
   readonly chipSelected = signal(false);
   readonly loading = signal(false);
+  readonly demoUsernames = ['juan', 'Ana', 'Leo', 'Sol', 'Martín', 'juanetecosmic'];
   readonly dpadActive = signal<ReadonlySet<GbaDpadDirection>>(new Set());
   readonly dpadActiveLabel = computed(() => {
     const set = this.dpadActive();
@@ -56,6 +59,14 @@ export class DesignSystemPlayground {
 
   closeModal(): void {
     this.modalOpen.set(false);
+  }
+
+  openChromeless(): void {
+    this.chromelessOpen.set(true);
+  }
+
+  closeChromeless(): void {
+    this.chromelessOpen.set(false);
   }
 
   setChip(value: boolean): void {

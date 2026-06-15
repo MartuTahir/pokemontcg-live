@@ -134,6 +134,8 @@ Caja `position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); wid
 - **Caja**: superficie de caja con `--radius-modal`.
 - **Tipografía interna**: encabezados Silkscreen 14–16px (`--box-ink`); cifras/descripciones VT323; datos secundarios Outfit (`--ink-medium` / `--ink-faint`).
 
+**Variante `chromeless`** (FD-21): el box exterior se vuelve transparente — sin borde, fondo, sombra ni padding — y el modal delega el surface al contenido proyectado. El × built-in se oculta automáticamente y el consumer renderiza el suyo (típicamente `<gba-button variant="ghost-close">` posicionado dentro de su propio panel). El backdrop, el cierre con ESC y el click-fuera siguen funcionando igual. Usar cuando el consumer aporta su propio surface (ej. tabs sobresalientes sobre un `<gba-box>` interno) y el chrome del modal compete con el del contenido.
+
 ### Botones  *(H6, H7)*
 
 ```css
@@ -148,6 +150,11 @@ background: linear-gradient(var(--accent-yellow), var(--accent-gold));  /* #ffd8
 color: #1c1500;  box-shadow: 0 4px 0 #b88600;
 
 /* Cerrar (×) — 38×38px, hover fondo/borde var(--accent-red) */
+
+/* Ghost-close (×) — sin chrome (FD-21) */
+/* Para modales chromeless: el × debe parecer parte del surface del contenido en
+   vez de un botón que flota encima. Sin borde, fondo ni sombra; hover llena con
+   var(--accent-red) y blanco. Mismo touch target (≥ 44px). */
 ```
 
 > **Estados deshabilitados** con tooltip que explica el porqué (`"No es tu turno"`, `"Ya uniste una Energía este turno"`) — **prevención de errores (H5)** + recuperación (H9).
@@ -158,13 +165,14 @@ color: #1c1500;  box-shadow: 0 4px 0 #b88600;
 
 ### Inventario de componentes GBA
 
-- `<gba-box>` — superficie de caja con doble borde (wrapper base de todo).
-- `<gba-button>` — variantes `standard | primary | close`; estados `disabled`, `loading`.
+- `<gba-box>` — superficie de caja con doble borde (wrapper base de todo). Input `chromeless` desactiva borde, fondo, sombra, inner border y padding cuando el consumer aporta su propio surface (FD-21).
+- `<gba-button>` — variantes `standard | primary | close | ghost-close`; estados `disabled`, `loading`. `ghost-close` es un × sin chrome para modales chromeless (sin borde, fondo, sombra; hover llena con accent rojo).
+- `<gba-avatar>` — avatar del jugador (FD-21). Inputs: `username: string` (requerido — usado para inicial + paleta determinística), `src?: string | null` (sprite real del personaje cuando esté disponible; mientras tanto cae al placeholder con inicial). Diámetro 36px, borde `--box-border`, paleta de fondo del DS (`--accent-red`, `--accent-blue`, `--status-*`, `--color-success`) seleccionada por hash del username, sombra exterior + inset para el relieve GBA. Consumers previstos: BrowseView/WaitingView de FD-21, listas de jugadores futuras, headers del tablero. *(H6)*
 - `<gba-chip>` — pill seleccionable.
 - `<gba-dpad>` — cruz direccional GBA para input táctil (4 botones contiguos en grid 3×3). Inputs: `active: Set<'up'|'down'|'left'|'right'>`. Outputs: `press`, `release`. Reusa tokens `--box-bg-top/bottom`, `--box-border`, `--box-inner-border`, sombra retro `0 3px 0`, accent rojo en estado activo, focus `--accent-blue`. FD-04 / #228. *(H7)*
 - `<gba-dialog>` — diálogo de NPC (typewriter + blip + tab).
-- `<gba-modal>` — wrapper de modal (overlay + caja grande).
-- `<gba-tabs>` — pestañas tipo lengüeta de fichero para alternar vistas dentro de un mismo modal/box. Inputs: `items: { id, label, controls? }[]`, `activeId: string`, `ariaLabel?: string`. Output: `activeIdChange: string` (compatible con `[(activeId)]`). Navegación: Tab recorre las pestañas en orden, ←/→ saltan cíclicamente, Home/End van a los extremos. Estética: ancho content-hugging con `min-width: 140px`, `inset shadow` inferior que hunde las inactivas, fusión con el contenido vía `box-shadow` strip en la activa. Tokens: `--box-bg-top/bottom`, `--box-border`, `--box-ink`, `--ink-medium`, `--shadow-hard`, `--accent-blue` (focus), `--radius-btn`, `--font-pixel`. Consumers previstos: FD-19 Pokédex (3 tabs), FD-20 Deck Builder, FD-21 Matchmaking. *(H4, H7)*
+- `<gba-modal>` — wrapper de modal (overlay + caja grande). Input `chromeless` forwardea al `<gba-box>` interno, oculta el × built-in (el consumer renderiza el suyo en `ghost-close`) y libera el `max-height` + `overflow: auto` del box para que el panel proyectado pueda mostrar sombra/relieve sin clipping.
+- `<gba-tabs>` — pestañas tipo lengüeta de fichero para alternar vistas dentro de un mismo modal/box. Inputs: `items: { id, label, controls? }[]`, `activeId: string`, `ariaLabel?: string`. Output: `activeIdChange: string` (compatible con `[(activeId)]`). Navegación: Tab recorre las pestañas en orden, ←/→ saltan cíclicamente, Home/End van a los extremos. Estética: ancho content-hugging con `min-width: 140px`, `inset shadow` inferior que hunde las inactivas, fusión con el contenido vía `box-shadow` strip en la activa. CSS var `--gba-tabs-estante` (default `--box-border`) controla el color de la línea inferior del contenedor: setear `transparent` cuando hay un panel debajo con bordes redondeados para que la línea no asome por las esquinas. Tokens: `--box-bg-top/bottom`, `--box-border`, `--box-ink`, `--ink-medium`, `--shadow-hard`, `--accent-blue` (focus), `--radius-btn`, `--font-pixel`. Consumers previstos: FD-19 Pokédex (3 tabs), FD-20 Deck Builder, FD-21 Matchmaking. *(H4, H7)*
 - `<gba-toast>` — notificación no bloqueante (premio, knockout). *(H1)*
 - `<app-pokemon-card>` — carta en el tablero. Props: `card`, `hp`, `damageCounters`, `status[]`, `energies[]`, `tool`, `selectable`, `target`. Eventos: `(click)`, `(dragstart)`, `(drop)`.
 - `<gba-energy-icon>` — ícono de tipo (recorta `type_status_icons`). *(H6)*

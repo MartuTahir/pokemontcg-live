@@ -11,6 +11,7 @@ import { switchMap, timer } from 'rxjs';
 
 import { MatchService } from '../../../core/services/match.service';
 import type { OpenMatch } from '../../../shared/models/match.model';
+import { GbaAvatar } from '../../../shared/ui-gba/gba-avatar/gba-avatar';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 
 /** Cada cuánto re-pedimos la lista de mesas abiertas (en ms). */
@@ -29,7 +30,7 @@ const POLL_INTERVAL_MS = 3000;
  */
 @Component({
   selector: 'app-matchmaking-browse-view',
-  imports: [GbaButton],
+  imports: [GbaAvatar, GbaButton],
   templateUrl: './browse-view.html',
   styleUrl: './browse-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -86,11 +86,21 @@
     inset 0 -1px 0 rgba(255, 255, 255, 0.55);
 }
 
+.browse-view__player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
 .browse-view__creator {
   font-family: var(--font-pixel);
   font-size: 11px;
   letter-spacing: 0.5px;
   color: var(--box-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .browse-view__hint {

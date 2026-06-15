@@ -24,7 +24,10 @@
   <ul class="browse-view__list" data-testid="browse-list">
     @for (match of openMatches(); track match.id) {
       <li class="browse-view__row" [attr.data-testid]="'browse-row-' + match.id">
-        <span class="browse-view__creator">{{ match.creatorUsername }}</span>
+        <div class="browse-view__player">
+          <gba-avatar [username]="match.creatorUsername" />
+          <span class="browse-view__creator">{{ match.creatorUsername }}</span>
+        </div>
         <gba-button
           variant="primary"
           (pressed)="onJoin(match.id)"
