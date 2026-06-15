@@ -347,3 +347,85 @@ FD-05+06 ─► FD-07 ─► FD-08/09 ─► FD-10 ─► FD-11 ─► FD-12 ─
 - [ ] Patrón correcto por implementación (sección 2.4).
 - [ ] Capa core intacta; la UI consume los services existentes.
 ```
+
+---
+
+## Notas de implementación — FD-04 (Routing/shell overworld + abstracción de input)
+
+> Sección documentada después de implementar FD-04 (#228). Fuente de verdad para FD-12 (Player), FD-13 (NPCs), FD-19/20/21 (overlays restyle) y cualquier futura pieza que consuma input o agregue overlays.
+
+### Desvíos respecto al brief original de la issue
+
+Tres desvíos acordados durante el diseño. Documentados acá para que no se reabran en review futuro.
+
+| # | En la issue | Implementado | Razón |
+|---|---|---|---|
+| 1 | Teclas: flechas + Z/X/Enter + ESC + P | **WASD + E + P + ESC** | Ergonomía PC: mano izquierda en WASD/E para overworld, mano derecha libre para el mouse en el tablero TCG (Ventana B). |
+| 2 | Contrato `InputStrategy` solo con `isDown(action)` | `isDown` + `justPressed` + `presses$` + `update()` + `destroy()` | Con solo `isDown`, cada consumer reinventa edge-detection. `justPressed` es para el game-loop (polling), `presses$` es para el DOM (push event-driven). |
+| 3 | "Detección automática `Pointer.capabilities`" | `matchMedia('(hover:none) and (pointer:coarse)')` | `Pointer.capabilities` no es API real. La media query del Pointer Events spec distingue *modo de interacción primario* (no capacidad del dispositivo), que es lo que queremos. |
+
+### Contrato `InputStrategy` — guía para consumers
+
+```ts
+interface InputStrategy {
+  isDown(action: InputAction): boolean;        // estado sostenido — polling
+  justPressed(action: InputAction): boolean;   // edge — polling
+  presses$: Observable<InputAction>;           // edge — push
+  update(): void;                              // snapshot end-of-frame
+  destroy(): void;                             // cleanup
+}
+```
+
+| Quién consume | Cómo |
+|---|---|
+| **Player (FD-12)**, **NPCInteractor (FD-13)** y cualquier sistema dentro del game loop de Phaser | Polling: `isDown` para movimiento sostenido, `justPressed` para acciones one-shot (`interact`). La scene activa debe llamar `strategy.update()` al final de cada frame. |
+| **Shell del overworld (FD-04)** y componentes DOM | Subscribe a `presses$` con `takeUntilDestroyed`. No polling. |
+
+**Quién maneja qué acción:**
+
+| Acción | Owner del handler |
+|---|---|
+| `up` / `down` / `left` / `right` (WASD) | Player (FD-12) |
+| `interact` (E) | Player + NPCInteractor (FD-13) |
+| `pokedex` (P) | OverworldShell |
+| `esc` | OverworldShell |
+
+### `GameBridge` es la fuente de verdad runtime de overlays
+
+**La URL no cambia al abrir/cerrar overlays en uso normal.** Las rutas hijas `/overworld/{pokedex,deck-builder,matchmaking}` existen para deep-link entrante únicamente, vía `overlayResolver` one-shot.
+
+**Para abrir un overlay** (desde scene, NPC, tecla, lo que sea): llamar `bridge.openX()`. El `@if (bridge.xOpen())` en el shell renderiza el componente.
+
+**Para cerrar un overlay**:
+- Por ESC (cualquier input): el shell ya lo maneja vía `bridge.requestClose()`, que respeta orden de prioridad `dialog → matchmaking → deck-builder → pokedex`.
+- Por X del overlay: el overlay llama `bridge.closeX()` directo.
+
+**Para agregar un overlay nuevo**:
+1. Sumar `_<x>Open` signal + `openX()`/`closeX()` al `GameBridge`.
+2. Sumarlo al `requestClose()` con su prioridad correspondiente.
+3. Incluirlo en el `computed inputEnabled` para que el player se quede quieto mientras está abierto.
+4. `@if (bridge.<x>Open())` en `overworld-shell.html`.
+5. (Opcional, si querés deep-link) ruta hija con `overlayResolver('<x>')` en `app.routes.ts`.
+6. (Opcional, si abre con tecla) extender `OverworldShell.handleAction()`.
+
+### Reemplazar stubs por overlays reales (FD-19/20/21)
+
+FD-04 dejó 3 placeholders en `features/overworld/overlay-stubs/` (`pokedex-stub`, `deck-builder-stub`, `matchmaking-stub`) que sirven para wiring + demo. Cuando cada issue de overlay real entregue:
+
+1. Crear el componente real en su feature (`features/pokedex/`, etc.).
+2. En `overworld-shell.ts`: cambiar `import { PokedexStub } …` por `import { PokedexOverlay } …` y reemplazar en `imports[]`.
+3. En `overworld-shell.html`: cambiar `<app-pokedex-stub />` por `<app-pokedex-overlay />`.
+4. Borrar el stub de `overlay-stubs/`.
+
+El contrato sigue siendo: render condicional gateado por `bridge.<x>Open()`, cerrar vía `bridge.closeX()` o `bridge.requestClose()`.
+
+### Plataforma y override
+
+- **Auto**: `matchMedia('(hover:none) and (pointer:coarse)')` → instancia `TouchInputStrategy`; sino `KeyboardInputStrategy`.
+- **Override manual**: `localStorage.pkm_input_mode = 'touch' | 'keyboard'` + reload. Útil para QA y para el futuro panel de settings.
+- **Token `IS_TOUCH_PLATFORM`**: lo inyecta el shell para decidir si renderiza `<app-touch-controls>`. Mismo token para cualquier futura UI que dependa de plataforma.
+- **Provider**: registrado **global** en `app.config.ts`. Una sola instancia del strategy durante toda la vida de la app. Si en el futuro el tablero (Ventana B) necesita otra abstracción de input, hacer **otro token** — no reciclar `INPUT_STRATEGY`.
+
+### Coherencia con el design system GBA
+
+El D-pad (`<gba-dpad>`) y los botones de acción (`<gba-button>`) **consumen tokens del DS** (`docs/design-system.md`). Cero HEX literales. Cualquier nuevo componente táctil/UI debe seguir la misma regla — listar en su SCSS qué tokens consume y agregarse al inventario del `design-system.md` si es reusable.
