@@ -1,0 +1,33 @@
+<div class="gba-dpad" role="group" aria-label="D-pad direccional" data-testid="dpad">
+  @for (dir of directions; track dir) {
+    <button
+      type="button"
+      class="gba-dpad__btn"
+      [class.gba-dpad__btn--up]="dir === 'up'"
+      [class.gba-dpad__btn--down]="dir === 'down'"
+      [class.gba-dpad__btn--left]="dir === 'left'"
+      [class.gba-dpad__btn--right]="dir === 'right'"
+      [class.gba-dpad__btn--active]="isActive(dir)"
+      [attr.aria-label]="
+        dir === 'up' ? 'Mover arriba'
+        : dir === 'down' ? 'Mover abajo'
+        : dir === 'left' ? 'Mover izquierda'
+        : 'Mover derecha'
+      "
+      [attr.aria-pressed]="isActive(dir)"
+      (pointerdown)="onPointerDown(dir, $event)"
+      (pointerup)="onPointerUp(dir)"
+      (pointercancel)="onPointerUp(dir)"
+      (pointerleave)="onPointerUp(dir)"
+      (contextmenu)="onContextMenu($event)"
+      [attr.data-testid]="'dpad-' + dir"
+    >
+      @switch (dir) {
+        @case ('up')    { ▲ }
+        @case ('down')  { ▼ }
+        @case ('left')  { ◀ }
+        @case ('right') { ▶ }
+      }
+    </button>
+  }
+</div>

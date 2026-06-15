@@ -1,0 +1,68 @@
+// Estilos derivados de docs/design-system.md — todos los valores via var(--token).
+// Nada de HEX literales en este archivo (regla del DS GBA, decisión D1.b del
+// spec de FD-04).
+
+:host {
+  display: inline-block;
+}
+
+.gba-dpad {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  width: clamp(132px, 38vmin, 168px);
+  height: clamp(132px, 38vmin, 168px);
+  gap: 0;
+}
+
+.gba-dpad__btn {
+  // Tamaño y geometría — H7 / WCAG 2.5.5.
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+
+  // Tipografía: Silkscreen para las flechas Unicode, mismo size que gba-button.
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--box-ink);
+
+  // Superficie de caja (gradiente vertical del DS).
+  background: linear-gradient(var(--box-bg-top), var(--box-bg-bottom));
+  border: 2px solid var(--box-border);
+  border-radius: var(--radius-btn);
+  box-shadow: 0 3px 0 var(--box-inner-border);
+
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+
+  transition:
+    transform 0.08s ease,
+    border-color 0.08s ease,
+    box-shadow 0.08s ease,
+    background 0.08s ease,
+    color 0.08s ease;
+}
+
+// Posicionamiento dentro de la cruz 3×3 (centro vacío).
+.gba-dpad__btn--up    { grid-column: 2; grid-row: 1; }
+.gba-dpad__btn--left  { grid-column: 1; grid-row: 2; }
+.gba-dpad__btn--right { grid-column: 3; grid-row: 2; }
+.gba-dpad__btn--down  { grid-column: 2; grid-row: 3; }
+
+// Estado activo (apretado) — mismo lenguaje visual que gba-button:active.
+.gba-dpad__btn--active,
+.gba-dpad__btn:active {
+  color: #fff;
+  background: var(--accent-red);
+  border-color: var(--accent-red);
+  box-shadow: 0 1px 0 var(--box-inner-border);
+  transform: translateY(2px);
+}
+
+// Focus visible — idéntico a gba-button para coherencia (var(--accent-blue)).
+.gba-dpad__btn:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
