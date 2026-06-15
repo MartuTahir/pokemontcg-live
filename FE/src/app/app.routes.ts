@@ -56,22 +56,6 @@ export const routes: Routes = [
       )
   },
   {
-    path: 'lobby',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/match/pages/lobby-page/lobby-page').then(
-        (m) => m.LobbyPage,
-      )
-  },
-  {
-    path: 'match/:id/waiting',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/match/pages/match-waiting-page/match-waiting-page').then(
-        (m) => m.MatchWaitingPage,
-      )
-  },
-  {
     // FD-04 (#228): shell del overworld con rutas hijas para overlays.
     // Las hijas existen para deep-link entrante; en uso normal el GameBridge
     // es la fuente de verdad y la URL no cambia al abrir/cerrar overlays.

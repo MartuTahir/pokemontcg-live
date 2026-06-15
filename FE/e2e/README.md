@@ -13,11 +13,12 @@ End-to-end tests con **Playwright** sobre el **sistema completo levantado**
   - **negativo**: mazo incompleto → botón **Guardar** deshabilitado + violación
     `SIZE_60` (RF-04) visible.
 
-- `matchmaking.spec.ts` (#129, Fase 4)
-  - **happy lobby→waiting**: P1 y P2 corren en `BrowserContext` aislados (mismo
-    browser, distintos storage). P1 crea desde `/lobby` y cae en `/waiting`;
-    P2 ve la partida en `/lobby` y se une; P1 detecta `SETUP` (el indicador de
-    waiting desaparece).
+- `matchmaking.spec.ts` (FD-21, #229)
+  - **happy overworld matchmaking**: P1 y P2 corren en `BrowserContext`
+    aislados (mismo browser, distintos storage). Ambos abren
+    `/overworld/matchmaking`. P1 crea desde la tab CREATE y queda en la
+    sub-vista WAITING. P2 ve la mesa en BROWSE, hace UNIRSE y elige su mazo.
+    P1 detecta `SETUP` (navega a `/match/{id}` cuando el polling lo agarra).
   - **surrender**: P2 se rinde vía API y el `endReason` queda como `SURRENDER`
     con `state=FINISHED`.
 
