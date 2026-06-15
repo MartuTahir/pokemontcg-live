@@ -54,4 +54,12 @@ describe('GbaButton (#235)', () => {
 
     expect(button().classList.contains('gba-button--primary')).toBeTrue();
   });
+
+  it('por defecto es type="button" y puede pasar a "submit"', () => {
+    build();
+    expect(button().getAttribute('type')).toBe('button');
+
+    build({ type: 'submit' });
+    expect(button().getAttribute('type')).toBe('submit');
+  });
 });

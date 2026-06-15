@@ -16,6 +16,8 @@ export type GbaButtonVariant = 'standard' | 'primary' | 'close';
 })
 export class GbaButton {
   readonly variant = input<GbaButtonVariant>('standard');
+  /** Native button type — set `submit` to drive a form's `(ngSubmit)`. */
+  readonly type = input<'button' | 'submit'>('button');
   readonly disabled = input(false);
   readonly loading = input(false);
   /** Tooltip text — typically explains why the button is disabled (H5). */

@@ -1,84 +1,81 @@
-<main class="auth-page">
-  <section class="auth-card" aria-labelledby="login-title">
-    <h1 class="auth-card__title" id="login-title">Iniciar sesión</h1>
+<main class="login">
+  <gba-box class="login__box" aria-labelledby="login-title">
+    <h1 class="login__title" id="login-title">¡Qué bueno verte!</h1>
+    <p class="login__subtitle">Entrá para seguir tu aventura.</p>
 
-    <form
-      class="auth-card__form"
-      [formGroup]="form"
-      (ngSubmit)="onSubmit()"
-      novalidate
-    >
+    <form class="login__form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
       @if (error()) {
-        <p class="auth-card__error" role="alert" data-testid="error">
+        <p class="login__error" role="alert" data-testid="error">
           {{ error() }}
         </p>
       }
 
-      <div class="auth-card__field">
-        <label class="auth-card__label" for="login-username">Usuario</label>
+      <div class="login__field">
+        <label class="login__label" for="login-username">Nombre</label>
         <input
-          class="auth-card__input"
+          class="login__input"
           id="login-username"
           type="text"
           formControlName="username"
           autocomplete="username"
           data-testid="username"
-          [class.auth-card__input--invalid]="
+          [class.login__input--invalid]="
             form.controls.username.invalid && form.controls.username.touched
           "
           aria-describedby="login-username-error"
         />
         @if (form.controls.username.invalid && form.controls.username.touched) {
           <p
-            class="auth-card__hint"
+            class="login__hint"
             id="login-username-error"
             role="alert"
             data-testid="username-error"
           >
-            Ingresá tu usuario.
+            Necesitamos tu nombre para arrancar.
           </p>
         }
       </div>
 
-      <div class="auth-card__field">
-        <label class="auth-card__label" for="login-password">Contraseña</label>
+      <div class="login__field">
+        <label class="login__label" for="login-password">Contraseña</label>
         <input
-          class="auth-card__input"
+          class="login__input"
           id="login-password"
           type="password"
           formControlName="password"
           autocomplete="current-password"
           data-testid="password"
-          [class.auth-card__input--invalid]="
+          [class.login__input--invalid]="
             form.controls.password.invalid && form.controls.password.touched
           "
           aria-describedby="login-password-error"
         />
         @if (form.controls.password.invalid && form.controls.password.touched) {
           <p
-            class="auth-card__hint"
+            class="login__hint"
             id="login-password-error"
             role="alert"
             data-testid="password-error"
           >
-            Ingresá tu contraseña.
+            Te falta la contraseña.
           </p>
         }
       </div>
 
-      <button
-        class="auth-card__submit"
+      <gba-button
+        class="login__submit"
+        variant="primary"
         type="submit"
-        [disabled]="submitting()"
+        [loading]="submitting()"
         data-testid="submit"
       >
-        {{ submitting() ? 'Entrando…' : 'Entrar' }}
-      </button>
+        ENTRAR
+      </gba-button>
     </form>
 
-    <p class="auth-card__switch">
-      ¿No tenés cuenta?
-      <a routerLink="/register" data-testid="to-register">Registrate</a>
+    <p class="login__switch">
+      ¿Todavía no tenés cuenta?
+      <a routerLink="/register" data-testid="to-register">Empezá tu aventura</a>
     </p>
-  </section>
+  </gba-box>
 </main>
