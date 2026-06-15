@@ -1,0 +1,32 @@
+package ar.edu.utn.frc.tup.piii.dtos.matches.ws;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import lombok.Builder;
+
+/**
+ * Public narration of a single engine {@code MatchEvent}, broadcast to every
+ * subscriber of {@code /topic/match/{id}/events} (#218, RF-06).
+ *
+ * <p>Carries only public information (whose turn, what happened, remaining
+ * prizes) — never a player's hand or face-down prizes. The authoritative,
+ * perspective-filtered board state travels separately on each player's
+ * {@code /user/queue/match/{id}/state}. Optional numeric/flag fields are
+ * {@code null} for the event types that do not produce them — {@code @JsonInclude}
+ * drops them from the wire so each event carries only its relevant fields;
+ * {@code type} and {@code player} are the engine enum names (e.g.
+ * {@code "ATTACK_RESOLVED"}, {@code "ONE"}) so the wire contract stays decoupled
+ * from the engine model.</p>
+ */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@Builder
+public record MatchEventMessage(
+        String type,
+        String player,
+        Integer defenderDamage,
+        Integer attackerSelfDamage,
+        Integer prizesRemaining,
+        String knockedOutCardId,
+        String knockedOutCardName,
+        Boolean fromActive,
+        Boolean awaitingReplacement) {
+}
