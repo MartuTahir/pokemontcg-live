@@ -17,6 +17,7 @@ celdas que se pintan en cada `.json` de `FE/public/assets/maps/`.
 | `overworld_extra.png` | 754 × 521 | **Atlas de fachadas completas** (no se trocea en celdas de 16) | — | Frentes de edificios enteros pre-armados + objetos urbanos sueltos (carteles, buzones, fuentes). En Tiled se importa como **"Collection of Images"** o se coloca el bloque entero, NO se pinta tile a tile. |
 | `overworld_misc.png` | 300 × 450 | **Tileset 16×16 estándar** | 1 px magenta (`#ff00ff`) | Tiles sueltos + edificios **mini** pre-compuestos (Centro / Mart / Gym chiquitos). Útil para prototipar un edificio sin componerlo tile a tile. |
 | `buildings.png` | 1096 × 1090 | **Atlas crudo, NO es tileset 16×16** (corregido en FD-07: `1096/16=68.5`, padding interno no uniforme — no se importa directo a Tiled) | — | Fuente para slicing manual por edificio. Cada edificio que se necesite se recorta a `FE/public/assets/buildings/<nombre>.png` y se referencia desde `buildings/buildings.tsx` (Collection of Images). Ver [`../buildings/README.md`](../buildings/README.md). |
+| `interior.png` | 3072 × 1024 | **Tileset 16×16 estándar** (calza limpio: `3072/16=192`, `1024/16=64`, sin padding) | **0 px** (`margin=0`, `spacing=0`) | **Interiores FRLG**: pisos, paredes, mostradores, máquinas de curación del Centro Pokémon, mobiliario (sillones, plantas, PCs), mesas, sillas, alfombras. Base de **todos** los interiores entrables del overworld. Importado vía `interior.tsx` (FD-08). |
 | `animated_tiles.png` | 269 × 390 | **Tileset 16×16 estándar** | 1 px naranja | Tiles animados: agua de fuente, flores, etc. Opcional v1 — agregan vida. |
 
 ### Detalles del padding / origen (importante para configurar Tiled)
@@ -59,8 +60,8 @@ predefinida**.
 | Mapa | Issue | Tilesets que importa |
 |---|---|---|
 | `pewter_city.json` (exterior) | FD-07 (#226) | `overworld_main` (suelo, caminos, decoración) + `buildings/buildings.tsx` (Collection of Images con edificios sliceados a mano) |
-| `pokemon_center.json` (interior) | FD-08 (#227) | `overworld_main` (suelo/paredes) + edificios sliceados a `buildings/` si hace falta mobiliario grande |
-| `trainer_fan_club.json` (interior del Gym) | FD-09 (#231) | `overworld_main` + edificios sliceados a `buildings/` si hace falta |
+| `centro_pokemon.json` (interior) | FD-08 (#227) | **`interior`** (piso, paredes, mostrador, máquinas de curación, sillones, plantas, alfombra). No requiere slicing manual — todos los tiles del interior viven en `interior.png` como grilla 16×16 limpia. |
+| `trainer_fan_club.json` (interior del Gym) | FD-09 (#231) | **`interior`** (piso, paredes, mesas, sillas) — mismo flow que FD-08. |
 
 > Si al armar el mapa hace falta un tile que ningún tileset tiene, **NO** descargar uno
 > nuevo: ver si está en `overworld_misc` (versión mini) o componerlo con celdas existentes.

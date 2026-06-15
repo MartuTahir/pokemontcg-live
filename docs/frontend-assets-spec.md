@@ -220,7 +220,24 @@ El script vive en `FE/scripts/slice-sprites.mjs` y está documentado en
 - **Colisión:** misma regla — pintar la huella del edificio en la capa `collision` del
   mapa, dejando libre el tile de la puerta (trigger de entrada).
 
-### 5.5 `animated_tiles`
+### 5.5 `interior` — tileset de interiores (16×16 limpio)
+- **Archivo:** `public/assets/tilesets/interior.png` (3072 × 1024, RGBA — medido FD-08)
+- **Tipo:** tileset 16×16 estándar. `3072/16 = 192` y `1024/16 = 64` — calza **sin padding ni
+  margin**. Configuración en Tiled: `margin=0`, `spacing=0`. Es el caso opuesto a
+  `buildings.png` (§5.4): grilla limpia, sin offsets variables, sin slicing manual.
+- **Uso:** base visual de **todos los interiores entrables** del overworld — Centro Pokémon
+  (mostrador en U, máquinas de curación detrás, sillones de espera, plantas, alfombras),
+  Trainer Fan Club / Gym (mesas, sillas), futuros interiores. Incluye piso y paredes
+  modulares para componer la caja del edificio.
+- **Carga en Phaser:**
+  ```js
+  this.load.image('tiles_interior', 'assets/tilesets/interior.png');
+  // luego: const ts = map.addTilesetImage('interior', 'tiles_interior', 16, 16);
+  ```
+- **Tileset Tiled:** `public/assets/tilesets/interior.tsx` (standalone, reusable entre mapas
+  FD-08 y FD-09). 192 columnas, 12 288 celdas.
+
+### 5.6 `animated_tiles`
 - **Archivo:** `public/assets/tilesets/animated_tiles.png` (269 × 390, RGB — medido FD-06)
 - **Tipo:** tiles **animados** (agua de fuente, flores, etc.).
 - **Uso:** animar mediante frames de tile en Phaser/Tiled. Opcional para v1; agrega vida.
