@@ -37,6 +37,19 @@ public interface MatchStateService {
     GameState reconstruct(Long matchId);
 
     /**
+     * Returns the live in-memory {@code GameState} for the match, reconstructing
+     * it from the latest persisted snapshot if the registry has nothing (e.g.
+     * after a server restart). Returns {@code null} if no snapshot exists yet
+     * (the match has not started any in-engine turn). Callers that mutate the
+     * returned state are responsible for triggering the snapshot persistence
+     * through the engine event flow — this method only reads.
+     *
+     * @throws ar.edu.utn.frc.tup.piii.services.exceptions.MatchNotFoundException
+     *         if the match itself does not exist (404)
+     */
+    GameState getLiveState(Long matchId);
+
+    /**
      * Returns the match state filtered to {@code userId}'s perspective: their
      * own hand is revealed, the opponent's only as a count (RF-05). If the match
      * has no snapshot yet, a lifecycle-only view is returned.
