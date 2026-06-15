@@ -12,10 +12,12 @@ import ar.edu.utn.frc.tup.piii.entities.match.MatchPlayerEntity;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchStatus;
 import ar.edu.utn.frc.tup.piii.entities.match.PlayerSlot;
 import ar.edu.utn.frc.tup.piii.mappers.MatchActionMessageMapper;
+import ar.edu.utn.frc.tup.piii.match.MatchContext;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchPlayerRepository;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchRepository;
 import ar.edu.utn.frc.tup.piii.services.ActionExecutionResult;
 import ar.edu.utn.frc.tup.piii.services.MatchActionService;
+import ar.edu.utn.frc.tup.piii.services.MatchStateNotifier;
 import ar.edu.utn.frc.tup.piii.services.MatchStateService;
 import ar.edu.utn.frc.tup.piii.services.exceptions.MalformedActionException;
 import java.util.List;
@@ -38,6 +40,7 @@ public class MatchActionServiceImpl implements MatchActionService {
     private final MatchStateService matchStateService;
     private final MatchActionMessageMapper actionMapper;
     private final GameEngine gameEngine;
+    private final MatchStateNotifier stateNotifier;
 
     @Override
     public ActionExecutionResult execute(Long matchId, Long userId, PlayerActionMessage message) {
@@ -77,14 +80,28 @@ public class MatchActionServiceImpl implements MatchActionService {
             return reject(ErrorCode.MALFORMED_PAYLOAD, ex.getMessage(), actionType);
         }
 
-        ValidationResult result = gameEngine.play(state, action);
+        // Bind the matchId to this thread so the engine's transport-agnostic
+        // Observer listeners (broadcast #218, persistence #221) can recover it:
+        // play() publishes events synchronously on this same thread (see
+        // MatchContext). Always cleared in finally to avoid thread-pool leakage.
+        MatchContext.set(matchId);
+        ValidationResult result;
+        try {
+            result = gameEngine.play(state, action);
+        } finally {
+            MatchContext.clear();
+        }
         if (!result.valid()) {
             return reject(ErrorCode.RULE_VIOLATION, result.errorMessage(), actionType);
         }
 
-        // Happy path: the engine already mutated the state and published its
-        // events via the Observer. Broadcasting (#218) and persistence (#221)
-        // are listeners on the publisher, not this service's responsibility.
+        // Happy path: the engine mutated the state and narrated its events via the
+        // Observer (#218 MatchEventBroadcaster). Now that the action is fully
+        // applied, push the new board to both players once — vs. per engine event,
+        // so clients never see a half-resolved board. Persistence (#221) is a
+        // separate Observer listener; the notifier is best-effort and swallows its
+        // own failures so a transport hiccup never fails an applied action.
+        stateNotifier.broadcastState(matchId);
         return new ActionExecutionResult.Accepted();
     }
 
