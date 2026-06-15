@@ -46,4 +46,23 @@
       <p>Cierra con ESC, click en el fondo o el botón ×.</p>
     </gba-modal>
   </section>
+
+  <section class="playground__section" aria-labelledby="ds-dpad">
+    <h2 id="ds-dpad" class="playground__heading">gba-dpad</h2>
+    <p class="playground__hint">
+      FD-04 · D-pad táctil del overworld. Apretá los botones para ver el estado
+      activo (en mobile/touch: tap; en desktop: click sostenido).
+    </p>
+    <div class="playground__row">
+      <gba-dpad
+        [active]="dpadActive()"
+        (press)="onDpadPress($event)"
+        (release)="onDpadRelease($event)"
+      ></gba-dpad>
+      <gba-box>
+        <p>Direcciones activas:</p>
+        <code>{{ dpadActiveLabel() }}</code>
+      </gba-box>
+    </div>
+  </section>
 </main>

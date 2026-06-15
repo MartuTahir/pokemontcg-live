@@ -1,0 +1,37 @@
+<div
+  class="touch-controls"
+  role="group"
+  aria-label="Controles táctiles del overworld"
+  data-testid="touch-controls"
+>
+  <div class="touch-controls__dpad">
+    <gba-dpad
+      [active]="dpadActive()"
+      (press)="onDpadPress($event)"
+      (release)="onDpadRelease($event)"
+    ></gba-dpad>
+  </div>
+
+  <div class="touch-controls__actions">
+    <gba-button
+      variant="primary"
+      hint="Interactuar (A)"
+      (pressed)="onActionPress('interact')"
+      data-testid="touch-a"
+    >A</gba-button>
+
+    <gba-button
+      variant="standard"
+      hint="Abrir Pokédex (P)"
+      (pressed)="onActionPress('pokedex')"
+      data-testid="touch-p"
+    >P</gba-button>
+
+    <gba-button
+      variant="close"
+      hint="Cerrar / Settings (ESC)"
+      (pressed)="onActionPress('esc')"
+      data-testid="touch-esc"
+    >≡</gba-button>
+  </div>
+</div>

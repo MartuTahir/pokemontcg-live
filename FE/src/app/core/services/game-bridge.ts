@@ -119,6 +119,37 @@ export class GameBridge {
     this._deckBuilderOpen.set(false);
   }
 
+  // --- Cierre genérico (ESC handler) ---------------------------------------
+
+  /**
+   * Cierra el overlay activo más prioritario y devuelve si hubo algo que cerrar
+   * (FD-04, #228). Llamado por el shell del overworld al recibir `esc` desde
+   * el `InputStrategy` activo.
+   *
+   * Orden de prioridad: `dialog` (más modal) → `matchmaking` → `deckBuilder` →
+   * `pokedex` (más liviano). Idempotente: sin overlays abiertos devuelve `false`,
+   * que el shell usará en el futuro para abrir el panel de settings.
+   */
+  requestClose(): boolean {
+    if (this._dialog() !== null) {
+      this.closeDialog();
+      return true;
+    }
+    if (this._matchmaking() !== null) {
+      this.closeMatchmaking();
+      return true;
+    }
+    if (this._deckBuilderOpen()) {
+      this.closeDeckBuilder();
+      return true;
+    }
+    if (this._pokedexOpen()) {
+      this.closePokedex();
+      return true;
+    }
+    return false;
+  }
+
   // --- Teleport ------------------------------------------------------------
 
   /** Request the scene to move the player to another map. */

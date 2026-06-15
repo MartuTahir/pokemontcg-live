@@ -114,4 +114,62 @@ describe('GameBridge', () => {
     expect(localStorage.getItem('pkm_pokedex_unlocked:42')).toBe('true');
     expect(localStorage.getItem('pkm_pokedex_unlocked:anon')).toBeNull();
   });
+
+  describe('requestClose (FD-04 / #228)', () => {
+    it('returns false when nothing is open', () => {
+      expect(bridge().requestClose()).toBeFalse();
+    });
+
+    it('closes the dialog first when one is open', () => {
+      const b = bridge();
+      b.openDialog({ speaker: 'NPC', lines: ['hola'] });
+      b.openPokedex();
+
+      expect(b.requestClose()).toBeTrue();
+      expect(b.dialog()).toBeNull();
+      expect(b.pokedexOpen()).toBeTrue(); // pokedex sigue abierta, dialog tenia prioridad
+    });
+
+    it('closes matchmaking before deck-builder and pokedex', () => {
+      const b = bridge();
+      b.openMatchmaking('browse');
+      b.openDeckBuilder();
+      b.openPokedex();
+
+      expect(b.requestClose()).toBeTrue();
+      expect(b.matchmaking()).toBeNull();
+      expect(b.deckBuilderOpen()).toBeTrue();
+      expect(b.pokedexOpen()).toBeTrue();
+    });
+
+    it('closes deck-builder before pokedex', () => {
+      const b = bridge();
+      b.openDeckBuilder();
+      b.openPokedex();
+
+      expect(b.requestClose()).toBeTrue();
+      expect(b.deckBuilderOpen()).toBeFalse();
+      expect(b.pokedexOpen()).toBeTrue();
+    });
+
+    it('closes pokedex when it is the only overlay open', () => {
+      const b = bridge();
+      b.openPokedex();
+
+      expect(b.requestClose()).toBeTrue();
+      expect(b.pokedexOpen()).toBeFalse();
+    });
+
+    it('is idempotent — calling repeatedly closes one overlay per call', () => {
+      const b = bridge();
+      b.openDeckBuilder();
+      b.openPokedex();
+
+      expect(b.requestClose()).toBeTrue();
+      expect(b.requestClose()).toBeTrue();
+      expect(b.requestClose()).toBeFalse();
+      expect(b.deckBuilderOpen()).toBeFalse();
+      expect(b.pokedexOpen()).toBeFalse();
+    });
+  });
 });

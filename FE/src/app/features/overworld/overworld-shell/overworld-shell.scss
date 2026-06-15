@@ -1,0 +1,14 @@
+.overworld-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  // Anchor para el position: absolute de TouchControls y los modals.
+}
+
+// Cuando hay un overlay abierto, el bridge marca inputEnabled() = false y
+// nosotros agregamos esta clase: oculta el D-pad táctil para evitar que el
+// jugador "camine" detrás del modal (regla equivalente al filtro editable
+// del KeyboardInputStrategy, pero para el lado touch).
+.overworld-shell.has-overlay app-touch-controls {
+  display: none;
+}

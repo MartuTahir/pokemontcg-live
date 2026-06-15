@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaChip } from '../../../shared/ui-gba/gba-chip/gba-chip';
+import { GbaDpad, GbaDpadDirection } from '../../../shared/ui-gba/gba-dpad/gba-dpad';
 import { GbaModal } from '../../../shared/ui-gba/gba-modal/gba-modal';
 
 /**
@@ -11,7 +12,7 @@ import { GbaModal } from '../../../shared/ui-gba/gba-modal/gba-modal';
  */
 @Component({
   selector: 'app-design-system-playground',
-  imports: [GbaBox, GbaButton, GbaChip, GbaModal],
+  imports: [GbaBox, GbaButton, GbaChip, GbaDpad, GbaModal],
   templateUrl: './design-system-playground.html',
   styleUrl: './design-system-playground.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,6 +21,23 @@ export class DesignSystemPlayground {
   readonly modalOpen = signal(false);
   readonly chipSelected = signal(false);
   readonly loading = signal(false);
+  readonly dpadActive = signal<ReadonlySet<GbaDpadDirection>>(new Set());
+  readonly dpadActiveLabel = computed(() => {
+    const set = this.dpadActive();
+    return set.size === 0 ? '(ninguna)' : Array.from(set).join(', ');
+  });
+
+  onDpadPress(dir: GbaDpadDirection): void {
+    this.dpadActive.update((set) => new Set(set).add(dir));
+  }
+
+  onDpadRelease(dir: GbaDpadDirection): void {
+    this.dpadActive.update((set) => {
+      const next = new Set(set);
+      next.delete(dir);
+      return next;
+    });
+  }
 
   openModal(): void {
     this.modalOpen.set(true);

@@ -161,6 +161,7 @@ color: #1c1500;  box-shadow: 0 4px 0 #b88600;
 - `<gba-box>` — superficie de caja con doble borde (wrapper base de todo).
 - `<gba-button>` — variantes `standard | primary | close`; estados `disabled`, `loading`.
 - `<gba-chip>` — pill seleccionable.
+- `<gba-dpad>` — cruz direccional GBA para input táctil (4 botones contiguos en grid 3×3). Inputs: `active: Set<'up'|'down'|'left'|'right'>`. Outputs: `press`, `release`. Reusa tokens `--box-bg-top/bottom`, `--box-border`, `--box-inner-border`, sombra retro `0 3px 0`, accent rojo en estado activo, focus `--accent-blue`. FD-04 / #228. *(H7)*
 - `<gba-dialog>` — diálogo de NPC (typewriter + blip + tab).
 - `<gba-modal>` — wrapper de modal (overlay + caja grande).
 - `<gba-toast>` — notificación no bloqueante (premio, knockout). *(H1)*

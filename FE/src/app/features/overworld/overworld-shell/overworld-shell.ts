@@ -1,0 +1,96 @@
+import { Location } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+
+import {
+  INPUT_STRATEGY,
+  IS_TOUCH_PLATFORM,
+} from '../../../core/input/input-strategy.token';
+import { GameBridge } from '../../../core/services/game-bridge';
+import { DeckBuilderStub } from '../overlay-stubs/deck-builder-stub';
+import { MatchmakingStub } from '../overlay-stubs/matchmaking-stub';
+import { PokedexStub } from '../overlay-stubs/pokedex-stub';
+import { GameHost } from '../game-host/game-host';
+import { TouchControls } from '../touch-controls/touch-controls';
+
+/**
+ * Shell del overworld (FD-04, #228).
+ *
+ * Envuelve al `GameHost` (canvas Phaser) y agrega:
+ *  - Render condicional de `<app-touch-controls>` según plataforma.
+ *  - Render condicional de overlays via `@if (bridge.X())` — el `GameBridge`
+ *    es la fuente de verdad en runtime; la URL solo cambia en deep-link.
+ *  - Handler de `esc` que llama `bridge.requestClose()` y limpia la URL si
+ *    venimos de un deep-link.
+ *
+ * Las rutas hijas (`/overworld/pokedex`, `/deck-builder`, `/matchmaking`) viven
+ * en `app.routes.ts` con `overlayResolver` que sincroniza el bridge al entrar.
+ */
+@Component({
+  selector: 'app-overworld-shell',
+  imports: [
+    GameHost,
+    TouchControls,
+    PokedexStub,
+    DeckBuilderStub,
+    MatchmakingStub,
+  ],
+  templateUrl: './overworld-shell.html',
+  styleUrl: './overworld-shell.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class OverworldShell {
+  protected readonly bridge = inject(GameBridge);
+  private readonly strategy = inject(INPUT_STRATEGY);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
+
+  /** Lectura del provider — el shell solo decide si renderiza TouchControls. */
+  readonly showTouchControls = inject(IS_TOUCH_PLATFORM);
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    this.strategy.presses$
+      .pipe(takeUntilDestroyed(destroyRef))
+      .subscribe((action) => this.handleAction(action));
+  }
+
+  private handleAction(action: string): void {
+    switch (action) {
+      case 'esc':
+        this.handleEsc();
+        return;
+      case 'pokedex':
+        this.handlePokedex();
+        return;
+      default:
+        // Movimiento (WASD) e interact los consume el Player (FD-12).
+        return;
+    }
+  }
+
+  private handleEsc(): void {
+    const closed = this.bridge.requestClose();
+    // Si veníamos por deep-link (URL distinta a /overworld) y ya no hay overlays
+    // abiertos, limpiamos la URL sin pushear historial.
+    if (!closed && this.location.path() !== '/overworld') {
+      void this.router.navigate(['/overworld'], { replaceUrl: true });
+    }
+    // (Futuro: cuando no haya nada que cerrar, abrir panel de settings.)
+  }
+
+  private handlePokedex(): void {
+    // Toggle: si ya está abierta, otra pulsación de P la cierra.
+    if (this.bridge.pokedexOpen()) {
+      this.bridge.closePokedex();
+    } else {
+      this.bridge.openPokedex();
+    }
+  }
+}
