@@ -1,0 +1,248 @@
+package ar.edu.utn.frc.tup.piii.configs;
+
+import ar.edu.utn.frc.tup.piii.engine.DefaultGameEngine;
+import ar.edu.utn.frc.tup.piii.engine.GameEngine;
+import ar.edu.utn.frc.tup.piii.engine.attack.AttackProcessor;
+import ar.edu.utn.frc.tup.piii.engine.attack.DefaultAttackProcessor;
+import ar.edu.utn.frc.tup.piii.engine.damage.AttackPipeline;
+import ar.edu.utn.frc.tup.piii.engine.damage.DamageCalculator;
+import ar.edu.utn.frc.tup.piii.engine.damage.AttackHandler;
+import ar.edu.utn.frc.tup.piii.engine.damage.DefaultAttackPipeline;
+import ar.edu.utn.frc.tup.piii.engine.damage.DefaultDamageCalculator;
+import ar.edu.utn.frc.tup.piii.engine.damage.handler.AttackPrerequisitesHandler;
+import ar.edu.utn.frc.tup.piii.engine.damage.handler.AttackerSelectionsHandler;
+import ar.edu.utn.frc.tup.piii.engine.damage.handler.CalculateDamageHandler;
+import ar.edu.utn.frc.tup.piii.engine.damage.handler.CancelModifiersHandler;
+import ar.edu.utn.frc.tup.piii.engine.damage.handler.ConfusionCheckHandler;
+import ar.edu.utn.frc.tup.piii.engine.damage.handler.PostDamageEffectsHandler;
+import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
+import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
+import ar.edu.utn.frc.tup.piii.engine.effect.DefaultTrainerEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.RandomDeckShuffler;
+import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
+import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.trainer.CassiusEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.trainer.EvosodaEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.trainer.FairyGardenEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.trainer.GreatBallEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.trainer.HardCharmEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.trainer.MaxReviveEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.trainer.MuscleBandEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.trainer.ProfessorSycamoreEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.trainer.ProfessorsLetterEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.trainer.RedCardEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.trainer.RollerSkatesEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.trainer.ShadowCircleEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.trainer.ShaunaEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.trainer.SuperPotionEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.trainer.TeamFlareGruntEffect;
+import ar.edu.utn.frc.tup.piii.engine.event.DefaultMatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.knockout.DefaultKnockoutResolver;
+import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
+import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
+import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
+import ar.edu.utn.frc.tup.piii.engine.status.RandomCoinFlipper;
+import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
+import ar.edu.utn.frc.tup.piii.engine.turn.DefaultTurnManager;
+import ar.edu.utn.frc.tup.piii.engine.turn.TurnManager;
+import ar.edu.utn.frc.tup.piii.engine.validation.DefaultRuleValidator;
+import ar.edu.utn.frc.tup.piii.engine.validation.RuleValidator;
+import ar.edu.utn.frc.tup.piii.engine.victory.DefaultVictoryConditionChecker;
+import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
+import java.util.List;
+import java.util.Map;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Assembles the {@link GameEngine} and its collaborator graph as Spring beans.
+ *
+ * <h2>Why this configuration only appears now (#216)</h2>
+ *
+ * <p>The whole {@code engine/..} package is intentionally Spring-free —
+ * {@code EngineIsolationArchTest} enforces it. The engine has lived as a graph
+ * of plain POJOs since #103, instantiated by hand in its unit tests. Several
+ * Javadocs explicitly anticipated the host application would wire it up "in a
+ * {@code @Configuration} bean" the day a runtime component needed it
+ * (see {@code DefaultStatusEffectManager}, {@code DefaultTrainerEffectRegistry}).</p>
+ *
+ * <p>{@link ar.edu.utn.frc.tup.piii.controllers.MatchWebSocketController} (#216)
+ * is the first caller to need a real {@code GameEngine} bean at runtime: it
+ * receives a STOMP frame, builds an action, and feeds {@code engine.play(state,
+ * action)}. So the wiring belongs in this PR — adding the controller without
+ * the assembly would leave it un-runnable and would force a follow-up issue
+ * just for plumbing. The same convention is used elsewhere in this module
+ * ({@code MappersConfig}, {@code DeckValidatorConfig}, {@code WebSocketConfig}):
+ * isolate the framework wiring next to other configs, keep the engine itself
+ * Spring-clean.</p>
+ *
+ * <h2>Wiring layout (bottom-up)</h2>
+ *
+ * <ol>
+ *   <li><b>Leaves</b>: {@code CoinFlipper}, {@code KnockoutResolver}, {@code
+ *       VictoryConditionChecker}, {@code RuleValidator}, {@code
+ *       MatchEventPublisher} — no upstream deps.</li>
+ *   <li><b>Level 1</b>: {@code StatusEffectManager}, {@code AttackEffectRegistry},
+ *       {@code TrainerEffectRegistry} — depend on leaves or on the fixed catalog
+ *       of xy1 Trainer effects.</li>
+ *   <li><b>Level 2</b>: the {@code AttackHandler} list (RF-01c chain of
+ *       responsibility) → {@link AttackPipeline} → {@link DamageCalculator}.</li>
+ *   <li><b>Level 3</b>: {@link AttackProcessor}, {@link TrainerEffectExecutor},
+ *       {@link TurnManager} — the four direct collaborators of the facade.</li>
+ *   <li><b>Top</b>: {@link GameEngine} = {@link DefaultGameEngine}.</li>
+ * </ol>
+ *
+ * <p>The {@code AttackEffectRegistry} is wired with an empty strategy map: xy1
+ * cards default to {@code NoEffect.INSTANCE}, the attack-effect strategy
+ * pattern hooks were left as scaffolding by #65 but the per-attack strategies
+ * are not part of the mandatory xy1 scope (#82). New strategies just have to
+ * be added to the map.</p>
+ *
+ * <p>The {@code TrainerEffectRegistry} lists every xy1 Trainer effect
+ * implemented today (15 of them, all in {@code engine/effect/trainer/}). Adding
+ * a new Trainer means adding its instance here — equivalent to registering it
+ * with Spring, since the engine cannot do it via {@code @Component}.</p>
+ */
+@Configuration
+public class GameEngineConfig {
+
+    // -------- Leaves -------------------------------------------------------
+
+    @Bean
+    public CoinFlipper coinFlipper() {
+        return new RandomCoinFlipper();
+    }
+
+    @Bean
+    public KnockoutResolver knockoutResolver() {
+        return new DefaultKnockoutResolver();
+    }
+
+    @Bean
+    public VictoryConditionChecker victoryConditionChecker() {
+        return new DefaultVictoryConditionChecker();
+    }
+
+    @Bean
+    public RuleValidator ruleValidator() {
+        return new DefaultRuleValidator();
+    }
+
+    @Bean
+    public MatchEventPublisher matchEventPublisher() {
+        return new DefaultMatchEventPublisher();
+    }
+
+    @Bean
+    public DeckShuffler deckShuffler() {
+        return new RandomDeckShuffler();
+    }
+
+    // -------- Level 1 ------------------------------------------------------
+
+    @Bean
+    public StatusEffectManager statusEffectManager(CoinFlipper coinFlipper) {
+        return new DefaultStatusEffectManager(coinFlipper);
+    }
+
+    @Bean
+    public AttackEffectRegistry attackEffectRegistry() {
+        // No per-attack strategies are part of the mandatory xy1 scope (#82);
+        // every attack falls back to NoEffect.INSTANCE. Wire concrete
+        // strategies here when new ones are implemented.
+        return new AttackEffectRegistry(Map.<String, AttackEffectStrategy>of());
+    }
+
+    @Bean
+    public TrainerEffectRegistry trainerEffectRegistry(CoinFlipper coinFlipper,
+                                                       DeckShuffler deckShuffler) {
+        return new DefaultTrainerEffectRegistry(List.of(
+                new RollerSkatesEffect(coinFlipper),
+                new FairyGardenEffect(),
+                new ProfessorSycamoreEffect(),
+                new EvosodaEffect(deckShuffler),
+                new HardCharmEffect(),
+                new SuperPotionEffect(),
+                new ProfessorsLetterEffect(deckShuffler),
+                new ShaunaEffect(deckShuffler),
+                new TeamFlareGruntEffect(),
+                new MaxReviveEffect(),
+                new MuscleBandEffect(),
+                new RedCardEffect(deckShuffler),
+                new ShadowCircleEffect(),
+                new GreatBallEffect(deckShuffler),
+                new CassiusEffect(deckShuffler)
+        ));
+    }
+
+    // -------- Level 2 — RF-01c chain --------------------------------------
+
+    @Bean
+    public List<AttackHandler> attackHandlers(CoinFlipper coinFlipper,
+                                              StatusEffectManager statusEffectManager,
+                                              AttackEffectRegistry attackEffectRegistry) {
+        // Order matters: it is the 7 steps of RF-01c. Each handler short-circuits
+        // the pipeline when it rejects.
+        return List.of(
+                new ValidateEnergyHandler(),
+                new ConfusionCheckHandler(coinFlipper),
+                new AttackerSelectionsHandler(attackEffectRegistry),
+                new AttackPrerequisitesHandler(statusEffectManager),
+                new CancelModifiersHandler(attackEffectRegistry),
+                new CalculateDamageHandler(),
+                new PostDamageEffectsHandler(attackEffectRegistry)
+        );
+    }
+
+    @Bean
+    public AttackPipeline attackPipeline(List<AttackHandler> attackHandlers) {
+        return new DefaultAttackPipeline(attackHandlers);
+    }
+
+    @Bean
+    public DamageCalculator damageCalculator(AttackPipeline attackPipeline) {
+        return new DefaultDamageCalculator(attackPipeline);
+    }
+
+    // -------- Level 3 — facade collaborators ------------------------------
+
+    @Bean
+    public AttackProcessor attackProcessor(DamageCalculator damageCalculator,
+                                           KnockoutResolver knockoutResolver,
+                                           MatchEventPublisher matchEventPublisher) {
+        return new DefaultAttackProcessor(damageCalculator, knockoutResolver, matchEventPublisher);
+    }
+
+    @Bean
+    public TrainerEffectExecutor trainerEffectExecutor(TrainerEffectRegistry trainerEffectRegistry) {
+        return new TrainerEffectExecutor(trainerEffectRegistry);
+    }
+
+    @Bean
+    public TurnManager turnManager(StatusEffectManager statusEffectManager,
+                                   KnockoutResolver knockoutResolver,
+                                   VictoryConditionChecker victoryConditionChecker) {
+        return new DefaultTurnManager(statusEffectManager, knockoutResolver, victoryConditionChecker);
+    }
+
+    // -------- Top — the facade --------------------------------------------
+
+    @Bean
+    public GameEngine gameEngine(RuleValidator ruleValidator,
+                                 AttackProcessor attackProcessor,
+                                 TrainerEffectExecutor trainerEffectExecutor,
+                                 TurnManager turnManager,
+                                 VictoryConditionChecker victoryConditionChecker,
+                                 MatchEventPublisher matchEventPublisher) {
+        return new DefaultGameEngine(
+                ruleValidator,
+                attackProcessor,
+                trainerEffectExecutor,
+                turnManager,
+                victoryConditionChecker,
+                matchEventPublisher);
+    }
+}

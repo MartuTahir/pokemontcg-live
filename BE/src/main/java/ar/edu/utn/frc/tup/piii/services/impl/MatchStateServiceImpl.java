@@ -83,6 +83,16 @@ public class MatchStateServiceImpl implements MatchStateService {
 
     @Override
     @Transactional(readOnly = true)
+    public GameState getLiveState(Long matchId) {
+        // Validate the match exists (404 to callers that race the registry vs
+        // a fresh shutdown). Reading-only — the registry/snapshot fallback is
+        // the same one getMatchState already trusts.
+        requireMatch(matchId);
+        return liveOrReconstructed(matchId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public MatchStateDto getMatchState(Long matchId, Long userId) {
         MatchEntity match = requireMatch(matchId);
         List<MatchPlayerEntity> players = matchPlayerRepository.findByMatchId(matchId);
