@@ -1,0 +1,38 @@
+:host {
+  display: contents;
+}
+
+// Las tabs van pegadas al borde superior del área de contenido del modal,
+// con un pequeño margen negativo hacia abajo para que el strip de la
+// pestaña activa se fusione con el panel sin dejar hilo entre ambos.
+.matchmaking-overlay__tabs {
+  display: block;
+  margin-bottom: -2px;
+}
+
+.matchmaking-overlay__panel {
+  min-height: 240px;
+  padding: var(--space-4) 0;
+  font-family: var(--font-sans);
+  color: var(--box-ink);
+}
+
+// En waiting el panel ocupa toda la modal — sin tabs arriba — y centra
+// su contenido para que el estado de espera respire.
+.matchmaking-overlay__panel--solo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-6) 0;
+  text-align: center;
+}
+
+.matchmaking-overlay__title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  color: var(--accent-red);
+}

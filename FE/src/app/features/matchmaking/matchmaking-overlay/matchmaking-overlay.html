@@ -1,0 +1,36 @@
+<gba-modal [open]="true" [label]="modalLabel()" (closed)="close()">
+  @if (view() !== 'waiting') {
+    <gba-tabs
+      class="matchmaking-overlay__tabs"
+      [items]="tabs"
+      [activeId]="view()"
+      ariaLabel="Modo de matchmaking"
+      (activeIdChange)="onTabChange($event)"
+    />
+  }
+
+  <section
+    class="matchmaking-overlay__panel"
+    [class.matchmaking-overlay__panel--solo]="view() === 'waiting'"
+    data-testid="matchmaking-panel"
+  >
+    @switch (view()) {
+      @case ('browse') {
+        <p data-testid="browse-placeholder">
+          Mirá quién te está esperando para combatir.
+        </p>
+      }
+      @case ('create') {
+        <p data-testid="create-placeholder">
+          ¡Empezá un combate nuevo eligiendo tu mazo!
+        </p>
+      }
+      @case ('waiting') {
+        <h3 class="matchmaking-overlay__title">Esperando a tu rival</h3>
+        <p data-testid="waiting-placeholder">
+          Tu rival ya casi llega...
+        </p>
+      }
+    }
+  </section>
+</gba-modal>

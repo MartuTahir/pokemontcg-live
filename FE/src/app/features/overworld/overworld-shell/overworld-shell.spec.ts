@@ -115,11 +115,11 @@ describe('OverworldShell', () => {
       expect(fixture.debugElement.query(By.css('app-deck-builder-stub'))).toBeTruthy();
     });
 
-    it('renderiza matchmaking stub cuando bridge.matchmaking() no es null', () => {
+    it('renderiza matchmaking overlay cuando bridge.matchmaking() no es null', () => {
       bridge.openMatchmaking('browse');
       fixture.detectChanges();
 
-      expect(fixture.debugElement.query(By.css('app-matchmaking-stub'))).toBeTruthy();
+      expect(fixture.debugElement.query(By.css('app-matchmaking-overlay'))).toBeTruthy();
     });
 
     it('aplica .has-overlay cuando hay un overlay abierto', () => {
