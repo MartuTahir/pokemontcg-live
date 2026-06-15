@@ -24,9 +24,11 @@
       </gba-button>
       @switch (view()) {
         @case ('browse') {
-          <p data-testid="browse-placeholder">
-            Mirá quién te está esperando para combatir.
-          </p>
+          <app-matchmaking-browse-view
+            (requestJoin)="onBrowseJoin($event)"
+            (requestCreate)="onBrowseCreate()"
+            (back)="close()"
+          />
         }
         @case ('create') {
           <p data-testid="create-placeholder">

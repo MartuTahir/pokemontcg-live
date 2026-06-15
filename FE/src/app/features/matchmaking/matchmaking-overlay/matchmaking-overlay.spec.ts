@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { of } from 'rxjs';
 
 import { GameBridge } from '../../../core/services/game-bridge';
+import { MatchService } from '../../../core/services/match.service';
 
 import { MatchmakingOverlay } from './matchmaking-overlay';
 
@@ -10,7 +12,15 @@ describe('MatchmakingOverlay (FD-21)', () => {
   let bridge: GameBridge;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [MatchmakingOverlay] });
+    const matchService = jasmine.createSpyObj<MatchService>('MatchService', [
+      'listOpen',
+    ]);
+    matchService.listOpen.and.returnValue(of([]));
+
+    TestBed.configureTestingModule({
+      imports: [MatchmakingOverlay],
+      providers: [{ provide: MatchService, useValue: matchService }],
+    });
     bridge = TestBed.inject(GameBridge);
   });
 
@@ -24,8 +34,17 @@ describe('MatchmakingOverlay (FD-21)', () => {
     fixture.detectChanges();
   }
 
-  function placeholder(view: 'browse' | 'create' | 'waiting'): HTMLElement | null {
-    return fixture.nativeElement.querySelector(`[data-testid="${view}-placeholder"]`);
+  function isBrowseVisible(): boolean {
+    return (
+      fixture.debugElement.query(By.css('app-matchmaking-browse-view')) !== null
+    );
+  }
+
+  function isCreateVisible(): boolean {
+    return (
+      fixture.nativeElement.querySelector('[data-testid="create-placeholder"]')
+      !== null
+    );
   }
 
   function tab(id: string): HTMLButtonElement | null {
@@ -37,8 +56,8 @@ describe('MatchmakingOverlay (FD-21)', () => {
 
     mount();
 
-    expect(placeholder('browse')).not.toBeNull();
-    expect(placeholder('create')).toBeNull();
+    expect(isBrowseVisible()).toBeTrue();
+    expect(isCreateVisible()).toBeFalse();
     expect(fixture.debugElement.query(By.css('gba-tabs'))).not.toBeNull();
   });
 
@@ -47,8 +66,8 @@ describe('MatchmakingOverlay (FD-21)', () => {
 
     mount();
 
-    expect(placeholder('create')).not.toBeNull();
-    expect(placeholder('browse')).toBeNull();
+    expect(isCreateVisible()).toBeTrue();
+    expect(isBrowseVisible()).toBeFalse();
   });
 
   it('cambia de sub-vista al alternar las pestañas', () => {
@@ -58,8 +77,8 @@ describe('MatchmakingOverlay (FD-21)', () => {
     tab('create')?.click();
     fixture.detectChanges();
 
-    expect(placeholder('create')).not.toBeNull();
-    expect(placeholder('browse')).toBeNull();
+    expect(isCreateVisible()).toBeTrue();
+    expect(isBrowseVisible()).toBeFalse();
   });
 
   it('cierra el overlay vía el bridge cuando se dispara el modal', () => {

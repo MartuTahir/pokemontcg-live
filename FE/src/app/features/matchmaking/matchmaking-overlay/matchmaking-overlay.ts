@@ -14,6 +14,7 @@ import {
   GbaTabs,
   type GbaTabItem,
 } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
+import { BrowseView } from '../browse-view/browse-view';
 
 /** Sub-vistas internas del overlay (state machine simple). */
 type View = 'browse' | 'create' | 'waiting';
@@ -35,7 +36,7 @@ type View = 'browse' | 'create' | 'waiting';
  */
 @Component({
   selector: 'app-matchmaking-overlay',
-  imports: [GbaBox, GbaButton, GbaModal, GbaTabs],
+  imports: [BrowseView, GbaBox, GbaButton, GbaModal, GbaTabs],
   templateUrl: './matchmaking-overlay.html',
   styleUrl: './matchmaking-overlay.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,6 +67,21 @@ export class MatchmakingOverlay {
     if (id === 'browse' || id === 'create') {
       this.view.set(id);
     }
+  }
+
+  /**
+   * BrowseView pidió unirse a una mesa. El picker de mazo (c7) va a
+   * encadenarse acá; por ahora solo registramos el intento para que el
+   * commit sea testeable end-to-end sin romper el flujo.
+   */
+  protected onBrowseJoin(matchId: number): void {
+    // TODO(FD-21 c7/c8): abrir picker de mazo y llamar matches.join(id, deckId).
+    void matchId;
+  }
+
+  /** BrowseView (empty state) pidió pasar a la pestaña de crear mesa. */
+  protected onBrowseCreate(): void {
+    this.view.set('create');
   }
 
   protected close(): void {

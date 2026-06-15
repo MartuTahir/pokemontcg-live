@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  effect,
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -54,11 +55,32 @@ export class OverworldShell {
   /** Lectura del provider — el shell solo decide si renderiza TouchControls. */
   readonly showTouchControls = inject(IS_TOUCH_PLATFORM);
 
+  /**
+   * Tracker del último valor de `inputEnabled` para detectar la transición
+   * "alguna overlay abierta → ninguna" desde el effect, sin caer en bucle.
+   */
+  private wasInputEnabled = this.bridge.inputEnabled();
+
   constructor() {
     const destroyRef = inject(DestroyRef);
     this.strategy.presses$
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe((action) => this.handleAction(action));
+
+    // Cuando el último overlay se cierra (por ×, ATRÁS, click en backdrop,
+    // o cualquier otro flujo distinto de ESC), si veníamos por deep-link
+    // volvemos a /overworld para no dejar la URL desincronizada del bridge.
+    effect(() => {
+      const enabled = this.bridge.inputEnabled();
+      if (
+        enabled
+        && !this.wasInputEnabled
+        && this.location.path() !== '/overworld'
+      ) {
+        void this.router.navigate(['/overworld'], { replaceUrl: true });
+      }
+      this.wasInputEnabled = enabled;
+    });
   }
 
   private handleAction(action: string): void {

@@ -1,0 +1,109 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 240px;
+}
+
+// Header con el título a la izquierda; el padre (matchmaking-overlay)
+// posiciona el × absoluto a la derecha. Reservamos su ancho a la derecha
+// para que el título no choque con él, y matcheamos el alto para que
+// ambos queden alineados verticalmente.
+.browse-view__header {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-right: 52px;
+}
+
+.browse-view__title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  color: var(--accent-red);
+}
+
+.browse-view__status {
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  color: var(--ink-medium);
+}
+
+.browse-view__status--error {
+  color: var(--accent-red);
+}
+
+.browse-view__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--box-ink);
+}
+
+.browse-view__empty p {
+  margin: 0;
+}
+
+.browse-view__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+// Cada fila usa bajorrelieve para destacarse del panel: bg ligeramente
+// más oscuro, borde de separador y sombra interna superior que da la
+// sensación de "hundido".
+.browse-view__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--box-bg-bottom);
+  border: 1px solid var(--separator);
+  border-radius: var(--radius-btn);
+  box-shadow:
+    inset 0 2px 3px rgba(43, 53, 80, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.45);
+  transition:
+    background 0.08s ease,
+    box-shadow 0.08s ease;
+}
+
+.browse-view__row:hover {
+  background: var(--box-bg-top);
+  box-shadow:
+    inset 0 1px 2px rgba(43, 53, 80, 0.08),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.browse-view__creator {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  color: var(--box-ink);
+}
+
+.browse-view__hint {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  color: var(--ink-faint);
+  text-align: center;
+}
+
+.browse-view__footer {
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+}
