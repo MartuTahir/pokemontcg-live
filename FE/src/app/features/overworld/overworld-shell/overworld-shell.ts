@@ -7,7 +7,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { filter } from 'rxjs/operators';
 
 import {
   INPUT_STRATEGY,
@@ -56,12 +55,24 @@ export class OverworldShell {
   readonly showTouchControls = inject(IS_TOUCH_PLATFORM);
 
   constructor() {
+    const destroyRef = inject(DestroyRef);
     this.strategy.presses$
-      .pipe(
-        filter((action) => action === 'esc'),
-        takeUntilDestroyed(inject(DestroyRef)),
-      )
-      .subscribe(() => this.handleEsc());
+      .pipe(takeUntilDestroyed(destroyRef))
+      .subscribe((action) => this.handleAction(action));
+  }
+
+  private handleAction(action: string): void {
+    switch (action) {
+      case 'esc':
+        this.handleEsc();
+        return;
+      case 'pokedex':
+        this.handlePokedex();
+        return;
+      default:
+        // Movimiento (WASD) e interact los consume el Player (FD-12).
+        return;
+    }
   }
 
   private handleEsc(): void {
@@ -72,5 +83,14 @@ export class OverworldShell {
       void this.router.navigate(['/overworld'], { replaceUrl: true });
     }
     // (Futuro: cuando no haya nada que cerrar, abrir panel de settings.)
+  }
+
+  private handlePokedex(): void {
+    // Toggle: si ya está abierta, otra pulsación de P la cierra.
+    if (this.bridge.pokedexOpen()) {
+      this.bridge.closePokedex();
+    } else {
+      this.bridge.openPokedex();
+    }
   }
 }

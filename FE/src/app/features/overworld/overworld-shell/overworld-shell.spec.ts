@@ -163,17 +163,36 @@ describe('OverworldShell', () => {
       expect(navigateSpy).toHaveBeenCalledWith(['/overworld'], { replaceUrl: true });
     });
 
-    it('no reacciona a acciones que no sean "esc"', () => {
-      bridge.openPokedex();
+    it('no reacciona a "interact" (lo consume el Player en FD-12)', () => {
       strategy.pressesSubject.next('interact');
-      strategy.pressesSubject.next('pokedex');
+      expect(bridge.pokedexOpen()).toBeFalse();
+      expect(bridge.deckBuilderOpen()).toBeFalse();
+    });
 
-      expect(bridge.pokedexOpen()).toBeTrue();
+    it('no reacciona a movimiento (WASD) en el shell', () => {
+      strategy.pressesSubject.next('up');
+      strategy.pressesSubject.next('left');
+      expect(bridge.pokedexOpen()).toBeFalse();
     });
 
     it('location y router están disponibles', () => {
       expect(location).toBeTruthy();
       expect(router).toBeTruthy();
+    });
+  });
+
+  describe('Pokédex via "pokedex" (tecla P / botón táctil P)', () => {
+    beforeEach(async () => boot(false));
+
+    it('abre la Pokédex cuando se emite "pokedex" y no estaba abierta', () => {
+      strategy.pressesSubject.next('pokedex');
+      expect(bridge.pokedexOpen()).toBeTrue();
+    });
+
+    it('toggle: segunda pulsación de "pokedex" la cierra', () => {
+      strategy.pressesSubject.next('pokedex');
+      strategy.pressesSubject.next('pokedex');
+      expect(bridge.pokedexOpen()).toBeFalse();
     });
   });
 });
