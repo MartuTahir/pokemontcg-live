@@ -14,12 +14,24 @@
   animation: gba-modal-fade 0.18s ease;
 }
 
+// Factor de escala uniforme para todos los modales del juego. Aumenta el
+// tamaño visual del box + todo su contenido proyectado (tipografía,
+// imágenes, paddings, bordes) en bloque sin tener que tocar cada
+// componente interno. La layout footprint queda en el tamaño original
+// pero el render visual es 1.5x — por eso bajamos max-width y max-height
+// para que el resultado escalado siga cabiendo en el viewport.
 .gba-modal__box {
   position: relative;
   width: 100%;
-  max-width: min(560px, 100%);
-  max-height: calc(100% - var(--space-8));
+  max-width: min(560px, calc((100vw - var(--space-8)) / 1.5));
+  max-height: calc((100% - var(--space-8)) / 1.5);
   overflow: auto;
+  transform: scale(1.5);
+  transform-origin: center;
+  // Texto en pixel font: evitamos el subpixel smoothing del scale para
+  // mantener los bordes más nítidos posible.
+  -webkit-font-smoothing: none;
+  text-rendering: geometricPrecision;
 }
 
 // Chromeless: el modal no aporta superficie propia, así que liberamos el
