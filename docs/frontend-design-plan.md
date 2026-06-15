@@ -518,3 +518,15 @@ Todos en `shared/ui-gba/` o `shared/components/`, inventariados en `docs/design-
 ### Páginas deprecadas
 
 `LobbyPage` y `MatchWaitingPage` (rutas `/lobby` y `/match/:id/waiting`) se borraron — su flujo ahora vive en el overlay. El nav header lleva al `/overworld` directo.
+
+### TODO para FD-20 / Juli — íconos de elementos de Marti
+
+Cuando Marti entregue los íconos de tipos/elementos del Pokémon TCG (issue de assets en curso), Juli — que está armando el deck builder (FD-20) — tiene que aplicar los mismos íconos también en las pantallas que hicimos para FD-21:
+
+1. **Prioridad**: sumar los `<gba-energy-icon>` (o el nombre final del componente) a `<app-card-detail>`. Es el lugar donde el jugador lee los atributos completos de la carta y donde más se justifica visualmente.
+2. Después, sumar un ícono chico arriba a la izquierda del arte en `<app-card-cell>` para que la grilla del inventario muestre el elemento sin hacer click.
+3. Mantener el label de texto al lado del ícono por accesibilidad.
+
+TODOs marcados en el código:
+- `FE/src/app/shared/components/card-detail/card-detail.html` (sección de stats).
+- `FE/src/app/shared/components/card-cell/card-cell.ts` (docstring del componente).

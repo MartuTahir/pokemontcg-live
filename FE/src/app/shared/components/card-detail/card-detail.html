@@ -19,6 +19,15 @@
     />
 
     <dl class="card-detail__stats">
+      <!--
+        TODO(FD-20 / juli): cuando entren los íconos de elementos que está
+        armando marti (issue de assets de tipos), AGREGAR `<gba-energy-icon>`
+        al lado de los strings de Tipo/Elemento/Debilidad/Resistencia EN ESTA
+        VISTA — es donde el jugador lee los atributos completos de la carta y
+        es el primer lugar donde corresponden los íconos. Después replicar
+        en card-cell para la grilla. Mantener el label de texto por
+        accesibilidad.
+      -->
       <div class="card-detail__stat">
         <dt>Tipo</dt>
         <dd>{{ typeLabel() }}</dd>

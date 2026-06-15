@@ -16,6 +16,11 @@ import type { Card } from '../../models/card.model';
  * pensada para grillas de 4 columnas. Emite `pressed` cuando se la apreta
  * para que el padre abra el detalle. Estética GBA: borde, bajorrelieve
  * sutil, hover que la levanta 1px.
+ *
+ * TODO(FD-20 / juli): cuando entren los íconos de elementos de marti
+ * (issue de assets de tipos), sumar un `<gba-energy-icon>` chico arriba a
+ * la izquierda del arte para indicar el elemento de la carta sin tener
+ * que abrir el detalle. Mismo cambio se replica en `<app-card-detail>`.
  */
 @Component({
   selector: 'app-card-cell',
