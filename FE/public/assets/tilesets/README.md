@@ -19,6 +19,7 @@ celdas que se pintan en cada `.json` de `FE/public/assets/maps/`.
 | `buildings.png` | 1096 × 1090 | **Atlas crudo, NO es tileset 16×16** (corregido en FD-07: `1096/16=68.5`, padding interno no uniforme — no se importa directo a Tiled) | — | Fuente para slicing manual por edificio. Cada edificio que se necesite se recorta a `FE/public/assets/buildings/<nombre>.png` y se referencia desde `buildings/buildings.tsx` (Collection of Images). Ver [`../buildings/README.md`](../buildings/README.md). |
 | `interior.png` | 3072 × 1024 | **Tileset 16×16 estándar** (calza limpio: `3072/16=192`, `1024/16=64`, sin padding) | **0 px** (`margin=0`, `spacing=0`) | **Interiores FRLG**: pisos, paredes, mostradores, máquinas de curación del Centro Pokémon, mobiliario (sillones, plantas, PCs), mesas, sillas, alfombras. Base de **todos** los interiores entrables del overworld. Importado vía `interior.tsx` (FD-08). |
 | `animated_tiles.png` | 269 × 390 | **Tileset 16×16 estándar** | 1 px naranja | Tiles animados: agua de fuente, flores, etc. Opcional v1 — agregan vida. |
+| `trainer_fan_club.png` | 176 × 272 | **Tileset 16×16 dedicado** (calza limpio: `176/16=11`, `272/16=17`, sin padding) | **0 px** (`margin=0`, `spacing=0`); `trans=#000000` | **Caso especial del Gym (FD-09):** derivado de la imagen de referencia FRLG `reference/maps/trainer_fan_club.png`. `interior` no tenía mobiliario suficiente para el Trainer Fan Club, así que el equipo acordó modelar un tileset dedicado. Importado vía `trainer_fan_club.tsx`. Único mapa que lo usa. |
 
 ### Detalles del padding / origen (importante para configurar Tiled)
 
@@ -61,7 +62,13 @@ predefinida**.
 |---|---|---|
 | `pewter_city.json` (exterior) | FD-07 (#226) | `overworld_main` (suelo, caminos, decoración) + `buildings/buildings.tsx` (Collection of Images con edificios sliceados a mano) |
 | `centro_pokemon.json` (interior) | FD-08 (#227) | **`interior`** (piso, paredes, mostrador, máquinas de curación, sillones, plantas, alfombra). No requiere slicing manual — todos los tiles del interior viven en `interior.png` como grilla 16×16 limpia. |
-| `trainer_fan_club.json` (interior del Gym) | FD-09 (#231) | **`interior`** (piso, paredes, mesas, sillas) — mismo flow que FD-08. |
+| `trainer_fan_club.json` (interior del Gym) | FD-09 (#231) | **`trainer_fan_club`** (tileset dedicado, no `interior`). Vive en `public/assets/tilesets/trainer_fan_club.{tsx,png}`. |
+
+> **Excepción FD-09 (decisión de equipo):** a diferencia del Centro Pokémon (FD-08), el Gym
+> **no** usa `interior`. Se evaluó y `interior` no tenía mobiliario suficiente para modelar el
+> entorno del Trainer Fan Club, así que se acordó derivar un **tileset propio** de la imagen de
+> referencia. El `.tsx` y su `.png` viven en `public/assets/tilesets/` (NO en `reference/`, que
+> Angular no sirve) y el mapa los referencia con ruta relativa del repo (`../tilesets/...`).
 
 > Si al armar el mapa hace falta un tile que ningún tileset tiene, **NO** descargar uno
 > nuevo: ver si está en `overworld_misc` (versión mini) o componerlo con celdas existentes.
