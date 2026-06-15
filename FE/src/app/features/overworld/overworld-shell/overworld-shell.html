@@ -1,0 +1,21 @@
+<div
+  class="overworld-shell"
+  [class.has-overlay]="!bridge.inputEnabled()"
+  data-testid="overworld-shell"
+>
+  <app-game-host />
+
+  @if (showTouchControls) {
+    <app-touch-controls />
+  }
+
+  @if (bridge.pokedexOpen()) {
+    <app-pokedex-stub />
+  }
+  @if (bridge.deckBuilderOpen()) {
+    <app-deck-builder-stub />
+  }
+  @if (bridge.matchmaking() !== null) {
+    <app-matchmaking-stub />
+  }
+</div>
