@@ -225,17 +225,20 @@ El script vive en `FE/scripts/slice-sprites.mjs` y está documentado en
 - **Tipo:** tileset 16×16 estándar. `3072/16 = 192` y `1024/16 = 64` — calza **sin padding ni
   margin**. Configuración en Tiled: `margin=0`, `spacing=0`. Es el caso opuesto a
   `buildings.png` (§5.4): grilla limpia, sin offsets variables, sin slicing manual.
-- **Uso:** base visual de **todos los interiores entrables** del overworld — Centro Pokémon
-  (mostrador en U, máquinas de curación detrás, sillones de espera, plantas, alfombras),
-  Trainer Fan Club / Gym (mesas, sillas), futuros interiores. Incluye piso y paredes
-  modulares para componer la caja del edificio.
+- **Uso:** base visual de los interiores entrables del overworld — Centro Pokémon
+  (mostrador en U, máquinas de curación detrás, sillones de espera, plantas, alfombras) y
+  futuros interiores. Incluye piso y paredes modulares para componer la caja del edificio.
+  > **Excepción — Trainer Fan Club / Gym (FD-09, #231):** NO usa `interior`. Se acordó en
+  > equipo que `interior` no tenía mobiliario suficiente para ese entorno, así que el Gym usa
+  > un tileset dedicado `trainer_fan_club` (`public/assets/tilesets/trainer_fan_club.{tsx,png}`,
+  > 176×272, derivado de la referencia FRLG). Ver `public/assets/tilesets/README.md`.
 - **Carga en Phaser:**
   ```js
   this.load.image('tiles_interior', 'assets/tilesets/interior.png');
   // luego: const ts = map.addTilesetImage('interior', 'tiles_interior', 16, 16);
   ```
-- **Tileset Tiled:** `public/assets/tilesets/interior.tsx` (standalone, reusable entre mapas
-  FD-08 y FD-09). 192 columnas, 12 288 celdas.
+- **Tileset Tiled:** `public/assets/tilesets/interior.tsx` (standalone, lo usa FD-08; FD-09
+  usa su tileset propio — ver excepción arriba). 192 columnas, 12 288 celdas.
 
 ### 5.6 `animated_tiles`
 - **Archivo:** `public/assets/tilesets/animated_tiles.png` (269 × 390, RGB — medido FD-06)
