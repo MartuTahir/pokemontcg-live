@@ -11,6 +11,7 @@ import {
 import * as Phaser from 'phaser';
 
 import { BootScene } from '../scenes/boot.scene';
+import { PewterScene } from '../scenes/pewter.scene';
 import { PhaserGameFactory } from './phaser-game.factory';
 
 /**
@@ -67,7 +68,9 @@ export class GameHost implements AfterViewInit, OnDestroy {
           mode: Phaser.Scale.FIT,
           autoCenter: Phaser.Scale.CENTER_BOTH,
         },
-        scene: [BootScene],
+        // BootScene preloads + hands off to the first location scene (FD-10).
+        // Centro/Gym scenes are added as their teleports land (FD-14).
+        scene: [BootScene, PewterScene],
       });
 
       window.addEventListener('resize', this.onResize);
