@@ -1,125 +1,118 @@
-<main class="auth-page">
-  <section class="auth-card" aria-labelledby="register-title">
-    <h1 class="auth-card__title" id="register-title">Crear cuenta</h1>
+<main class="register">
+  <gba-box class="register__box" aria-labelledby="register-title">
+    <h1 class="register__title" id="register-title">¡Empezá tu aventura!</h1>
+    <p class="register__subtitle">Creá tu cuenta y sumate al mundo.</p>
 
-    <form
-      class="auth-card__form"
-      [formGroup]="form"
-      (ngSubmit)="onSubmit()"
-      novalidate
-    >
+    <form class="register__form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
       @if (error()) {
-        <p class="auth-card__error" role="alert" data-testid="error">
+        <p class="register__error" role="alert" data-testid="error">
           {{ error() }}
         </p>
       }
 
-      <div class="auth-card__field">
-        <label class="auth-card__label" for="register-username">Usuario</label>
+      <div class="register__field">
+        <label class="register__label" for="register-username">Usuario</label>
         <input
-          class="auth-card__input"
+          class="register__input"
           id="register-username"
           type="text"
           formControlName="username"
           autocomplete="username"
           data-testid="username"
-          [class.auth-card__input--invalid]="
+          [class.register__input--invalid]="
             form.controls.username.invalid && form.controls.username.touched
           "
           aria-describedby="register-username-error"
         />
         @if (form.controls.username.invalid && form.controls.username.touched) {
           <p
-            class="auth-card__hint"
+            class="register__hint"
             id="register-username-error"
             role="alert"
             data-testid="username-error"
           >
             @if (form.controls.username.errors?.['required']) {
-              Ingresá un usuario.
+              Elegí un nombre para tu aventura.
             } @else {
-              El usuario debe tener entre 3 y 50 caracteres.
+              Tu nombre va de 3 a 50 caracteres.
             }
           </p>
         }
       </div>
 
-      <div class="auth-card__field">
-        <label class="auth-card__label" for="register-password">Contraseña</label>
+      <div class="register__field">
+        <label class="register__label" for="register-password">Contraseña</label>
         <input
-          class="auth-card__input"
+          class="register__input"
           id="register-password"
           type="password"
           formControlName="password"
           autocomplete="new-password"
           data-testid="password"
-          [class.auth-card__input--invalid]="
+          [class.register__input--invalid]="
             form.controls.password.invalid && form.controls.password.touched
           "
           aria-describedby="register-password-error"
         />
         @if (form.controls.password.invalid && form.controls.password.touched) {
           <p
-            class="auth-card__hint"
+            class="register__hint"
             id="register-password-error"
             role="alert"
             data-testid="password-error"
           >
             @if (form.controls.password.errors?.['required']) {
-              Ingresá una contraseña.
+              Necesitás una contraseña.
             } @else {
-              La contraseña debe tener entre 8 y 72 caracteres.
+              La contraseña va de 8 a 72 caracteres.
             }
           </p>
         }
       </div>
 
-      <div class="auth-card__field">
-        <label class="auth-card__label" for="register-confirm">
-          Repetí la contraseña
-        </label>
+      <div class="register__field">
+        <label class="register__label" for="register-confirm">Repetí la contraseña</label>
         <input
-          class="auth-card__input"
+          class="register__input"
           id="register-confirm"
           type="password"
           formControlName="confirmPassword"
           autocomplete="new-password"
           data-testid="confirm"
-          [class.auth-card__input--invalid]="
+          [class.register__input--invalid]="
             (form.controls.confirmPassword.touched ||
               form.controls.confirmPassword.dirty) &&
             (form.controls.confirmPassword.invalid || form.hasError('passwordMismatch'))
           "
           aria-describedby="register-confirm-error"
         />
-        @if (
-          form.hasError('passwordMismatch') &&
-          form.controls.confirmPassword.touched
-        ) {
+        @if (form.hasError('passwordMismatch') && form.controls.confirmPassword.touched) {
           <p
-            class="auth-card__hint"
+            class="register__hint"
             id="register-confirm-error"
             role="alert"
             data-testid="confirm-error"
           >
-            Las contraseñas no coinciden.
+            Las contraseñas no coinciden. Revisá y probá de nuevo.
           </p>
         }
       </div>
 
-      <button
-        class="auth-card__submit"
+      <gba-button
+        class="register__submit"
+        variant="primary"
         type="submit"
-        [disabled]="submitting()"
+        [disabled]="form.invalid || submitting()"
+        [loading]="submitting()"
         data-testid="submit"
       >
-        {{ submitting() ? 'Creando…' : 'Crear cuenta' }}
-      </button>
+        CREAR CUENTA
+      </gba-button>
     </form>
 
-    <p class="auth-card__switch">
+    <p class="register__switch">
       ¿Ya tenés cuenta?
       <a routerLink="/login" data-testid="to-login">Iniciá sesión</a>
     </p>
-  </section>
+  </gba-box>
 </main>

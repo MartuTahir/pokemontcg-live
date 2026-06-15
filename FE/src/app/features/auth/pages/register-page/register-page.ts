@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  HostListener,
   inject,
   signal,
 } from '@angular/core';
@@ -18,6 +19,8 @@ import { Router, RouterLink } from '@angular/router';
 
 import type { RegisterRequest } from '../../../../core/api/generated';
 import { AuthService } from '../../../../core/services/auth.service';
+import { GbaBox } from '../../../../shared/ui-gba/gba-box/gba-box';
+import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
 
 /** Username length bounds mirror the BE contract (#139). */
 const USERNAME_MIN = 3;
@@ -34,14 +37,15 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 }
 
 /**
- * Registration screen (issue #142). Reactive form (username + password +
- * confirmation) that creates a user through {@link AuthService.register}, which
- * auto-logs in on the `201`. A `409` (username taken) arrives as an observable
- * error and is shown inline; on success it redirects to the app root.
+ * Registration screen (issue #142, restyled to the GBA design system in #237).
+ * Reactive form (username + password + confirmation) that creates a user through
+ * {@link AuthService.register}, which auto-logs in on the `201`. A `409` (username
+ * taken) arrives as an observable error and is shown inline in the Professor voice
+ * (see docs/design-system.md); on success it redirects to the app root.
  */
 @Component({
   selector: 'app-register-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, GbaBox, GbaButton],
   templateUrl: './register-page.html',
   styleUrl: './register-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,6 +82,13 @@ export class RegisterPage {
     { validators: passwordsMatch },
   );
 
+  /** ESC clears the error and resets the form to its pristine state (H3). */
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    this.form.reset();
+    this.error.set(null);
+  }
+
   protected onSubmit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -98,8 +109,8 @@ export class RegisterPage {
         error: (err: HttpErrorResponse) => {
           this.error.set(
             err.status === 409
-              ? 'Ese nombre de usuario ya está tomado. Probá con otro.'
-              : 'No pudimos crear la cuenta. Probá de nuevo en un momento.',
+              ? 'Ese nombre ya está tomado. Probá con otro.'
+              : 'El camino se cortó por un momento. Probá de nuevo en unos segundos.',
           );
           this.submitting.set(false);
         },

@@ -9,7 +9,7 @@ import { RegisterPage } from './register-page';
 
 const TOKEN: AuthResponse = { token: 'jwt', tokenType: 'Bearer', expiresInMinutes: 60 };
 
-describe('RegisterPage (#142)', () => {
+describe('RegisterPage (#142 · restyle GBA #237)', () => {
   let fixture: ComponentFixture<RegisterPage>;
   let auth: jasmine.SpyObj<AuthService>;
   let router: Router;
@@ -74,19 +74,43 @@ describe('RegisterPage (#142)', () => {
     fill('ash', 'pikapika');
     submit();
 
-    expect(element('error')!.textContent).toContain('ya está tomado');
+    const message = element('error')!.textContent!;
+    expect(message).toContain('ya está tomado');
+    // The Professor voice never leaks technical terms (H9).
+    expect(message).not.toMatch(/409|token|request|server|servidor|error/i);
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
-  it('no permite enviar si las contraseñas no coinciden', () => {
+  it('passwords que no coinciden deshabilitan el submit y no envían (H5)', () => {
     configure();
 
     build();
     fill('ash', 'pikapika', 'distinta');
-    submit();
 
+    const button = element('submit')!.querySelector('button')!;
+    expect(button.disabled).toBeTrue();
+
+    submit();
     expect(auth.register).not.toHaveBeenCalled();
     expect(element('confirm-error')).not.toBeNull();
+  });
+
+  it('ESC resetea el formulario y limpia el error (H3)', () => {
+    configure();
+    auth.register.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 409 })),
+    );
+
+    build();
+    fill('ash', 'pikapika');
+    submit();
+    expect(element('error')).not.toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+
+    expect(element('error')).toBeNull();
+    expect(element<HTMLInputElement>('username')!.value).toBe('');
   });
 
   it('no llama a register si el formulario está incompleto', () => {
