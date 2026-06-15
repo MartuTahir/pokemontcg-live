@@ -1,0 +1,70 @@
+// GBA NPC dialog — fixed message box anchored to the bottom of the viewport.
+// Geometry and type per docs/design-system.md ("Diálogo de NPC / carteles").
+
+.gba-dialog {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  z-index: 900;
+  width: calc(100% - 28px);
+  max-width: 560px;
+  transform: translateX(-50%);
+  cursor: pointer;
+  animation: gba-dialog-rise 0.18s ease;
+}
+
+// Speaker tab — pinned to the top-left corner of the box.
+.gba-dialog__speaker {
+  position: absolute;
+  top: -13px;
+  left: 14px;
+  z-index: 1;
+  padding: 3px 10px;
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  color: #fff;
+  background: var(--accent-red);
+  border: 2px solid var(--box-border);
+  border-radius: 7px;
+}
+
+.gba-dialog__box {
+  display: block;
+}
+
+.gba-dialog__text {
+  margin: 0;
+  min-height: calc(14px * 1.5 * 2); // reserve ~2 lines so the box doesn't jump.
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--box-ink);
+  white-space: pre-wrap; // honour explicit line breaks inside a block.
+}
+
+.gba-dialog__hint {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-2);
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: var(--ink-faint);
+  animation: gba-dialog-blink 1s step-end infinite;
+}
+
+@keyframes gba-dialog-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes gba-dialog-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}

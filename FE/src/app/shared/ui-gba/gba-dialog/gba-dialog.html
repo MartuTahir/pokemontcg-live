@@ -1,0 +1,22 @@
+@if (payload(); as dialog) {
+  <div
+    class="gba-dialog"
+    role="dialog"
+    aria-live="polite"
+    [attr.aria-label]="dialog.speaker"
+    tabindex="-1"
+    (click)="advance()"
+    (keydown.enter)="advance()"
+    data-testid="dialog"
+  >
+    <span class="gba-dialog__speaker" data-testid="speaker">{{ dialog.speaker }}</span>
+
+    <gba-box class="gba-dialog__box">
+      <p class="gba-dialog__text" data-testid="text">{{ visibleText() }}</p>
+
+      @if (blockDone()) {
+        <span class="gba-dialog__hint" data-testid="hint">ESPACIO ▸</span>
+      }
+    </gba-box>
+  </div>
+}
