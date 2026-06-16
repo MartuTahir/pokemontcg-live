@@ -167,7 +167,7 @@ color: #1c1500;  box-shadow: 0 4px 0 #b88600;
 - `<gba-tabs>` — pestañas tipo lengüeta de fichero para alternar vistas dentro de un mismo modal/box. Inputs: `items: { id, label, controls? }[]`, `activeId: string`, `ariaLabel?: string`. Output: `activeIdChange: string` (compatible con `[(activeId)]`). Navegación: Tab recorre las pestañas en orden, ←/→ saltan cíclicamente, Home/End van a los extremos. Estética: ancho content-hugging con `min-width: 140px`, `inset shadow` inferior que hunde las inactivas, fusión con el contenido vía `box-shadow` strip en la activa. Tokens: `--box-bg-top/bottom`, `--box-border`, `--box-ink`, `--ink-medium`, `--shadow-hard`, `--accent-blue` (focus), `--radius-btn`, `--font-pixel`. Consumers previstos: FD-19 Pokédex (3 tabs), FD-20 Deck Builder, FD-21 Matchmaking. *(H4, H7)*
 - `<gba-toast>` — notificación no bloqueante (premio, knockout). *(H1)*
 - `<app-pokemon-card>` — carta en el tablero. Props: `card`, `hp`, `damageCounters`, `status[]`, `energies[]`, `tool`, `selectable`, `target`. Eventos: `(click)`, `(dragstart)`, `(drop)`.
-- `<gba-energy-icon>` — ícono de tipo (recorta `type_status_icons`). *(H6)*
+- `<gba-energy-icon>` — ícono de tipo: disco DOM coloreado por tipo con glifo SVG (tokens `--type-*`), no recorta `type_status_icons` (sheet Gen-3 sin FAIRY). *(H6)*
 - `<gba-status-badge>` — badge de condición especial.
 - `<gba-log-entry>` — entrada del log de partida.
 
