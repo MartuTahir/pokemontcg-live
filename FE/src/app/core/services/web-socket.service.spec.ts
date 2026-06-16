@@ -9,9 +9,11 @@ describe('WebSocketService', () => {
   let authToken: string | null;
   let configs: StompConfig[];
   let clients: jasmine.SpyObj<Client>[];
+  let stompSubs: jasmine.SpyObj<{ unsubscribe(): void }>[];
 
   const latestConfig = (): StompConfig => configs[configs.length - 1];
   const latestClient = (): jasmine.SpyObj<Client> => clients[clients.length - 1];
+  const latestStompSub = () => stompSubs[stompSubs.length - 1];
 
   // Captures the StompConfig and returns a spy client so tests can drive the
   // lifecycle (onConnect / onWebSocketClose) without a real STOMP/SockJS stack.
@@ -20,6 +22,11 @@ describe('WebSocketService', () => {
     protected override createClient(config: StompConfig): Client {
       configs.push(config);
       const spy = jasmine.createSpyObj<Client>('Client', ['activate', 'deactivate', 'publish', 'subscribe']);
+      spy.subscribe.and.callFake(() => {
+        const sub = jasmine.createSpyObj<{ unsubscribe(): void }>('StompSubscription', ['unsubscribe']);
+        stompSubs.push(sub);
+        return sub as never;
+      });
       clients.push(spy);
       return spy;
     }
@@ -29,6 +36,7 @@ describe('WebSocketService', () => {
     authToken = 'jwt-123';
     configs = [];
     clients = [];
+    stompSubs = [];
     TestBed.configureTestingModule({
       providers: [
         TestWebSocketService,
@@ -152,6 +160,38 @@ describe('WebSocketService', () => {
     service.subscribeToUserQueue('/queue/match/1/state', handler);
 
     expect(latestClient().subscribe).toHaveBeenCalledWith('/user/queue/match/1/state', jasmine.any(Function));
+  });
+
+  it('unsubscribe(): cierra la STOMP subscription y no la re-aplica al reconectar', () => {
+    const handler = jasmine.createSpy('handler');
+    service.subscribe('/topic/match/1/events', handler);
+    service.connect();
+    latestConfig().onConnect!({} as never);
+    const subBefore = latestStompSub();
+
+    service.unsubscribe('/topic/match/1/events');
+    expect(subBefore.unsubscribe).toHaveBeenCalled();
+
+    // Tras un reconnect, no debería re-suscribirse.
+    latestClient().subscribe.calls.reset();
+    latestConfig().onConnect!({} as never);
+    expect(latestClient().subscribe).not.toHaveBeenCalled();
+  });
+
+  it('unsubscribe(): no-op si el destino no estaba suscripto', () => {
+    expect(() => service.unsubscribe('/topic/inexistente')).not.toThrow();
+  });
+
+  it('unsubscribeFromUserQueue(): cierra el destino con prefijo /user', () => {
+    const handler = jasmine.createSpy('handler');
+    service.subscribeToUserQueue('/queue/match/1/state', handler);
+    service.connect();
+    latestConfig().onConnect!({} as never);
+    const sub = latestStompSub();
+
+    service.unsubscribeFromUserQueue('/queue/match/1/state');
+
+    expect(sub.unsubscribe).toHaveBeenCalled();
   });
 
   it('send(): publica el body serializado en el destino', () => {

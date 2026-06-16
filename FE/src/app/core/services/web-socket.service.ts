@@ -85,6 +85,26 @@ export class WebSocketService {
     this.subscribe(`/user${destination}`, handler);
   }
 
+  /**
+   * Closes a single subscription by destination without tearing down the STOMP
+   * connection. Lets feature services (e.g. {@code MatchStateService}) leave a
+   * match without affecting other consumers that share this transport. No-op
+   * if the destination was never subscribed.
+   */
+  unsubscribe(destination: string): void {
+    const index = this.subscriptions.findIndex((s) => s.destination === destination);
+    if (index === -1) {
+      return;
+    }
+    const [removed] = this.subscriptions.splice(index, 1);
+    removed.stompSubscription?.unsubscribe();
+  }
+
+  /** Same as {@link unsubscribe} but prepends {@code /user} for per-user queues. */
+  unsubscribeFromUserQueue(destination: string): void {
+    this.unsubscribe(`/user${destination}`);
+  }
+
   /** Sends a JSON message to an application destination (e.g. {@code /app/...}). */
   send(destination: string, body: unknown): void {
     this.client?.publish({ destination, body: JSON.stringify(body) });
