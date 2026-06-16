@@ -78,14 +78,34 @@ public class MatchPersistenceListener implements MatchEventListener {
             return;
         }
         long matchId = bound.get();
+        if (tryPersist(matchId, event)) {
+            return;
+        }
+        // A persist runs in one transaction, so a failed attempt rolled back fully
+        // (no partial snapshot/log): retrying once re-reads the live state and
+        // re-derives the seq counters cleanly. A transient DB hiccup recovers here.
+        log.warn("Retrying persistence of event {} for match {} after a failure.",
+                event.type(), matchId);
+        if (tryPersist(matchId, event)) {
+            return;
+        }
+        // Both attempts failed. Swallow so the engine's publish loop is never broken
+        // and the already-applied in-memory state stays intact (the broadcast #218
+        // and the action itself run on this same thread). Error-event alerting is
+        // layered on this give-up path in the next slice.
+        log.warn("Persistence of event {} for match {} failed after a retry; giving up.",
+                event.type(), matchId);
+    }
+
+    /** Persists once; returns {@code true} on success, {@code false} if it threw. */
+    private boolean tryPersist(long matchId, MatchEvent event) {
         try {
             persist(matchId, event);
+            return true;
         } catch (RuntimeException ex) {
-            // Best-effort: log + swallow so a DB hiccup can never break the engine's
-            // publish loop or corrupt the already-applied in-memory state (the
-            // broadcast #218 and the action itself run on this same thread).
             log.warn("Failed to persist event {} for match {}: {}",
                     event.type(), matchId, ex.getMessage());
+            return false;
         }
     }
 

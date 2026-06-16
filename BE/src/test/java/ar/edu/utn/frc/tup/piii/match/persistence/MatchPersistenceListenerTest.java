@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -106,8 +107,25 @@ class MatchPersistenceListenerTest {
     }
 
     @Test
-    @DisplayName("si la persistencia falla: no propaga (no rompe la cadena del Observer)")
-    void persistenceFailure_isSwallowed() {
+    @DisplayName("si el primer intento falla: reintenta una vez y persiste")
+    void firstAttemptFails_retriesOnceAndSucceeds() {
+        givenActiveTransaction();
+        GameState state = mock(GameState.class);
+        when(state.getTurnNumber()).thenReturn(TURN);
+        when(matchStateService.getLiveState(MATCH_ID)).thenReturn(state);
+        doThrow(new IllegalStateException("transient")).doNothing()
+                .when(matchStateService).persistSnapshot(MATCH_ID, state);
+
+        MatchContext.set(MATCH_ID);
+        listener.onMatchEvent(new PrizeTakenEvent(Player.ONE, 3));
+
+        verify(matchStateService, times(2)).persistSnapshot(MATCH_ID, state);
+        verify(matchStateService).appendLog(eq(MATCH_ID), eq(TURN), eq("PRIZE_TAKEN"), any());
+    }
+
+    @Test
+    @DisplayName("si falla incluso tras el reintento: no propaga (no rompe el Observer)")
+    void persistenceFailsAfterRetry_isSwallowed() {
         givenActiveTransaction();
         GameState state = mock(GameState.class);
         when(state.getTurnNumber()).thenReturn(TURN);
@@ -119,5 +137,6 @@ class MatchPersistenceListenerTest {
 
         assertThatCode(() -> listener.onMatchEvent(new PrizeTakenEvent(Player.ONE, 3)))
                 .doesNotThrowAnyException();
+        verify(matchStateService, times(2)).persistSnapshot(MATCH_ID, state);
     }
 }
