@@ -5,13 +5,18 @@ import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
 /**
  * Produces the {@link MatchStateDto} a given viewer is allowed to see (#219).
  *
- * <p>The WebSocket broadcaster (#218) asks this seam for the DTO of each
- * recipient before pushing it to {@code /user/queue/match/{id}/state}, so the
- * "never leak the opponent's hand / face-down prizes" rule lives behind one
- * interface. #218 ships a pass-through implementation (the #126 read path
- * already filters by perspective); #219 replaces/hardens it with an explicit
- * field whitelist and the regression test that guards new {@code MatchState}
- * fields.</p>
+ * <p>The WebSocket broadcaster (#218) and the state-read path (#126) obtain
+ * each recipient's view through this seam, so the perspective contract lives in
+ * one place. The contract (RF-05): the viewer sees their own hand in full;
+ * the opponent's hand, deck and face-down prizes are exposed <strong>only as
+ * counts</strong>; active, bench, discard and the shared Stadium are public for
+ * both sides; the action log is public.</p>
+ *
+ * <p>The filtering is enforced by {@code MatchStateDtoMapper} together with the
+ * shape of {@link ar.edu.utn.frc.tup.piii.dtos.matches.OpponentViewDto} (which
+ * has no field able to carry the opponent's private cards), and is guarded by
+ * {@code MatchStatePerspectiveWhitelistTest} (#219), which fails if a new engine
+ * state field is added without being classified public vs private.</p>
  */
 public interface MatchStatePerspectiveFilter {
 
