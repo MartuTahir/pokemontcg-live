@@ -84,6 +84,17 @@ export const routes: Routes = [
     ],
   },
   {
+    // Stub temporal del tablero hasta que aterrice MB-01 (Ventana B). El
+    // handoff de FD-21 navega acá cuando una mesa pasa a SETUP; reemplazar
+    // por el tablero real cuando esté.
+    path: 'match/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/match/match-board-stub/match-board-stub').then(
+        (m) => m.MatchBoardStub,
+      )
+  },
+  {
     // FD-02: living documentation for the GBA design system. Dev-only —
     // devOnlyGuard redirects to '' in production builds.
     path: 'dev/ds',

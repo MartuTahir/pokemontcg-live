@@ -70,12 +70,16 @@ export class OverworldShell {
     // Cuando el último overlay se cierra (por ×, ATRÁS, click en backdrop,
     // o cualquier otro flujo distinto de ESC), si veníamos por deep-link
     // volvemos a /overworld para no dejar la URL desincronizada del bridge.
+    //
+    // Importante: solo limpiamos paths que cuelgan de /overworld/X. Si el
+    // handoff de FD-21 nos llevó a /match/{id}, no debemos competir con
+    // esa navegación (la URL ya no es deep-link de overlay).
     effect(() => {
       const enabled = this.bridge.inputEnabled();
       if (
         enabled
         && !this.wasInputEnabled
-        && this.location.path() !== '/overworld'
+        && this.location.path().startsWith('/overworld/')
       ) {
         void this.router.navigate(['/overworld'], { replaceUrl: true });
       }
