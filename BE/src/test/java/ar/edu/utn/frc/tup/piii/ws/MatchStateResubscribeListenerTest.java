@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.ws;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -7,13 +8,16 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import ar.edu.utn.frc.tup.piii.dtos.matches.LogEntryDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
 import ar.edu.utn.frc.tup.piii.services.MatchStatePerspectiveFilter;
 import ar.edu.utn.frc.tup.piii.services.exceptions.MatchNotFoundException;
 import java.security.Principal;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -51,6 +55,26 @@ class MatchStateResubscribeListenerTest {
 
         verify(messagingTemplate)
                 .convertAndSendToUser(String.valueOf(USER_ID), SENT_DESTINATION, state);
+    }
+
+    @Test
+    @DisplayName("El reenvío de reconexión omite el log completo (lo trae el REST #126)")
+    void resend_dropsFullLog() {
+        MatchStateDto state = MatchStateDto.builder()
+                .matchId(MATCH_ID)
+                .state("ACTIVE")
+                .log(List.of(LogEntryDto.builder().seq(1L).eventType("TURN_STARTED").build()))
+                .build();
+        when(perspectiveFilter.stateFor(MATCH_ID, USER_ID)).thenReturn(state);
+
+        listener.onSubscribe(subscribeEvent(STATE_DESTINATION, principal(String.valueOf(USER_ID))));
+
+        ArgumentCaptor<MatchStateDto> sent = ArgumentCaptor.forClass(MatchStateDto.class);
+        verify(messagingTemplate)
+                .convertAndSendToUser(eq(String.valueOf(USER_ID)), eq(SENT_DESTINATION), sent.capture());
+        assertThat(sent.getValue().getLog())
+                .as("la reconexión no debe reenviar el log entero")
+                .isNull();
     }
 
     @Test
