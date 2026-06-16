@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.mappers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.LogEntryDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
@@ -11,7 +12,9 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
+import ar.edu.utn.frc.tup.piii.entities.match.MatchLogEntity;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchStatus;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -113,5 +116,63 @@ class MatchStateDtoMapperTest {
                 10L, MatchStatus.FINISHED, activeState(), Player.ONE, 2, List.of());
 
         assertThat(dto.getWinner()).isEqualTo(2);
+    }
+
+    @Test
+    void discardBenchAndStadiumArePublicForBothSides() {
+        CardInPlay myBench = CardInPlay.builder()
+                .card(card("xy1-bench1"))
+                .attachedEnergies(new ArrayList<>(List.of(card("xy1-energy1"))))
+                .build();
+        PlayerState one = PlayerState.builder()
+                .activePokemon(CardInPlay.builder().card(card("xy1-a1")).build())
+                .bench(new ArrayList<>(List.of(myBench)))
+                .discardPile(new ArrayList<>(List.of(card("xy1-disc1"))))
+                .build();
+        PlayerState two = PlayerState.builder()
+                .activePokemon(CardInPlay.builder().card(card("xy1-a2")).build())
+                .bench(new ArrayList<>(List.of(CardInPlay.builder().card(card("xy1-bench2")).build())))
+                .discardPile(new ArrayList<>(List.of(card("xy1-disc2"), card("xy1-disc3"))))
+                .build();
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(Player.ONE, one);
+        players.put(Player.TWO, two);
+        GameState state = GameState.builder()
+                .matchState(MatchState.ACTIVE)
+                .currentPhase(TurnPhase.MAIN)
+                .currentPlayer(Player.ONE)
+                .startingPlayer(Player.ONE)
+                .turnNumber(3)
+                .players(players)
+                .sharedField(StadiumInPlay.builder().card(card("xy1-stadium")).owner(Player.ONE).build())
+                .build();
+
+        MatchStateDto dto = mapper.toMatchStateDto(10L, MatchStatus.ACTIVE, state, Player.ONE, null, List.of());
+
+        // Descarte: público y completo en ambos lados.
+        assertThat(dto.getYou().getDiscardPile()).extracting(CardDto::getId).containsExactly("xy1-disc1");
+        assertThat(dto.getOpponent().getDiscardPile()).extracting(CardDto::getId)
+                .containsExactly("xy1-disc2", "xy1-disc3");
+        // Banca: pública en ambos lados; las energías del rival se ven.
+        assertThat(dto.getYou().getBench().get(0).getAttachedEnergies()).extracting(CardDto::getId)
+                .containsExactly("xy1-energy1");
+        assertThat(dto.getOpponent().getBench()).extracting(b -> b.getCard().getId())
+                .containsExactly("xy1-bench2");
+        // Estadio compartido: público.
+        assertThat(dto.getSharedStadium().getCard().getId()).isEqualTo("xy1-stadium");
+    }
+
+    @Test
+    void mapsLogEntryFromEntity() {
+        MatchLogEntity entity = MatchLogEntity.builder()
+                .seq(5L).turnNumber(2).eventType("ATTACK_RESOLVED").payload("{\"dmg\":30}")
+                .build();
+
+        LogEntryDto dto = mapper.toLogEntryDto(entity);
+
+        assertThat(dto.getSeq()).isEqualTo(5L);
+        assertThat(dto.getTurnNumber()).isEqualTo(2);
+        assertThat(dto.getEventType()).isEqualTo("ATTACK_RESOLVED");
+        assertThat(dto.getPayload()).isEqualTo("{\"dmg\":30}");
     }
 }

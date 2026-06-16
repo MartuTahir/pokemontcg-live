@@ -9,16 +9,23 @@
     (keydown.escape)="close()"
     data-testid="overlay"
   >
-    <gba-box variant="modal" class="gba-modal__box" (click)="$event.stopPropagation()">
-      <gba-button
-        class="gba-modal__close"
-        variant="close"
-        hint="Cerrar"
-        (pressed)="close()"
-        data-testid="close"
-      >
-        ×
-      </gba-button>
+    <gba-box
+      variant="modal"
+      class="gba-modal__box"
+      [chromeless]="chromeless()"
+      (click)="$event.stopPropagation()"
+    >
+      @if (!chromeless()) {
+        <gba-button
+          class="gba-modal__close"
+          variant="close"
+          hint="Cerrar"
+          (pressed)="close()"
+          data-testid="close"
+        >
+          ×
+        </gba-button>
+      }
       <div class="gba-modal__content" data-testid="content">
         <ng-content></ng-content>
       </div>

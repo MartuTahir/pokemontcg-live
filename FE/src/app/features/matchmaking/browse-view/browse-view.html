@@ -1,0 +1,48 @@
+<header class="browse-view__header">
+  <h2 class="browse-view__title">¡A combatir!</h2>
+</header>
+
+@if (loading()) {
+  <p class="browse-view__status" data-testid="browse-loading">
+    Buscando entrenadores...
+  </p>
+} @else if (error()) {
+  <p class="browse-view__status browse-view__status--error" data-testid="browse-error">
+    El camino se cortó por un momento. Volvé a intentar en unos segundos.
+  </p>
+} @else if (openMatches().length === 0) {
+  <div class="browse-view__empty" data-testid="browse-empty">
+    <p>
+      No hay mesas abiertas todavía.<br />
+      ¡Animáte a crear la primera!
+    </p>
+    <gba-button variant="primary" (pressed)="onCreate()" data-testid="browse-cta-create">
+      CREAR MI MESA
+    </gba-button>
+  </div>
+} @else {
+  <ul class="browse-view__list" data-testid="browse-list">
+    @for (match of openMatches(); track match.id) {
+      <li class="browse-view__row" [attr.data-testid]="'browse-row-' + match.id">
+        <div class="browse-view__player">
+          <gba-avatar [username]="match.creatorUsername" />
+          <span class="browse-view__creator">{{ match.creatorUsername }}</span>
+        </div>
+        <gba-button
+          variant="primary"
+          (pressed)="onJoin(match.id)"
+          [attr.data-testid]="'browse-join-' + match.id"
+        >
+          UNIRSE
+        </gba-button>
+      </li>
+    }
+  </ul>
+  <p class="browse-view__hint">Actualiza cada 3 segundos</p>
+}
+
+<div class="browse-view__footer">
+  <gba-button (pressed)="onBack()" data-testid="browse-back">
+    ATRÁS
+  </gba-button>
+</div>

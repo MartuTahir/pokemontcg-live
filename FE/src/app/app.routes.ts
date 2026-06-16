@@ -56,22 +56,6 @@ export const routes: Routes = [
       )
   },
   {
-    path: 'lobby',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/match/pages/lobby-page/lobby-page').then(
-        (m) => m.LobbyPage,
-      )
-  },
-  {
-    path: 'match/:id/waiting',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/match/pages/match-waiting-page/match-waiting-page').then(
-        (m) => m.MatchWaitingPage,
-      )
-  },
-  {
     // FD-04 (#228): shell del overworld con rutas hijas para overlays.
     // Las hijas existen para deep-link entrante; en uso normal el GameBridge
     // es la fuente de verdad y la URL no cambia al abrir/cerrar overlays.
@@ -98,6 +82,17 @@ export const routes: Routes = [
         children: [],
       },
     ],
+  },
+  {
+    // Stub temporal del tablero hasta que aterrice MB-01 (Ventana B). El
+    // handoff de FD-21 navega acá cuando una mesa pasa a SETUP; reemplazar
+    // por el tablero real cuando esté.
+    path: 'match/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/match/match-board-stub/match-board-stub').then(
+        (m) => m.MatchBoardStub,
+      )
   },
   {
     // FD-02: living documentation for the GBA design system. Dev-only —

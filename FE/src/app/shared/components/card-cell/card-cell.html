@@ -1,0 +1,21 @@
+<button
+  type="button"
+  class="card-cell"
+  [attr.aria-label]="card().name"
+  (click)="onClick()"
+  data-testid="card-cell"
+>
+  <span class="card-cell__art">
+    <img
+      class="card-cell__image"
+      [src]="card().imageUrl"
+      [alt]="card().name"
+      loading="lazy"
+      data-testid="card-cell-img"
+    />
+    @if (showQty()) {
+      <span class="card-cell__qty" data-testid="card-cell-qty">×{{ quantity() }}</span>
+    }
+  </span>
+  <span class="card-cell__name" data-testid="card-cell-name">{{ card().name }}</span>
+</button>

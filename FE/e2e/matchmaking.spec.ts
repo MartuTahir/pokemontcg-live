@@ -6,42 +6,46 @@ import { createDeckViaApi } from './support/match';
 const API_BASE_URL = 'http://localhost:8080';
 
 /**
- * E2E del matchmaking (#129) — última tarea de Fase 4. Valida la integración
- * FE↔BE del flujo lobby→waiting con dos sesiones de navegador independientes
- * (`BrowserContext` separados — cookies y localStorage aislados, mismo browser
- * para que cada test sea liviano).
+ * E2E del matchmaking — el flujo lobby/waiting standalone se reemplazó por
+ * el overlay del overworld (FD-21, #229). P1 entra al `/overworld/matchmaking`,
+ * crea desde la pestaña CREATE y termina en la sala de espera; P2 entra al
+ * mismo overlay y se une desde BROWSE; P1 detecta el cambio a SETUP y
+ * navega a `/match/{id}`. Dos sesiones de navegador independientes.
  *
- * Los mazos se crean por API en lugar de via la UI del deck-builder (cubierto
- * por #73): el alcance acá es el matchmaking, no la construcción.
+ * Los mazos se crean por API en lugar de via la UI del deck-builder
+ * (cubierto por #73): el alcance acá es el matchmaking, no la construcción.
  */
-test.describe('Matchmaking (Fase 4)', () => {
-  test('happy: P1 crea, P2 ve y se une, P1 detecta SETUP', async ({ browser, request }) => {
+test.describe('Matchmaking (FD-21)', () => {
+  test('happy: P1 crea desde overworld, P2 se une, P1 navega al tablero', async ({ browser, request }) => {
     const p1 = await openSessionWithDeck(browser, request, 'P1 deck');
     const p2 = await openSessionWithDeck(browser, request, 'P2 deck');
 
     try {
-      // P1 crea la partida desde /lobby.
-      await p1.page.goto('/lobby');
-      await p1.page.getByTestId('create-match').click();
-      await p1.page.getByTestId(`pick-deck-${p1.deckId}`).click();
+      // P1 abre matchmaking en el overworld y crea desde la tab CREATE.
+      await p1.page.goto('/overworld/matchmaking');
+      await p1.page.getByTestId('gba-tab-create').click();
+      await p1.page.getByTestId(`create-row-${p1.deckId}`).click();
+      await p1.page.getByTestId('create-confirm').getByRole('button').click();
 
-      // P1 termina en /waiting esperando rival.
-      await expect(p1.page).toHaveURL(/\/match\/\d+\/waiting$/);
-      await expect(p1.page.getByTestId('waiting-indicator')).toBeVisible();
+      // P1 termina en la sub-vista WAITING dentro del mismo overlay.
+      await expect(p1.page.getByTestId('waiting-heartbeat')).toBeVisible();
 
-      // P2 entra a /lobby y ve la partida abierta por P1.
-      await p2.page.goto('/lobby');
-      const matchRow = p2.page.getByTestId('match-row').first();
+      // P2 entra al overlay y ve la mesa abierta por P1.
+      await p2.page.goto('/overworld/matchmaking');
+      const matchRow = p2.page.getByTestId(`browse-row-${p1.username}`).or(
+        p2.page.locator('[data-testid^="browse-row-"]').first(),
+      );
       await expect(matchRow).toBeVisible();
       await expect(matchRow).toContainText(p1.username);
 
-      // P2 se une con su mazo.
-      await matchRow.getByRole('button', { name: 'Unirse' }).click();
-      await p2.page.getByTestId(`pick-deck-${p2.deckId}`).click();
+      // P2 elige unirse y confirma el mazo.
+      await matchRow.locator('[data-testid^="browse-join-"]').click();
+      await p2.page.getByTestId(`create-row-${p2.deckId}`).click();
+      await p2.page.getByTestId('create-confirm').getByRole('button').click();
 
-      // P1, mientras tanto, debe notar que la partida pasó a SETUP (el
-      // waiting-indicator desaparece cuando el polling agarra el nuevo status).
-      await expect(p1.page.getByTestId('waiting-indicator')).not.toBeVisible({ timeout: 15_000 });
+      // P1, mientras tanto, debe navegar al tablero cuando el polling detecta
+      // que la mesa pasó a SETUP.
+      await expect(p1.page).toHaveURL(/\/match\/\d+$/, { timeout: 15_000 });
     } finally {
       await p1.context.close();
       await p2.context.close();
