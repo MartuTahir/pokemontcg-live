@@ -147,11 +147,7 @@
  "renderorder":"right-down",
  "tiledversion":"1.12.2",
  "tileheight":16,
- "tilesets":[
-        {
-         "firstgid":1,
-         "source":"..\/tilesets\/interior.tsx"
-        }],
+ "tilesets":[{"columns":192,"firstgid":1,"image":"../tilesets/interior.png","imageheight":1024,"imagewidth":3072,"margin":0,"name":"interior","spacing":0,"tilecount":12288,"tileheight":16,"tilewidth":16}],
  "tilewidth":16,
  "type":"map",
  "version":"1.10",

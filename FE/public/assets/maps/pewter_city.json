@@ -274,15 +274,7 @@
  "renderorder":"right-down",
  "tiledversion":"1.12.2",
  "tileheight":16,
- "tilesets":[
-        {
-         "firstgid":1,
-         "source":"..\/tilesets\/overworld_main.tsx"
-        }, 
-        {
-         "firstgid":1317,
-         "source":"..\/buildings\/buildings.tsx"
-        }],
+ "tilesets":[{"columns":28,"firstgid":1,"image":"../tilesets/overworld_main.png","imageheight":800,"imagewidth":477,"margin":1,"name":"overworld_main","spacing":1,"tilecount":1316,"tileheight":16,"tilewidth":16},{"columns":0,"firstgid":1317,"grid":{"height":1,"orientation":"orthogonal","width":1},"margin":0,"name":"buildings","spacing":0,"tilecount":5,"tileheight":128,"tilewidth":256,"tiles":[{"id":0,"image":"../buildings/casa.png","imageheight":64,"imagewidth":80},{"id":1,"image":"../buildings/centro.png","imageheight":80,"imagewidth":80},{"id":2,"image":"../buildings/gym.png","imageheight":80,"imagewidth":112},{"id":3,"image":"../buildings/mart.png","imageheight":64,"imagewidth":64},{"id":4,"image":"../buildings/museo.png","imageheight":128,"imagewidth":256}]}],
  "tilewidth":16,
  "type":"map",
  "version":"1.10",

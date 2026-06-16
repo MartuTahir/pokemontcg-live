@@ -197,11 +197,7 @@
  "renderorder":"right-down",
  "tiledversion":"1.12.2",
  "tileheight":16,
- "tilesets":[
-        {
-         "firstgid":1,
-         "source":"../tilesets/trainer_fan_club.tsx"
-        }],
+ "tilesets":[{"columns":11,"firstgid":1,"image":"../tilesets/trainer_fan_club.png","imageheight":272,"imagewidth":176,"margin":0,"name":"trainer_fan_club","spacing":0,"tilecount":187,"tileheight":16,"tilewidth":16,"transparentcolor":"#000000"}],
  "tilewidth":16,
  "type":"map",
  "version":"1.10",
