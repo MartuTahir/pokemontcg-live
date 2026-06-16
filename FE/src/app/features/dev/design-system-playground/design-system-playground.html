@@ -20,10 +20,33 @@
       <gba-button>Standard</gba-button>
       <gba-button variant="primary">Primary</gba-button>
       <gba-button variant="close" hint="Cerrar">×</gba-button>
+      <gba-button variant="ghost-close" hint="Cerrar (sin chrome)">×</gba-button>
       <gba-button [disabled]="true" hint="No es tu turno">Disabled</gba-button>
       <gba-button [loading]="loading()" (pressed)="toggleLoading()">
         {{ loading() ? 'Cargando…' : 'Toggle loading' }}
       </gba-button>
+    </div>
+    <p class="playground__hint">
+      Variantes: <code>standard</code> · <code>primary</code> (gradiente dorado) ·
+      <code>close</code> (× boxy) · <code>ghost-close</code> (× sin chrome para
+      modales chromeless, FD-21).
+    </p>
+  </section>
+
+  <section class="playground__section" aria-labelledby="ds-avatar">
+    <h2 id="ds-avatar" class="playground__heading">gba-avatar</h2>
+    <p class="playground__hint">
+      FD-21 · placeholder con la inicial del username sobre un color
+      determinístico del DS. Cuando lleguen los sprites reales del personaje,
+      pasar el src y reemplaza el placeholder sin cambios en el consumer.
+    </p>
+    <div class="playground__row">
+      @for (name of demoUsernames; track name) {
+        <div class="playground__avatar-cell">
+          <gba-avatar [username]="name" />
+          <small>{{ name }}</small>
+        </div>
+      }
     </div>
   </section>
 
@@ -38,12 +61,40 @@
 
   <section class="playground__section" aria-labelledby="ds-modal">
     <h2 id="ds-modal" class="playground__heading">gba-modal</h2>
+    <p class="playground__hint">
+      Variante <code>chromeless</code>: el box exterior se vuelve invisible y
+      delega el surface + el × al contenido proyectado. Usar cuando el
+      consumer aporta su propio panel (ej. FD-21 con tabs sobresalientes).
+    </p>
     <div class="playground__row">
       <gba-button variant="primary" (pressed)="openModal()">Abrir modal</gba-button>
+      <gba-button (pressed)="openChromeless()">Abrir chromeless</gba-button>
     </div>
     <gba-modal [open]="modalOpen()" label="Demo de modal" (closed)="closeModal()">
       <h3>Modal GBA</h3>
       <p>Cierra con ESC, click en el fondo o el botón ×.</p>
+    </gba-modal>
+    <gba-modal
+      [open]="chromelessOpen()"
+      [chromeless]="true"
+      label="Demo de modal chromeless"
+      (closed)="closeChromeless()"
+    >
+      <gba-box>
+        <gba-button
+          class="playground__chromeless-close"
+          variant="ghost-close"
+          hint="Cerrar"
+          (pressed)="closeChromeless()"
+        >
+          ×
+        </gba-button>
+        <h3>Modal chromeless</h3>
+        <p>
+          El box exterior es invisible: solo se ve este panel + un × ghost
+          integrado al surface. Pensado para FD-21.
+        </p>
+      </gba-box>
     </gba-modal>
   </section>
 
@@ -56,6 +107,7 @@
     </p>
     <div class="playground__tabs-demo">
       <gba-tabs
+        class="playground__tabs"
         [items]="tabsItems"
         [activeId]="activeTab()"
         ariaLabel="Demo de pestañas"
@@ -68,6 +120,34 @@
           <p>Acá iría el selector de mazo. ¡Empezá un combate nuevo!</p>
         }
       </gba-box>
+    </div>
+  </section>
+
+  <section class="playground__section" aria-labelledby="ds-cards">
+    <h2 id="ds-cards" class="playground__heading">card-cell + card-detail</h2>
+    <p class="playground__hint">
+      FD-21 · grilla tipo inventario de cartas (4 cols) + detalle al hacer
+      click. Reusable en el deck builder (FD-20) y donde haya que listar
+      cartas con cantidades. Estética GBA: borde, bajorrelieve, badge de
+      cantidad en el accent rojo del DS.
+    </p>
+    <div class="playground__cards-demo">
+      @if (focusedDemoCard(); as card) {
+        <app-card-detail [card]="card" />
+        <div class="playground__row">
+          <gba-button (pressed)="clearFocusedCard()">REGRESAR</gba-button>
+        </div>
+      } @else {
+        <div class="playground__cards-grid">
+          @for (card of demoCards; track card.id; let i = $index) {
+            <app-card-cell
+              [card]="card"
+              [quantity]="demoCardQuantities[i]"
+              (pressed)="focusCard($event)"
+            />
+          }
+        </div>
+      }
     </div>
   </section>
 

@@ -9,7 +9,12 @@
   display: flex;
   gap: var(--space-1);
   padding: 0 var(--space-3);
-  border-bottom: 2px solid var(--box-border);
+  // El "estante" del que cuelgan las lengüetas. Color override-able vía
+  // --gba-tabs-estante para casos donde el panel debajo aporta su propio
+  // borde superior (ej. <gba-tabs> sobre un <gba-box>): pasar
+  // `transparent` para evitar que la línea sobresalga por las esquinas
+  // redondeadas del panel.
+  border-bottom: 2px solid var(--gba-tabs-estante, var(--box-border));
 }
 
 // Cada pestaña usa el ancho de su contenido + padding; un min-width

@@ -1,0 +1,15 @@
+<span
+  class="gba-avatar"
+  [style.background]="src() ? null : bgColor()"
+  [attr.aria-label]="username()"
+  role="img"
+  data-testid="gba-avatar"
+>
+  @if (src(); as imageUrl) {
+    <img class="gba-avatar__img" [src]="imageUrl" alt="" data-testid="gba-avatar-img" />
+  } @else {
+    <span class="gba-avatar__initial" data-testid="gba-avatar-initial">
+      {{ initial() }}
+    </span>
+  }
+</span>

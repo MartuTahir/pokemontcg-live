@@ -429,3 +429,104 @@ El contrato sigue siendo: render condicional gateado por `bridge.<x>Open()`, cer
 ### Coherencia con el design system GBA
 
 El D-pad (`<gba-dpad>`) y los botones de acción (`<gba-button>`) **consumen tokens del DS** (`docs/design-system.md`). Cero HEX literales. Cualquier nuevo componente táctil/UI debe seguir la misma regla — listar en su SCSS qué tokens consume y agregarse al inventario del `design-system.md` si es reusable.
+
+---
+
+## Notas de implementación — FD-21 (Matchmaking overlay)
+
+> Sección documentada después de implementar FD-21 (#229). Fuente de verdad para FD-20 (deck builder) y para cualquier futura issue que sume picker de mazos, grilla de cartas o sala VS.
+
+### Estructura del overlay
+
+`MatchmakingOverlay` es un `<gba-modal chromeless>` con state machine simple:
+
+```
+view: 'browse' | 'create' | 'join' | 'waiting'
+```
+
+- `browse` / `create` muestran `<gba-tabs>` arriba; sub-vista activa abajo en un `<gba-box>` panel propio (tabs sobresalen "lengüeta de fichero" del panel).
+- `join` reusa el picker de `CreateView` con input `joinMatchId`. No hay tabs porque el jugador está en un flujo de confirmación de una mesa específica.
+- `waiting` ocupa la modal entera (sin tabs) con un panel `<gba-box>` solo: cancelar es la única salida.
+
+El `×` vive **dentro** del panel de cada sub-vista (variante `ghost-close`), no en el chrome del modal. Eso se debe a que el modal es `chromeless` y delega el surface (y el cierre) al contenido proyectado.
+
+### Sub-vistas como smart containers
+
+Cada sub-vista es **smart**: maneja su propio polling, errores y estado de selección. El padre cablea outputs y reacciona.
+
+| Sub-vista | Polling | Outputs |
+|---|---|---|
+| `BrowseView` | `listOpen()` cada 3s | `requestJoin(matchId)`, `requestCreate()`, `back()` |
+| `CreateView` | one-shot `decks.list()` | `requestCreate(deckId)`, `requestJoin({matchId, deckId})`, `requestDeckBuilder()`, `back()` |
+| `WaitingView` | `getState(id)` cada 2s + `listOpen` one-shot para username/mazo | `setupReady(id)`, `cancelled()` |
+| `DeckInspector` | one-shot `decks.get(id)` cuando cambia `deckId` | `selectDeck(id)`, `editDeck()`, `back()` |
+
+**Patrón de inicialización con required inputs**: los `input.required<T>()` **no están disponibles en el constructor**. Si la sub-vista necesita el valor del input para arrancar polling/load, hay que envolver el bootstrap en un `effect()` con un flag para no re-ejecutar.
+
+```ts
+private bootstrapped = false;
+constructor() {
+  effect(() => {
+    const id = this.matchId(); // espera al binding del input
+    if (this.bootstrapped) return;
+    this.bootstrapped = true;
+    this.loadOwnMatchInfo(id);
+    this.startPolling(id);
+  });
+}
+```
+
+### Picker compartido CREATE/JOIN
+
+`CreateView` soporta los dos flujos con un input `joinMatchId` opcional (`null` = crear, número = unirse). Cuando está seteado:
+- Título cambia a "Elegí con qué mazo te sumás".
+- Botón primary muestra "UNIRME" en vez de "CREAR MESA".
+- Confirmar emite `requestJoin({matchId, deckId})` en vez de `requestCreate(deckId)`.
+
+**TODO(FD-20)**: cuando el deck builder (#239) consuma este mismo picker, extraer un componente `DeckPicker` compartido. Hoy `CreateView` cumple los dos roles para no duplicar el inspector + radio + grilla.
+
+### Tono de voz en errores
+
+- `MatchFullError` al unirse: `¡Otra persona se adelantó! Probá con otra mesa o creá la tuya.` Mostrado en BROWSE inline (signal `browseError`).
+- `MatchNotFoundError` durante el polling de WAITING: el rival borró la mesa → `cancelled()` automático → vuelta a BROWSE.
+- Error genérico en `MatchService.create`: `La mesa no se pudo armar. Probá de nuevo en unos segundos.` (signal `createError`).
+- Sin mazos legales en CREATE: empty state con copy narrativo `Tu aventura no puede arrancar sin equipo. ¡Acercate al Centro Pokémon para armar uno!` + CTA que cierra matchmaking y abre el deck-builder vía `bridge.openDeckBuilder()`.
+
+### Handoff al tablero
+
+Cuando `WaitingView` detecta `state === 'SETUP'`, emite `setupReady(matchId)`. El padre:
+1. `bridge.closeMatchmaking()` (matchmaking signal → null).
+2. `router.navigate(['/match', matchId])` — el tablero (Ventana B) toma el matchId desde la URL.
+
+El shell tiene un effect que observa `inputEnabled` y, cuando vuelve a `true` mientras la URL todavía está en `/overworld/matchmaking`, navega a `/overworld` con `replaceUrl`. Así cualquier flujo de cierre (×, ATRÁS, ESC, surrender) limpia la URL.
+
+### Componentes del DS sumados en este FD
+
+Todos en `shared/ui-gba/` o `shared/components/`, inventariados en `docs/design-system.md`:
+
+- `<gba-tabs>` — pestañas tipo lengüeta de fichero. CSS var `--gba-tabs-estante` para ocultar la línea inferior cuando el contenedor de abajo aporta su propio borde.
+- `<gba-avatar>` — círculo con inicial sobre paleta determinística. CSS vars `--gba-avatar-size` + `--gba-avatar-initial-size` para tamaños no-default.
+- `<app-card-cell>` — celda compacta para grillas tipo inventario.
+- `<app-card-detail>` — vista detallada GBA con todos los atributos (tipo, elemento, debilidad, resistencia, retiro, ataques).
+- `<gba-box>` input `chromeless` y `<gba-modal>` input `chromeless` — para casos en que el contenido proyectado aporta su propio surface.
+- `<gba-button>` variante `ghost-close` — × sin chrome para modales chromeless.
+
+### Modales escalan 1.5x
+
+`<gba-modal__box>` aplica `transform: scale(1.5)` con `font-smoothing: none` para mantener nítidas las fuentes pixel. `max-width` y `max-height` se dividen por 1.5 para que el resultado escalado siga cabiendo en el viewport. Aplica a TODOS los modales del juego (matchmaking, pokédex, deck-builder, diálogos).
+
+### Páginas deprecadas
+
+`LobbyPage` y `MatchWaitingPage` (rutas `/lobby` y `/match/:id/waiting`) se borraron — su flujo ahora vive en el overlay. El nav header lleva al `/overworld` directo.
+
+### TODO para FD-20 / Juli — íconos de elementos de Marti
+
+Cuando Marti entregue los íconos de tipos/elementos del Pokémon TCG (issue de assets en curso), Juli — que está armando el deck builder (FD-20) — tiene que aplicar los mismos íconos también en las pantallas que hicimos para FD-21:
+
+1. **Prioridad**: sumar los `<gba-energy-icon>` (o el nombre final del componente) a `<app-card-detail>`. Es el lugar donde el jugador lee los atributos completos de la carta y donde más se justifica visualmente.
+2. Después, sumar un ícono chico arriba a la izquierda del arte en `<app-card-cell>` para que la grilla del inventario muestre el elemento sin hacer click.
+3. Mantener el label de texto al lado del ícono por accesibilidad.
+
+TODOs marcados en el código:
+- `FE/src/app/shared/components/card-detail/card-detail.html` (sección de stats).
+- `FE/src/app/shared/components/card-cell/card-cell.ts` (docstring del componente).

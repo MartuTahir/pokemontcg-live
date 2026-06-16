@@ -3,6 +3,7 @@
   class="gba-button"
   [class.gba-button--primary]="variant() === 'primary'"
   [class.gba-button--close]="variant() === 'close'"
+  [class.gba-button--ghost-close]="variant() === 'ghost-close'"
   [class.gba-button--loading]="loading()"
   [disabled]="disabled() || loading()"
   [attr.aria-busy]="loading()"

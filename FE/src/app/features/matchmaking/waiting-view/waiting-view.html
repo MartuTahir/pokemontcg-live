@@ -1,0 +1,41 @@
+<header class="waiting-view__header">
+  <h2 class="waiting-view__title">Esperando a tu rival</h2>
+</header>
+
+<section class="waiting-view__vs">
+  <div class="waiting-view__player">
+    <gba-avatar [username]="myUsername()" />
+    <span class="waiting-view__name" data-testid="waiting-my-username">
+      {{ myUsername() }}
+    </span>
+    @if (deckName(); as d) {
+      <span class="waiting-view__deck" data-testid="waiting-deck">
+        Mazo: {{ d }}
+      </span>
+    }
+  </div>
+
+  <span class="waiting-view__vs-label" aria-hidden="true">VS</span>
+
+  <div class="waiting-view__player waiting-view__player--rival">
+    <span class="waiting-view__rival-placeholder" aria-hidden="true">
+      <span class="waiting-view__rival-glyph">?</span>
+    </span>
+    <span class="waiting-view__name">???</span>
+  </div>
+</section>
+
+<p class="waiting-view__heartbeat" role="status" data-testid="waiting-heartbeat">
+  Tu rival ya casi llega<span class="waiting-view__dots" aria-hidden="true"></span>
+</p>
+
+<div class="waiting-view__footer">
+  <gba-button
+    [disabled]="cancelling()"
+    [loading]="cancelling()"
+    (pressed)="onCancel()"
+    data-testid="waiting-cancel"
+  >
+    CANCELAR MESA
+  </gba-button>
+</div>

@@ -1,0 +1,64 @@
+:host {
+  display: contents;
+}
+
+// Las tabs van por encima del panel. El panel (<gba-box>) sube 2px
+// para que su borde superior se solape con la línea inferior del
+// contenedor de tabs, fusionando la pestaña activa con el panel.
+.matchmaking-overlay__tabs {
+  display: block;
+  position: relative;
+  z-index: 1;
+  // El panel <gba-box> debajo aporta su propio borde superior — escondemos
+  // el estante de las tabs para que no asome por las esquinas redondeadas.
+  --gba-tabs-estante: transparent;
+}
+
+.matchmaking-overlay__panel {
+  display: block;
+  position: relative;
+  margin-top: -2px;
+  min-height: 240px;
+  font-family: var(--font-sans);
+  color: var(--box-ink);
+}
+
+// × posicionado dentro del panel, arriba a la derecha, "fusionado"
+// con el surface del propio panel (no flotando en el modal).
+.matchmaking-overlay__close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 2;
+}
+
+// En waiting no hay tabs ni panel-box: el contenido respira directo
+// en la modal centrado.
+.matchmaking-overlay__panel--solo {
+  position: relative;
+  margin-top: 0;
+  padding: var(--space-6) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.matchmaking-overlay__title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  color: var(--accent-red);
+}
+
+.matchmaking-overlay__error {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--accent-red);
+  text-align: center;
+}
