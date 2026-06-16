@@ -1,0 +1,71 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import { DeckService } from '../../../../core/services/deck.service';
+import { GameBridge } from '../../../../core/services/game-bridge';
+import { CardCell } from '../../../../shared/components/card-cell/card-cell';
+import { Deck, DeckDetail } from '../../../../shared/models/deck.model';
+import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
+
+/**
+ * Pokédex · Mis Mazos tab (FD-19). Lists the player's decks (read-only) and
+ * lets them jump to the Centro Pokémon via {@link GameBridge.requestTeleport}.
+ * Clicking a deck loads its detail ({@link DeckService.get}); editing lives in
+ * the deck builder (FD-20).
+ */
+@Component({
+  selector: 'app-pokedex-decks-tab',
+  imports: [CardCell, GbaButton],
+  templateUrl: './decks-tab.html',
+  styleUrl: './decks-tab.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PokedexDecksTab {
+  private readonly decks = inject(DeckService);
+  private readonly bridge = inject(GameBridge);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly loading = signal(true);
+  protected readonly error = signal(false);
+  protected readonly list = signal<readonly Deck[]>([]);
+  protected readonly focused = signal<DeckDetail | null>(null);
+
+  constructor() {
+    this.decks
+      .list()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (decks) => {
+          this.list.set(decks);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.error.set(true);
+          this.loading.set(false);
+        },
+      });
+  }
+
+  protected open(deck: Deck): void {
+    this.decks
+      .get(deck.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (detail) => this.focused.set(detail) });
+  }
+
+  protected back(): void {
+    this.focused.set(null);
+  }
+
+  /** H3: closes the Pokédex and walks the trainer to the Centro Pokémon. */
+  protected goToCentro(): void {
+    this.bridge.closePokedex();
+    this.bridge.requestTeleport('centro');
+  }
+}

@@ -1,0 +1,50 @@
+<gba-modal [open]="true" label="Pokédex" [chromeless]="true" (closed)="bridge.closePokedex()">
+  @if (!bridge.pokedexUnlocked()) {
+    <gba-box class="pokedex__panel pokedex__panel--solo" data-testid="gate">
+      <gba-button
+        class="pokedex__close"
+        variant="ghost-close"
+        hint="Cerrar"
+        (pressed)="bridge.closePokedex()"
+        data-testid="close"
+      >
+        ×
+      </gba-button>
+      <h2 class="pokedex__gate-title">Todavía no es momento</h2>
+      <p class="pokedex__gate-text">
+        Necesitás hablar con el profesor primero. Él te va a entregar la Pokédex
+        para que arranques tu aventura.
+      </p>
+    </gba-box>
+  } @else {
+    <gba-tabs
+      class="pokedex__tabs"
+      [items]="tabs"
+      [activeId]="activeTab()"
+      ariaLabel="Secciones de la Pokédex"
+      (activeIdChange)="selectTab($event)"
+    />
+    <gba-box class="pokedex__panel" data-testid="pokedex">
+      <gba-button
+        class="pokedex__close"
+        variant="ghost-close"
+        hint="Cerrar"
+        (pressed)="bridge.closePokedex()"
+        data-testid="close"
+      >
+        ×
+      </gba-button>
+      @switch (activeTab()) {
+        @case ('storage') {
+          <app-pokedex-storage-tab data-testid="tab-storage" />
+        }
+        @case ('decks') {
+          <app-pokedex-decks-tab data-testid="tab-decks" />
+        }
+        @case ('profile') {
+          <app-pokedex-profile-tab data-testid="tab-profile" />
+        }
+      }
+    </gba-box>
+  }
+</gba-modal>

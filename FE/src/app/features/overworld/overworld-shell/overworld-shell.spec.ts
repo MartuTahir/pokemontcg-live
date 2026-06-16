@@ -101,11 +101,11 @@ describe('OverworldShell', () => {
   describe('overlays por signal del bridge', () => {
     beforeEach(async () => boot(false));
 
-    it('renderiza pokedex stub cuando bridge.pokedexOpen() es true', () => {
+    it('renderiza la Pokédex overlay cuando bridge.pokedexOpen() es true', () => {
       bridge.openPokedex();
       fixture.detectChanges();
 
-      expect(fixture.debugElement.query(By.css('app-pokedex-stub'))).toBeTruthy();
+      expect(fixture.debugElement.query(By.css('app-pokedex-overlay'))).toBeTruthy();
     });
 
     it('renderiza deck-builder stub cuando bridge.deckBuilderOpen() es true', () => {

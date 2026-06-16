@@ -1,0 +1,54 @@
+@if (focused(); as deck) {
+  <div class="decks-detail" data-testid="deck-detail">
+    <div class="decks-detail__head">
+      <h3 class="decks-detail__name">{{ deck.name }}</h3>
+      <gba-button (pressed)="back()" data-testid="back">VOLVER</gba-button>
+    </div>
+    <div class="decks-detail__grid">
+      @for (line of deck.lines; track line.card.id) {
+        <app-card-cell [card]="line.card" [quantity]="line.quantity" />
+      }
+    </div>
+  </div>
+} @else {
+  <div class="decks">
+    @if (loading()) {
+      <p class="decks__status" data-testid="loading">Buscando tus mazos…</p>
+    } @else if (error()) {
+      <p class="decks__status" role="alert" data-testid="error">
+        No pudimos traer tus mazos. Probá de nuevo en un momento.
+      </p>
+    } @else if (list().length === 0) {
+      <p class="decks__status" data-testid="empty">
+        Todavía no armaste ningún mazo. ¡Animáte a crear el primero!
+      </p>
+    } @else {
+      <ul class="decks__list">
+        @for (deck of list(); track deck.id) {
+          <li>
+            <button
+              type="button"
+              class="decks__item"
+              (click)="open(deck)"
+              data-testid="deck-item"
+            >
+              <span class="decks__item-name">{{ deck.name }}</span>
+              <span class="decks__item-count">{{ deck.cardCount }} cartas</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="decks__actions">
+      <gba-button
+        variant="primary"
+        hint="Ir al Centro Pokémon"
+        (pressed)="goToCentro()"
+        data-testid="go-centro"
+      >
+        VISITAR CENTRO POKÉMON
+      </gba-button>
+    </div>
+  </div>
+}
