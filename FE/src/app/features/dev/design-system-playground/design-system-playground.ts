@@ -8,8 +8,10 @@ import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaChip } from '../../../shared/ui-gba/gba-chip/gba-chip';
 import { GbaDpad, GbaDpadDirection } from '../../../shared/ui-gba/gba-dpad/gba-dpad';
+import { GbaEnergyIcon, EnergyIconSize } from '../../../shared/ui-gba/gba-energy-icon/gba-energy-icon';
 import { GbaModal } from '../../../shared/ui-gba/gba-modal/gba-modal';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
+import { ELEMENT_TYPES } from '../../../shared/models/card.model';
 
 /**
  * Living documentation for the GBA design system (issue #235, FD-02).
@@ -17,17 +19,7 @@ import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-ta
  */
 @Component({
   selector: 'app-design-system-playground',
-  imports: [
-    CardCell,
-    CardDetail,
-    GbaAvatar,
-    GbaBox,
-    GbaButton,
-    GbaChip,
-    GbaDpad,
-    GbaModal,
-    GbaTabs,
-  ],
+  imports: [CardCell, CardDetail, GbaAvatar, GbaBox, GbaButton, GbaChip, GbaDpad, GbaEnergyIcon, GbaModal, GbaTabs],
   templateUrl: './design-system-playground.html',
   styleUrl: './design-system-playground.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,6 +87,9 @@ export class DesignSystemPlayground {
     { id: 'create', label: 'Crear mesa' },
   ];
   readonly activeTab = signal<string>('browse');
+
+  readonly energyTypes = ELEMENT_TYPES;
+  readonly energySizes: readonly EnergyIconSize[] = ['sm', 'md', 'lg'];
 
   selectTab(id: string): void {
     this.activeTab.set(id);

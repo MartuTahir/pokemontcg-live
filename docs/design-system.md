@@ -177,7 +177,7 @@ color: #1c1500;  box-shadow: 0 4px 0 #b88600;
 - `<app-pokemon-card>` — carta en el tablero. Props: `card`, `hp`, `damageCounters`, `status[]`, `energies[]`, `tool`, `selectable`, `target`. Eventos: `(click)`, `(dragstart)`, `(drop)`.
 - `<app-card-cell>` — celda compacta para grillas tipo inventario (FD-21 deck inspector, FD-20 deck builder). Props: `card: Card`, `quantity?: number`. Output: `pressed: Card`. Renderiza arte + nombre + badge opcional de cantidad. Estética GBA: borde 2px, bajorrelieve sutil, badge en `--accent-red`, hover lift -1px. Pensado para grillas de 4 columnas con `aspect-ratio: 5/7`. *(H6, H7)*
 - `<app-card-detail>` — vista detallada GBA-styled de una carta (FD-21, FD-20). Props: `card: Card`. Muestra header (nombre + HP), imagen, lista de stats (tipo, elemento, debilidad, resistencia, costo de retirada, número de set) y ataques completos con costo + damage + texto. Tokens: `--box-bg-top/bottom`, `--box-border`, `--box-ink`, `--accent-red`, `--ink-medium/faint`, `--font-pixel` (encabezados), `--font-mono` (cifras), `--font-sans` (descripciones). Reusable como sub-vista dentro de cualquier panel chromeless. *(H6, H8)*
-- `<gba-energy-icon>` — ícono de tipo (recorta `type_status_icons`). *(H6)*
+- `<gba-energy-icon>` — ícono de tipo: disco DOM coloreado por tipo con glifo SVG (tokens `--type-*`), no recorta `type_status_icons` (sheet Gen-3 sin FAIRY). *(H6)*
 - `<gba-status-badge>` — badge de condición especial.
 - `<gba-log-entry>` — entrada del log de partida.
 

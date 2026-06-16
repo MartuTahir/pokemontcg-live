@@ -128,6 +128,22 @@ $gba-radii: (
   'modal': 18px,
 );
 
+// Energy/element type colors (gba-energy-icon, FD-22). One per ElementType.
+// Chosen dark enough to keep a white glyph legible on top.
+$type-colors: (
+  'fire': #d83b2e,
+  'water': #2e7fc4,
+  'grass': #3f9b3a,
+  'lightning': #c79100,
+  'psychic': #9b3fb5,
+  'fighting': #b0461c,
+  'darkness': #33333f,
+  'metal': #5f6b7a,
+  'fairy': #d9568f,
+  'dragon': #4f3fa6,
+  'colorless': #8d8576,
+);
+
 // ---------------------------------------------------------------------------
 // Compile-time accessors (optional sugar for `@use`)
 // ---------------------------------------------------------------------------
@@ -215,6 +231,11 @@ $gba-radii: (
     // GBA radii
     @each $name, $value in $gba-radii {
       --radius-#{$name}: #{$value};
+    }
+
+    // Energy/element type colors
+    @each $name, $value in $type-colors {
+      --type-#{$name}: #{$value};
     }
   }
 }
