@@ -59,6 +59,21 @@
     </div>
   </section>
 
+  <section class="playground__section" aria-labelledby="ds-dialog">
+    <h2 id="ds-dialog" class="playground__heading">gba-dialog</h2>
+    <p class="playground__hint">
+      FD-16 (#242) · caja de diálogo de NPC estilo FireRed/LeafGreen, con efecto
+      máquina de escribir y blip por carácter. No se muestra sola: refleja la
+      señal <code>dialog</code> del GameBridge, así que se abre con
+      <code>openDialog(...)</code>. Avanzá con ESPACIO/ENTER/A; ESC saltea el
+      bloque actual. El copy sigue la voz del Profesor (tono de voz).
+    </p>
+    <div class="playground__row">
+      <gba-button variant="primary" (pressed)="openDialogDemo()">Abrir diálogo</gba-button>
+    </div>
+    <gba-dialog />
+  </section>
+
   <section class="playground__section" aria-labelledby="ds-modal">
     <h2 id="ds-modal" class="playground__heading">gba-modal</h2>
     <p class="playground__hint">
