@@ -3,7 +3,9 @@
  <editorsettings>
   <export target="centro_pokemon.json" format="json"/>
  </editorsettings>
- <tileset firstgid="1" source="../tilesets/interior.tsx"/>
+ <tileset firstgid="1" name="interior" tilewidth="16" tileheight="16" tilecount="12288" columns="192">
+  <image source="../tilesets/interior.png" width="3072" height="1024"/>
+ </tileset>
  <layer id="1" name="ground" width="16" height="10">
   <data encoding="csv">
 361,364,364,364,364,364,364,364,364,364,364,364,364,364,364,364,
