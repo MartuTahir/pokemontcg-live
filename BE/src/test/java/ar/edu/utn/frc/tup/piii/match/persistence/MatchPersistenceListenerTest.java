@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventType;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
@@ -22,6 +23,7 @@ import ar.edu.utn.frc.tup.piii.mappers.MatchEventMessageMapper;
 import ar.edu.utn.frc.tup.piii.match.MatchContext;
 import ar.edu.utn.frc.tup.piii.services.MatchStateService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.context.ApplicationEventPublisher;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -37,6 +39,7 @@ class MatchPersistenceListenerTest {
 
     private MatchEventPublisher publisher;
     private MatchStateService matchStateService;
+    private ApplicationEventPublisher applicationEventPublisher;
     private PlatformTransactionManager transactionManager;
     private MatchPersistenceListener listener;
 
@@ -44,10 +47,11 @@ class MatchPersistenceListenerTest {
     void setUp() {
         publisher = mock(MatchEventPublisher.class);
         matchStateService = mock(MatchStateService.class);
+        applicationEventPublisher = mock(ApplicationEventPublisher.class);
         transactionManager = mock(PlatformTransactionManager.class);
         listener = new MatchPersistenceListener(
                 publisher, matchStateService, new MatchEventMessageMapper(),
-                new ObjectMapper(), transactionManager);
+                new ObjectMapper(), applicationEventPublisher, transactionManager);
     }
 
     @AfterEach
@@ -121,11 +125,13 @@ class MatchPersistenceListenerTest {
 
         verify(matchStateService, times(2)).persistSnapshot(MATCH_ID, state);
         verify(matchStateService).appendLog(eq(MATCH_ID), eq(TURN), eq("PRIZE_TAKEN"), any());
+        // A recovered failure must not raise a durability alarm.
+        verify(applicationEventPublisher, never()).publishEvent(any());
     }
 
     @Test
-    @DisplayName("si falla incluso tras el reintento: no propaga (no rompe el Observer)")
-    void persistenceFailsAfterRetry_isSwallowed() {
+    @DisplayName("si falla tras el reintento: alerta con MatchPersistenceFailedEvent y no propaga")
+    void persistenceFailsAfterRetry_alertsAndIsSwallowed() {
         givenActiveTransaction();
         GameState state = mock(GameState.class);
         when(state.getTurnNumber()).thenReturn(TURN);
@@ -138,5 +144,7 @@ class MatchPersistenceListenerTest {
         assertThatCode(() -> listener.onMatchEvent(new PrizeTakenEvent(Player.ONE, 3)))
                 .doesNotThrowAnyException();
         verify(matchStateService, times(2)).persistSnapshot(MATCH_ID, state);
+        verify(applicationEventPublisher).publishEvent(
+                new MatchPersistenceFailedEvent(MATCH_ID, MatchEventType.PRIZE_TAKEN));
     }
 }

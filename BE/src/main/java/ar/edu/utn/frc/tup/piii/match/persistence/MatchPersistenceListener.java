@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -47,6 +48,7 @@ public class MatchPersistenceListener implements MatchEventListener {
     private final MatchStateService matchStateService;
     private final MatchEventMessageMapper eventMapper;
     private final ObjectMapper objectMapper;
+    private final ApplicationEventPublisher applicationEventPublisher;
     private final TransactionTemplate transactionTemplate;
 
     public MatchPersistenceListener(
@@ -54,11 +56,13 @@ public class MatchPersistenceListener implements MatchEventListener {
             MatchStateService matchStateService,
             MatchEventMessageMapper eventMapper,
             ObjectMapper objectMapper,
+            ApplicationEventPublisher applicationEventPublisher,
             PlatformTransactionManager transactionManager) {
         this.publisher = publisher;
         this.matchStateService = matchStateService;
         this.eventMapper = eventMapper;
         this.objectMapper = objectMapper;
+        this.applicationEventPublisher = applicationEventPublisher;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -91,10 +95,25 @@ public class MatchPersistenceListener implements MatchEventListener {
         }
         // Both attempts failed. Swallow so the engine's publish loop is never broken
         // and the already-applied in-memory state stays intact (the broadcast #218
-        // and the action itself run on this same thread). Error-event alerting is
-        // layered on this give-up path in the next slice.
-        log.warn("Persistence of event {} for match {} failed after a retry; giving up.",
+        // and the action itself run on this same thread), then alert out-of-band.
+        log.error("Persistence of event {} for match {} failed after a retry; giving up.",
                 event.type(), matchId);
+        alertPersistenceFailure(matchId, event);
+    }
+
+    /**
+     * Emits a {@link MatchPersistenceFailedEvent} so monitoring can react to lost
+     * durability. Guarded: a misbehaving alert listener must not, in turn, break
+     * the engine's publish loop.
+     */
+    private void alertPersistenceFailure(long matchId, MatchEvent event) {
+        try {
+            applicationEventPublisher.publishEvent(
+                    new MatchPersistenceFailedEvent(matchId, event.type()));
+        } catch (RuntimeException ex) {
+            log.warn("Failed to publish persistence-failure alert for match {}: {}",
+                    matchId, ex.getMessage());
+        }
     }
 
     /** Persists once; returns {@code true} on success, {@code false} if it threw. */
