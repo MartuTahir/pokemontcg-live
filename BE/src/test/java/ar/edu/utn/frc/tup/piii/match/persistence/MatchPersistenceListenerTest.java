@@ -147,4 +147,44 @@ class MatchPersistenceListenerTest {
         verify(applicationEventPublisher).publishEvent(
                 new MatchPersistenceFailedEvent(MATCH_ID, MatchEventType.PRIZE_TAKEN));
     }
+
+    @Test
+    @DisplayName("si el evento no serializa: degrada a payload type-only y persiste igual")
+    void serializationFailure_logsTypeOnlyPayload() throws Exception {
+        ObjectMapper failingMapper = mock(ObjectMapper.class);
+        when(failingMapper.writeValueAsString(any()))
+                .thenThrow(new com.fasterxml.jackson.core.JsonProcessingException("boom") {});
+        MatchPersistenceListener withFailingMapper = new MatchPersistenceListener(
+                publisher, matchStateService, new MatchEventMessageMapper(),
+                failingMapper, applicationEventPublisher, transactionManager);
+        givenActiveTransaction();
+        GameState state = mock(GameState.class);
+        when(state.getTurnNumber()).thenReturn(TURN);
+        when(matchStateService.getLiveState(MATCH_ID)).thenReturn(state);
+
+        MatchContext.set(MATCH_ID);
+        withFailingMapper.onMatchEvent(new PrizeTakenEvent(Player.ONE, 3));
+
+        ArgumentCaptor<String> payload = ArgumentCaptor.forClass(String.class);
+        verify(matchStateService).appendLog(eq(MATCH_ID), eq(TURN), eq("PRIZE_TAKEN"), payload.capture());
+        assertThat(payload.getValue()).contains("PRIZE_TAKEN");
+    }
+
+    @Test
+    @DisplayName("si publicar la alerta falla: tampoco propaga (no rompe el Observer)")
+    void alertPublishFailure_isSwallowed() {
+        givenActiveTransaction();
+        GameState state = mock(GameState.class);
+        when(state.getTurnNumber()).thenReturn(TURN);
+        when(matchStateService.getLiveState(MATCH_ID)).thenReturn(state);
+        doThrow(new IllegalStateException("db down"))
+                .when(matchStateService).persistSnapshot(MATCH_ID, state);
+        doThrow(new RuntimeException("no subscriber"))
+                .when(applicationEventPublisher).publishEvent(any());
+
+        MatchContext.set(MATCH_ID);
+
+        assertThatCode(() -> listener.onMatchEvent(new PrizeTakenEvent(Player.ONE, 3)))
+                .doesNotThrowAnyException();
+    }
 }
