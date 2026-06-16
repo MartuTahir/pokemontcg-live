@@ -1,0 +1,67 @@
+import { PlayerSlot } from './match-state';
+
+/**
+ * Mirror del `MatchEventMessage` que el BE broadcastea a
+ * `/topic/match/{id}/events` (#218, RF-06). Narración pública del Observer del
+ * engine — sin información privada (mano, premios face-down).
+ *
+ * El BE manda un `record` con muchos campos `null`-ables según `type`; del
+ * lado FE usamos una **discriminated union por `type`** para que el TS narrow
+ * los campos disponibles en cada caso. Los nombres del wire son los del enum
+ * BE (`MatchEventType`) — contrato decoupled del engine.
+ */
+
+export const MATCH_EVENT_TYPES = [
+  'TURN_STARTED',
+  'ATTACK_RESOLVED',
+  'CONDITION_APPLIED',
+  'KNOCKOUT',
+  'PRIZE_TAKEN',
+  'MATCH_FINISHED',
+] as const;
+
+export type MatchEventType = (typeof MATCH_EVENT_TYPES)[number];
+
+/** Base común — solo `type` (los eventos sin payload caen acá). */
+interface BaseMatchEvent<T extends MatchEventType> {
+  readonly type: T;
+}
+
+export type TurnStartedEvent = BaseMatchEvent<'TURN_STARTED'>;
+
+export interface AttackResolvedEvent extends BaseMatchEvent<'ATTACK_RESOLVED'> {
+  readonly player: PlayerSlot;
+  readonly defenderDamage: number;
+  readonly attackerSelfDamage: number;
+}
+
+export type ConditionAppliedEvent = BaseMatchEvent<'CONDITION_APPLIED'>;
+
+export interface KnockoutEvent extends BaseMatchEvent<'KNOCKOUT'> {
+  readonly player: PlayerSlot;
+  readonly knockedOutCardId: string | null;
+  readonly knockedOutCardName: string | null;
+  readonly fromActive: boolean;
+  readonly awaitingReplacement: boolean;
+}
+
+export interface PrizeTakenEvent extends BaseMatchEvent<'PRIZE_TAKEN'> {
+  readonly player: PlayerSlot;
+  readonly prizesRemaining: number;
+}
+
+export type MatchFinishedEvent = BaseMatchEvent<'MATCH_FINISHED'>;
+
+/** Unión discriminada de todos los eventos posibles. */
+export type MatchEvent =
+  | TurnStartedEvent
+  | AttackResolvedEvent
+  | ConditionAppliedEvent
+  | KnockoutEvent
+  | PrizeTakenEvent
+  | MatchFinishedEvent;
+
+/** Type guard runtime — útil para descartar eventos con `type` desconocido. */
+export function isMatchEventType(value: unknown): value is MatchEventType {
+  return typeof value === 'string' && (MATCH_EVENT_TYPES as readonly string[]).includes(value);
+}
