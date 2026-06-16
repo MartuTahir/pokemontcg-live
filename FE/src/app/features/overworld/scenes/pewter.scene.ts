@@ -3,8 +3,20 @@ import * as Phaser from 'phaser';
 /** Pewter map tile layers, bottom-to-top. `overhead` renders above the player. */
 const TILE_LAYERS = ['ground', 'decoration', 'collision', 'overhead'] as const;
 
-/** Depth that lifts the overhead layer above actors (player depth ≈ 0). */
-const OVERHEAD_DEPTH = 10;
+/**
+ * Maps the `buildings` collection-of-images gids (firstgid 1317) to the image
+ * keys BootScene preloads (FD-10 / pewter-assets.ts). Tiled places these tiles
+ * in the `decoration` tile layer, but Phaser can't draw collection-of-images
+ * tiles inside a tile layer — so we read the cells and place real Image objects
+ * instead (#272, FD-11 plan A).
+ */
+const BUILDING_GID_TO_KEY: Record<number, string> = {
+  1317: 'casa',
+  1318: 'centro',
+  1319: 'gym',
+  1320: 'mart',
+  1321: 'museo',
+};
 
 /**
  * PewterScene (key `'pewter'`) — renders the Pewter City tilemap (#233 / FD-11).
@@ -50,15 +62,34 @@ export class PewterScene extends Phaser.Scene {
         // Any painted tile collides — no hard-coded tile IDs.
         layer.setCollisionByExclusion([-1]);
       }
-      if (name === 'overhead') layer.setDepth(OVERHEAD_DEPTH);
+      // Lift overhead above the entire y-sort band (actors get depth = bottom Y,
+      // max = map height) so roofs/eaves always draw over player and buildings.
+      if (name === 'overhead') layer.setDepth(map.heightInPixels + 1);
     }
 
-    // The 5 buildings sit in the `decoration` layer as a "Collection of Images"
-    // tileset (varying sizes, gids 1317-1321). Phaser does NOT render
-    // collection-of-images tiles inside a tile layer, so they stay blank here —
-    // they'll be placed as Image objects (FD-11 plan B / FD-07 follow-up). The
-    // rest of the map still renders.
+    this.placeBuildings(map);
 
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
+  }
+
+  /**
+   * Renders the collection-of-images buildings (#272). Phaser leaves these tiles
+   * blank inside the `decoration` layer, so we scan that layer for building gids
+   * and drop a real Image per cell. Tiled anchors oversized tile-layer tiles at
+   * the cell's bottom-left, so we mirror that with `setOrigin(0, 1)` and y-sort
+   * by the bottom edge — the convention FD-12's player (#234) reuses.
+   */
+  private placeBuildings(map: Phaser.Tilemaps.Tilemap): void {
+    const decoration = map.getLayer('decoration');
+    if (!decoration) return;
+
+    for (const row of decoration.data) {
+      for (const tile of row) {
+        const key = BUILDING_GID_TO_KEY[tile.index];
+        if (!key) continue;
+        const bottom = tile.pixelY + map.tileHeight;
+        this.add.image(tile.pixelX, bottom, key).setOrigin(0, 1).setDepth(bottom);
+      }
+    }
   }
 }
