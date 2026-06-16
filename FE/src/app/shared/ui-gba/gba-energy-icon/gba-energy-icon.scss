@@ -7,6 +7,8 @@
   border: 1px solid rgba(0, 0, 0, 0.25);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
   vertical-align: middle;
+  // Near-white glyph from the token layer (no literal HEX); legible on the disc.
+  color: var(--box-bg-top);
 }
 
 :host(.energy--sm) {
@@ -25,21 +27,8 @@
 }
 
 .energy__glyph {
-  font-family: var(--font-pixel);
-  // Near-white from the token layer (no literal HEX); legible on the colored disc.
-  color: var(--box-bg-top);
-  line-height: 1;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
-}
-
-:host(.energy--sm) .energy__glyph {
-  font-size: 8px;
-}
-
-:host(.energy--md) .energy__glyph {
-  font-size: 11px;
-}
-
-:host(.energy--lg) .energy__glyph {
-  font-size: 15px;
+  width: 64%;
+  height: 64%;
+  // Crisp drop-shadow so light-disc types keep the glyph readable.
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.3));
 }

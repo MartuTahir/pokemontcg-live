@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ELEMENT_TYPES } from '../../models/card.model';
-import { ENERGY_TYPE_META } from './energy-type-meta';
+import { ENERGY_TYPE_ICON_PATHS } from './energy-type-icons';
+import { ENERGY_TYPE_LABELS } from './energy-type-meta';
 import { GbaEnergyIcon } from './gba-energy-icon';
 
 describe('GbaEnergyIcon (#239)', () => {
@@ -23,17 +24,14 @@ describe('GbaEnergyIcon (#239)', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  function glyph(): HTMLElement {
-    return fixture.nativeElement.querySelector('[data-testid="glyph"]');
-  }
-
-  it('renderiza la sigla y el aria-label correctos para cada ElementType', () => {
+  it('renderiza el path SVG y el aria-label correctos para cada ElementType', () => {
     for (const type of ELEMENT_TYPES) {
       build({ type });
-      const meta = ENERGY_TYPE_META[type];
 
-      expect(glyph().textContent?.trim()).withContext(type).toBe(meta.code);
-      expect(host().getAttribute('aria-label')).withContext(type).toBe(meta.label);
+      const path = host().querySelector('[data-testid="glyph"] path');
+      expect(path).withContext(type).not.toBeNull();
+      expect(path!.getAttribute('d')).withContext(type).toBe(ENERGY_TYPE_ICON_PATHS[type]);
+      expect(host().getAttribute('aria-label')).withContext(type).toBe(ENERGY_TYPE_LABELS[type]);
       expect(host().getAttribute('role')).toBe('img');
     }
   });

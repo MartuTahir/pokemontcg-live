@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 import { ElementType } from '../../models/card.model';
-import { ENERGY_TYPE_META } from './energy-type-meta';
+import { ENERGY_TYPE_ICON_PATHS } from './energy-type-icons';
+import { ENERGY_TYPE_LABELS } from './energy-type-meta';
 
 export type EnergyIconSize = 'sm' | 'md' | 'lg';
 
@@ -22,7 +23,7 @@ export type EnergyIconSize = 'sm' | 'md' | 'lg';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'img',
-    '[attr.aria-label]': 'meta().label',
+    '[attr.aria-label]': 'label()',
     '[class]': '"energy energy--" + size()',
     '[style.--type-color]': 'typeColor()',
   },
@@ -31,7 +32,8 @@ export class GbaEnergyIcon {
   readonly type = input.required<ElementType>();
   readonly size = input<EnergyIconSize>('md');
 
-  protected readonly meta = computed(() => ENERGY_TYPE_META[this.type()]);
+  protected readonly label = computed(() => ENERGY_TYPE_LABELS[this.type()]);
+  protected readonly iconPath = computed(() => ENERGY_TYPE_ICON_PATHS[this.type()]);
   protected readonly typeColor = computed(
     () => `var(--type-${this.type().toLowerCase()})`,
   );
