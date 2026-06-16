@@ -443,13 +443,13 @@ F2 (idealmente) + F3 done
 
 | Estado | Issue | Tarea | Asignado |
 |---|---|---|---|
-| ⏳ | [#214](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/214) | BE — `spring-boot-starter-websocket` + STOMP setup | Jero |
-| ⏳ | [#215](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/215) | BE — `WebSocketConfig` (endpoint `/ws`, broker `/topic` `/queue` `/app`) | Jero |
-| ⏳ | [#216](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/216) | BE — `MatchWebSocketController` (`/app/match/{id}/action`) | Jero |
+| ✅ | [#214](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/214) | BE — `spring-boot-starter-websocket` + STOMP setup | Jero |
+| ✅ | [#215](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/215) | BE — `WebSocketConfig` (endpoint `/ws`, broker `/topic` `/queue` `/app`) | Jero |
+| ✅ | [#216](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/216) | BE — `MatchWebSocketController` (`/app/match/{id}/action`) | Jero |
 | ⏳ | [#217](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/217) | FE — `MatchStateService` con `Observable<MatchState>` | Jero |
-| ⏳ | [#218](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/218) | BE — `MatchEventPublisher` (Observer) broadcastea events + state | Mateo Pelado |
-| ⏳ | [#219](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/219) | BE — Filtrado de `MatchStateDTO` por perspectiva del jugador | Mateo Pelado |
-| ⏳ | [#220](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/220) | FE — `WebSocketService` singleton (STOMP + exponential backoff) | Mateo Pelado |
+| ✅ | [#218](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/218) | BE — `MatchEventPublisher` (Observer) broadcastea events + state | Mateo Pelado |
+| ✅ | [#219](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/219) | BE — Filtrado de `MatchStateDTO` por perspectiva del jugador | Mateo Pelado |
+| ✅ | [#220](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/220) | FE — `WebSocketService` singleton (STOMP + exponential backoff) | Mateo Pelado |
 | ⏳ | [#221](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/221) | BE — Persistir snapshot + log append-only en cada acción (engancha al publisher) | Tronco |
 | ⏳ | [#222](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/222) | BE — Reconexión: re-suscripción reenvía último snapshot | Tronco |
 | ⏳ | [#223](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/223) | BE — Integration test del flow WS end-to-end | Tronco |
