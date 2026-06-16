@@ -166,13 +166,57 @@ class MatchStateResubscribeIT extends AbstractIntegrationTest {
         session.disconnect();
     }
 
+    @Test
+    @DisplayName("Partida FINISHED → al reconectar reenvía el estado final con el ganador")
+    void reconnectFinishedMatch_resendsFinalStateWithWinner() throws Exception {
+        UserEntity p1 = support.registerUser("fin-p1");
+        UserEntity p2 = support.registerUser("fin-p2");
+        // P2 (slot TWO) ganó; el estado motor quedó en el último turno jugado.
+        Long matchId = persistMatch(p1, p2, MatchStatus.FINISHED, p2);
+        stateRegistry.put(matchId, liveState(Player.ONE, 5));
+
+        StompSession session = connectAs(p1);
+        LinkedBlockingQueue<MatchStateDto> states = subscribeToState(session, matchId);
+
+        MatchStateDto state = states.poll(5, TimeUnit.SECONDS);
+        assertThat(state).isNotNull();
+        assertThat(state.getState()).as("flag de fin de partida").isEqualTo("FINISHED");
+        assertThat(state.getWinner()).as("P2 es el slot 2").isEqualTo(2);
+        session.disconnect();
+    }
+
+    @Test
+    @DisplayName("Sin snapshot (partida recién creada) → reenvía la vista lifecycle-only")
+    void reconnectWithoutSnapshot_resendsLifecycleOnlyView() throws Exception {
+        UserEntity p1 = support.registerUser("ns-p1");
+        UserEntity p2 = support.registerUser("ns-p2");
+        // Sin registry ni snapshot: la partida no arrancó ninguna acción de motor.
+        Long matchId = persistMatch(p1, p2, MatchStatus.WAITING, null);
+
+        StompSession session = connectAs(p1);
+        LinkedBlockingQueue<MatchStateDto> states = subscribeToState(session, matchId);
+
+        MatchStateDto state = states.poll(5, TimeUnit.SECONDS);
+        assertThat(state).as("también se reenvía estado aunque no haya snapshot").isNotNull();
+        assertThat(state.getState()).isEqualTo("WAITING");
+        assertThat(state.getCurrentTurn()).as("sin estado de motor todavía").isNull();
+        assertThat(state.getYou()).as("vista propia presente aunque vacía").isNotNull();
+        assertThat(state.getYou().getHand()).isEmpty();
+        session.disconnect();
+    }
+
     // ---- fixtures ----------------------------------------------------------
 
     private Long persistActiveMatch(UserEntity p1, UserEntity p2) {
+        return persistMatch(p1, p2, MatchStatus.ACTIVE, null);
+    }
+
+    private Long persistMatch(UserEntity p1, UserEntity p2, MatchStatus status, UserEntity winner) {
         DeckEntity p1Deck = support.persistValidDeck(p1, "re-p1-deck");
         DeckEntity p2Deck = support.persistValidDeck(p2, "re-p2-deck");
         MatchEntity match = matchRepository.save(MatchEntity.builder()
-                .status(MatchStatus.ACTIVE)
+                .status(status)
+                .winner(winner)
                 .suddenDeathRounds(0)
                 .build());
         matchPlayerRepository.save(MatchPlayerEntity.builder()
