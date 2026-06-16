@@ -149,12 +149,15 @@ export class MatchmakingOverlay {
   }
 
   /**
-   * WaitingView detectó que el rival llegó (state = SETUP): cerramos el
-   * overlay y navegamos al tablero.
+   * WaitingView detectó que el rival llegó (state = SETUP): navegamos
+   * al tablero y recién después cerramos el signal. Si invertimos el
+   * orden, el effect del OverworldShell que limpia URLs de overlay
+   * corre antes de que la navegación al tablero arranque y cancela
+   * el navigate, dejando al jugador en /overworld en vez de /match/{id}.
    */
-  protected onWaitingSetup(matchId: number): void {
+  protected async onWaitingSetup(matchId: number): Promise<void> {
+    await this.router.navigate(['/match', matchId]);
     this.bridge.closeMatchmaking();
-    void this.router.navigate(['/match', matchId]);
   }
 
   /**
