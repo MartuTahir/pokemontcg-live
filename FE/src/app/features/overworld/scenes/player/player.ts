@@ -5,6 +5,7 @@ import { InputStrategy } from '../../../../core/input/input-strategy';
 import { Direction } from './direction';
 import { IdleState } from './idle.state';
 import { PlayerContext } from './player-context';
+import { characterDepth } from './player-depth';
 import { PlayerState } from './player-state';
 
 /** Default pixels per tile (GBA 16×16 grid). */
@@ -47,9 +48,10 @@ export interface PlayerDeps {
  * ({@link IdleState} / {@link WalkState} / {@link TalkingState}). The sprite is
  * the only Phaser-aware part: it owns the texture, the directional animations
  * and the grid↔pixel mapping, and exposes the rest of itself as a pure
- * {@link PlayerContext} the states drive. Movement is strictly grid-locked and
- * the depth tracks the feet (y-sort), the same convention the Pewter buildings
- * use (#272) so the player passes in front of / behind them correctly.
+ * {@link PlayerContext} the states drive. Movement is strictly grid-locked.
+ * Depth tracks the feet for y-sort against other characters, but sits in a band
+ * above every building ({@link characterDepth}) so no building ever draws over
+ * the player — buildings are scenery the player always walks in front of (#234).
  */
 export class Player extends Phaser.GameObjects.Sprite implements PlayerContext {
   readonly tileSize = TILE_SIZE;
@@ -111,12 +113,12 @@ export class Player extends Phaser.GameObjects.Sprite implements PlayerContext {
     const x = tileX * this.tileSize + this.tileSize / 2;
     const y = tileY * this.tileSize + this.tileSize;
     this.setPosition(x, y);
-    this.setDepth(y);
+    this.setDepth(characterDepth(y));
   }
 
   moveTo(worldX: number, worldY: number): void {
     this.setPosition(worldX, worldY);
-    this.setDepth(worldY);
+    this.setDepth(characterDepth(worldY));
   }
 
   // --- PlayerContext: collaborators ---------------------------------------
