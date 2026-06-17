@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ar.edu.utn.frc.tup.piii.auth.JwtService;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.ActionRejectedMessage;
+import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
@@ -18,14 +19,17 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.entities.DeckEntity;
 import ar.edu.utn.frc.tup.piii.entities.UserEntity;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchEntity;
+import ar.edu.utn.frc.tup.piii.entities.match.MatchLogEntity;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchPlayerEntity;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchStatus;
 import ar.edu.utn.frc.tup.piii.entities.match.PlayerSlot;
 import ar.edu.utn.frc.tup.piii.integration.AbstractIntegrationTest;
 import ar.edu.utn.frc.tup.piii.integration.match.MatchITSupport;
 import ar.edu.utn.frc.tup.piii.match.MatchStateRegistry;
+import ar.edu.utn.frc.tup.piii.repositories.match.MatchLogRepository;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchPlayerRepository;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchRepository;
+import ar.edu.utn.frc.tup.piii.repositories.match.MatchSnapshotRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.lang.reflect.Type;
@@ -105,6 +109,8 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
     @Autowired private MatchRepository matchRepository;
     @Autowired private MatchPlayerRepository matchPlayerRepository;
     @Autowired private MatchStateRegistry stateRegistry;
+    @Autowired private MatchSnapshotRepository matchSnapshotRepository;
+    @Autowired private MatchLogRepository matchLogRepository;
     @Autowired private ObjectMapper objectMapper;
 
     private WebSocketStompClient stompClient;
@@ -220,6 +226,60 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
         p2Session.disconnect();
     }
 
+    @Test
+    @DisplayName("P1 ataca → el evento ATTACK_RESOLVED se difunde a /topic/match/{id}/events")
+    void attack_broadcastsResolvedEventToTopic() throws Exception {
+        UserEntity p1 = support.registerUser("ws-evt-p1");
+        UserEntity p2 = support.registerUser("ws-evt-p2");
+        Long matchId = persistActiveAttackReadyMatch(p1, p2);
+
+        StompSession p1Session = connectAs(p1);
+        StompSession p2Session = connectAs(p2);
+
+        LinkedBlockingQueue<MatchEventMessage> events = subscribeToEvents(p2Session, matchId);
+        sendAttack(p1Session, matchId);
+
+        MatchEventMessage event = events.poll(5, TimeUnit.SECONDS);
+        assertThat(event).as("el log público del ataque viaja por el topic compartido").isNotNull();
+        assertThat(event.type()).isEqualTo("ATTACK_RESOLVED");
+        assertThat(event.player()).as("el atacante es P1 (slot ONE)").isEqualTo("ONE");
+        assertThat(event.defenderDamage()).as("el evento reporta el daño infligido").isPositive();
+
+        p1Session.disconnect();
+        p2Session.disconnect();
+    }
+
+    @Test
+    @DisplayName("Tras la acción, el snapshot y el log quedan persistidos (RF-05)")
+    void attack_persistsSnapshotAndLog() throws Exception {
+        UserEntity p1 = support.registerUser("ws-persist-p1");
+        UserEntity p2 = support.registerUser("ws-persist-p2");
+        Long matchId = persistActiveAttackReadyMatch(p1, p2);
+
+        StompSession p1Session = connectAs(p1);
+        StompSession p2Session = connectAs(p2);
+
+        LinkedBlockingQueue<MatchStateDto> p2States = subscribeToState(p2Session, matchId);
+        assertThat(p2States.poll(5, TimeUnit.SECONDS)).isNotNull(); // drain replay
+
+        sendAttack(p1Session, matchId);
+        // The state broadcast is emitted after play() fully returns, so the
+        // persistence listener (which runs inside play()) is guaranteed done.
+        assertThat(p2States.poll(5, TimeUnit.SECONDS)).as("broadcast post-acción").isNotNull();
+
+        assertThat(matchSnapshotRepository.findTopByMatchIdOrderByTurnNumberDescSeqInTurnDesc(matchId))
+                .as("la acción refresca el snapshot de la partida")
+                .isPresent();
+        List<MatchLogEntity> log = matchLogRepository.findByMatchIdOrderBySeqAsc(matchId);
+        assertThat(log).as("la acción agrega una entrada al log append-only").isNotEmpty();
+        assertThat(log.get(log.size() - 1).getEventType())
+                .as("la última entrada del log es el ataque resuelto")
+                .isEqualTo("ATTACK_RESOLVED");
+
+        p1Session.disconnect();
+        p2Session.disconnect();
+    }
+
     // ---- transport helpers -------------------------------------------------
 
     private StompSession connectAs(UserEntity user) throws Exception {
@@ -279,6 +339,22 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
             @Override
             public void handleFrame(StompHeaders h, Object payload) {
                 queue.offer(payload.toString());
+            }
+        });
+        return queue;
+    }
+
+    private LinkedBlockingQueue<MatchEventMessage> subscribeToEvents(StompSession session, Long matchId) {
+        LinkedBlockingQueue<MatchEventMessage> queue = new LinkedBlockingQueue<>();
+        session.subscribe("/topic/match/" + matchId + "/events", new StompFrameHandler() {
+            @Override
+            public Type getPayloadType(StompHeaders h) {
+                return MatchEventMessage.class;
+            }
+
+            @Override
+            public void handleFrame(StompHeaders h, Object payload) {
+                queue.offer((MatchEventMessage) payload);
             }
         });
         return queue;
