@@ -15,8 +15,8 @@ import {
 } from '../../../core/input/input-strategy.token';
 import { GameBridge } from '../../../core/services/game-bridge';
 import { MatchmakingOverlay } from '../../matchmaking/matchmaking-overlay/matchmaking-overlay';
+import { PokedexOverlay } from '../../pokedex/pokedex-overlay/pokedex-overlay';
 import { DeckBuilderStub } from '../overlay-stubs/deck-builder-stub';
-import { PokedexStub } from '../overlay-stubs/pokedex-stub';
 import { GameHost } from '../game-host/game-host';
 import { TouchControls } from '../touch-controls/touch-controls';
 
@@ -38,7 +38,7 @@ import { TouchControls } from '../touch-controls/touch-controls';
   imports: [
     GameHost,
     TouchControls,
-    PokedexStub,
+    PokedexOverlay,
     DeckBuilderStub,
     MatchmakingOverlay,
   ],

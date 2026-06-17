@@ -33,7 +33,12 @@
     "*.{ts,html}": "eslint --fix"
   },
   "private": true,
+  "packageManager": "npm@10.9.8",
+  "engines": {
+    "npm": ">=10 <11"
+  },
   "dependencies": {
+    "@angular/cdk": "^21.2.14",
     "@angular/common": "^21.2.17",
     "@angular/compiler": "^21.2.17",
     "@angular/core": "^21.2.17",

@@ -25,6 +25,9 @@ export class AuthService {
   readonly token = this._token.asReadonly();
   readonly isAuthenticated = computed(() => this._token() !== null);
 
+  /** Current username, read from the JWT `sub` claim (null when logged out). */
+  readonly username = computed(() => subjectOf(this._token()));
+
   /** Creates a user and auto-logs in (BE returns a JWT on 201). */
   register(credentials: RegisterRequest): Observable<AuthResponse> {
     return this.http
@@ -50,5 +53,18 @@ export class AuthService {
     if (!res.token) return;
     this.storage.save(res.token);
     this._token.set(res.token);
+  }
+}
+
+/** Decodes a JWT and returns its `sub` claim, or null if absent/malformed. */
+function subjectOf(token: string | null): string | null {
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1] ?? '')) as {
+      sub?: string;
+    };
+    return payload.sub ?? null;
+  } catch {
+    return null;
   }
 }

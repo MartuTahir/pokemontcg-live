@@ -50,6 +50,52 @@ Se cargan vía `<link>` de Google Fonts. No se usa bitmap font de Phaser (la UI 
 | `--separator` | `#cdd7e8` | Separadores internos |
 | `--bar-bg` | `#eef3fb` | Barras superior/inferior |
 
+### Tablero — campo de batalla
+
+Degradado radial azul oscuro detrás del board grid. Usado por la pantalla de combate (MB-01..MB-12).
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--board-field-top` | `#1a2c52` | Centro del radial (más claro) |
+| `--board-field-mid` | `#122140` | Anillo intermedio |
+| `--board-field-bottom` | `#0c1730` | Borde del radial (más oscuro) |
+
+Aplicación:
+```css
+background:
+  radial-gradient(
+    140% 100% at 50% 50%,
+    var(--board-field-top),
+    var(--board-field-mid) 55%,
+    var(--board-field-bottom) 100%
+  );
+```
+
+### Tablero — reverso de cartas
+
+Mazo, premios face-down, mano del oponente. Degradado vertical azul Pokémon clásico.
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--board-card-back-top` | alias de `--accent-blue` (`#2a4fb0`) | Mitad superior del reverso |
+| `--board-card-back-bottom` | `#18356f` | Mitad inferior del reverso |
+
+El motivo de Pokébola del reverso se construye con CSS puro (círculo blanco con banda oscura horizontal); no requiere asset.
+
+### Tablero — aliases semánticos
+
+Reusan tokens existentes. Los consumers deben usar el alias semántico, no el token base, para que un cambio del alias no requiera rastrear consumers.
+
+| Alias | Apunta a | Uso |
+|---|---|---|
+| `--prize-pip-gold` | `--accent-gold` | Pip de premio ganado (jugador) |
+| `--prize-pip-grey` | `--box-shadow-hard` | Pip de premio restante |
+| `--hp-bar-high` | `--color-success` | Barra PS > 55% (verde) |
+| `--hp-bar-mid` | `--accent-yellow` | Barra PS 28-55% (amarillo) |
+| `--hp-bar-low` | `--color-danger` | Barra PS < 28% (rojo) |
+| `--profile-accent-player` | `--accent-gold` | Borde del avatar del jugador |
+| `--profile-accent-opponent` | `--accent-red` | Borde del avatar del oponente |
+
 ### Status colors (condiciones especiales, consistentes con el juego)
 
 | Condición | Color |
@@ -207,28 +253,268 @@ Angular CDK (`@angular/cdk/drag-drop`). **Siempre con alternativa de click-to-se
 
 ---
 
-## Layout del tablero (responsive)
+## Pantalla de combate (tablero) — north-star
+
+> **MB-01 entrega solo la estructura visual de esta sección** (root grid, board grid, costura, pokébola, scanlines globales, paneles vacíos, tabs vacíos, placeholders en zonas). Las piezas funcionales (log con turnos coloreados, chat, selección con halo, botones activos, placa PS real con barra, íconos de energía sobre carta activa, herramienta lateral, badges de condiciones, drag&drop) las entregan MB-02..MB-12 y el extra MB-13 (chat). Cada subsección de abajo marca con `[MB-XX]` qué pieza la implementa.
+
+La estética es la caja de mensaje GBA fusionada con el campo de batalla TCG: superficie azul oscura del campo + paneles crema-azulado con bordes de tinta + sombras duras offset + scanlines CRT globales encima.
+
+### Estructura raíz (root grid 2×2)
+
+CSS grid del root del tablero:
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│ HEADER — turno actual · fase · botón Finalizar Turno         │
-├─────────────────────────────────────────────────────────────┤
-│ ZONA OPONENTE                                                │
-│  Mazo │ Banca (5 slots) │ Activo │ Descarte │ Premios (6)    │
-├─────────────────────────────────────────────────────────────┤
-│            ZONA COMPARTIDA — Estadio activo                  │
-├─────────────────────────────────────────────────────────────┤
-│ ZONA JUGADOR                                                 │
-│  Premios (6) │ Descarte │ Activo │ Banca (5) │ Mazo          │
-│ MANO (cartas tuyas, fanned)                                  │
-├─────────────────────────────────────────────────────────────┤
-│ LOG DE ACCIONES (lateral o inferior collapsible)             │
-└─────────────────────────────────────────────────────────────┘
+Columnas: 1fr | 320px            (desktop; en tablet/mobile la 2da col colapsa)
+Filas:    1fr | 96px              (board + mano debajo)
+Gap:      var(--space-4)
+Padding:  var(--space-4)
 ```
 
-- **Desktop**: layout completo en pantalla.
-- **Tablet**: zonas apiladas, mano con scroll horizontal.
-- **Mobile**: tablero vertical, log collapsible, controles táctiles; mano como carrusel.
+```
+┌────────────────────────────────────────┬──────────────────┐
+│                                        │                  │
+│         BOARD (grid 3×3 mirror)        │  SIDE PANEL      │
+│         grid-area: 1 / 1               │  Registro/Chat   │
+│                                        │  grid-area: 1/2  │
+│                                        │                  │
+├────────────────────────────────────────┤  Termina en el   │
+│  MANO DEL JUGADOR (grid-area: 2 / 1)   │  borde inferior  │
+│  Cartas a la misma altura, sobresalen  │  del board, no   │
+│  por el borde inferior con hover lift  │  baja a la mano  │
+└────────────────────────────────────────┴──────────────────┘
+```
+
+- El root usa `overflow: visible` para que la mano pueda sobresalir por abajo en hover.
+- En tablet y mobile la columna lateral colapsa: el panel pasa a bottom sheet collapsible (igual que el log en el DS original).
+
+### Esqueleto del tablero (grid 3×3 con costura central)
+
+```
+Columnas: 190px | 1fr | 190px       (flancos fijos angostos + central elástica ancha)
+Filas:    1fr | 28px | 1fr          (mitad superior / costura / mitad inferior)
+Gap:      9px vertical, 22px horizontal
+```
+
+Reparto de celdas — **espejo 180°**: lo que el jugador tiene abajo-izquierda, el rival lo tiene arriba-derecha.
+
+```
+┌───────────────┬───────────────────────────┬───────────────┐
+│  (1,1) RIVAL  │      (1,2) RIVAL          │  (1,3) RIVAL  │
+│  Descarte +   │   Banca (5 slots) arriba  │  Perfil +     │
+│  Mazo         │   ───────────────────     │  Premios      │
+│  (apilados)   │   Activo del rival abajo  │  (apilados)   │
+├───────────────┴───────────────────────────┴───────────────┤
+│  (fila 2) COSTURA CENTRAL                                  │
+│  línea punteada de lado a lado · pokébola watermark        │
+│  centrada · estadio compartido anclado a la costura        │
+├───────────────┬───────────────────────────┬───────────────┤
+│  (3,1) JUGADOR│      (3,2) JUGADOR        │  (3,3) JUGADOR│
+│  Premios +    │   Activo del jugador      │  Mazo +       │
+│  Perfil       │   ───────────────────     │  Descarte     │
+│  (apilados)   │   Banca (5 slots) abajo   │  (apilados)   │
+└───────────────┴───────────────────────────┴───────────────┘
+```
+
+**Reglas de alineación dentro de cada celda:**
+
+- Columnas laterales (flancos): contenedor flex en columna, centrado horizontalmente. Las del **rival** empujan su contenido hacia arriba (`justify-content: flex-start`); las del **jugador**, hacia abajo (`justify-content: flex-end`). Mazo, descarte, premios y perfil quedan alineados a la línea de la banca correspondiente.
+- Columna central: flex en columna con `justify-content: space-between`. En el jugador: banca contra el borde inferior, activo contra la costura. En el rival: invertido (banca arriba, activo contra la costura desde el otro lado).
+- **Inversión mazo/descarte**: del lado del jugador el orden es **mazo → descarte**; del lado del rival es **descarte → mazo**. Espejo real.
+
+**Elementos absolutos (no ocupan celda del grid):**
+
+- **Costura central**: ocupa toda la fila 2 (`grid-area: 2 / 1 / 3 / 4`). Línea horizontal `border-top: 2px dashed var(--separator)` de extremo a extremo.
+- **Pokébola watermark** (ver §Pokébola).
+- **Estadio compartido** (ver §Estadio).
+- **Placa PS, íconos de energía y herramienta** se posicionan en absoluto **relativos a la carta activa** (ver §Carta activa); no alteran la grilla.
+
+### Pokébola watermark
+
+Marca de agua translúcida centrada en el tablero, ecuador exactamente sobre la costura. `z-index: 0`, detrás de todo. **CSS puro, sin asset:**
+
+- Mitad superior: rojo Pokébola tenue (`var(--accent-red)` con opacidad baja).
+- Banda central: oscura.
+- Mitad inferior: clara (crema con opacidad baja).
+- Círculo central: pseudo-elemento `::after` con borde y centro blancos.
+
+```css
+.board__pokeball {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.06;
+  background: linear-gradient(
+    to bottom,
+    var(--accent-red) 0 calc(50% - 14px),
+    var(--box-ink) calc(50% - 14px) calc(50% + 14px),
+    var(--box-bg-top) calc(50% + 14px) 100%
+  );
+  pointer-events: none;
+}
+.board__pokeball::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 12px solid var(--box-ink);
+  background: var(--box-bg-top);
+  transform: translate(-50%, -50%);
+}
+```
+
+En mobile (<640px) la watermark se simplifica: se centra detrás del estadio en lugar del centro del tablero.
+
+### Estadio compartido
+
+Carta vertical algo más chica que las cartas normales, anclada **sobre la costura** y desplazada a la **izquierda del activo del jugador**:
+
+```css
+.board__stadium {
+  position: absolute;
+  top: 50%;
+  left: calc(50% - 308px);
+  transform: translateY(-50%);
+  width: 110px;
+  aspect-ratio: 5 / 7;
+  /* surface de carta + borde dorado var(--accent-gold), 3px */
+}
+```
+
+Borde dorado para diferenciarlo de las cartas normales (la regla del juego: hay un único estadio en juego compartido por ambos jugadores). En tablet/mobile el estadio se desplaza al centro de la costura para no chocar con la columna lateral.
+
+### Carta activa — placa PS, energías y herramienta
+
+> Detalle del render visual de la carta activa de cada jugador. **El render real lo entrega MB-02** (datos del stream). MB-01 solo entrega el placeholder de la zona; los adornos descritos acá no se dibujan en MB-01.
+
+Estructura visual:
+
+- **Carta**: dimensión grande (~143×191px desktop). Sprite del Pokémon + nombre + tipo.
+- **Placa de PS** (`<gba-hp-plaque>`, MB-02): caja crema GBA con doble borde, anclada a un costado de la carta activa.
+  - **Posición**: abajo-izquierda en el jugador, arriba-derecha en el rival (espejo).
+  - **Contenido**: etiqueta `"PS"` en Silkscreen + barra fina horizontal + números `actual/max` (visibles en AMBOS jugadores).
+  - **Color de la barra** según porcentaje de vida:
+    - `≥55%` → `var(--hp-bar-high)`
+    - `28–54%` → `var(--hp-bar-mid)`
+    - `<28%` → `var(--hp-bar-low)`
+- **Íconos de energía** (MB-02): círculos pequeños con borde blanco, uno por energía adherida, superpuestos sobre la parte inferior de la carta. Reusan `<gba-energy-icon>` con tokens `--type-*`.
+- **Herramienta / objeto** (MB-02): mini-carta con borde gris metálico (`var(--ink-medium)`) pegada al lado externo de la activa. Se renderiza solo si hay tool attachada.
+
+Ninguno de estos adornos altera el grid 3×3 — todos son `position: absolute` relativos al wrapper de la carta activa.
+
+### Zonas de carta — mazo, descarte, premios
+
+**Mazo y descarte**: pilas con ilusión de apilado (`::before`/`::after` desplazados unos pixeles) y un contador numérico circular (tinta sobre blanco) en la esquina. El **descarte** muestra la carta superior **boca arriba**; el **mazo**, el reverso azul (ver tokens `--board-card-back-*`).
+
+**Premios**: pila de reversos del mismo tamaño que mazo/descarte, con contador. En el **reveal** (KO de un Pokémon, MB-09 actual) la carta tomada se da vuelta brevemente antes de moverse a la mano.
+
+### Banca
+
+Fila horizontal de 5 slots por jugador. Los slots vacíos se muestran como recuadros punteados con una **Pokébola tenue** centrada (puede ser una variante del `<gba-slot-empty>` o un asset CSS aparte).
+
+### Perfil del jugador
+
+Placa crema GBA con doble borde + avatar cuadrado redondeado + nombre + contador de premios en 6 pips.
+
+- **Avatar**: borde `var(--profile-accent-player)` (dorado) para el jugador propio; `var(--profile-accent-opponent)` (rojo) para el rival. Mismo `<gba-avatar>` ya existente.
+- **Nombre**: `var(--font-pixel)` (Silkscreen), `var(--box-ink)`.
+- **Pips de premios**: 6 círculos pequeños en fila. Los **ganados** se rellenan con `var(--prize-pip-gold)`; los **restantes** con `var(--prize-pip-grey)`. Visualmente claros: a primera vista se ve cuántos premios falta tomar a cada jugador.
+
+### Mano del jugador
+
+Va **debajo del tablero**, fuera de él (fila 2 del root grid).
+
+- Todas las cartas a la misma altura — **nada intercalado**.
+- Sobresalen del borde inferior de la pantalla (se cortan abajo).
+- **En hover** cada carta se eleva y agranda (`translateY(-30px) scale(1.1)`) y pasa al frente (`z-index` alto).
+- Se solapan horizontalmente con margin negativo.
+- El **oponente no muestra su mano** — solo el `handCount` (ya filtrado por perspectiva en `MatchStateService`, ver #217).
+- Carta con **placeholder color crema de respaldo** (nombre + color por tipo) si la imagen no carga. *(H9, recuperación.)*
+
+### Panel lateral (Registro / Chat)
+
+`grid-area: 1 / 2` del root grid. **Termina exactamente en el borde inferior del board**, no se extiende hasta el final de la pantalla.
+
+- **Tabs tipo lengüeta de fichero** arriba (`<gba-tabs>` ya existente) para alternar entre **"Registro de turno"** y **"Chat"**. La pestaña activa se funde visualmente con el cuerpo del panel.
+- **Cuerpo** en caja crema con doble borde interno (`<gba-box>`).
+
+**Header del panel — chip de turno y fase** *(migra del header del DS antiguo)*:
+
+El **turno actual + fase + botón Finalizar Turno** vive ahora **dentro del panel lateral**, encima de las tabs (no en un header propio del tablero). Esto:
+- Libera espacio vertical para el board.
+- Mantiene la información de estado en una sola columna (lectura natural izquierda → derecha → arriba).
+- Chip de turno: fondo `var(--accent-blue)` con tinta blanca; muestra `"Turno 5 · MAIN"`.
+
+**Tab Registro de turno** *(MB-07 actual)*:
+- Lista de eventos del turno (event log append-only del `MatchState.log`).
+- Etiqueta de turno coloreada por fila: **rojo** para eventos del rival (`var(--accent-red)`), **dorado** para eventos del jugador (`var(--accent-gold)`).
+- Texto en fuente mono retro (`var(--font-mono)`, VT323).
+- **Palabras clave resaltadas**: ataques en rojo, nombres de Pokémon en dorado.
+- Separadores punteados entre turnos.
+- **Cursor parpadeante** en la última línea (vivo, sensación de juego en tiempo real).
+- **Pie de acciones** *(MB-05 actual)*: botones `Atacar`, `Habilidad`, `Retirar`, `Ver`, `Pasar`. **Habilitados solo cuando hay una carta seleccionada** (estado deshabilitado con tooltip según H5/H9).
+
+**Tab Chat** *(MB-13 — extra futuro, ver `frontend-design-plan.md`)*:
+- Burbujas alineadas: rival a la izquierda, jugador a la derecha.
+- Input de texto para escribir y enviar.
+- Fila de **frases rápidas predefinidas** (botones cortos arriba del input: "GG", "Buena", "Suerte", etc.). Reduce fricción de input táctil.
+- **No es core del producto** — opcional para mejorar la nota del TPI.
+
+### Mockup interactivo (estático con vida) — MB-01 NO lo entrega
+
+Lista lo que se ve "vivo" en el mock pero no implementa MB-01:
+
+- **Seleccionar una carta** (activo o mano): halo dorado + habilita los botones de acción del panel + texto que indica qué carta está seleccionada → **MB-03 / MB-04**.
+- **Alternar tabs** Registro ↔ Chat → la pieza estructural (las tabs vacías) va en MB-01; el contenido funcional en MB-07 y MB-13.
+- **Chat funcional**: escribir + enviar agrega burbuja; frases rápidas también → MB-13.
+
+### Responsive del tablero
+
+**No usamos `transform: scale()` ni lienzo fijo.** Layout fluido con CSS Grid + clamp + breakpoints (consistente con el resto de la app).
+
+| Breakpoint | Comportamiento |
+|---|---|
+| **Desktop (≥1024px)** | Root grid 2 columnas (`1fr | 320px`) + board 3×3 mirror exacto + panel lateral fijo + mano debajo. Pokébola centrada en el tablero. |
+| **Tablet (640–1023px)** | Root grid 1 columna; panel lateral pasa a **bottom sheet collapsible** (toggle). Board 3×3 se conserva pero los flancos reducen ancho con `clamp(140px, 18vw, 190px)`. Estadio se desplaza al centro de la costura. |
+| **Mobile (<640px)** | Layout vertical apilado: rival → costura simplificada con estadio centrado → jugador → mano scrolleable horizontal. Pokébola simplificada detrás del estadio. Panel lateral como sheet desde abajo con tabs. Targets táctiles ≥ 44px. |
+
+La estructura del DOM **no cambia** entre breakpoints — solo el CSS Grid se reconfigura. Esto permite que MB-02..MB-12 enchufen datos sin tener que duplicar lógica de render por viewport.
+
+---
+
+## Scanlines CRT (overlay global)
+
+Pseudo-elemento `body::after` (en `styles.scss`) que dibuja líneas oscuras finas cada pocos píxeles sobre **toda la app**. Refuerza el aire de pantalla CRT/GBA.
+
+Implementación:
+
+```css
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--scanline-color) 0 var(--scanline-line),  /* línea oscura 1px */
+    transparent var(--scanline-line) var(--scanline-step)  /* hueco 2px */
+  );
+  opacity: var(--scanline-opacity);
+  mix-blend-mode: multiply;  /* oscurece sutilmente, no lava a gris */
+}
+```
+
+Claves del efecto:
+- **Líneas de 1px cada 3px** (`--scanline-step`).
+- **Opacidad ~0.26** (`--scanline-opacity`).
+- **`mix-blend-mode: multiply`** para que las líneas multipliquen el color de fondo en lugar de pintar gris encima.
+- **`pointer-events: none`** — no interfiere con clicks ni touch.
+- **`prefers-reduced-transparency: reduce`** desactiva las scanlines (a11y).
+
+Sobre el campo del tablero (azul oscuro) las scanlines refuerzan la sensación CRT. Sobre las superficies crema (`<gba-box>`, modales, diálogos) las oscurece sutilmente sin perder legibilidad.
 
 ---
 

@@ -17,4 +17,34 @@ body {
   font-family: var(--font-family-base);
   font-size: var(--font-base);
   font-weight: var(--font-weight-regular);
+  position: relative;
+}
+
+// Scanlines CRT — overlay global sobre toda la app. No captura eventos y se
+// multiplica sobre el contenido para oscurecer sin lavar a gris. Ver
+// docs/design-system.md §Scanlines.
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--scanline-color) 0 var(--scanline-line),
+    transparent var(--scanline-line) var(--scanline-step)
+  );
+  opacity: var(--scanline-opacity);
+  mix-blend-mode: multiply;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  // Sin animación todavía; reservado para flicker sutil opcional futuro.
+}
+
+// Respetá la preferencia de reducción de transparencias.
+@media (prefers-reduced-transparency: reduce) {
+  body::after {
+    display: none;
+  }
 }
