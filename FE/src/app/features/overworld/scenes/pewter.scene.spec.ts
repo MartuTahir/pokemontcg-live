@@ -47,6 +47,7 @@ describe('PewterScene (#233 / #272)', () => {
   let addImage: jasmine.Spy;
   let imageCalls: ImageCall[];
   let decoration: FakeTile[][];
+  let startFollow: jasmine.Spy;
 
   function build(): void {
     layers = {};
@@ -64,6 +65,7 @@ describe('PewterScene (#233 / #272)', () => {
       return layer;
     });
     setBounds = jasmine.createSpy('setBounds');
+    startFollow = jasmine.createSpy('startFollow');
     addImage = jasmine.createSpy('image').and.callFake((x: number, y: number, key: string) => {
       const rec: ImageCall = { x, y, key };
       imageCalls.push(rec);
@@ -92,7 +94,12 @@ describe('PewterScene (#233 / #272)', () => {
       }),
     };
     (scene as unknown as { add: unknown }).add = { image: addImage };
-    (scene as unknown as { cameras: unknown }).cameras = { main: { setBounds } };
+    (scene as unknown as { cameras: unknown }).cameras = {
+      main: { setBounds, startFollow, setRoundPixels: jasmine.createSpy('setRoundPixels') },
+    };
+    // No input/bridge on the registry → the map renders but no player spawns
+    // (the FD-12 player wiring is exercised by player-state.spec + visual run).
+    (scene as unknown as { registry: unknown }).registry = { get: () => undefined };
 
     scene.create();
   }
@@ -106,9 +113,9 @@ describe('PewterScene (#233 / #272)', () => {
     expect(addTilesetImage).toHaveBeenCalledWith('overworld_main', 'overworld_main');
   });
 
-  it('creates the four tile layers in order', () => {
+  it('creates the three tile layers in order', () => {
     const created = createLayer.calls.allArgs().map((a: unknown[]) => a[0]);
-    expect(created).toEqual(['ground', 'decoration', 'collision', 'overhead']);
+    expect(created).toEqual(['ground', 'decoration', 'collision']);
   });
 
   it('enables collision by exclusion on the collision layer (no hard-coded IDs)', () => {
@@ -120,13 +127,13 @@ describe('PewterScene (#233 / #272)', () => {
     expect(layers['ground'].setVisible).not.toHaveBeenCalled();
   });
 
-  it('lifts the overhead layer above the whole y-sort band (map height + 1)', () => {
-    expect(layers['overhead'].setDepth).toHaveBeenCalledWith(561);
-    expect(layers['ground'].setDepth).not.toHaveBeenCalled();
-  });
-
   it('sets the camera bounds to the map size', () => {
     expect(setBounds).toHaveBeenCalledWith(0, 0, 640, 560);
+  });
+
+  it('does not spawn a player when the input/bridge seams are absent', () => {
+    // Map-only render path (no registry wiring): camera must not follow anyone.
+    expect(startFollow).not.toHaveBeenCalled();
   });
 
   describe('collection-of-images buildings (#272)', () => {
