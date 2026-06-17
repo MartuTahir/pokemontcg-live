@@ -362,6 +362,43 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
                 .isInstanceOfAny(ExecutionException.class, TimeoutException.class);
     }
 
+    @Test
+    @DisplayName("P1 cae tras actuar y reconecta → re-recibe el último estado sin perder el turno")
+    void reconnect_resendsLastStateAfterAction() throws Exception {
+        UserEntity p1 = support.registerUser("ws-rec-p1");
+        UserEntity p2 = support.registerUser("ws-rec-p2");
+        Long matchId = persistActiveAttackReadyMatch(p1, p2);
+
+        StompSession p1Session = connectAs(p1);
+        StompSession p2Session = connectAs(p2);
+        LinkedBlockingQueue<MatchStateDto> p1States = subscribeToState(p1Session, matchId);
+        assertThat(p1States.poll(5, TimeUnit.SECONDS)).isNotNull(); // replay before acting
+
+        sendAttack(p1Session, matchId);
+        MatchStateDto afterAttack = p1States.poll(5, TimeUnit.SECONDS);
+        assertThat(afterAttack).isNotNull();
+        assertThat(afterAttack.getOpponent().getActive().getDamageCounters())
+                .isEqualTo(EXPECTED_DAMAGE_COUNTERS);
+
+        // P1 pierde la conexión y vuelve con una sesión nueva.
+        p1Session.disconnect();
+        StompSession p1Reconnected = connectAs(p1);
+        LinkedBlockingQueue<MatchStateDto> resumed = subscribeToState(p1Reconnected, matchId);
+
+        MatchStateDto resent = resumed.poll(5, TimeUnit.SECONDS);
+        assertThat(resent).as("al reconectar, P1 re-recibe el estado al instante").isNotNull();
+        assertThat(resent.getOpponent().getActive().getDamageCounters())
+                .as("el estado reenviado conserva el daño de la acción de P1")
+                .isEqualTo(EXPECTED_DAMAGE_COUNTERS);
+        assertThat(resent.getCurrentTurn().getPlayer())
+                .as("sigue siendo el turno de P1, no se perdió")
+                .isEqualTo(1);
+        assertThat(resent.getCurrentTurn().getTurnNumber()).isEqualTo(2);
+
+        p1Reconnected.disconnect();
+        p2Session.disconnect();
+    }
+
     // ---- transport helpers -------------------------------------------------
 
     private StompSession connectAs(UserEntity user) throws Exception {
