@@ -452,7 +452,7 @@ F2 (idealmente) + F3 done
 | ✅ | [#220](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/220) | FE — `WebSocketService` singleton (STOMP + exponential backoff) | Mateo Pelado |
 | ✅ | [#221](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/221) | BE — Persistir snapshot + log append-only en cada acción (engancha al publisher) | Tronco |
 | ✅ | [#222](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/222) | BE — Reconexión: re-suscripción reenvía último snapshot | Tronco |
-| ⏳ | [#223](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/223) | BE — Integration test del flow WS end-to-end | Tronco |
+| ✅ | [#223](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/223) | BE — Integration test del flow WS end-to-end | Tronco |
 
 > **Criterio del reparto**: los 3 son full-stack — cada uno arranca por una pieza BE distinta (infra/transport, broadcast/filtrado, persistencia/reconexión) y se queda con **al menos una tarea FE o de test** para no encasillarse. El IT WS y la persistencia van juntos porque cubren el mismo flujo (acción → snapshot → reconexión).
 
