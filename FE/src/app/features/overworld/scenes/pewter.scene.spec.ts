@@ -47,6 +47,7 @@ describe('PewterScene (#233 / #272)', () => {
   let addImage: jasmine.Spy;
   let imageCalls: ImageCall[];
   let decoration: FakeTile[][];
+  let startFollow: jasmine.Spy;
 
   function build(): void {
     layers = {};
@@ -64,6 +65,7 @@ describe('PewterScene (#233 / #272)', () => {
       return layer;
     });
     setBounds = jasmine.createSpy('setBounds');
+    startFollow = jasmine.createSpy('startFollow');
     addImage = jasmine.createSpy('image').and.callFake((x: number, y: number, key: string) => {
       const rec: ImageCall = { x, y, key };
       imageCalls.push(rec);
@@ -92,7 +94,12 @@ describe('PewterScene (#233 / #272)', () => {
       }),
     };
     (scene as unknown as { add: unknown }).add = { image: addImage };
-    (scene as unknown as { cameras: unknown }).cameras = { main: { setBounds } };
+    (scene as unknown as { cameras: unknown }).cameras = {
+      main: { setBounds, startFollow, setRoundPixels: jasmine.createSpy('setRoundPixels') },
+    };
+    // No input/bridge on the registry → the map renders but no player spawns
+    // (the FD-12 player wiring is exercised by player-state.spec + visual run).
+    (scene as unknown as { registry: unknown }).registry = { get: () => undefined };
 
     scene.create();
   }
@@ -127,6 +134,11 @@ describe('PewterScene (#233 / #272)', () => {
 
   it('sets the camera bounds to the map size', () => {
     expect(setBounds).toHaveBeenCalledWith(0, 0, 640, 560);
+  });
+
+  it('does not spawn a player when the input/bridge seams are absent', () => {
+    // Map-only render path (no registry wiring): camera must not follow anyone.
+    expect(startFollow).not.toHaveBeenCalled();
   });
 
   describe('collection-of-images buildings (#272)', () => {
