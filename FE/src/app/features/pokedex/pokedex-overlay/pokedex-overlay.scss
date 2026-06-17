@@ -16,10 +16,11 @@
   flex-direction: column;
   position: relative;
   margin-top: -2px;
-  // The modal box renders at 1.5x; cap the panel so the whole overlay stays
-  // within the screen and only the inner list scrolls (tabs stay reachable).
-  min-height: 300px;
-  max-height: 62vh;
+  // The modal box renders at 1.5x, so a CSS height H shows as 1.5·H. Cap the
+  // panel low enough that tabs + panel·1.5 fit the screen (tabs stay visible);
+  // the inner list scrolls for the rest.
+  min-height: 280px;
+  max-height: 52vh;
   font-family: var(--font-sans);
   color: var(--box-ink);
 }

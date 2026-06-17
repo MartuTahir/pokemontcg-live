@@ -13,6 +13,11 @@ import { CardCell } from '../../../../shared/components/card-cell/card-cell';
 import { Deck, DeckDetail } from '../../../../shared/models/deck.model';
 import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
 
+/** Total cards in a deck (sum of line quantities), for the detail header. */
+function deckTotal(deck: DeckDetail): number {
+  return deck.lines.reduce((sum, line) => sum + line.quantity, 0);
+}
+
 /**
  * Pokédex · Mis Mazos tab (FD-19). Lists the player's decks (read-only) and
  * lets them jump to the Centro Pokémon via {@link GameBridge.requestTeleport}.
@@ -58,6 +63,8 @@ export class PokedexDecksTab {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (detail) => this.focused.set(detail) });
   }
+
+  protected readonly deckTotal = deckTotal;
 
   protected back(): void {
     this.focused.set(null);

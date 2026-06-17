@@ -1,13 +1,18 @@
 @if (focused(); as deck) {
   <div class="decks-detail" data-testid="deck-detail">
-    <div class="decks-detail__head">
-      <h3 class="decks-detail__name">{{ deck.name }}</h3>
-      <gba-button (pressed)="back()" data-testid="back">VOLVER</gba-button>
-    </div>
+    <header class="decks-detail__header">
+      <h2 class="decks-detail__title">{{ deck.name }}</h2>
+      <span class="decks-detail__meta">{{ deckTotal(deck) }} cartas</span>
+    </header>
+
     <div class="decks-detail__grid">
       @for (line of deck.lines; track line.card.id) {
         <app-card-cell [card]="line.card" [quantity]="line.quantity" />
       }
+    </div>
+
+    <div class="decks-detail__footer">
+      <gba-button (pressed)="back()" data-testid="back">REGRESAR</gba-button>
     </div>
   </div>
 } @else {
@@ -15,7 +20,11 @@
     @if (loading()) {
       <p class="decks__status" data-testid="loading">Buscando tus mazos…</p>
     } @else if (error()) {
-      <p class="decks__status" role="alert" data-testid="error">
+      <p
+        class="decks__status decks__status--error"
+        role="alert"
+        data-testid="error"
+      >
         No pudimos traer tus mazos. Probá de nuevo en un momento.
       </p>
     } @else if (list().length === 0) {
@@ -23,18 +32,23 @@
         Todavía no armaste ningún mazo. ¡Animáte a crear el primero!
       </p>
     } @else {
-      <ul class="decks__list">
+      <header class="decks__header">
+        <span class="decks__count">
+          {{ list().length }} {{ list().length === 1 ? 'mazo' : 'mazos' }}
+        </span>
+      </header>
+      <ul class="decks__list" data-testid="decks-list">
         @for (deck of list(); track deck.id) {
-          <li>
-            <button
-              type="button"
-              class="decks__item"
-              (click)="open(deck)"
-              data-testid="deck-item"
+          <li class="decks__row" data-testid="deck-item">
+            <span class="decks__name">{{ deck.name }}</span>
+            <span class="decks__meta">({{ deck.cardCount }})</span>
+            <gba-button
+              class="decks__inspect"
+              (pressed)="open(deck)"
+              [attr.data-testid]="'deck-inspect-' + deck.id"
             >
-              <span class="decks__item-name">{{ deck.name }}</span>
-              <span class="decks__item-count">{{ deck.cardCount }} cartas</span>
-            </button>
+              VER MAZO
+            </gba-button>
           </li>
         }
       </ul>

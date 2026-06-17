@@ -11,103 +11,139 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  gap: var(--space-3);
 }
 
-.decks__actions {
-  display: flex;
-  justify-content: center;
-  // Sticks the action to the bottom of the tab, below the deck list / empty text.
-  margin-top: auto;
-  padding-top: var(--space-4);
-}
-
+// ---------------------------------------------------------------------------
+// Deck list (matches the matchmaking create-view rows)
+// ---------------------------------------------------------------------------
 .decks__status {
-  margin: var(--space-6) 0;
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
   font-family: var(--font-sans);
   font-size: 14px;
-  color: var(--ink-medium);
   text-align: center;
+  color: var(--ink-medium);
+}
+
+.decks__status--error {
+  color: var(--accent-red);
+}
+
+// Header above the list — its padding clears the panel's floating × so the
+// first VER MAZO button doesn't sit under it.
+.decks__header {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-right: 52px;
+}
+
+.decks__count {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  color: var(--ink-faint);
 }
 
 .decks__list {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-.decks__item {
+.decks__row {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
-  width: 100%;
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  font-family: var(--font-sans);
-  color: var(--box-ink);
-  background: var(--box-bg-top);
-  border: 2px solid var(--box-border);
+  padding: var(--space-2) var(--space-3);
+  background: var(--box-bg-bottom);
+  border: 1px solid var(--separator);
   border-radius: var(--radius-btn);
-  cursor: pointer;
+  box-shadow:
+    inset 0 2px 3px rgba(43, 53, 80, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.45);
 }
 
-.decks__item:hover {
-  border-color: var(--accent-red);
-}
-
-.decks__item:focus-visible {
-  outline: 3px solid var(--accent-blue);
-  outline-offset: 2px;
-}
-
-.decks__item-name {
+.decks__name {
+  flex: 1;
+  min-width: 0;
   font-family: var(--font-pixel);
   font-size: 11px;
+  letter-spacing: 0.5px;
+  color: var(--box-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.decks__item-count {
-  font-size: 13px;
-  color: var(--ink-medium);
+.decks__meta {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  color: var(--ink-faint);
 }
 
-.decks-detail {
+.decks__inspect {
+  flex-shrink: 0;
+}
+
+.decks__actions {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  justify-content: center;
+  margin-top: auto;
+  padding-top: var(--space-4);
 }
 
-.decks-detail__head {
+// ---------------------------------------------------------------------------
+// Deck detail (matches the matchmaking deck-inspector)
+// ---------------------------------------------------------------------------
+.decks-detail__header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
-  padding-right: var(--space-8); // clear the panel's floating × button.
+  min-height: 44px;
+  padding-right: 52px; // clear the panel's floating × button.
 }
 
-.decks-detail__name {
+.decks-detail__title {
   margin: 0;
   font-family: var(--font-pixel);
-  font-size: 14px;
-  color: var(--box-ink);
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  color: var(--accent-red);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.decks-detail__meta {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  color: var(--ink-faint);
+  white-space: nowrap;
 }
 
 // Same card grid as the Cartas tab: 4 columns, fixed cell height so every card
-// is identical (the cell stretches the card-cell), plus a max-height so many
-// cards scroll inside instead of growing the modal. The ×N quantity badge comes
-// for free from card-cell via [quantity].
+// is identical, with a max-height so many cards scroll inside.
 .decks-detail__grid {
+  // Bounded by the panel (like the Cartas viewport) so the modal never grows
+  // past the screen; the grid scrolls internally instead.
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   grid-auto-rows: 188px;
   gap: var(--space-3);
-  max-height: 376px;
-  overflow-y: auto;
   margin: 0;
   padding: 0 var(--space-1) 0 0;
 }
@@ -115,4 +151,10 @@
 .decks-detail__grid app-card-cell {
   display: flex;
   min-width: 0;
+}
+
+.decks-detail__footer {
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
 }
