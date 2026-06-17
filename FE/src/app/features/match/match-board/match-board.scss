@@ -1,5 +1,93 @@
-// MB-01 — estilos del tablero. La grilla y los tokens DS aterrizan en C2.
+// MB-01 — root grid 2×2 + board grid 3×3 mirror (C3').
+// Implementa el esqueleto del north-star (docs/design-system.md §Pantalla
+// de combate) con clamp + breakpoints desde el día 1. Sin HEX literales.
 
 .match-board {
-  display: block;
+  display: grid;
+  grid-template-columns: 1fr clamp(260px, 24vw, 320px);
+  grid-template-rows: 1fr clamp(80px, 14vh, 120px);
+  gap: var(--space-4);
+  padding: var(--space-4);
+  min-height: 100dvh;
+  background: radial-gradient(
+    140% 100% at 50% 50%,
+    var(--board-field-top),
+    var(--board-field-mid) 55%,
+    var(--board-field-bottom) 100%
+  );
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+.match-board__board {
+  grid-area: 1 / 1;
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(140px, 18vw, 190px) 1fr clamp(140px, 18vw, 190px);
+  grid-template-rows: 1fr clamp(20px, 3vh, 28px) 1fr;
+  column-gap: clamp(12px, 2vw, 22px);
+  row-gap: 9px;
+  min-height: 0; // permite que el inner grid encoja
+}
+
+.match-board__side {
+  grid-area: 1 / 2;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  // C6': cuerpo del panel con gba-tabs Registro/Chat + chip turno/fase.
+}
+
+.match-board__hand {
+  grid-area: 2 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  // C6': cartas de la mano del jugador.
+}
+
+.match-board__cell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  // C5': cada celda alberga `<gba-slot-empty>` (o contenido real desde MB-02).
+}
+
+.match-board__cell--seam {
+  // Fila 2 del board: queda más comprimida (la costura es decorativa,
+  // se dibuja desde el wrapper en C4'). Por ahora, sin contenido propio.
+}
+
+// ---------------------------------------------------------------------------
+// Responsive — north-star §Reglas responsive del tablero.
+// ---------------------------------------------------------------------------
+
+// Tablet (640–1023px): el side panel se oculta del root grid y aterriza
+// como bottom sheet collapsible en C6'. El board grid 3×3 se conserva
+// con clamp shrinking.
+@media (max-width: 1023.98px) {
+  .match-board {
+    grid-template-columns: 1fr;
+  }
+
+  .match-board__side {
+    display: none; // C6': reaparece como bottom sheet con toggle.
+  }
+}
+
+// Mobile (<640px): por ahora el 3×3 se conserva con clamp más agresivo.
+// TODO(C7'): layout vertical apilado (rival → costura simplificada →
+// jugador → mano scrolleable), pokébola simplificada detrás del estadio.
+@media (max-width: 639.98px) {
+  .match-board {
+    padding: var(--space-2);
+    gap: var(--space-2);
+  }
+
+  .match-board__board {
+    grid-template-columns: clamp(72px, 22vw, 140px) 1fr clamp(72px, 22vw, 140px);
+    grid-template-rows: 1fr clamp(14px, 2.5vh, 20px) 1fr;
+    column-gap: clamp(6px, 1.5vw, 12px);
+    row-gap: 6px;
+  }
 }

@@ -1,3 +1,42 @@
 <main class="match-board" data-testid="match-board">
-  <!-- Estructura del tablero: aterriza en C2 (skeleton DS + placeholders). -->
+  <!-- Root grid 2×2 (north-star §Pantalla de combate). En desktop la 2da col
+       hospeda el side panel; en tablet/mobile colapsa y el panel pasa a
+       bottom sheet (C6'). -->
+
+  <section
+    class="match-board__board"
+    aria-label="Tablero de juego"
+    data-testid="match-board-board"
+  >
+    <!-- Board grid 3×3 mirror espejo 180°. Las celdas se pueblan con
+         placeholders (`<gba-slot-empty>`) en C5'. La costura central
+         + pokébola + estadio aterrizan en C4'. -->
+    <div class="match-board__cell" data-board-cell="1-1" data-zone="opponent-flank-left"></div>
+    <div class="match-board__cell" data-board-cell="1-2" data-zone="opponent-center"></div>
+    <div class="match-board__cell" data-board-cell="1-3" data-zone="opponent-flank-right"></div>
+
+    <div class="match-board__cell match-board__cell--seam" data-board-cell="2-1" data-zone="seam-left"></div>
+    <div class="match-board__cell match-board__cell--seam" data-board-cell="2-2" data-zone="seam-center"></div>
+    <div class="match-board__cell match-board__cell--seam" data-board-cell="2-3" data-zone="seam-right"></div>
+
+    <div class="match-board__cell" data-board-cell="3-1" data-zone="player-flank-left"></div>
+    <div class="match-board__cell" data-board-cell="3-2" data-zone="player-center"></div>
+    <div class="match-board__cell" data-board-cell="3-3" data-zone="player-flank-right"></div>
+  </section>
+
+  <aside
+    class="match-board__side"
+    aria-label="Panel lateral — registro y chat"
+    data-testid="match-board-side"
+  >
+    <!-- C6': gba-tabs Registro/Chat + chip turno/fase + cuerpo vacío. -->
+  </aside>
+
+  <section
+    class="match-board__hand"
+    aria-label="Tu mano"
+    data-testid="match-board-hand"
+  >
+    <!-- C6': cartas de la mano del jugador (placeholder vacío por ahora). -->
+  </section>
 </main>
