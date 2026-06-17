@@ -1,0 +1,13 @@
+<gba-box class="profile">
+  <gba-avatar class="profile__avatar" [username]="username() ?? '?'" />
+  <div class="profile__info">
+    <p class="profile__name" data-testid="username">{{ username() ?? '—' }}</p>
+    <p class="profile__decks" data-testid="deck-count">
+      @if (deckCount() === null) {
+        Contando tus mazos…
+      } @else {
+        {{ deckCount() }} {{ deckCount() === 1 ? 'mazo armado' : 'mazos armados' }}
+      }
+    </p>
+  </div>
+</gba-box>

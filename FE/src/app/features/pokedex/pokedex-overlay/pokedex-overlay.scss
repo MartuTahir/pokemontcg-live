@@ -1,0 +1,60 @@
+:host {
+  display: contents;
+}
+
+// Tabs sit above the panel; the panel rises 2px so its top border fuses
+// with the active tab (same trick as the matchmaking overlay).
+.pokedex__tabs {
+  display: block;
+  position: relative;
+  z-index: 1;
+  --gba-tabs-estante: transparent;
+}
+
+.pokedex__panel {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  margin-top: -2px;
+  // The modal box renders at 1.5x, so a CSS height H shows as 1.5·H. Cap the
+  // panel low enough that tabs + panel·1.5 fit the screen (tabs stay visible);
+  // the inner list scrolls for the rest.
+  min-height: 280px;
+  max-height: 52vh;
+  font-family: var(--font-sans);
+  color: var(--box-ink);
+}
+
+// × fused into the panel surface (top-right), not floating over the modal.
+.pokedex__close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 2;
+}
+
+.pokedex__panel--solo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 220px;
+  margin-top: 0;
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
+.pokedex__gate-title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 15px;
+  color: var(--accent-red);
+}
+
+.pokedex__gate-text {
+  margin: 0 auto;
+  max-width: 38ch;
+  font-size: 14px;
+  color: var(--ink-medium);
+}
