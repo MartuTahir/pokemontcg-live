@@ -48,10 +48,41 @@ describe('MatchBoard (MB-01)', () => {
     expect(cells.length).toBe(9);
   });
 
-  it('marca las celdas de la fila 2 como costura central', () => {
+  it('marca las celdas de la fila 2 como eje central del espejo', () => {
     const seamCells = fixture.nativeElement.querySelectorAll(
       '.match-board__cell--seam',
     );
     expect(seamCells.length).toBe(3);
+  });
+
+  it('renderiza la pokébola watermark detrás del board', () => {
+    const pokeball = el('match-board-pokeball');
+    expect(pokeball).not.toBeNull();
+    expect(pokeball?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('renderiza el slot del estadio compartido anclado a la costura', () => {
+    const stadium = el('match-board-stadium');
+    expect(stadium).not.toBeNull();
+    expect(stadium?.dataset['zone']).toBe('shared-stadium');
+  });
+
+  it('compone el estadio con `<gba-slot-empty label="Estadio">`', () => {
+    const stadium = el('match-board-stadium');
+    const slot = stadium?.querySelector('gba-slot-empty');
+    expect(slot).not.toBeNull();
+    expect(slot?.getAttribute('aria-label')).toBe(
+      'Estadio compartido (sin carta)',
+    );
+    expect(
+      slot?.querySelector('[data-testid="gba-slot-empty-label"]')?.textContent?.trim(),
+    ).toBe('Estadio');
+  });
+
+  it('bloquea el scroll del board (la pantalla ocupa exacto el viewport)', () => {
+    const root = el('match-board') as HTMLElement | null;
+    expect(root).not.toBeNull();
+    const styles = root && getComputedStyle(root);
+    expect(styles?.overflow).toBe('hidden');
   });
 });

@@ -8,7 +8,10 @@
   grid-template-rows: 1fr clamp(80px, 14vh, 120px);
   gap: var(--space-4);
   padding: var(--space-4);
-  min-height: 100dvh;
+  // Pantalla de combate ocupa exacto el viewport y no permite scroll.
+  // El hover de la mano (C6') se mueve hacia arriba dentro del board,
+  // no hacia abajo, así no necesita overflow para sobresalir.
+  height: 100dvh;
   background: radial-gradient(
     140% 100% at 50% 50%,
     var(--board-field-top),
@@ -16,7 +19,7 @@
     var(--board-field-bottom) 100%
   );
   box-sizing: border-box;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .match-board__board {
@@ -28,6 +31,63 @@
   column-gap: clamp(12px, 2vw, 22px);
   row-gap: 9px;
   min-height: 0; // permite que el inner grid encoja
+}
+
+// La fila 2 del board sigue siendo el eje horizontal del espejo
+// (anclaje del estadio y ecuador de la pokébola) pero NO se dibuja
+// como línea visible — el campo + la pokébola ya marcan el centro.
+
+// Pokébola watermark — CSS puro, ecuador exacto sobre el eje central.
+// `z-index: 0` la deja detrás del grid (las celdas suben con z-index 1).
+.match-board__pokeball {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.06;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    var(--accent-red) 0 calc(50% - clamp(8px, 1.5vh, 14px)),
+    var(--box-ink) calc(50% - clamp(8px, 1.5vh, 14px)) calc(50% + clamp(8px, 1.5vh, 14px)),
+    var(--box-bg-top) calc(50% + clamp(8px, 1.5vh, 14px)) 100%
+  );
+}
+
+.match-board__pokeball::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(64px, 10vw, 96px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: clamp(8px, 1.5vw, 12px) solid var(--box-ink);
+  background: var(--box-bg-top);
+  transform: translate(-50%, -50%);
+}
+
+// Estadio compartido — anclado a la costura, desplazado a la izquierda
+// del activo del jugador. `transform: translate(-100% - offset)` deja
+// el borde derecho del estadio a `offset` del centro horizontal.
+//
+// El chrome interno lo aporta el `<gba-slot-empty label="Estadio">`
+// hijo; este wrapper solo define posición/tamaño y override-a las CSS
+// vars del slot para que el borde + label sean dorados (identidad de
+// "estadio compartido" por reglas del juego).
+.match-board__stadium-slot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(90px, 12vw, 130px);
+  aspect-ratio: 5 / 7;
+  transform: translate(calc(-100% - clamp(80px, 12vw, 160px)), -50%);
+  z-index: 2;
+  --gba-slot-empty-border-color: var(--accent-gold);
+  --gba-slot-empty-color: var(--accent-gold);
+  // Interior translúcido (5% del crema base sobre el campo azul) +
+  // bajorrelieve sutil para que se sienta "hundido" sobre la costura.
+  --gba-slot-empty-background: color-mix(in srgb, var(--box-bg-top) 5%, transparent);
+  --gba-slot-empty-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.18);
 }
 
 .match-board__side {
@@ -48,6 +108,7 @@
 
 .match-board__cell {
   position: relative;
+  z-index: 1; // arriba de la pokébola, debajo del estadio
   min-width: 0;
   min-height: 0;
   // C5': cada celda alberga `<gba-slot-empty>` (o contenido real desde MB-02).

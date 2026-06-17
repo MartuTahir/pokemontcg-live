@@ -41,4 +41,16 @@ describe('GbaSlotEmpty', () => {
       'Estadio sin carta',
     );
   });
+
+  it('respeta la CSS var `--gba-slot-empty-border-color` que setea el padre', () => {
+    document.body.appendChild(fixture.nativeElement);
+    fixture.nativeElement.style.setProperty(
+      '--gba-slot-empty-border-color',
+      'rgb(246, 184, 0)',
+    );
+    fixture.detectChanges();
+    expect(getComputedStyle(fixture.nativeElement).borderColor).toBe(
+      'rgb(246, 184, 0)',
+    );
+  });
 });

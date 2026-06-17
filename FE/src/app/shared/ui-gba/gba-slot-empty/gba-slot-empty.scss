@@ -1,5 +1,15 @@
 // Placeholder de zona vacía del tablero. Solo chrome: borde punteado,
 // fill suave y label centrado. El padre define el aspect ratio.
+//
+// CSS vars override-ables (mismo patrón que `<gba-avatar>`):
+//  --gba-slot-empty-border-color  → color del borde (default --ink-faint).
+//  --gba-slot-empty-color         → color del label (default --ink-faint).
+//  --gba-slot-empty-background    → fill del slot (default --box-bg-top).
+//  --gba-slot-empty-shadow        → box-shadow del slot (default none).
+//
+// Las setea el padre para diferenciar slots con identidad propia
+// (ej: estadio compartido translúcido con bajorrelieve) sin meter
+// conocimiento de dominio en este componente.
 
 :host {
   display: flex;
@@ -8,10 +18,11 @@
   width: 100%;
   height: 100%;
   padding: var(--space-2);
-  background: var(--box-bg-top);
-  border: 2px dashed var(--ink-faint);
+  background: var(--gba-slot-empty-background, var(--box-bg-top));
+  border: 2px dashed var(--gba-slot-empty-border-color, var(--ink-faint));
   border-radius: var(--radius-btn);
-  color: var(--ink-faint);
+  box-shadow: var(--gba-slot-empty-shadow, none);
+  color: var(--gba-slot-empty-color, var(--ink-faint));
   text-align: center;
   box-sizing: border-box;
 }

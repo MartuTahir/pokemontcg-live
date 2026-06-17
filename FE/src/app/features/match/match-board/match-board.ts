@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
+import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
 import type { MatchState } from '../domain/match-state';
 
 /**
@@ -15,7 +16,7 @@ import type { MatchState } from '../domain/match-state';
  */
 @Component({
   selector: 'app-match-board',
-  imports: [],
+  imports: [GbaSlotEmpty],
   templateUrl: './match-board.html',
   styleUrl: './match-board.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

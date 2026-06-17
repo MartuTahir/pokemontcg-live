@@ -9,8 +9,17 @@
     data-testid="match-board-board"
   >
     <!-- Board grid 3×3 mirror espejo 180°. Las celdas se pueblan con
-         placeholders (`<gba-slot-empty>`) en C5'. La costura central
-         + pokébola + estadio aterrizan en C4'. -->
+         placeholders (`<gba-slot-empty>`) en C5'. -->
+
+    <!-- Decoración (C4'): pokébola watermark detrás de todo y estadio
+         compartido anclado al eje central (fila 2). El eje no se dibuja
+         como línea visible; lo marcan la pokébola y el estadio. -->
+    <div
+      class="match-board__pokeball"
+      data-testid="match-board-pokeball"
+      aria-hidden="true"
+    ></div>
+
     <div class="match-board__cell" data-board-cell="1-1" data-zone="opponent-flank-left"></div>
     <div class="match-board__cell" data-board-cell="1-2" data-zone="opponent-center"></div>
     <div class="match-board__cell" data-board-cell="1-3" data-zone="opponent-flank-right"></div>
@@ -22,6 +31,17 @@
     <div class="match-board__cell" data-board-cell="3-1" data-zone="player-flank-left"></div>
     <div class="match-board__cell" data-board-cell="3-2" data-zone="player-center"></div>
     <div class="match-board__cell" data-board-cell="3-3" data-zone="player-flank-right"></div>
+
+    <div
+      class="match-board__stadium-slot"
+      data-testid="match-board-stadium"
+      data-zone="shared-stadium"
+    >
+      <gba-slot-empty
+        label="Estadio"
+        ariaLabel="Estadio compartido (sin carta)"
+      />
+    </div>
   </section>
 
   <aside
