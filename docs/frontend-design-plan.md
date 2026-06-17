@@ -247,18 +247,19 @@ Cada decisión de UI se justifica contra estas 10. Las tareas referencian los ID
 
 > Depende del **WebSocketService + MatchStateService** que entrega Fase 5. El **layout estático** puede arrancar antes con datos mock.
 
-- **MB-01 `[A→B]` · Layout estático del tablero** — *M* · dep: FD-02 · `[H8][resp]` zonas (activo, banca, mano, descarte, premios, stadium); arranca con mocks en Ventana A.
+- **MB-01 `[A→B]` · Layout estático del tablero** — *M* · dep: FD-02 · `[H8][resp]` **scope estructural** (root grid 2×2, board 3×3 mirror, costura central, pokébola watermark, scanlines CRT globales, paneles vacíos, tabs Registro/Chat vacíos, placeholders en zonas, mano vacía). NO incluye log con turnos, chat funcional, selección con halo, botones activos, placa PS con barra, íconos de energía, herramienta lateral, badges de condiciones, drag&drop. Ver `docs/design-system.md` §Pantalla de combate para el north-star completo. Arranca con mocks en Ventana A.
 - **MB-02 `[B]` · Render del estado en vivo** — *M* · dep: MB-01, WS(F5) · `[H1][pat:Observer]` consume el stream filtrado por perspectiva.
 - **MB-03 `[B]` · Mano + drag&drop / tap** — *M* · dep: MB-02 · `[H6][H7][resp]` Angular CDK + alternativa táctil.
 - **MB-04 `[B]` · Highlights de targets válidos** — *S* · dep: MB-03 · `[H5][H6]`
 - **MB-05 `[B]` · Panel de acciones contextual** — *M* · dep: MB-03 · `[H6][H7]`
 - **MB-06 `[B]` · Envío de `PlayerAction` por WS + manejo de `ACTION_REJECTED`** — *M* · dep: MB-05, WS(F5) · `[H5][H9][pat:Command]`
-- **MB-07 `[B]` · Log de acciones + toasts** — *M* · dep: MB-02 · `[H1]`
+- **MB-07 `[B]` · Log de acciones + toasts** — *M* · dep: MB-02 · `[H1]` vive dentro del **panel lateral** (tab "Registro"). Incluye el **header del panel** con chip de turno + fase + botón Finalizar Turno (migra del HEADER del DS antiguo). Etiquetas coloreadas rojo/dorado, palabras clave resaltadas, cursor parpadeante en la última línea.
 - **MB-08 `[B]` · Condiciones especiales (badges/rotación)** — *S* · dep: MB-02 · `[H6]`
 - **MB-09 `[B]` · Premios face-down + reveal** — *S* · dep: MB-02 · `[H1]`
 - **MB-10 `[B]` · Modal de selección de target (Entrenadores)** — *M* · dep: MB-05 · `[H3][H6]`
 - **MB-11 `[B]` · Pantalla de fin de partida** — *S* · dep: MB-02 · `[H1]`
 - **MB-12 `[B]` · UI de reconexión** — *S* · dep: MB-02, WS(F5) · `[H1][H3][H9]`
+- **MB-13 `[extra]` · Chat entre jugadores** — *M* · dep: MB-01, WS(F5) · `[H7][H10]` **fuera del scope core** — opcional para mejorar la nota del TPI. Vive en el panel lateral (tab "Chat"). Burbujas alineadas rival izquierda / jugador derecha, input de texto, fila de **frases rápidas predefinidas** ("GG", "Buena", "Suerte"). NO está en `product.md` ni `game-rules.md`: si se aborda, requiere RF nuevo + canal WS dedicado.
 
 ### ÉPICA 6 — Transversales (Ventana B, los 7)
 
