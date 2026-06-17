@@ -67,16 +67,15 @@ describe('MatchBoard (MB-01)', () => {
     expect(stadium?.dataset['zone']).toBe('shared-stadium');
   });
 
-  it('compone el estadio con `<gba-slot-empty label="Estadio">`', () => {
+  it('compone el estadio con `<gba-slot-empty>` sin label visible', () => {
     const stadium = el('match-board-stadium');
     const slot = stadium?.querySelector('gba-slot-empty');
     expect(slot).not.toBeNull();
     expect(slot?.getAttribute('aria-label')).toBe(
       'Estadio compartido (sin carta)',
     );
-    expect(
-      slot?.querySelector('[data-testid="gba-slot-empty-label"]')?.textContent?.trim(),
-    ).toBe('Estadio');
+    // El slot no debe llevar label visible (regla "no compiten entre sí").
+    expect(slot?.querySelector('[data-testid="gba-slot-empty-label"]')).toBeNull();
   });
 
   it('bloquea el scroll del board (la pantalla ocupa exacto el viewport)', () => {
@@ -84,5 +83,86 @@ describe('MatchBoard (MB-01)', () => {
     expect(root).not.toBeNull();
     const styles = root && getComputedStyle(root);
     expect(styles?.overflow).toBe('hidden');
+  });
+
+  it('pone 5 slots en la banca de cada jugador (RF-01)', () => {
+    const playerBench = el('match-board-player-bench');
+    const opponentBench = el('match-board-opponent-bench');
+    expect(playerBench?.querySelectorAll('gba-slot-empty').length).toBe(5);
+    expect(opponentBench?.querySelectorAll('gba-slot-empty').length).toBe(5);
+  });
+
+  it('compone los perfiles con `<app-player-profile>` (no son cartas)', () => {
+    const playerProfile = fixture.nativeElement.querySelector(
+      'app-player-profile[data-slot="player-profile"]',
+    );
+    const opponentProfile = fixture.nativeElement.querySelector(
+      'app-player-profile[data-slot="opponent-profile"]',
+    );
+    expect(playerProfile).not.toBeNull();
+    expect(opponentProfile).not.toBeNull();
+    expect(playerProfile?.getAttribute('variant')).toBe('player');
+    expect(opponentProfile?.getAttribute('variant')).toBe('opponent');
+  });
+
+  function slotsIn(zone: string): string[] {
+    const cell = fixture.nativeElement.querySelector(
+      `[data-zone="${zone}"]`,
+    ) as HTMLElement;
+    return Array.from<HTMLElement>(
+      cell.querySelectorAll('[data-slot]'),
+    ).map((node) => node.dataset['slot'] ?? '');
+  }
+
+  it('respeta la inversión mazo↔descarte del espejo 180°', () => {
+    // Rival flanco izquierdo: descarte primero, mazo después.
+    expect(slotsIn('opponent-flank-left')).toEqual([
+      'opponent-discard',
+      'opponent-deck',
+    ]);
+    // Jugador flanco derecho: mazo primero, descarte después (espejo).
+    expect(slotsIn('player-flank-right')).toEqual([
+      'player-deck',
+      'player-discard',
+    ]);
+  });
+
+  it('respeta la inversión perfil↔premios del espejo 180°', () => {
+    // Rival flanco derecho: perfil primero, premios después.
+    expect(slotsIn('opponent-flank-right')).toEqual([
+      'opponent-profile',
+      'opponent-prizes',
+    ]);
+    // Jugador flanco izquierdo: premios primero, perfil después (espejo).
+    expect(slotsIn('player-flank-left')).toEqual([
+      'player-prizes',
+      'player-profile',
+    ]);
+  });
+
+  it('no expone labels visibles en los slots del board', () => {
+    const labels = fixture.nativeElement.querySelectorAll(
+      '.match-board__board [data-testid="gba-slot-empty-label"]',
+    );
+    expect(labels.length).toBe(0);
+  });
+
+  it('coloca un slot de herramienta junto al activo de cada jugador', () => {
+    const playerTool = fixture.nativeElement.querySelector('[data-slot="player-tool"]');
+    const opponentTool = fixture.nativeElement.querySelector('[data-slot="opponent-tool"]');
+    expect(playerTool).not.toBeNull();
+    expect(opponentTool).not.toBeNull();
+    expect(playerTool?.querySelector('gba-slot-empty')).not.toBeNull();
+    expect(opponentTool?.querySelector('gba-slot-empty')).not.toBeNull();
+  });
+
+  it('integra una placa PS junto al activo de cada jugador', () => {
+    const playerHp = el('match-board-player-hp');
+    const opponentHp = el('match-board-opponent-hp');
+    expect(playerHp).not.toBeNull();
+    expect(opponentHp).not.toBeNull();
+    // Tag del componente HP bar.
+    expect(playerHp?.tagName.toLowerCase()).toBe('app-hp-bar');
+    expect(opponentHp?.tagName.toLowerCase()).toBe('app-hp-bar');
   });
 });

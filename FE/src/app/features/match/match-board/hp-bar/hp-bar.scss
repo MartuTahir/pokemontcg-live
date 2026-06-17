@@ -1,0 +1,59 @@
+// Placa de PS — chrome mínimo (sin sombra hard offset; no compite con
+// los slots ni los perfiles). Tamaños compactos via clamp, paleta del DS
+// para el fill según vida.
+
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  background: var(--bar-bg);
+  border: 1px solid var(--box-border);
+  border-radius: var(--radius-btn);
+  color: var(--box-ink);
+  font-family: var(--font-pixel);
+  font-size: clamp(10px, 1.1vw, 13px);
+  line-height: 1;
+  box-sizing: border-box;
+  pointer-events: none; // decorativo; el aria-label cuenta el estado a SR
+}
+
+.hp-bar__label {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hp-bar__track {
+  width: clamp(56px, 8vw, 88px);
+  height: 10px;
+  background: var(--ink-faint);
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+
+.hp-bar__fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 240ms ease-out;
+}
+
+:host(.hp-bar--high) .hp-bar__fill {
+  background: var(--hp-bar-high);
+}
+
+:host(.hp-bar--mid) .hp-bar__fill {
+  background: var(--hp-bar-mid);
+}
+
+:host(.hp-bar--low) .hp-bar__fill {
+  background: var(--hp-bar-low);
+}
+
+.hp-bar__numbers {
+  font-family: var(--font-mono);
+  font-size: clamp(12px, 1.3vw, 15px);
+  letter-spacing: 0;
+  min-width: clamp(36px, 5vw, 52px);
+  text-align: right;
+}

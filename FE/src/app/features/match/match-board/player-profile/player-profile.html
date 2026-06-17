@@ -1,0 +1,25 @@
+<gba-avatar
+  class="player-profile__avatar"
+  [username]="username()"
+  [src]="avatarSrc()"
+/>
+
+<div class="player-profile__info">
+  <span class="player-profile__name" data-testid="player-profile-name">
+    {{ username() }}
+  </span>
+
+  <ul
+    class="player-profile__prizes"
+    data-testid="player-profile-prizes"
+    [attr.aria-label]="'Premios ganados: ' + prizesTaken() + ' de 6'"
+  >
+    @for (taken of prizePips(); track $index) {
+      <li
+        class="player-profile__pip"
+        [class.player-profile__pip--taken]="taken"
+        aria-hidden="true"
+      ></li>
+    }
+  </ul>
+</div>

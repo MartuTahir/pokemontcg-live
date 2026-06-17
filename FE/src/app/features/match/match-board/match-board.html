@@ -8,39 +8,147 @@
     aria-label="Tablero de juego"
     data-testid="match-board-board"
   >
-    <!-- Board grid 3×3 mirror espejo 180°. Las celdas se pueblan con
-         placeholders (`<gba-slot-empty>`) en C5'. -->
+    <!-- Board grid 3×3 mirror espejo 180°. -->
 
-    <!-- Decoración (C4'): pokébola watermark detrás de todo y estadio
-         compartido anclado al eje central (fila 2). El eje no se dibuja
-         como línea visible; lo marcan la pokébola y el estadio. -->
+    <!-- Decoración: pokébola watermark detrás de todo y estadio compartido
+         anclado al eje central (fila 2). El eje no se dibuja como línea
+         visible; lo marcan la pokébola y el estadio. -->
     <div
       class="match-board__pokeball"
       data-testid="match-board-pokeball"
       aria-hidden="true"
     ></div>
 
-    <div class="match-board__cell" data-board-cell="1-1" data-zone="opponent-flank-left"></div>
-    <div class="match-board__cell" data-board-cell="1-2" data-zone="opponent-center"></div>
-    <div class="match-board__cell" data-board-cell="1-3" data-zone="opponent-flank-right"></div>
+    <!-- Fila 1 — RIVAL. Inversión espejo 180° del jugador. -->
+    <div
+      class="match-board__cell match-board__cell--flank-rival match-board__cell--piles"
+      data-board-cell="1-1"
+      data-zone="opponent-flank-left"
+    >
+      <!-- Rival: descarte a la izquierda del mazo (espejo del jugador). -->
+      <div class="match-board__slot match-board__slot--pile" data-slot="opponent-discard">
+        <gba-slot-empty ariaLabel="Descarte del rival" />
+      </div>
+      <div class="match-board__slot match-board__slot--pile" data-slot="opponent-deck">
+        <gba-slot-empty ariaLabel="Mazo del rival" />
+      </div>
+    </div>
 
+    <div
+      class="match-board__cell match-board__cell--center-rival"
+      data-board-cell="1-2"
+      data-zone="opponent-center"
+    >
+      <div class="match-board__bench" data-testid="match-board-opponent-bench">
+        @for (i of benchSlots; track i) {
+          <div class="match-board__slot match-board__slot--bench" data-slot="opponent-bench">
+            <gba-slot-empty ariaLabel="Banca del rival" />
+          </div>
+        }
+      </div>
+      <div class="match-board__active-wrap match-board__active-wrap--opponent">
+        <div class="match-board__slot match-board__slot--tool" data-slot="opponent-tool">
+          <gba-slot-empty ariaLabel="Herramienta del rival" />
+        </div>
+        <div class="match-board__slot match-board__slot--active" data-slot="opponent-active">
+          <gba-slot-empty ariaLabel="Pokémon activo del rival" />
+        </div>
+        <app-hp-bar
+          class="match-board__hp"
+          data-testid="match-board-opponent-hp"
+          [current]="opponentHpCurrent"
+          [max]="opponentHpMax"
+        />
+      </div>
+    </div>
+
+    <div
+      class="match-board__cell match-board__cell--flank-rival match-board__cell--profile"
+      data-board-cell="1-3"
+      data-zone="opponent-flank-right"
+    >
+      <app-player-profile
+        data-slot="opponent-profile"
+        [username]="opponentUsername"
+        variant="opponent"
+        [prizesTaken]="opponentPrizesTaken"
+      />
+      <div class="match-board__slot match-board__slot--pile" data-slot="opponent-prizes">
+        <gba-slot-empty ariaLabel="Premios del rival" />
+      </div>
+    </div>
+
+    <!-- Fila 2 — eje central del espejo (semánticamente reservada;
+         decoración y estadio van como absolute sobre el board). -->
     <div class="match-board__cell match-board__cell--seam" data-board-cell="2-1" data-zone="seam-left"></div>
     <div class="match-board__cell match-board__cell--seam" data-board-cell="2-2" data-zone="seam-center"></div>
     <div class="match-board__cell match-board__cell--seam" data-board-cell="2-3" data-zone="seam-right"></div>
 
-    <div class="match-board__cell" data-board-cell="3-1" data-zone="player-flank-left"></div>
-    <div class="match-board__cell" data-board-cell="3-2" data-zone="player-center"></div>
-    <div class="match-board__cell" data-board-cell="3-3" data-zone="player-flank-right"></div>
+    <!-- Fila 3 — JUGADOR. Inversión espejo 180° del rival. -->
+    <div
+      class="match-board__cell match-board__cell--flank-player match-board__cell--profile"
+      data-board-cell="3-1"
+      data-zone="player-flank-left"
+    >
+      <div class="match-board__slot match-board__slot--pile" data-slot="player-prizes">
+        <gba-slot-empty ariaLabel="Tus premios" />
+      </div>
+      <app-player-profile
+        data-slot="player-profile"
+        [username]="playerUsername"
+        variant="player"
+        [prizesTaken]="playerPrizesTaken"
+      />
+    </div>
+
+    <div
+      class="match-board__cell match-board__cell--center-player"
+      data-board-cell="3-2"
+      data-zone="player-center"
+    >
+      <div class="match-board__active-wrap match-board__active-wrap--player">
+        <app-hp-bar
+          class="match-board__hp"
+          data-testid="match-board-player-hp"
+          [current]="playerHpCurrent"
+          [max]="playerHpMax"
+        />
+        <div class="match-board__slot match-board__slot--active" data-slot="player-active">
+          <gba-slot-empty ariaLabel="Tu Pokémon activo" />
+        </div>
+        <div class="match-board__slot match-board__slot--tool" data-slot="player-tool">
+          <gba-slot-empty ariaLabel="Tu herramienta" />
+        </div>
+      </div>
+      <div class="match-board__bench" data-testid="match-board-player-bench">
+        @for (i of benchSlots; track i) {
+          <div class="match-board__slot match-board__slot--bench" data-slot="player-bench">
+            <gba-slot-empty ariaLabel="Tu banca" />
+          </div>
+        }
+      </div>
+    </div>
+
+    <div
+      class="match-board__cell match-board__cell--flank-player match-board__cell--piles"
+      data-board-cell="3-3"
+      data-zone="player-flank-right"
+    >
+      <!-- Jugador: mazo a la izquierda del descarte. -->
+      <div class="match-board__slot match-board__slot--pile" data-slot="player-deck">
+        <gba-slot-empty ariaLabel="Tu mazo" />
+      </div>
+      <div class="match-board__slot match-board__slot--pile" data-slot="player-discard">
+        <gba-slot-empty ariaLabel="Tu descarte" />
+      </div>
+    </div>
 
     <div
       class="match-board__stadium-slot"
       data-testid="match-board-stadium"
       data-zone="shared-stadium"
     >
-      <gba-slot-empty
-        label="Estadio"
-        ariaLabel="Estadio compartido (sin carta)"
-      />
+      <gba-slot-empty ariaLabel="Estadio compartido (sin carta)" />
     </div>
   </section>
 

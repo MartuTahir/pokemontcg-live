@@ -3,15 +3,16 @@
 // de combate) con clamp + breakpoints desde el día 1. Sin HEX literales.
 
 .match-board {
+  // Pantalla de combate ocupa exacto el viewport y no permite scroll.
+  // `position: fixed + inset: 0` saca el componente del flujo del wrapper
+  // de Angular (que puede tener scroll propio) y lo ancla al viewport.
+  position: fixed;
+  inset: 0;
   display: grid;
   grid-template-columns: 1fr clamp(260px, 24vw, 320px);
   grid-template-rows: 1fr clamp(80px, 14vh, 120px);
-  gap: var(--space-4);
-  padding: var(--space-4);
-  // Pantalla de combate ocupa exacto el viewport y no permite scroll.
-  // El hover de la mano (C6') se mueve hacia arriba dentro del board,
-  // no hacia abajo, así no necesita overflow para sobresalir.
-  height: 100dvh;
+  gap: var(--space-6);
+  padding: var(--space-6);
   background: radial-gradient(
     140% 100% at 50% 50%,
     var(--board-field-top),
@@ -27,9 +28,12 @@
   position: relative;
   display: grid;
   grid-template-columns: clamp(140px, 18vw, 190px) 1fr clamp(140px, 18vw, 190px);
-  grid-template-rows: 1fr clamp(20px, 3vh, 28px) 1fr;
-  column-gap: clamp(12px, 2vw, 22px);
-  row-gap: 9px;
+  grid-template-rows: 1fr clamp(28px, 4vh, 40px) 1fr;
+  column-gap: clamp(20px, 3vw, 32px);
+  row-gap: var(--space-3);
+  // Margen interno del tablero — los elementos respiran sin pegarse al
+  // borde del board. Coherente con la sensación de "mesa con marco" GBA.
+  padding: clamp(var(--space-4), 2vw, var(--space-6));
   min-height: 0; // permite que el inner grid encoja
 }
 
@@ -82,12 +86,10 @@
   aspect-ratio: 5 / 7;
   transform: translate(calc(-100% - clamp(80px, 12vw, 160px)), -50%);
   z-index: 2;
-  --gba-slot-empty-border-color: var(--accent-gold);
-  --gba-slot-empty-color: var(--accent-gold);
-  // Interior translúcido (5% del crema base sobre el campo azul) +
-  // bajorrelieve sutil para que se sienta "hundido" sobre la costura.
-  --gba-slot-empty-background: color-mix(in srgb, var(--box-bg-top) 5%, transparent);
-  --gba-slot-empty-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.18);
+  // El estadio comparte el mismo chrome que el resto de slots (borde fino
+  // gris + bajorrelieve sutil + transparente). No override-a CSS vars —
+  // visualmente queda al mismo nivel; su identidad la marca la posición
+  // (sobre el eje central, desplazado del activo del jugador).
 }
 
 .match-board__side {
@@ -111,12 +113,160 @@
   z-index: 1; // arriba de la pokébola, debajo del estadio
   min-width: 0;
   min-height: 0;
-  // C5': cada celda alberga `<gba-slot-empty>` (o contenido real desde MB-02).
 }
 
 .match-board__cell--seam {
-  // Fila 2 del board: queda más comprimida (la costura es decorativa,
-  // se dibuja desde el wrapper en C4'). Por ahora, sin contenido propio.
+  // Fila 2 del board — eje central del espejo. Vacía visualmente
+  // (la pokébola y el estadio son los que marcan el centro).
+}
+
+// ---------------------------------------------------------------------------
+// Reglas de alineación dentro de cada celda (north-star §Esqueleto del
+// tablero). Espejo 180°: rival empuja contenido al borde exterior superior;
+// jugador, al inferior. Activo de cada lado pegado al eje central.
+// ---------------------------------------------------------------------------
+
+.match-board__cell--flank-rival,
+.match-board__cell--flank-player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+// Flancos con perfil + premios: apilados verticalmente. El rival empuja
+// hacia arriba (borde exterior), el jugador hacia abajo (borde exterior).
+.match-board__cell--profile {
+  flex-direction: column;
+}
+
+.match-board__cell--profile.match-board__cell--flank-rival {
+  justify-content: flex-start;
+}
+
+.match-board__cell--profile.match-board__cell--flank-player {
+  justify-content: flex-end;
+}
+
+// Flancos con mazo + descarte: en fila horizontal. El orden lo da el HTML
+// (descarte ← mazo en rival; mazo → descarte en jugador). El rival queda
+// pegado al borde superior, el jugador al inferior — coherente con la
+// línea de la banca del lado central.
+.match-board__cell--piles {
+  flex-direction: row;
+  justify-content: center;
+}
+
+.match-board__cell--piles.match-board__cell--flank-rival {
+  align-items: flex-start;
+}
+
+.match-board__cell--piles.match-board__cell--flank-player {
+  align-items: flex-end;
+}
+
+.match-board__cell--center-rival,
+.match-board__cell--center-player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+// ---------------------------------------------------------------------------
+// Slots — tamaños proporcionales, todos con aspect-ratio de carta vertical.
+// Carga responsive vía clamp: nunca px fijos. La cota inferior (mobile) y
+// la superior (desktop wide) cierran el rango.
+// ---------------------------------------------------------------------------
+
+.match-board__slot {
+  flex: 0 0 auto;
+}
+
+.match-board__slot--pile {
+  // Tamaño calculado para que dos pilas (mazo + descarte) quepan
+  // side-by-side en el flanco horizontal con gap. ~10% más grande que
+  // el ajuste original tras el primer checkpoint visual.
+  width: clamp(62px, 8.25vw, 97px);
+  aspect-ratio: 5 / 7;
+}
+
+.match-board__slot--active {
+  // Carta activa más grande que el resto (~143×191 en el doc).
+  width: clamp(90px, 12vw, 140px);
+  aspect-ratio: 5 / 7;
+}
+
+// ---------------------------------------------------------------------------
+// Wrapper de la carta activa — sirve de ancla para el slot de herramienta
+// y la placa PS (ambos `position: absolute`, no alteran la grilla).
+// Las variantes player/opponent invierten la posición (espejo 180°).
+// ---------------------------------------------------------------------------
+
+.match-board__active-wrap {
+  position: relative;
+  display: inline-block;
+  // El wrapper toma el tamaño del slot activo (su único hijo en flujo).
+}
+
+.match-board__slot--tool {
+  position: absolute;
+  // Slot de objetos más grande para que la mini-carta de herramienta se
+  // lea bien sin recortes (era clamp(40,6vw,64)).
+  width: clamp(56px, 8vw, 84px);
+  aspect-ratio: 5 / 7;
+  // Tono de herramienta — borde gris metálico para diferenciarla del resto
+  // sin competir con el resto del chrome.
+  --gba-slot-empty-border-color: var(--ink-medium);
+  --gba-slot-empty-color: var(--ink-medium);
+}
+
+// Espejo: el activo del jugador tiene la herramienta a la DERECHA y la
+// placa PS al costado IZQUIERDO alineada al borde inferior. El rival, la
+// herramienta a la IZQUIERDA y la placa PS al costado DERECHO alineada al
+// borde superior. Todo pegado al activo con un mini gap.
+.match-board__active-wrap--player .match-board__slot--tool {
+  top: 50%;
+  right: calc(-1 * (clamp(56px, 8vw, 84px) + var(--space-2)));
+  transform: translateY(-50%);
+}
+
+.match-board__active-wrap--opponent .match-board__slot--tool {
+  top: 50%;
+  left: calc(-1 * (clamp(56px, 8vw, 84px) + var(--space-2)));
+  transform: translateY(-50%);
+}
+
+.match-board__hp {
+  position: absolute;
+  z-index: 3; // arriba del activo para que la barra sea legible
+}
+
+// Placa PS al COSTADO del activo (pegada al lateral, no debajo / encima).
+// Jugador: lateral izquierdo del activo, alineada al borde inferior.
+// Rival: lateral derecho del activo, alineada al borde superior (espejo).
+.match-board__active-wrap--player .match-board__hp {
+  bottom: 0;
+  right: 100%;
+  margin-right: var(--space-2);
+}
+
+.match-board__active-wrap--opponent .match-board__hp {
+  top: 0;
+  left: 100%;
+  margin-left: var(--space-2);
+}
+
+.match-board__bench {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: center;
+  width: 100%;
+}
+
+.match-board__slot--bench {
+  // ~10% más grande que el ajuste original.
+  width: clamp(55px, 7.7vw, 88px);
+  aspect-ratio: 5 / 7;
 }
 
 // ---------------------------------------------------------------------------
