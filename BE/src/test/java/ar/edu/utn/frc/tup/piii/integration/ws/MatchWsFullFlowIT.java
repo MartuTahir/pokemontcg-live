@@ -26,6 +26,7 @@ import ar.edu.utn.frc.tup.piii.integration.match.MatchITSupport;
 import ar.edu.utn.frc.tup.piii.match.MatchStateRegistry;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchPlayerRepository;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchRepository;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.lang.reflect.Type;
 import java.util.ArrayDeque;
@@ -89,6 +90,12 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
 
     /** P1's hand size; P2 must see this as {@code opponent.handCount}, never the cards. */
     private static final int P1_HAND_SIZE = 3;
+
+    /** RNF-05 latency budget: P2 must receive the broadcast in under 200ms. */
+    private static final long LATENCY_BUDGET_MS = 200;
+
+    /** Card ids in P1's hand; none may ever appear in the state P2 receives. */
+    private static final List<String> P1_HAND_CARD_IDS = List.of("xy1-h1", "xy1-h2", "xy1-h3");
 
     @LocalServerPort
     private int port;
@@ -157,6 +164,62 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
         p2Session.disconnect();
     }
 
+    @Test
+    @DisplayName("El estado que recibe P2 oculta la mano de P1 pero expone handCount")
+    void broadcast_hidesOpponentHandButKeepsCount() throws Exception {
+        UserEntity p1 = support.registerUser("ws-filter-p1");
+        UserEntity p2 = support.registerUser("ws-filter-p2");
+        Long matchId = persistActiveAttackReadyMatch(p1, p2);
+
+        StompSession p1Session = connectAs(p1);
+        StompSession p2Session = connectAs(p2);
+
+        LinkedBlockingQueue<String> rawStates = subscribeToRawState(p2Session, matchId);
+        String json = rawStates.poll(5, TimeUnit.SECONDS);
+
+        assertThat(json).as("P2 recibe el estado serializado").isNotNull();
+        assertThat(json)
+                .as("la vista del oponente expone sólo el conteo de cartas en mano")
+                .contains("\"handCount\":" + P1_HAND_SIZE);
+        assertThat(P1_HAND_CARD_IDS)
+                .as("ninguna carta de la mano de P1 puede viajar en el estado de P2")
+                .allSatisfy(cardId -> assertThat(json).doesNotContain(cardId));
+
+        p1Session.disconnect();
+        p2Session.disconnect();
+    }
+
+    @Test
+    @DisplayName("Tras la acción de P1, el broadcast llega a P2 en menos de 200ms (RNF-05)")
+    void broadcast_reachesOpponentUnderLatencyBudget() throws Exception {
+        UserEntity p1 = support.registerUser("ws-lat-p1");
+        UserEntity p2 = support.registerUser("ws-lat-p2");
+        Long matchId = persistActiveAttackReadyMatch(p1, p2);
+
+        StompSession p1Session = connectAs(p1);
+        StompSession p2Session = connectAs(p2);
+
+        LinkedBlockingQueue<MatchStateDto> p2States = subscribeToState(p2Session, matchId);
+        // Drain the on-subscribe replay so the measured message is the broadcast.
+        assertThat(p2States.poll(5, TimeUnit.SECONDS)).isNotNull();
+
+        long startNanos = System.nanoTime();
+        sendAttack(p1Session, matchId);
+        MatchStateDto broadcast = p2States.poll(5, TimeUnit.SECONDS);
+        long elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L;
+
+        assertThat(broadcast).as("P2 recibe el broadcast post-acción").isNotNull();
+        assertThat(broadcast.getYou().getActive().getDamageCounters())
+                .as("es el broadcast que refleja la acción, no el replay")
+                .isEqualTo(EXPECTED_DAMAGE_COUNTERS);
+        assertThat(elapsedMs)
+                .as("RNF-05: el broadcast debe llegar a P2 en menos de %dms", LATENCY_BUDGET_MS)
+                .isLessThan(LATENCY_BUDGET_MS);
+
+        p1Session.disconnect();
+        p2Session.disconnect();
+    }
+
     // ---- transport helpers -------------------------------------------------
 
     private StompSession connectAs(UserEntity user) throws Exception {
@@ -200,6 +263,27 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
         return queue;
     }
 
+    /**
+     * Captures the state frame as a {@link JsonNode} (via the Jackson converter)
+     * and exposes its raw JSON text, so a leak — a hidden card slipping into the
+     * wire payload — is visible even though the typed DTO has no field for it.
+     */
+    private LinkedBlockingQueue<String> subscribeToRawState(StompSession session, Long matchId) {
+        LinkedBlockingQueue<String> queue = new LinkedBlockingQueue<>();
+        session.subscribe("/user/queue/match/" + matchId + "/state", new StompFrameHandler() {
+            @Override
+            public Type getPayloadType(StompHeaders h) {
+                return JsonNode.class;
+            }
+
+            @Override
+            public void handleFrame(StompHeaders h, Object payload) {
+                queue.offer(payload.toString());
+            }
+        });
+        return queue;
+    }
+
     private void sendAttack(StompSession session, Long matchId) {
         session.send("/app/match/" + matchId + "/action",
                 Map.of("type", "ATTACK", "attackName", FIRE_SPIN, "selectedTargets", List.of()));
@@ -236,8 +320,7 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
                 .activePokemon(fireAttacker())
                 .bench(new ArrayList<>())
                 .prizeCards(prizes("p1", 3))
-                .hand(new ArrayList<>(List.of(
-                        plainCard("xy1-h1"), plainCard("xy1-h2"), plainCard("xy1-h3"))))
+                .hand(new ArrayList<>(P1_HAND_CARD_IDS.stream().map(MatchWsFullFlowIT::plainCard).toList()))
                 .discardPile(new ArrayList<>())
                 .deckPile(new ArrayDeque<>())
                 .build();
