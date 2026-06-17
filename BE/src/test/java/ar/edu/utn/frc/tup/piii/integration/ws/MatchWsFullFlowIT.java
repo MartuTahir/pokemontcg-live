@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.integration.ws;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ar.edu.utn.frc.tup.piii.auth.JwtService;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
@@ -39,8 +40,10 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -344,6 +347,19 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
 
         p1Session.disconnect();
         outsiderSession.disconnect();
+    }
+
+    @Test
+    @DisplayName("Handshake STOMP sin JWT → CONNECT rechazado")
+    void handshakeWithoutJwt_isRejected() {
+        StompHeaders noAuth = new StompHeaders(); // sin Authorization
+
+        assertThatThrownBy(() -> stompClient
+                .connectAsync("ws://localhost:" + port + "/ws/websocket",
+                        new WebSocketHttpHeaders(), noAuth, new StompSessionHandlerAdapter() { })
+                .get(5, TimeUnit.SECONDS))
+                .as("sin Bearer el interceptor cierra la conexión")
+                .isInstanceOfAny(ExecutionException.class, TimeoutException.class);
     }
 
     // ---- transport helpers -------------------------------------------------
