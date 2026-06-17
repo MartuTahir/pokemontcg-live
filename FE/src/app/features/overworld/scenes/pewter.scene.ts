@@ -5,8 +5,8 @@ import { GameBridge } from '../../../core/services/game-bridge';
 
 import { Player } from './player/player';
 
-/** Pewter map tile layers, bottom-to-top. `overhead` renders above the player. */
-const TILE_LAYERS = ['ground', 'decoration', 'collision', 'overhead'] as const;
+/** Pewter map tile layers, painted bottom-to-top. */
+const TILE_LAYERS = ['ground', 'decoration', 'collision'] as const;
 
 /**
  * Maps the `buildings` collection-of-images gids (firstgid 1317) to the image
@@ -31,10 +31,10 @@ const PLAYER_TEXTURE = 'player_m';
  * and spawns the grid-based player (#234 / FD-12).
  *
  * Builds the tilemap from the JSON BootScene preloaded, binds the tilesets,
- * paints the 4 layers, enables collision on `collision` and lifts `overhead`
- * above the y-sort band. Then it spawns the {@link Player}, wiring it to the
- * input (FD-04) and dialog (FD-03) seams pulled from the game registry, and has
- * the camera follow it. NPCs are still NOT created here (FD-13).
+ * paints the 3 tile layers and enables collision on `collision`. Then it spawns
+ * the {@link Player}, wiring it to the input (FD-04) and dialog (FD-03) seams
+ * pulled from the game registry, and has the camera follow it. NPCs are still
+ * NOT created here (FD-13).
  */
 export class PewterScene extends Phaser.Scene {
   private player?: Player;
@@ -77,9 +77,6 @@ export class PewterScene extends Phaser.Scene {
         layer.setCollisionByExclusion([-1]);
         collision = layer;
       }
-      // Lift overhead above the entire y-sort band (actors and buildings get
-      // depth = bottom Y, max = map height) so roofs/eaves always draw on top.
-      if (name === 'overhead') layer.setDepth(map.heightInPixels + 1);
     }
 
     this.placeBuildings(map);

@@ -113,9 +113,9 @@ describe('PewterScene (#233 / #272)', () => {
     expect(addTilesetImage).toHaveBeenCalledWith('overworld_main', 'overworld_main');
   });
 
-  it('creates the four tile layers in order', () => {
+  it('creates the three tile layers in order', () => {
     const created = createLayer.calls.allArgs().map((a: unknown[]) => a[0]);
-    expect(created).toEqual(['ground', 'decoration', 'collision', 'overhead']);
+    expect(created).toEqual(['ground', 'decoration', 'collision']);
   });
 
   it('enables collision by exclusion on the collision layer (no hard-coded IDs)', () => {
@@ -125,11 +125,6 @@ describe('PewterScene (#233 / #272)', () => {
   it('hides the collision layer (marker only — not rendered in-game)', () => {
     expect(layers['collision'].setVisible).toHaveBeenCalledWith(false);
     expect(layers['ground'].setVisible).not.toHaveBeenCalled();
-  });
-
-  it('lifts the overhead layer above the whole y-sort band (map height + 1)', () => {
-    expect(layers['overhead'].setDepth).toHaveBeenCalledWith(561);
-    expect(layers['ground'].setDepth).not.toHaveBeenCalled();
   });
 
   it('sets the camera bounds to the map size', () => {
