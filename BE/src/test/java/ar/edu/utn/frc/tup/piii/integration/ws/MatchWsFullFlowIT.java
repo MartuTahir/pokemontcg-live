@@ -315,6 +315,37 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
         p2Session.disconnect();
     }
 
+    @Test
+    @DisplayName("Un no-participante conectado no puede accionar la partida → NOT_PARTICIPANT")
+    void nonParticipant_cannotAct() throws Exception {
+        UserEntity p1 = support.registerUser("ws-sec-p1");
+        UserEntity p2 = support.registerUser("ws-sec-p2");
+        UserEntity outsider = support.registerUser("ws-sec-outsider");
+        Long matchId = persistActiveAttackReadyMatch(p1, p2);
+
+        // El outsider tiene un JWT válido y completa el handshake, pero no es jugador.
+        StompSession p1Session = connectAs(p1);
+        StompSession outsiderSession = connectAs(outsider);
+        assertThat(outsiderSession.isConnected()).isTrue();
+
+        LinkedBlockingQueue<MatchStateDto> p1States = subscribeToState(p1Session, matchId);
+        assertThat(p1States.poll(5, TimeUnit.SECONDS)).isNotNull(); // drain replay
+        LinkedBlockingQueue<ActionRejectedMessage> outsiderErrors = subscribeToErrors(outsiderSession);
+
+        sendAttack(outsiderSession, matchId);
+
+        ActionRejectedMessage rejection = outsiderErrors.poll(5, TimeUnit.SECONDS);
+        assertThat(rejection).as("el outsider recibe el rechazo, no la acción aplicada").isNotNull();
+        assertThat(rejection.errorCode()).isEqualTo(ErrorCode.NOT_PARTICIPANT);
+        assertThat(rejection.reason()).isNotBlank();
+        assertThat(p1States.poll(1, TimeUnit.SECONDS))
+                .as("la acción de un extraño no muta ni difunde el estado")
+                .isNull();
+
+        p1Session.disconnect();
+        outsiderSession.disconnect();
+    }
+
     // ---- transport helpers -------------------------------------------------
 
     private StompSession connectAs(UserEntity user) throws Exception {
