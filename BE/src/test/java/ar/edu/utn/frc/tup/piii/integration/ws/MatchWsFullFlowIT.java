@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ar.edu.utn.frc.tup.piii.auth.JwtService;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.ActionRejectedMessage;
+import ar.edu.utn.frc.tup.piii.dtos.matches.ws.ErrorCode;
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
@@ -280,6 +281,40 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
         p2Session.disconnect();
     }
 
+    @Test
+    @DisplayName("P1 actúa fuera de turno → ACTION_REJECTED con reason y el estado no cambia")
+    void illegalAction_isRejected_andStateUnchanged() throws Exception {
+        UserEntity p1 = support.registerUser("ws-rej-p1");
+        UserEntity p2 = support.registerUser("ws-rej-p2");
+        // Es turno de P2: el ataque de P1 es ilegal y el RuleValidator lo rechaza.
+        Long matchId = persistActiveAttackReadyMatch(p1, p2, Player.TWO);
+
+        StompSession p1Session = connectAs(p1);
+        StompSession p2Session = connectAs(p2);
+
+        LinkedBlockingQueue<MatchStateDto> p2States = subscribeToState(p2Session, matchId);
+        MatchStateDto replay = p2States.poll(5, TimeUnit.SECONDS);
+        assertThat(replay).isNotNull();
+        assertThat(replay.getYou().getActive().getDamageCounters()).isZero();
+
+        LinkedBlockingQueue<ActionRejectedMessage> p1Errors = subscribeToErrors(p1Session);
+        sendAttack(p1Session, matchId);
+
+        ActionRejectedMessage rejection = p1Errors.poll(5, TimeUnit.SECONDS);
+        assertThat(rejection).as("P1 recibe el rechazo en su cola privada").isNotNull();
+        assertThat(rejection.errorCode()).isEqualTo(ErrorCode.RULE_VIOLATION);
+        assertThat(rejection.reason())
+                .as("el reason viene del RuleValidator, no de un stacktrace")
+                .isNotBlank()
+                .doesNotContain("Exception");
+        assertThat(p2States.poll(1, TimeUnit.SECONDS))
+                .as("una acción rechazada no difunde un estado nuevo")
+                .isNull();
+
+        p1Session.disconnect();
+        p2Session.disconnect();
+    }
+
     // ---- transport helpers -------------------------------------------------
 
     private StompSession connectAs(UserEntity user) throws Exception {
@@ -375,6 +410,10 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
      * {@code AttackResolvedEvent} without a knockout muddying the assertions.
      */
     private Long persistActiveAttackReadyMatch(UserEntity p1, UserEntity p2) {
+        return persistActiveAttackReadyMatch(p1, p2, Player.ONE);
+    }
+
+    private Long persistActiveAttackReadyMatch(UserEntity p1, UserEntity p2, Player currentPlayer) {
         DeckEntity p1Deck = support.persistValidDeck(p1, "ws-flow-p1-deck");
         DeckEntity p2Deck = support.persistValidDeck(p2, "ws-flow-p2-deck");
         MatchEntity match = matchRepository.save(MatchEntity.builder()
@@ -387,11 +426,11 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
                 .match(match).user(p2).deck(p2Deck).slot(PlayerSlot.TWO).build());
         Long matchId = match.getId();
         this.activeMatchId = matchId;
-        stateRegistry.put(matchId, attackReadyState());
+        stateRegistry.put(matchId, attackReadyState(currentPlayer));
         return matchId;
     }
 
-    private GameState attackReadyState() {
+    private GameState attackReadyState(Player currentPlayer) {
         PlayerState p1State = PlayerState.builder()
                 .activePokemon(fireAttacker())
                 .bench(new ArrayList<>())
@@ -415,7 +454,7 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
 
         return GameState.builder()
                 .matchState(MatchState.ACTIVE)
-                .currentPlayer(Player.ONE)
+                .currentPlayer(currentPlayer)
                 .startingPlayer(Player.ONE)
                 .turnNumber(2)
                 .currentPhase(TurnPhase.ATTACK)
