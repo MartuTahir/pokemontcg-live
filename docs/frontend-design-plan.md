@@ -64,6 +64,13 @@ Mundo = **Pewter City**. Hotkey **(P)** → Pokédex (Perfil / Card Storage = ca
 >
 > Marker `museo_door` ya colocado en `pewter_city.json` para no tener que retocar el mapa cuando se implemente la feature. Backend (queries de agregación sobre partidas terminadas) es no-MVP; queda como issue futura. Posible alcance modular: primero el historial puro, después las stats agregadas como segunda iteración.
 
+> **Carteles legibles (markers pre-colocados, consume FD-16 / futuro):** la capa de objetos de `pewter_city.json` incluye markers de **cartel** para una futura feature de "leer cartel" — al interactuar (`E`, igual que los NPCs de FD-13) se abre el diálogo GBA (**FD-16**) con texto in-world (tutorial / sabor / señalización, **H10**). Se dejan pre-colocados para no retocar el mapa al implementarse, mismo criterio que `museo_door`:
+> - `cartel_spawn` — tile `(18, 27)`, cerca del spawn del player (cartel de bienvenida / onboarding).
+> - `cartel_caidos` — tile `(27, 22)`.
+> - `cartel_museo` — tile `(12, 7)`, frente al Museo (complementa la feature del Museo de arriba).
+>
+> El texto de cada cartel queda **a definir** al implementar FD-16. Hoy son solo puntos de interés sin lógica asociada (el render del player #234 los ignora).
+
 ---
 
 ## 2. Restricciones transversales (las 4, obligatorias)
