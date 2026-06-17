@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 import type { MatchState } from '../domain/match-state';
 
@@ -7,7 +7,8 @@ import type { MatchState } from '../domain/match-state';
  *
  * Render visual de un `MatchState` ya filtrado por perspectiva por el
  * `MatchStateService` (#217). Esta pieza no toca WebSocket ni acciones:
- * solo consume el shape y dibuja las zonas de RF-01.
+ * solo consume el shape y dibuja las zonas de RF-01 siguiendo el
+ * north-star de `docs/design-system.md` §Pantalla de combate.
  *
  * Cuando MB-02 enchufe el stream real, el único cambio es el origen del
  * `state` (mock → adapter); el contrato no se mueve.
@@ -24,5 +25,5 @@ export class MatchBoard {
   // correcto al enchufar el stream real, o si conviene un discriminated
   // union ({ status: 'loading' | 'ready', state?: MatchState }) para
   // distinguir "esperando primer frame" de "match terminado".
-  @Input() state: MatchState | null = null;
+  readonly state = input<MatchState | null>(null);
 }
