@@ -88,6 +88,9 @@ describe('PewterScene (#233 / #272)', () => {
         addTilesetImage,
         createLayer,
         getLayer: (name: string) => (name === 'decoration' ? { data: decoration } : null),
+        // FD-14: the base scene resolves exit doors during create().
+        findObject: () => null,
+        tileWidth: 16,
         tileHeight: 16,
         widthInPixels: 640,
         heightInPixels: 560,

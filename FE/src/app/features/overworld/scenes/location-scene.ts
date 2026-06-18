@@ -7,6 +7,9 @@ import { AssetLoader } from './pewter-assets';
 import { Player } from './player/player';
 import { OVERHEAD_DEPTH } from './player/player-depth';
 
+/** Camera fade duration when crossing a door (FD-14: "fade out corto ~150ms"). */
+const FADE_MS = 150;
+
 /** A tileset the map references by NAME, bound to a preloaded image KEY. */
 export interface SceneTileset {
   /** Tileset name as it appears in the map JSON. */
@@ -82,6 +85,71 @@ export function resolveSpawnTile(
   };
 }
 
+/** The tile rectangle a door object covers, paired with its exit. */
+export interface ExitArea {
+  exit: SceneExit;
+  minTileX: number;
+  maxTileX: number;
+  minTileY: number;
+  maxTileY: number;
+}
+
+/** Minimal TiledObject shape {@link doorArea} reads. */
+interface DoorObject {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+}
+
+/**
+ * Computes the tile rectangle a door object covers (FD-14).
+ *
+ * Tiled door markers come in two flavours: a *point* (width/height 0 — a single
+ * tile) or a *rectangle* (e.g. the Centro's 2-tile-wide `exit_door`). Returning
+ * a min/max tile box handles both, so a player crossing *any* tile of a wide
+ * door still triggers the teleport.
+ */
+export function doorArea(
+  object: DoorObject,
+  exit: SceneExit,
+  tileWidth: number,
+  tileHeight: number,
+): ExitArea {
+  const x = object.x ?? 0;
+  const y = object.y ?? 0;
+  const w = object.width ?? 0;
+  const h = object.height ?? 0;
+  const minTileX = Math.floor(x / tileWidth);
+  const minTileY = Math.floor(y / tileHeight);
+  return {
+    exit,
+    minTileX,
+    minTileY,
+    maxTileX: w > 0 ? Math.floor((x + w - 1) / tileWidth) : minTileX,
+    maxTileY: h > 0 ? Math.floor((y + h - 1) / tileHeight) : minTileY,
+  };
+}
+
+/** Returns the exit whose door covers `(tileX, tileY)`, or `null`. */
+export function exitAt(
+  areas: readonly ExitArea[],
+  tileX: number,
+  tileY: number,
+): SceneExit | null {
+  for (const a of areas) {
+    if (
+      tileX >= a.minTileX &&
+      tileX <= a.maxTileX &&
+      tileY >= a.minTileY &&
+      tileY <= a.maxTileY
+    ) {
+      return a.exit;
+    }
+  }
+  return null;
+}
+
 /**
  * Shared base for every overworld location scene (FD-14).
  *
@@ -103,10 +171,30 @@ export abstract class LocationScene extends Phaser.Scene {
   private activeInput?: InputStrategy;
   /** Source scene key the teleport passed in; selects the spawn point. */
   private spawnFrom?: string;
+  /** Door tile rectangles, resolved once in {@link create}. */
+  private exitAreas: ExitArea[] = [];
+  /** Latches a teleport so it fires once and can't double-trigger mid-fade. */
+  private transitioning = false;
+  /** Whether the player stood on a door tile last frame (rising-edge guard). */
+  private wasOnExit = false;
 
   /** Phaser hands `{ spawn }` from `scene.start(key, data)` here before create. */
   init(data?: { spawn?: string }): void {
     this.spawnFrom = data?.spawn;
+    // A re-entered scene keeps its instance; reset transient teleport state so a
+    // fresh arrival doesn't inherit a stale "mid-fade" or "on-door" flag.
+    this.transitioning = false;
+    this.wasOnExit = false;
+  }
+
+  /**
+   * Lazily queues this location's assets (§2.4). Phaser runs `preload` before
+   * `create` every time the scene starts; the cache guard makes re-entry (and
+   * Pewter, already preloaded at boot) a no-op, so assets load exactly once.
+   */
+  preload(): void {
+    if (this.cache.tilemap.exists(this.config.tilemapKey)) return;
+    this.config.queueAssets(this.load as unknown as AssetLoader);
   }
 
   create(): void {
@@ -116,15 +204,17 @@ export abstract class LocationScene extends Phaser.Scene {
     const tilesets = this.bindTilesets(map);
     this.paintLayers(map, tilesets);
     this.placeExtras();
+    this.exitAreas = this.resolveExitAreas(map);
 
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.spawnPlayer(map);
   }
 
-  /** Phaser game loop: advance the player, then flush the input edge-buffer. */
+  /** Phaser game loop: advance the player, flush input, then check for teleports. */
   override update(_time: number, delta: number): void {
     this.player?.step(delta);
     this.activeInput?.update();
+    this.checkExits();
   }
 
   /**
@@ -225,5 +315,72 @@ export abstract class LocationScene extends Phaser.Scene {
     }
     const tile = this.collision?.getTileAt(tileX, tileY);
     return !!tile && tile.collides;
+  }
+
+  // --- Teleport (FD-14) ----------------------------------------------------
+
+  private resolveExitAreas(map: Phaser.Tilemaps.Tilemap): ExitArea[] {
+    const areas: ExitArea[] = [];
+    for (const exit of this.config.exits) {
+      const door = map.findObject('objects', (o) => o.name === exit.door);
+      if (!door) {
+        console.warn(
+          `[${this.config.key}] Puerta "${exit.door}" no encontrada en el mapa.`,
+        );
+        continue;
+      }
+      areas.push(doorArea(door, exit, map.tileWidth, map.tileHeight));
+    }
+    return areas;
+  }
+
+  /**
+   * Fires a teleport the moment the player STEPS ONTO a door tile (rising edge).
+   * The edge guard (`wasOnExit`) is what lets a blocked gate stay silent until
+   * the player walks off and back — and stops the player re-triggering the door
+   * they just spawned next to (spawns sit one tile in front of the door, FD-14).
+   */
+  private checkExits(): void {
+    if (!this.player) return;
+    const exit = exitAt(this.exitAreas, this.player.gridX, this.player.gridY);
+    if (exit && !this.wasOnExit && !this.transitioning) {
+      this.beginTeleport(exit);
+    }
+    this.wasOnExit = exit !== null;
+  }
+
+  private beginTeleport(exit: SceneExit): void {
+    this.transitioning = true;
+    const allowed = this.canTeleport(exit);
+    // Non-gated doors resolve synchronously; gated ones (the Gym) await a check.
+    if (typeof allowed === 'boolean') {
+      this.resolveTeleport(exit, allowed);
+    } else {
+      void allowed.then((ok) => this.resolveTeleport(exit, ok));
+    }
+  }
+
+  private resolveTeleport(exit: SceneExit, allowed: boolean): void {
+    if (!allowed) {
+      this.transitioning = false;
+      return;
+    }
+    this.cameras.main.fadeOut(FADE_MS);
+    this.cameras.main.once(
+      Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE,
+      // The target reads `spawn` to place the player in front of the door back
+      // to HERE (e.g. arriving in the Gym from Pewter → spawn_from_pewter).
+      () => this.scene.start(exit.target, { spawn: this.config.key }),
+    );
+  }
+
+  /**
+   * Gate hook. Non-gated exits are always allowed; an exit marked `gated` is
+   * refused unless a subclass overrides this to resolve it (e.g. PewterScene's
+   * Gym deck check, FD-14). Fail-closed: a forgotten override blocks, never
+   * silently lets the player through a gate.
+   */
+  protected canTeleport(exit: SceneExit): boolean | Promise<boolean> {
+    return !exit.gated;
   }
 }
