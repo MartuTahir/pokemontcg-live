@@ -122,6 +122,13 @@ describe('OverworldShell', () => {
       expect(fixture.debugElement.query(By.css('app-matchmaking-overlay'))).toBeTruthy();
     });
 
+    it('renderiza el diálogo GBA cuando bridge.dialog() no es null (gate del Gym, FD-14)', () => {
+      bridge.openDialog({ speaker: 'Cartel', lines: ['Necesitás un mazo.'] });
+      fixture.detectChanges();
+
+      expect(fixture.debugElement.query(By.css('[data-testid="dialog"]'))).toBeTruthy();
+    });
+
     it('aplica .has-overlay cuando hay un overlay abierto', () => {
       bridge.openPokedex();
       fixture.detectChanges();
