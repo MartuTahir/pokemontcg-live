@@ -290,6 +290,34 @@ describe('LocationScene teleport flow (FD-14)', () => {
     scene.update(0, 16);
     expect(sceneStart).not.toHaveBeenCalled();
   });
+
+  it('teleports on a UI request (Pokédex "Ir al Centro") and consumes it', () => {
+    let requested: string | null = 'pewter';
+    const consume = jasmine.createSpy('consume').and.callFake(() => (requested = null));
+    (scene as unknown as { bridge: unknown }).bridge = {
+      teleportRequest: () => requested,
+      consumeTeleport: consume,
+    };
+
+    scene.update(0, 16);
+
+    expect(consume).toHaveBeenCalled();
+    expect(sceneStart).toHaveBeenCalledWith('pewter', { spawn: 'centro' });
+  });
+
+  it('consumes but ignores a UI request to the scene we are already in', () => {
+    let requested: string | null = 'centro'; // same as this scene's key
+    const consume = jasmine.createSpy('consume').and.callFake(() => (requested = null));
+    (scene as unknown as { bridge: unknown }).bridge = {
+      teleportRequest: () => requested,
+      consumeTeleport: consume,
+    };
+
+    scene.update(0, 16);
+
+    expect(consume).toHaveBeenCalled();
+    expect(sceneStart).not.toHaveBeenCalled();
+  });
 });
 
 describe('Centro/Gym scenes (FD-14 config)', () => {
@@ -339,5 +367,54 @@ describe('Centro/Gym scenes (FD-14 config)', () => {
     const { tilesets, layers } = bindings(new GymScene());
     expect(tilesets).toEqual(['trainer_fan_club']);
     expect(layers).toEqual(['ground', 'decoration', 'collision', 'overhead']);
+  });
+});
+
+describe('LocationScene asset unload (FD-14 §2.4)', () => {
+  it('frees its owned tilemap + tileset on shutdown (interior scenes)', () => {
+    const removeTilemap = jasmine.createSpy('tilemap.remove');
+    const removeTexture = jasmine.createSpy('textures.remove');
+    let shutdownCb: (() => void) | undefined;
+
+    const scene = new CentroScene();
+    (scene as unknown as { make: unknown }).make = {
+      tilemap: () => ({
+        addTilesetImage: (name: string) => ({ name }),
+        createLayer: () => ({
+          setVisible: () => undefined,
+          setCollisionByExclusion: () => undefined,
+          setDepth: () => undefined,
+        }),
+        findObject: () => null,
+        tileWidth: 16,
+        tileHeight: 16,
+        widthInPixels: 256,
+        heightInPixels: 160,
+      }),
+    };
+    (scene as unknown as { cameras: unknown }).cameras = {
+      main: {
+        setBounds: () => undefined,
+        startFollow: () => undefined,
+        setRoundPixels: () => undefined,
+      },
+    };
+    (scene as unknown as { registry: unknown }).registry = { get: () => undefined };
+    (scene as unknown as { events: unknown }).events = {
+      once: (_event: string, cb: () => void) => (shutdownCb = cb),
+    };
+    (scene as unknown as { cache: unknown }).cache = {
+      tilemap: { remove: removeTilemap },
+    };
+    (scene as unknown as { textures: unknown }).textures = {
+      exists: () => true,
+      remove: removeTexture,
+    };
+
+    scene.create();
+    shutdownCb?.(); // Phaser fires this when scene.stop() runs
+
+    expect(removeTilemap).toHaveBeenCalledWith('centro');
+    expect(removeTexture).toHaveBeenCalledWith('interior');
   });
 });

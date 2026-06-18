@@ -1,4 +1,4 @@
-import { CENTRO_TILEMAP, queueCentroAssets } from './centro-assets';
+import { CENTRO_OWNED_KEYS, CENTRO_TILEMAP, queueCentroAssets } from './centro-assets';
 import { LocationConfig, LocationScene } from './location-scene';
 
 /** Centro Pokémon configuration for the shared {@link LocationScene} (FD-14). */
@@ -13,6 +13,7 @@ const CENTRO_CONFIG: LocationConfig = {
   // The single door leads back out to Pewter.
   exits: [{ door: 'exit_door', target: 'pewter' }],
   queueAssets: queueCentroAssets,
+  ownedKeys: CENTRO_OWNED_KEYS,
 };
 
 /**

@@ -51,6 +51,12 @@ export interface LocationConfig {
   exits: readonly SceneExit[];
   /** Queue this location's assets for lazy load (§2.4). */
   queueAssets(load: AssetLoader): void;
+  /**
+   * Cache keys this scene OWNS — removed on shutdown to free memory (§2.4).
+   * Omit for the resident hub (Pewter) and for anything shared (player/NPC
+   * sprites live globally from boot and must never be listed here).
+   */
+  ownedKeys?: { tilemap: readonly string[]; images: readonly string[] };
 }
 
 /** Minimal slice of a tilemap that {@link resolveSpawnTile} reads. */
@@ -167,6 +173,8 @@ export abstract class LocationScene extends Phaser.Scene {
   protected player?: Player;
   protected map?: Phaser.Tilemaps.Tilemap;
   protected collision: Phaser.Tilemaps.TilemapLayer | null = null;
+  /** Bridge to the Angular UI; set when the player spawns. */
+  protected bridge?: GameBridge;
 
   private activeInput?: InputStrategy;
   /** Source scene key the teleport passed in; selects the spawn point. */
@@ -208,12 +216,18 @@ export abstract class LocationScene extends Phaser.Scene {
 
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.spawnPlayer(map);
+
+    // Free this scene's own assets when it stops (§2.4 — only the active scene
+    // stays in memory). No-op for the resident hub (no ownedKeys). `events` is
+    // absent on a bare scene in unit tests, hence the optional chain.
+    this.events?.once(Phaser.Scenes.Events.SHUTDOWN, () => this.unloadOwnedAssets());
   }
 
   /** Phaser game loop: advance the player, flush input, then check for teleports. */
   override update(_time: number, delta: number): void {
     this.player?.step(delta);
     this.activeInput?.update();
+    this.checkTeleportRequest();
     this.checkExits();
   }
 
@@ -282,6 +296,7 @@ export abstract class LocationScene extends Phaser.Scene {
     const input = this.registry.get('input') as InputStrategy | undefined;
     const bridge = this.registry.get('bridge') as GameBridge | undefined;
     if (!input || !bridge) return;
+    this.bridge = bridge;
 
     const { tileX, tileY } = resolveSpawnTile(
       map,
@@ -347,6 +362,29 @@ export abstract class LocationScene extends Phaser.Scene {
       this.beginTeleport(exit);
     }
     this.wasOnExit = exit !== null;
+  }
+
+  /**
+   * Honours a teleport asked for through the UI (FD-14): the Pokédex's "Ir al
+   * Centro Pokémon" calls `bridge.requestTeleport`. We poll the signal here —
+   * scenes live outside Angular, so there's no reactive effect — consume it so
+   * it fires once, and ignore a request to the scene we're already in.
+   */
+  private checkTeleportRequest(): void {
+    const target = this.bridge?.teleportRequest();
+    if (!target) return;
+    this.bridge?.consumeTeleport();
+    if (this.transitioning || target === this.config.key) return;
+    this.beginTeleport({ door: '__bridge__', target });
+  }
+
+  private unloadOwnedAssets(): void {
+    const owned = this.config.ownedKeys;
+    if (!owned) return;
+    for (const key of owned.tilemap) this.cache.tilemap.remove(key);
+    for (const key of owned.images) {
+      if (this.textures.exists(key)) this.textures.remove(key);
+    }
   }
 
   private beginTeleport(exit: SceneExit): void {

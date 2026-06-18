@@ -1,4 +1,4 @@
-import { GYM_TILEMAP, queueGymAssets } from './gym-assets';
+import { GYM_OWNED_KEYS, GYM_TILEMAP, queueGymAssets } from './gym-assets';
 import { LocationConfig, LocationScene } from './location-scene';
 
 /** Gym / Trainer Fan Club configuration for the shared {@link LocationScene}. */
@@ -13,6 +13,7 @@ const GYM_CONFIG: LocationConfig = {
   // The single door leads back out to Pewter.
   exits: [{ door: 'exit_door', target: 'pewter' }],
   queueAssets: queueGymAssets,
+  ownedKeys: GYM_OWNED_KEYS,
 };
 
 /**
