@@ -165,4 +165,42 @@ describe('MatchBoard (MB-01)', () => {
     expect(playerHp?.tagName.toLowerCase()).toBe('app-hp-bar');
     expect(opponentHp?.tagName.toLowerCase()).toBe('app-hp-bar');
   });
+
+  // -------------------------------------------------------------------------
+  // Side panel (C6')
+  // -------------------------------------------------------------------------
+
+  it('muestra el chip de turno con la fase actual en el header del side panel', () => {
+    const chip = el('match-board-turn-chip');
+    expect(chip?.textContent?.trim()).toBe('Turno 1 · DRAW');
+  });
+
+  it('arranca con la tab "registro" activa por default', () => {
+    // El panel del registro está montado y el de chat no.
+    expect(el('match-board-side-body')?.querySelector('#side-panel-registro')).not.toBeNull();
+    expect(el('match-board-side-body')?.querySelector('#side-panel-chat')).toBeNull();
+  });
+
+  it('alterna a la tab "chat" cuando emite `activeIdChange`', () => {
+    fixture.componentInstance['onTabChange']('chat');
+    fixture.detectChanges();
+    expect(el('match-board-side-body')?.querySelector('#side-panel-chat')).not.toBeNull();
+    expect(el('match-board-side-body')?.querySelector('#side-panel-registro')).toBeNull();
+  });
+
+  it('ignora cambios de tab a ids desconocidos (saneamiento)', () => {
+    fixture.componentInstance['onTabChange']('disabled-id');
+    fixture.detectChanges();
+    // sigue en registro
+    expect(el('match-board-side-body')?.querySelector('#side-panel-registro')).not.toBeNull();
+  });
+
+  // -------------------------------------------------------------------------
+  // Mano (C6')
+  // -------------------------------------------------------------------------
+
+  it('pone 7 cartas placeholder en la mano del jugador', () => {
+    const cards = el('match-board-hand')?.querySelectorAll('[data-slot="player-hand-card"]');
+    expect(cards?.length).toBe(7);
+  });
 });

@@ -1,6 +1,9 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 
+import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
+import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
+import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import type { MatchState } from '../domain/match-state';
 import { MatchHpBar } from './hp-bar/hp-bar';
 import { MatchPlayerProfile } from './player-profile/player-profile';
@@ -18,7 +21,7 @@ import { MatchPlayerProfile } from './player-profile/player-profile';
  */
 @Component({
   selector: 'app-match-board',
-  imports: [GbaSlotEmpty, MatchHpBar, MatchPlayerProfile],
+  imports: [GbaBox, GbaButton, GbaSlotEmpty, GbaTabs, MatchHpBar, MatchPlayerProfile],
   templateUrl: './match-board.html',
   styleUrl: './match-board.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,4 +51,32 @@ export class MatchBoard {
   protected readonly playerHpMax = 70;
   protected readonly opponentHpCurrent = 90;
   protected readonly opponentHpMax = 90;
+
+  // ---------------------------------------------------------------------------
+  // Side panel — tabs Registro/Chat. La pestaña activa la maneja MB-01 con un
+  // signal local; los cuerpos de las tabs son placeholders en MB-01 (el
+  // contenido real lo aterriza MB-07 para el log y MB-13 para el chat).
+  // ---------------------------------------------------------------------------
+  protected readonly tabItems: readonly GbaTabItem[] = [
+    { id: 'registro', label: 'Registro', controls: 'side-panel-registro' },
+    { id: 'chat', label: 'Chat', controls: 'side-panel-chat' },
+  ];
+  protected readonly activeTab = signal<'registro' | 'chat'>('registro');
+
+  protected onTabChange(id: string): void {
+    if (id === 'registro' || id === 'chat') {
+      this.activeTab.set(id);
+    }
+  }
+
+  // TODO(MB-07): leer turno + fase desde `state.currentTurn` cuando el stream
+  // esté enchufado, y habilitar el botón Finalizar Turno cuando sea el turno
+  // del jugador y la fase lo permita. Por ahora valores demo + disabled.
+  protected readonly turnLabel = 'Turno 1 · DRAW';
+
+  // ---------------------------------------------------------------------------
+  // Mano del jugador — fila de cartas placeholder en MB-01. El render real con
+  // las cartas de `state.you.hand` y el drag&drop lo entrega MB-03.
+  // ---------------------------------------------------------------------------
+  protected readonly handSlots = [0, 1, 2, 3, 4, 5, 6] as const;
 }

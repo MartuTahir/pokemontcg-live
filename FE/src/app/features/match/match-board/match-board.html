@@ -157,7 +157,56 @@
     aria-label="Panel lateral — registro y chat"
     data-testid="match-board-side"
   >
-    <!-- C6': gba-tabs Registro/Chat + chip turno/fase + cuerpo vacío. -->
+    <!-- Tabs sobresalen del panel siguiendo el patrón de FD-21 matchmaking:
+         las lengüetas viven afuera del <gba-box> y la pestaña activa se
+         fusiona con el borde superior del box (margin-top: -2px). -->
+    <gba-tabs
+      class="match-board__tabs"
+      [items]="tabItems"
+      [activeId]="activeTab()"
+      (activeIdChange)="onTabChange($event)"
+      ariaLabel="Registro y chat del combate"
+    />
+
+    <gba-box class="match-board__side-panel" data-testid="match-board-side-panel">
+      <header class="match-board__side-header">
+        <span
+          class="match-board__turn-chip"
+          data-testid="match-board-turn-chip"
+        >{{ turnLabel }}</span>
+        <gba-button
+          variant="primary"
+          [disabled]="true"
+          hint="Esperando datos del combate"
+        >Finalizar</gba-button>
+      </header>
+
+      <div class="match-board__side-body" data-testid="match-board-side-body">
+        @if (activeTab() === 'registro') {
+          <div
+            id="side-panel-registro"
+            class="match-board__panel-empty"
+            role="tabpanel"
+            aria-labelledby="registro"
+          >
+            <p class="match-board__panel-empty-text">
+              El registro va a aparecer cuando arranque el combate.
+            </p>
+          </div>
+        } @else {
+          <div
+            id="side-panel-chat"
+            class="match-board__panel-empty"
+            role="tabpanel"
+            aria-labelledby="chat"
+          >
+            <p class="match-board__panel-empty-text">
+              Vas a poder mandar mensajes a tu rival una vez que arranque.
+            </p>
+          </div>
+        }
+      </div>
+    </gba-box>
   </aside>
 
   <section
@@ -165,6 +214,13 @@
     aria-label="Tu mano"
     data-testid="match-board-hand"
   >
-    <!-- C6': cartas de la mano del jugador (placeholder vacío por ahora). -->
+    <!-- Mano placeholder: cartas vacías solapadas en fan horizontal. El
+         render real con datos y drag&drop aterriza en MB-03. El hover lift
+         es puramente visual en MB-01 (sin acción al click). -->
+    @for (i of handSlots; track i) {
+      <div class="match-board__hand-card" data-slot="player-hand-card">
+        <gba-slot-empty ariaLabel="Carta de tu mano" />
+      </div>
+    }
   </section>
 </main>

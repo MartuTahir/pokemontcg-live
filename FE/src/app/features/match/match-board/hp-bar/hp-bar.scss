@@ -1,18 +1,18 @@
 // Placa de PS — chrome mínimo (sin sombra hard offset; no compite con
-// los slots ni los perfiles). Tamaños compactos via clamp, paleta del DS
-// para el fill según vida.
+// los slots ni los perfiles). Tamaños alineados a la escala tipográfica
+// que maneja el resto del juego (px fijos, sin clamp).
 
 :host {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
+  gap: var(--space-1);
+  padding: 2px var(--space-1);
   background: var(--bar-bg);
   border: 1px solid var(--box-border);
   border-radius: var(--radius-btn);
   color: var(--box-ink);
   font-family: var(--font-pixel);
-  font-size: clamp(10px, 1.1vw, 13px);
+  font-size: 11px;
   line-height: 1;
   box-sizing: border-box;
   pointer-events: none; // decorativo; el aria-label cuenta el estado a SR
@@ -24,8 +24,10 @@
 }
 
 .hp-bar__track {
-  width: clamp(56px, 8vw, 88px);
-  height: 10px;
+  // Compacta: la barra no debe extenderse más allá de donde llegan
+  // las cartas de banca cuando se ancla al costado del activo.
+  width: 56px;
+  height: 8px;
   background: var(--ink-faint);
   border-radius: 999px;
   overflow: hidden;
@@ -52,8 +54,8 @@
 
 .hp-bar__numbers {
   font-family: var(--font-mono);
-  font-size: clamp(12px, 1.3vw, 15px);
+  font-size: 12px;
   letter-spacing: 0;
-  min-width: clamp(36px, 5vw, 52px);
+  min-width: 32px;
   text-align: right;
 }

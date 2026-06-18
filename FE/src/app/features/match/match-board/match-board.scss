@@ -3,22 +3,21 @@
 // de combate) con clamp + breakpoints desde el día 1. Sin HEX literales.
 
 .match-board {
-  // Pantalla de combate ocupa exacto el viewport y no permite scroll.
-  // `position: fixed + inset: 0` saca el componente del flujo del wrapper
-  // de Angular (que puede tener scroll propio) y lo ancla al viewport.
+  // Pantalla de combate ocupa exacto el viewport. Lo que rodea al board
+  // (entre el grid y la mano abajo) queda en rojo acento, evocando los
+  // marcos de las pantallas clásicas de Pokémon.
   position: fixed;
   inset: 0;
   display: grid;
   grid-template-columns: 1fr clamp(260px, 24vw, 320px);
-  grid-template-rows: 1fr clamp(80px, 14vh, 120px);
+  // Mano más comprimida: las cartas sobresalen desde el borde inferior
+  // del viewport y solo se ve su parte superior; el board ocupa el resto.
+  grid-template-rows: 1fr clamp(36px, 6vh, 56px);
   gap: var(--space-6);
   padding: var(--space-6);
-  background: radial-gradient(
-    140% 100% at 50% 50%,
-    var(--board-field-top),
-    var(--board-field-mid) 55%,
-    var(--board-field-bottom) 100%
-  );
+  // Marco del mismo tono oscuro que la base del campo interior, así el
+  // board se siente "incrustado" en una pantalla CRT del mismo material.
+  background: var(--board-field-bottom);
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -28,13 +27,37 @@
   position: relative;
   display: grid;
   grid-template-columns: clamp(140px, 18vw, 190px) 1fr clamp(140px, 18vw, 190px);
-  grid-template-rows: 1fr clamp(28px, 4vh, 40px) 1fr;
+  // Eje central compacto: el activo de cada lado queda más cerca del
+  // centro del board (lejos de la banca, pegado al eje del espejo).
+  grid-template-rows: 1fr clamp(28px, 4vh, 48px) 1fr;
   column-gap: clamp(20px, 3vw, 32px);
   row-gap: var(--space-3);
   // Margen interno del tablero — los elementos respiran sin pegarse al
   // borde del board. Coherente con la sensación de "mesa con marco" GBA.
   padding: clamp(var(--space-4), 2vw, var(--space-6));
-  min-height: 0; // permite que el inner grid encoja
+  // Campo de batalla con estética retro: degradado vertical plano (no
+  // radial) + patrón de puntos tipo dithering CRT encima. Evoca las
+  // pantallas de juego clásicas en lugar de un campo "moderno".
+  background:
+    radial-gradient(
+      circle at 1px 1px,
+      rgba(255, 255, 255, 0.06) 1px,
+      transparent 1.5px
+    )
+    0 0 / 6px 6px,
+    linear-gradient(
+      180deg,
+      var(--board-field-top),
+      var(--board-field-mid) 55%,
+      var(--board-field-bottom) 100%
+    );
+  border: 3px solid var(--box-border);
+  border-radius: var(--radius-modal);
+  box-shadow:
+    0 4px 0 var(--box-shadow-hard),
+    inset 0 0 0 2px var(--box-inner-border);
+  overflow: hidden; // recorta la pokébola y el estadio al radius
+  min-height: 0;
 }
 
 // La fila 2 del board sigue siendo el eje horizontal del espejo
@@ -84,7 +107,9 @@
   left: 50%;
   width: clamp(90px, 12vw, 130px);
   aspect-ratio: 5 / 7;
-  transform: translate(calc(-100% - clamp(80px, 12vw, 160px)), -50%);
+  // Más a la izquierda: el offset evita el choque con el slot de
+  // herramienta del rival, que ahora es más grande (clamp 56-84).
+  transform: translate(calc(-100% - clamp(180px, 22vw, 280px)), -50%);
   z-index: 2;
   // El estadio comparte el mismo chrome que el resto de slots (borde fino
   // gris + bajorrelieve sutil + transparente). No override-a CSS vars —
@@ -92,20 +117,121 @@
   // (sobre el eje central, desplazado del activo del jugador).
 }
 
+// ---------------------------------------------------------------------------
+// Side panel — patrón de FD-21 matchmaking: las tabs viven AFUERA del
+// <gba-box> del panel, y la pestaña activa se funde con el borde superior
+// del box (margin-top negativo). El surface GBA lo aporta el propio gba-box.
+// ---------------------------------------------------------------------------
+
 .match-board__side {
   grid-area: 1 / 2;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  // C6': cuerpo del panel con gba-tabs Registro/Chat + chip turno/fase.
 }
+
+.match-board__tabs {
+  display: block;
+  position: relative;
+  z-index: 1;
+  // Esconde la línea inferior del estante para que no asome por las
+  // esquinas redondeadas del gba-box debajo (igual que en matchmaking).
+  --gba-tabs-estante: transparent;
+}
+
+.match-board__side-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  margin-top: -2px; // funde con la línea de las tabs
+  min-height: 0;
+  overflow: hidden;
+}
+
+.match-board__side-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--separator);
+}
+
+.match-board__turn-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  background: var(--accent-blue);
+  color: var(--box-bg-top);
+  border-radius: var(--radius-chip);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.match-board__side-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3);
+  overflow: auto;
+  min-height: 0;
+}
+
+.match-board__panel-empty {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3);
+  text-align: center;
+}
+
+.match-board__panel-empty-text {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink-medium);
+  margin: 0;
+}
+
+// ---------------------------------------------------------------------------
+// Mano del jugador — fila horizontal de cartas placeholder solapadas (fan).
+// El render real con datos y drag&drop aterriza en MB-03. El hover lift es
+// puramente visual en MB-01 (sin acción al click).
+// ---------------------------------------------------------------------------
 
 .match-board__hand {
   grid-area: 2 / 1;
   display: flex;
-  align-items: center;
+  // Las cartas se anclan al TOP del wrapper de la mano (que vive en la
+  // fila inferior del root grid). Como la altura del wrapper es chica
+  // (clamp 36-56) y la carta es mucho más alta, su mitad inferior queda
+  // fuera del viewport y se ve recortada por el borde de la pantalla.
+  align-items: flex-start;
   justify-content: center;
-  // C6': cartas de la mano del jugador.
+  gap: 0;
+  overflow: visible;
+}
+
+.match-board__hand-card {
+  width: clamp(70px, 9vw, 110px);
+  aspect-ratio: 5 / 7;
+  // Solapado horizontal — el negative margin solapa cada carta con la anterior.
+  margin-left: clamp(-44px, -5vw, -28px);
+  transition: transform 180ms ease-out, z-index 0s;
+
+  &:first-child {
+    margin-left: 0;
+  }
+
+  &:hover {
+    // Sube y se agranda dejando ver la carta completa por encima del borde.
+    transform: translateY(-60%) scale(1.15);
+    z-index: 10;
+  }
 }
 
 .match-board__cell {
@@ -191,8 +317,9 @@
 }
 
 .match-board__slot--active {
-  // Carta activa más grande que el resto (~143×191 en el doc).
-  width: clamp(90px, 12vw, 140px);
+  // Carta activa más grande que el resto (~143×191 en el doc). +5% vs
+  // el primer dimensionado para que respire mejor frente a la banca.
+  width: clamp(94px, 12.6vw, 147px);
   aspect-ratio: 5 / 7;
 }
 
@@ -210,9 +337,9 @@
 
 .match-board__slot--tool {
   position: absolute;
-  // Slot de objetos más grande para que la mini-carta de herramienta se
-  // lea bien sin recortes (era clamp(40,6vw,64)).
-  width: clamp(56px, 8vw, 84px);
+  // Slot de objetos un toque más grande (+5%) y pegado al activo para
+  // que se sienta parte del mismo bloque.
+  width: clamp(59px, 8.4vw, 88px);
   aspect-ratio: 5 / 7;
   // Tono de herramienta — borde gris metálico para diferenciarla del resto
   // sin competir con el resto del chrome.
@@ -226,13 +353,13 @@
 // borde superior. Todo pegado al activo con un mini gap.
 .match-board__active-wrap--player .match-board__slot--tool {
   top: 50%;
-  right: calc(-1 * (clamp(56px, 8vw, 84px) + var(--space-2)));
+  right: calc(-1 * (clamp(59px, 8.4vw, 88px) + var(--space-1)));
   transform: translateY(-50%);
 }
 
 .match-board__active-wrap--opponent .match-board__slot--tool {
   top: 50%;
-  left: calc(-1 * (clamp(56px, 8vw, 84px) + var(--space-2)));
+  left: calc(-1 * (clamp(59px, 8.4vw, 88px) + var(--space-1)));
   transform: translateY(-50%);
 }
 
