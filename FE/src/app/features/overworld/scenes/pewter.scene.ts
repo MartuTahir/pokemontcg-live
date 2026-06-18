@@ -1,9 +1,27 @@
-import { LocationConfig, LocationScene } from './location-scene';
+import { firstValueFrom } from 'rxjs';
+
+import { DeckService } from '../../../core/services/deck.service';
+import { GameBridge } from '../../../core/services/game-bridge';
+
+import { LocationConfig, LocationScene, SceneExit } from './location-scene';
 import {
   PEWTER_TILEMAP,
   PEWTER_TILESET_IMAGES,
   queuePewterAssets,
 } from './pewter-assets';
+
+/**
+ * Gym gate copy. Lifted verbatim from the design-system "Error sin mazos" voice
+ * (docs/design-system.md) and kept identical to the matchmaking empty-state, so
+ * the player hears one consistent nudge toward the Centro across the whole app.
+ */
+const GYM_GATE_DIALOG = {
+  speaker: 'Cartel',
+  lines: [
+    'Tu aventura no puede arrancar sin equipo.',
+    '¡Acercate al Centro Pokémon para armar uno!',
+  ],
+};
 
 /**
  * Maps the `buildings` collection-of-images gids (firstgid 1317) to the image
@@ -58,6 +76,33 @@ export class PewterScene extends LocationScene {
    * the cell's bottom-left, so we mirror that with `setOrigin(0, 1)` and y-sort
    * by the bottom edge — the convention FD-12's player (#234) reuses.
    */
+  /**
+   * Gym gate (FD-14, H5/H9): you can't enter the Gym without a deck. Checked
+   * once, right before teleporting — never per step. Fetches `/decks` fresh each
+   * time (cheap, and correct after the player just built a deck in the Centro).
+   * Fail-closed: any missing seam or network error keeps the door shut.
+   */
+  protected override canTeleport(exit: SceneExit): boolean | Promise<boolean> {
+    if (!exit.gated) return true;
+    return this.checkGymGate();
+  }
+
+  private async checkGymGate(): Promise<boolean> {
+    const decks = this.registry.get('decks') as DeckService | undefined;
+    const bridge = this.registry.get('bridge') as GameBridge | undefined;
+    if (!decks || !bridge) return false;
+
+    try {
+      const owned = await firstValueFrom(decks.list());
+      if (owned.length > 0) return true;
+      bridge.openDialog(GYM_GATE_DIALOG);
+      return false;
+    } catch {
+      // Network/API failure: don't crash the scene and don't slip the player in.
+      return false;
+    }
+  }
+
   protected override placeExtras(): void {
     const map = this.map;
     if (!map) return;

@@ -11,6 +11,7 @@ import {
 import * as Phaser from 'phaser';
 
 import { INPUT_STRATEGY } from '../../../core/input/input-strategy.token';
+import { DeckService } from '../../../core/services/deck.service';
 import { GameBridge } from '../../../core/services/game-bridge';
 import { BootScene } from '../scenes/boot.scene';
 import { CentroScene } from '../scenes/centro.scene';
@@ -54,6 +55,7 @@ export class GameHost implements AfterViewInit, OnDestroy {
   // seam, so it injects them here and hands them to Phaser via the registry.
   private readonly input = inject(INPUT_STRATEGY);
   private readonly bridge = inject(GameBridge);
+  private readonly decks = inject(DeckService);
 
   /** The `<div>` Phaser injects its `<canvas>` into. */
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
@@ -84,6 +86,7 @@ export class GameHost implements AfterViewInit, OnDestroy {
           preBoot: (game) => {
             game.registry.set('input', this.input);
             game.registry.set('bridge', this.bridge);
+            game.registry.set('decks', this.decks);
           },
         },
         // BootScene preloads + hands off to the first location scene (FD-10).

@@ -1,3 +1,6 @@
+import { of, throwError } from 'rxjs';
+
+import { SceneExit } from './location-scene';
 import { PewterScene } from './pewter.scene';
 
 interface FakeLayer {
@@ -178,5 +181,70 @@ describe('PewterScene (#233 / #272)', () => {
     it('ignores empty cells and non-building tiles', () => {
       expect(imageCalls.length).toBe(2);
     });
+  });
+});
+
+describe('PewterScene Gym gate (FD-14, H5/H9)', () => {
+  const GYM_EXIT: SceneExit = { door: 'gym_door', target: 'gym', gated: true };
+
+  let scene: PewterScene;
+  let openDialog: jasmine.Spy;
+  let list: jasmine.Spy;
+
+  /** Wire a fake DeckService + GameBridge onto the scene registry. */
+  function wire(): void {
+    scene = new PewterScene();
+    openDialog = jasmine.createSpy('openDialog');
+    (scene as unknown as { registry: unknown }).registry = {
+      get: (key: string) =>
+        key === 'decks' ? { list } : key === 'bridge' ? { openDialog } : undefined,
+    };
+  }
+
+  /** Invoke the protected gate hook the base would call before teleporting. */
+  function canTeleport(exit: SceneExit): boolean | Promise<boolean> {
+    return (
+      scene as unknown as {
+        canTeleport(e: SceneExit): boolean | Promise<boolean>;
+      }
+    ).canTeleport(exit);
+  }
+
+  it('blocks the Gym and opens the guidance dialog when the player has no decks', async () => {
+    list = jasmine.createSpy('list').and.returnValue(of([]));
+    wire();
+
+    const allowed = await canTeleport(GYM_EXIT);
+
+    expect(allowed).toBeFalse();
+    expect(openDialog).toHaveBeenCalledTimes(1);
+    expect(openDialog).toHaveBeenCalledWith(
+      jasmine.objectContaining({ speaker: 'Cartel' }),
+    );
+  });
+
+  it('opens the Gym (no dialog) when the player owns at least one deck', async () => {
+    list = jasmine.createSpy('list').and.returnValue(of([{ id: 1 }]));
+    wire();
+
+    const allowed = await canTeleport(GYM_EXIT);
+
+    expect(allowed).toBeTrue();
+    expect(openDialog).not.toHaveBeenCalled();
+  });
+
+  it('allows non-gated doors straight through (no deck fetch)', () => {
+    list = jasmine.createSpy('list').and.returnValue(of([]));
+    wire();
+
+    expect(canTeleport({ door: 'npc_enfermera_door', target: 'centro' })).toBeTrue();
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it('fails closed if the deck fetch errors (no crash, door stays shut)', async () => {
+    list = jasmine.createSpy('list').and.returnValue(throwError(() => new Error('net')));
+    wire();
+
+    await expectAsync(canTeleport(GYM_EXIT) as Promise<boolean>).toBeResolvedTo(false);
   });
 });
