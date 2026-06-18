@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { BOARD_EMPTY_FIXTURE } from './board.empty.fixture';
+import { BOARD_MIDGAME_FIXTURE } from './board.midgame.fixture';
 import { MatchBoard } from './match-board';
 
 describe('MatchBoard (MB-01)', () => {
@@ -202,5 +204,32 @@ describe('MatchBoard (MB-01)', () => {
   it('pone 7 cartas placeholder en la mano del jugador', () => {
     const cards = el('match-board-hand')?.querySelectorAll('[data-slot="player-hand-card"]');
     expect(cards?.length).toBe(7);
+  });
+
+  // -------------------------------------------------------------------------
+  // Fixtures (DoD de la issue: render con fixture vacío y con fixture completo).
+  // -------------------------------------------------------------------------
+
+  it('renderiza el esqueleto con el fixture vacío como input', () => {
+    fixture.componentRef.setInput('state', BOARD_EMPTY_FIXTURE);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.state()).toBe(BOARD_EMPTY_FIXTURE);
+    // Todas las zonas siguen presentes — el esqueleto no depende de datos.
+    expect(el('match-board-board')).not.toBeNull();
+    expect(el('match-board-stadium')).not.toBeNull();
+    expect(el('match-board-side')).not.toBeNull();
+    expect(el('match-board-hand')).not.toBeNull();
+  });
+
+  it('renderiza el esqueleto con el fixture mid-game como input', () => {
+    fixture.componentRef.setInput('state', BOARD_MIDGAME_FIXTURE);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.state()).toBe(BOARD_MIDGAME_FIXTURE);
+    // 13 zonas presentes incluyendo el estadio (9 board cells + stadium +
+    // side panel + hand wrapper).
+    expect(
+      fixture.nativeElement.querySelectorAll('[data-board-cell]').length,
+    ).toBe(9);
+    expect(el('match-board-stadium')).not.toBeNull();
   });
 });
