@@ -16,7 +16,7 @@ import {
 import { GameBridge } from '../../../core/services/game-bridge';
 import { MatchmakingOverlay } from '../../matchmaking/matchmaking-overlay/matchmaking-overlay';
 import { PokedexOverlay } from '../../pokedex/pokedex-overlay/pokedex-overlay';
-import { DeckBuilderStub } from '../overlay-stubs/deck-builder-stub';
+import { DeckBuilderOverlay } from '../../decks/deck-builder-overlay/deck-builder-overlay';
 import { GameHost } from '../game-host/game-host';
 import { TouchControls } from '../touch-controls/touch-controls';
 
@@ -39,7 +39,7 @@ import { TouchControls } from '../touch-controls/touch-controls';
     GameHost,
     TouchControls,
     PokedexOverlay,
-    DeckBuilderStub,
+    DeckBuilderOverlay,
     MatchmakingOverlay,
   ],
   templateUrl: './overworld-shell.html',
