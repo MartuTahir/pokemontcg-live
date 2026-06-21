@@ -1,18 +1,33 @@
-import * as Phaser from 'phaser';
+import { firstValueFrom } from 'rxjs';
 
-import { InputStrategy } from '../../../core/input/input-strategy';
+import { DeckService } from '../../../core/services/deck.service';
 import { GameBridge } from '../../../core/services/game-bridge';
 
-import { Player } from './player/player';
+import { LocationConfig, LocationScene, SceneExit } from './location-scene';
+import {
+  PEWTER_TILEMAP,
+  PEWTER_TILESET_IMAGES,
+  queuePewterAssets,
+} from './pewter-assets';
 
-/** Pewter map tile layers, painted bottom-to-top. */
-const TILE_LAYERS = ['ground', 'decoration', 'collision'] as const;
+/**
+ * Gym gate copy. Lifted verbatim from the design-system "Error sin mazos" voice
+ * (docs/design-system.md) and kept identical to the matchmaking empty-state, so
+ * the player hears one consistent nudge toward the Centro across the whole app.
+ */
+const GYM_GATE_DIALOG = {
+  speaker: 'Cartel',
+  lines: [
+    'Tu aventura no puede arrancar sin equipo.',
+    '¡Acercate al Centro Pokémon para armar uno!',
+  ],
+};
 
 /**
  * Maps the `buildings` collection-of-images gids (firstgid 1317) to the image
- * keys BootScene preloads (FD-10 / pewter-assets.ts). Tiled places these tiles
- * in the `decoration` tile layer, but Phaser can't draw collection-of-images
- * tiles inside a tile layer — so we read the cells and place real Image objects
+ * keys preloaded in FD-10 (pewter-assets.ts). Tiled places these tiles in the
+ * `decoration` tile layer, but Phaser can't draw collection-of-images tiles
+ * inside a tile layer — so we read the cells and place real Image objects
  * instead (#272, FD-11 plan A).
  */
 const BUILDING_GID_TO_KEY: Record<number, string> = {
@@ -23,121 +38,35 @@ const BUILDING_GID_TO_KEY: Record<number, string> = {
   1321: 'museo',
 };
 
-/** Texture key of the player sprite sheet preloaded in FD-10. */
-const PLAYER_TEXTURE = 'player_m';
+/** Pewter City configuration for the shared {@link LocationScene} base (FD-14). */
+const PEWTER_CONFIG: LocationConfig = {
+  key: 'pewter',
+  tilemapKey: PEWTER_TILEMAP.key,
+  tilesets: PEWTER_TILESET_IMAGES.map((t) => ({ name: t.key, image: t.key })),
+  layers: ['ground', 'decoration', 'collision'],
+  collisionLayer: 'collision',
+  playerTexture: 'player_m',
+  // Doors out of Pewter. The Gym is gated on the player owning ≥1 deck (FD-14).
+  exits: [
+    { door: 'npc_enfermera_door', target: 'centro' },
+    { door: 'gym_door', target: 'gym', gated: true },
+  ],
+  queueAssets: queuePewterAssets,
+};
 
 /**
- * PewterScene (key `'pewter'`) — renders the Pewter City tilemap (#233 / FD-11)
- * and spawns the grid-based player (#234 / FD-12).
+ * PewterScene (key `'pewter'`) — Pewter City, the overworld hub (#233 / FD-11).
  *
- * Builds the tilemap from the JSON BootScene preloaded, binds the tilesets,
- * paints the 3 tile layers and enables collision on `collision`. Then it spawns
- * the {@link Player}, wiring it to the input (FD-04) and dialog (FD-03) seams
- * pulled from the game registry, and has the camera follow it. NPCs are still
- * NOT created here (FD-13).
+ * All the tilemap/player/teleport behaviour lives in {@link LocationScene}; this
+ * subclass only supplies {@link PEWTER_CONFIG} and overrides {@link placeExtras}
+ * to render the collection-of-images buildings (#272), which are unique to the
+ * open-world Pewter map.
  */
-export class PewterScene extends Phaser.Scene {
-  private player?: Player;
-  private activeInput?: InputStrategy;
+export class PewterScene extends LocationScene {
+  protected readonly config = PEWTER_CONFIG;
 
   constructor() {
     super('pewter');
-  }
-
-  create(): void {
-    const map = this.make.tilemap({ key: 'pewter' });
-
-    // addTilesetImage matches the tileset NAME in the map JSON to a preloaded
-    // image key. If the map references external .tsx tilesets (just firstgid +
-    // source, no embedded geometry), Phaser can't resolve them and this returns
-    // null — the map must EMBED its tilesets (Tiled "Embed Tileset" + re-export).
-    // We warn instead of crashing so the cause is obvious during verification.
-    const main = map.addTilesetImage('overworld_main', 'overworld_main');
-    if (!main) {
-      console.warn(
-        '[PewterScene] El tileset "overworld_main" no resolvió. Probable causa: ' +
-          'pewter_city.json usa tilesets externos (.tsx) sin embeber — hay que ' +
-          'embeberlos y re-exportar (follow-up de FD-07).',
-      );
-    }
-
-    const tilesets = main ? [main] : [];
-    let collision: Phaser.Tilemaps.TilemapLayer | null = null;
-    for (const name of TILE_LAYERS) {
-      const layer = map.createLayer(name, tilesets, 0, 0);
-      if (!layer) {
-        console.warn(`[PewterScene] No se pudo crear la capa "${name}".`);
-        continue;
-      }
-      if (name === 'collision') {
-        // Marker layer: it blocks the player but is never drawn in-game.
-        // Hiding it doesn't disable collision (visibility ≠ collision in Phaser).
-        layer.setVisible(false);
-        // Any painted tile collides — no hard-coded tile IDs.
-        layer.setCollisionByExclusion([-1]);
-        collision = layer;
-      }
-    }
-
-    this.placeBuildings(map);
-
-    this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
-
-    this.spawnPlayer(map, collision);
-  }
-
-  /** Phaser game loop: advance the player, then flush the input edge-buffer. */
-  override update(_time: number, delta: number): void {
-    this.player?.step(delta);
-    this.activeInput?.update();
-  }
-
-  /**
-   * Spawns the player at the map's `spawn` object and wires its seams (#234).
-   *
-   * Input and dialog state come from Angular singletons that the GameHost put
-   * on the game registry (they can't be injected here — the scene runs outside
-   * Angular). If they're absent (e.g. a map-only unit test) we skip the player:
-   * the tilemap still renders.
-   */
-  private spawnPlayer(
-    map: Phaser.Tilemaps.Tilemap,
-    collision: Phaser.Tilemaps.TilemapLayer | null,
-  ): void {
-    const input = this.registry.get('input') as InputStrategy | undefined;
-    const bridge = this.registry.get('bridge') as GameBridge | undefined;
-    if (!input || !bridge) return;
-
-    const spawn = map.findObject('objects', (o) => o.name === 'spawn');
-    const tileX = Math.floor((spawn?.x ?? 0) / map.tileWidth);
-    const tileY = Math.floor((spawn?.y ?? 0) / map.tileHeight);
-
-    this.player = new Player(this, tileX, tileY, PLAYER_TEXTURE, {
-      input,
-      isBlocked: (x, y) => this.isBlocked(map, collision, x, y),
-      isInputEnabled: () => bridge.inputEnabled(),
-      isDialogActive: () => bridge.dialog() !== null,
-    });
-    this.activeInput = input;
-
-    // Follow with light lerp + round pixels so the camera never sits on a
-    // sub-pixel and blurs the pixel-art (FD-12 task).
-    this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
-    this.cameras.main.setRoundPixels(true);
-  }
-
-  /** A tile blocks movement if it's off-map or painted on the collision layer. */
-  private isBlocked(
-    map: Phaser.Tilemaps.Tilemap,
-    collision: Phaser.Tilemaps.TilemapLayer | null,
-    tileX: number,
-    tileY: number,
-  ): boolean {
-    if (tileX < 0 || tileY < 0 || tileX >= map.width || tileY >= map.height) {
-      return true;
-    }
-    const tile = collision?.getTileAt(tileX, tileY);
-    return !!tile && tile.collides;
   }
 
   /**
@@ -147,7 +76,36 @@ export class PewterScene extends Phaser.Scene {
    * the cell's bottom-left, so we mirror that with `setOrigin(0, 1)` and y-sort
    * by the bottom edge — the convention FD-12's player (#234) reuses.
    */
-  private placeBuildings(map: Phaser.Tilemaps.Tilemap): void {
+  /**
+   * Gym gate (FD-14, H5/H9): you can't enter the Gym without a deck. Checked
+   * once, right before teleporting — never per step. Fetches `/decks` fresh each
+   * time (cheap, and correct after the player just built a deck in the Centro).
+   * Fail-closed: any missing seam or network error keeps the door shut.
+   */
+  protected override canTeleport(exit: SceneExit): boolean | Promise<boolean> {
+    if (!exit.gated) return true;
+    return this.checkGymGate();
+  }
+
+  private async checkGymGate(): Promise<boolean> {
+    const decks = this.registry.get('decks') as DeckService | undefined;
+    const bridge = this.registry.get('bridge') as GameBridge | undefined;
+    if (!decks || !bridge) return false;
+
+    try {
+      const owned = await firstValueFrom(decks.list());
+      if (owned.length > 0) return true;
+      bridge.openDialog(GYM_GATE_DIALOG);
+      return false;
+    } catch {
+      // Network/API failure: don't crash the scene and don't slip the player in.
+      return false;
+    }
+  }
+
+  protected override placeExtras(): void {
+    const map = this.map;
+    if (!map) return;
     const decoration = map.getLayer('decoration');
     if (!decoration) return;
 

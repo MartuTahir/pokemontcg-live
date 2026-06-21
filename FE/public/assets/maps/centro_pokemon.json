@@ -134,6 +134,19 @@
                  "width":0,
                  "x":136,
                  "y":59
+                },
+                {
+                 "height":0,
+                 "id":6,
+                 "name":"spawn_from_pewter",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":128,
+                 "y":138
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -142,7 +155,7 @@
          "y":0
         }],
  "nextlayerid":6,
- "nextobjectid":6,
+ "nextobjectid":7,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",

@@ -254,6 +254,32 @@
                  "width":0,
                  "x":199.5,
                  "y":121.75
+                },
+                {
+                 "height":0,
+                 "id":10,
+                 "name":"spawn_from_gym",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":216,
+                 "y":248
+                },
+                {
+                 "height":0,
+                 "id":11,
+                 "name":"spawn_from_centro",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":248,
+                 "y":392
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -262,7 +288,7 @@
          "y":0
         }],
  "nextlayerid":6,
- "nextobjectid":10,
+ "nextobjectid":12,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",
