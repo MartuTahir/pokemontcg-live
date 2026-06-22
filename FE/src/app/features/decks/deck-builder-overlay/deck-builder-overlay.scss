@@ -1,25 +1,37 @@
 // FD-20 — Cero HEX literales: todo color vía var(--token) del design system.
-// Tokens disponibles en FE/src/styles/_tokens.scss.
+// Estructura espejada de pokedex-overlay.scss (tabs afuera + panel box).
 
 :host {
   display: contents;
 }
 
 .deck-builder-overlay {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
+  // Tabs por encima del panel; el panel sube 2px para fundir su borde
+  // superior con la pestaña activa (mismo truco que pokédex/matchmaking).
+  &__tabs {
+    display: block;
+    position: relative;
+    z-index: 1;
+    --gba-tabs-estante: transparent;
+  }
 
-  // --- Panel principal ---
   &__panel {
     display: flex;
     flex-direction: column;
-    width: min(920px, 94vw);
-    max-height: 88vh;
-    overflow: hidden;
+    position: relative;
+    margin-top: -2px;
+    min-height: 280px;
+    max-height: 52vh;
     font-family: var(--font-sans);
     color: var(--box-ink);
+  }
+
+  // × fusionado al surface del panel (arriba a la derecha).
+  &__close {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    z-index: 2;
   }
 
   // --- Confirmación al cerrar ---
@@ -30,7 +42,6 @@
     padding: var(--space-6);
     align-items: center;
     text-align: center;
-    width: min(360px, 90vw);
   }
 
   &__confirm-text {
@@ -46,72 +57,34 @@
     justify-content: center;
   }
 
-  // --- Header ---
-  &__header {
+  // --- Catálogo ---
+  &__catalog {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
     gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 2px solid var(--separator);
-    flex-shrink: 0;
+    // Deja libre la esquina del × flotante.
+    padding-right: var(--space-8);
   }
 
-  &__name {
-    flex: 1;
-    background: var(--bar-bg);
+  &__search {
+    width: 100%;
+    background: var(--box-bg-top);
     border: 2px solid var(--box-border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-btn);
     color: var(--box-ink);
-    font-family: var(--font-pixel);
-    font-size: var(--font-sm);
-    padding: var(--space-1) var(--space-2);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    min-height: 30px;
+    padding: 0 var(--space-2);
 
     &::placeholder {
       color: var(--ink-faint);
     }
 
-    &:focus {
-      outline: 2px solid var(--accent-blue);
-      outline-offset: 1px;
-    }
-  }
-
-  &__undo-btns {
-    display: flex;
-    gap: var(--space-1);
-  }
-
-  // --- Cuerpo (2 columnas) ---
-  &__body {
-    display: grid;
-    grid-template-columns: 1fr 280px;
-    flex: 1;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  // --- Catálogo (columna izquierda) ---
-  &__catalog {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    border-right: 2px solid var(--separator);
-    min-height: 0;
-  }
-
-  &__search {
-    width: 100%;
-    background: var(--bar-bg);
-    border: 2px solid var(--box-border);
-    border-radius: var(--radius-sm);
-    color: var(--box-ink);
-    font-family: var(--font-pixel);
-    font-size: var(--font-sm);
-    padding: var(--space-1) var(--space-2);
-
-    &:focus {
-      outline: 2px solid var(--accent-blue);
+    &:focus-visible {
+      outline: 3px solid var(--accent-blue);
       outline-offset: 1px;
     }
   }
@@ -119,27 +92,67 @@
   &__viewport {
     flex: 1;
     min-height: 0;
-    height: 100%;
+    border: 2px solid var(--separator);
+    border-radius: var(--radius-box);
   }
 
   &__row {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: var(--space-2);
-    padding: var(--space-1) 0;
+    grid-auto-rows: 1fr;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    box-sizing: border-box;
   }
 
   &__cell {
-    width: 100%;
+    display: flex;
+    min-width: 0;
   }
 
-  // --- Mazo en construcción (columna derecha) ---
+  // --- Mazo en construcción ---
   &__draft {
     display: flex;
     flex-direction: column;
+    flex: 1;
+    min-height: 0;
     gap: var(--space-2);
-    padding: var(--space-3);
-    overflow-y: auto;
+  }
+
+  &__draft-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    // Deja libre la esquina del × flotante.
+    padding-right: var(--space-8);
+  }
+
+  &__name {
+    flex: 1;
+    min-width: 0;
+    background: var(--box-bg-top);
+    border: 2px solid var(--box-border);
+    border-radius: var(--radius-btn);
+    color: var(--box-ink);
+    font-family: var(--font-pixel);
+    font-size: var(--font-sm);
+    min-height: 30px;
+    padding: 0 var(--space-2);
+
+    &::placeholder {
+      color: var(--ink-faint);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--accent-blue);
+      outline-offset: 1px;
+    }
+  }
+
+  &__undo-btns {
+    display: flex;
+    gap: var(--space-1);
+    flex-shrink: 0;
   }
 
   &__counter {
@@ -157,6 +170,7 @@
     flex-direction: column;
     gap: var(--space-1);
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
   }
 
@@ -215,7 +229,7 @@
   }
 
   &__status {
-    font-family: var(--font-pixel);
+    font-family: var(--font-sans);
     font-size: var(--font-sm);
     color: var(--ink-faint);
     text-align: center;
@@ -224,27 +238,6 @@
 
     &--error {
       color: var(--accent-red);
-    }
-  }
-
-  // --- Responsive: mobile columna única ---
-  @media (max-width: 600px) {
-    &__body {
-      grid-template-columns: 1fr;
-      grid-template-rows: 1fr auto;
-    }
-
-    &__catalog {
-      border-right: none;
-      border-bottom: 2px solid var(--separator);
-    }
-
-    &__draft {
-      max-height: 40vh;
-    }
-
-    &__row {
-      grid-template-columns: repeat(2, 1fr);
     }
   }
 }

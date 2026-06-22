@@ -32,6 +32,9 @@ interface ComponentUnderTest {
   lines(): DraftLine[];
   canUndo(): boolean;
   canRedo(): boolean;
+  activeTab(): 'catalog' | 'deck';
+  selectTab(id: string): void;
+  tabs(): { id: string; label: string }[];
   _draft: { set(v: ReadonlyMap<string, DraftLine>): void };
   name: { set(v: string): void };
 }
@@ -65,8 +68,27 @@ describe('DeckBuilderOverlay', () => {
   });
 
   it('el botón Guardar está deshabilitado con el mazo vacío', () => {
+    component.selectTab('deck');
+    fixture.detectChanges();
     const saveBtn = fixture.debugElement.query(By.css('[data-testid="save"]'));
     expect(saveBtn.componentInstance.disabled()).toBeTrue();
+  });
+
+  it('arranca en la pestaña Catálogo', () => {
+    expect(component.activeTab()).toBe('catalog');
+  });
+
+  it('la etiqueta de la pestaña del mazo muestra el contador N/60', () => {
+    component.addCard(STUB_CARD);
+    fixture.detectChanges();
+    const deckTab = component.tabs().find((t) => t.id === 'deck');
+    expect(deckTab?.label).toContain('1/60');
+  });
+
+  it('selectTab cambia la pestaña activa a deck', () => {
+    component.selectTab('deck');
+    fixture.detectChanges();
+    expect(component.activeTab()).toBe('deck');
   });
 
   it('undo después de agregar una carta deja el draft vacío', () => {
@@ -94,6 +116,7 @@ describe('DeckBuilderOverlay', () => {
 
   it('muestra el panel de violaciones cuando el mazo es inválido', () => {
     component.addCard(STUB_CARD);
+    component.selectTab('deck');
     fixture.detectChanges();
     const violations = fixture.debugElement.query(By.css('[data-testid="violations"]'));
     expect(violations).toBeTruthy();
@@ -107,6 +130,7 @@ describe('DeckBuilderOverlay', () => {
     }
     component._draft.set(draft);
     component.name.set('Mi mazo');
+    component.selectTab('deck');
     fixture.detectChanges();
 
     const saveBtn = fixture.debugElement.query(By.css('[data-testid="save"]'));

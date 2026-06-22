@@ -20,6 +20,7 @@ import { DeckInvalidError, type DeckViolation } from '../../../shared/models/dec
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaModal } from '../../../shared/ui-gba/gba-modal/gba-modal';
+import { GbaTabs } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import { AddCardCommand, RemoveCardCommand, UndoRedoStack } from '../domain/deck-commands';
 import {
   DECK_SIZE,
@@ -37,7 +38,7 @@ const ROW_HEIGHT_PX = 204;
 
 @Component({
   selector: 'app-deck-builder-overlay',
-  imports: [ScrollingModule, CardCell, GbaBox, GbaButton, GbaModal],
+  imports: [ScrollingModule, CardCell, GbaBox, GbaButton, GbaModal, GbaTabs],
   templateUrl: './deck-builder-overlay.html',
   styleUrl: './deck-builder-overlay.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -104,6 +105,20 @@ export class DeckBuilderOverlay {
 
   // confirmación al cerrar con cambios sin guardar
   protected readonly confirmingClose = signal(false);
+
+  // pestañas (mismo patrón que pokedex-overlay)
+  protected readonly activeTab = signal<'catalog' | 'deck'>('catalog');
+
+  protected readonly tabs = computed(() => [
+    { id: 'catalog', label: 'Catálogo' },
+    { id: 'deck', label: `Mi mazo · ${this.total()}/${this.deckSize}` },
+  ]);
+
+  protected selectTab(id: string): void {
+    if (id === 'catalog' || id === 'deck') {
+      this.activeTab.set(id);
+    }
+  }
 
   // virtual scroll — misma técnica que Pokédex storage tab (FD-19)
   protected readonly filtered = computed(() => {
