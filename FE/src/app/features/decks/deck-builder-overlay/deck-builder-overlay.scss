@@ -112,9 +112,13 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     grid-auto-rows: 1fr;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-1);
+    column-gap: var(--space-3);
     box-sizing: border-box;
+    // Padding vertical de 1/4 del gap de columnas a cada lado → entre dos filas
+    // quedan 6px de separación (la mitad del gap horizontal de 12px) y la
+    // primera fila tiene un respiro mínimo contra el borde del viewport. Las
+    // celdas se estiran al alto restante, así no se superponen.
+    padding: calc(var(--space-3) / 4) var(--space-1);
   }
 
   &__cell {
