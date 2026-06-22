@@ -33,8 +33,12 @@ import {
 
 const SET = 'xy1';
 const PAGE_SIZE = 100;
-const COLS = 4;
-const ROW_HEIGHT_PX = 204;
+// 3 columnas (en vez de 4) para que el arte de cada carta sea más grande y no
+// se pixele dentro del modal escalado 1.5×. ROW_HEIGHT_PX = alto natural de una
+// celda a 3 columnas en el modal de 560px (arte 5:7 + nombre + paddings), así
+// las cartas quedan con espacio parejo arriba/abajo sin huecos entre filas.
+const COLS = 3;
+const ROW_HEIGHT_PX = 252;
 
 @Component({
   selector: 'app-deck-builder-overlay',

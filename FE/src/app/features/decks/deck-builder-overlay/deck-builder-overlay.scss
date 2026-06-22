@@ -20,17 +20,21 @@
     flex-direction: column;
     position: relative;
     margin-top: -2px;
+    // Altura FIJA para que las pestañas Catálogo y Mi mazo tengan siempre el
+    // mismo tamaño al alternar (no se estira ni encoge según el contenido).
+    height: 52vh;
     min-height: 280px;
-    max-height: 52vh;
     font-family: var(--font-sans);
     color: var(--box-ink);
   }
 
-  // × fusionado al surface del panel (arriba a la derecha).
+  // × fusionado al surface del panel. Mismo margen al borde (var(--space-4))
+  // que el padding del box, así sobra lo mismo entre el × y el borde derecho/
+  // superior que entre la barra de búsqueda y el borde izquierdo/superior.
   &__close {
     position: absolute;
-    top: var(--space-2);
-    right: var(--space-2);
+    top: var(--space-4);
+    right: var(--space-4);
     z-index: 2;
   }
 
@@ -58,25 +62,29 @@
   }
 
   // --- Catálogo ---
+  // Sin padding lateral propio: el viewport ocupa de borde a borde del box
+  // (respetando solo el padding del box a izquierda/arriba). El × no estorba
+  // porque solo la barra de búsqueda (arriba) le deja lugar.
   &__catalog {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
     gap: var(--space-2);
-    // Deja libre la esquina del × flotante.
-    padding-right: var(--space-8);
   }
 
   &__search {
-    width: 100%;
+    // Mismo alto que el × (44px) y 2px de aire hasta él, para que queden
+    // alineados arriba y el × no tape la barra al pasar el cursor.
+    align-self: flex-start;
+    width: calc(100% - 44px - 2px);
     background: var(--box-bg-top);
     border: 2px solid var(--box-border);
     border-radius: var(--radius-btn);
     color: var(--box-ink);
     font-family: var(--font-sans);
     font-size: 12px;
-    min-height: 30px;
+    min-height: 44px;
     padding: 0 var(--space-2);
 
     &::placeholder {
@@ -123,8 +131,8 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    // Deja libre la esquina del × flotante.
-    padding-right: var(--space-8);
+    // Deja libre el × (44px) + 2px de aire, igual que la barra de búsqueda.
+    padding-right: 46px;
   }
 
   &__name {
