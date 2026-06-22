@@ -116,6 +116,23 @@
   &__cell {
     display: flex;
     min-width: 0;
+    // Llena el alto de la fila para que la carta pueda ocupar todo el espacio.
+    height: 100%;
+  }
+
+  // Override del card-cell SOLO acá (no afecta a la pókedex, que comparte el
+  // componente): el arte llena la celda en vez de quedar fijo a la proporción
+  // 5:7, así no sobra espacio arriba/abajo y la imagen se ve lo más grande
+  // posible. object-fit: cover (ya definido en card-cell) recorta lo mínimo.
+  &__cell ::ng-deep .card-cell {
+    height: 100%;
+    box-sizing: border-box;
+  }
+
+  &__cell ::ng-deep .card-cell__art {
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
   }
 
   // --- Mazo en construcción ---
