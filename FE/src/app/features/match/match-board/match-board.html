@@ -218,9 +218,22 @@
          render real con datos y drag&drop aterriza en MB-03. El hover lift
          es puramente visual en MB-01 (sin acción al click). -->
     @for (i of handSlots; track i) {
-      <div class="match-board__hand-card" data-slot="player-hand-card">
+      <div
+        class="match-board__hand-card"
+        data-slot="player-hand-card"
+        tabindex="0"
+        role="button"
+        aria-label="Ver carta de tu mano ampliada"
+        (click)="openPreview()"
+        (keydown.enter)="openPreview()"
+        (keydown.space)="openPreview()"
+      >
         <gba-slot-empty ariaLabel="Carta de tu mano" />
       </div>
     }
   </section>
+
+  <!-- Preview ampliado de carta. Esqueleto MB-01: el overlay y su mecánica de
+       abrir/cerrar; el render de la MatchCard real lo enchufa MB-03. -->
+  <app-card-preview [open]="previewOpen()" (closed)="closePreview()" />
 </main>

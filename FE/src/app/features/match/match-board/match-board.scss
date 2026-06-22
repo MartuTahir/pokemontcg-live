@@ -222,14 +222,17 @@
   // Solapado horizontal — el negative margin solapa cada carta con la anterior.
   margin-left: clamp(-44px, -5vw, -28px);
   transition: transform 180ms ease-out, z-index 0s;
+  cursor: pointer;
 
   &:first-child {
     margin-left: 0;
   }
 
-  &:hover {
-    // Sube y se agranda dejando ver la carta completa por encima del borde.
-    transform: translateY(-60%) scale(1.15);
+  // Hover/foco: lift sutil "como si fueras a tirarla". NO abre el preview —
+  // el preview ampliado se abre con click/Enter (decisión MB-01).
+  &:hover,
+  &:focus-visible {
+    transform: translateY(-22%) scale(1.06);
     z-index: 10;
   }
 }

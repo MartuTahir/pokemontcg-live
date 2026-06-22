@@ -232,4 +232,41 @@ describe('MatchBoard (MB-01)', () => {
     ).toBe(9);
     expect(el('match-board-stadium')).not.toBeNull();
   });
+
+  // -------------------------------------------------------------------------
+  // Preview de carta (MB-01 esqueleto: abrir/cerrar el overlay, sin datos).
+  // -------------------------------------------------------------------------
+
+  const handCards = (): NodeListOf<HTMLElement> =>
+    fixture.nativeElement.querySelectorAll('[data-slot="player-hand-card"]');
+  const previewFrame = (): HTMLElement | null =>
+    fixture.nativeElement.querySelector('[data-testid="card-preview-frame"]');
+
+  it('arranca con el preview de carta cerrado', () => {
+    expect(fixture.componentInstance.previewOpen()).toBeFalse();
+    expect(previewFrame()).toBeNull();
+  });
+
+  it('NO abre el preview al pasar el puntero por encima (solo lift visual)', () => {
+    handCards()[0].dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.previewOpen()).toBeFalse();
+    expect(previewFrame()).toBeNull();
+  });
+
+  it('abre el preview al hacer click en una carta de la mano', () => {
+    handCards()[0].click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.previewOpen()).toBeTrue();
+    expect(previewFrame()).not.toBeNull();
+  });
+
+  it('cierra el preview cuando el overlay lo pide', () => {
+    fixture.componentInstance.openPreview();
+    fixture.detectChanges();
+    fixture.componentInstance.closePreview();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.previewOpen()).toBeFalse();
+    expect(previewFrame()).toBeNull();
+  });
 });

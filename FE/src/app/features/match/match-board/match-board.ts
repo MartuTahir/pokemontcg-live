@@ -5,6 +5,7 @@ import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import type { MatchState } from '../domain/match-state';
+import { CardPreview } from './card-preview/card-preview';
 import { MatchHpBar } from './hp-bar/hp-bar';
 import { MatchPlayerProfile } from './player-profile/player-profile';
 
@@ -21,7 +22,7 @@ import { MatchPlayerProfile } from './player-profile/player-profile';
  */
 @Component({
   selector: 'app-match-board',
-  imports: [GbaBox, GbaButton, GbaSlotEmpty, GbaTabs, MatchHpBar, MatchPlayerProfile],
+  imports: [GbaBox, GbaButton, GbaSlotEmpty, GbaTabs, MatchHpBar, MatchPlayerProfile, CardPreview],
   templateUrl: './match-board.html',
   styleUrl: './match-board.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,4 +80,19 @@ export class MatchBoard {
   // las cartas de `state.you.hand` y el drag&drop lo entrega MB-03.
   // ---------------------------------------------------------------------------
   protected readonly handSlots = [0, 1, 2, 3, 4, 5, 6] as const;
+
+  // ---------------------------------------------------------------------------
+  // Preview de carta (FD/§ MB-01) — esqueleto. Seleccionar una carta abre un
+  // overlay con el marco ampliado. En MB-01 el marco es placeholder; MB-03
+  // proyecta adentro la `MatchCard` real. Sin lógica de acción todavía.
+  // ---------------------------------------------------------------------------
+  readonly previewOpen = signal(false);
+
+  openPreview(): void {
+    this.previewOpen.set(true);
+  }
+
+  closePreview(): void {
+    this.previewOpen.set(false);
+  }
 }
