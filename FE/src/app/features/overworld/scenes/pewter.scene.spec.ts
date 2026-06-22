@@ -1,3 +1,6 @@
+import { of, throwError } from 'rxjs';
+
+import { SceneExit } from './location-scene';
 import { PewterScene } from './pewter.scene';
 
 interface FakeLayer {
@@ -47,6 +50,7 @@ describe('PewterScene (#233 / #272)', () => {
   let addImage: jasmine.Spy;
   let imageCalls: ImageCall[];
   let decoration: FakeTile[][];
+  let startFollow: jasmine.Spy;
 
   function build(): void {
     layers = {};
@@ -64,6 +68,7 @@ describe('PewterScene (#233 / #272)', () => {
       return layer;
     });
     setBounds = jasmine.createSpy('setBounds');
+    startFollow = jasmine.createSpy('startFollow');
     addImage = jasmine.createSpy('image').and.callFake((x: number, y: number, key: string) => {
       const rec: ImageCall = { x, y, key };
       imageCalls.push(rec);
@@ -86,13 +91,21 @@ describe('PewterScene (#233 / #272)', () => {
         addTilesetImage,
         createLayer,
         getLayer: (name: string) => (name === 'decoration' ? { data: decoration } : null),
+        // FD-14: the base scene resolves exit doors during create().
+        findObject: () => null,
+        tileWidth: 16,
         tileHeight: 16,
         widthInPixels: 640,
         heightInPixels: 560,
       }),
     };
     (scene as unknown as { add: unknown }).add = { image: addImage };
-    (scene as unknown as { cameras: unknown }).cameras = { main: { setBounds } };
+    (scene as unknown as { cameras: unknown }).cameras = {
+      main: { setBounds, startFollow, setRoundPixels: jasmine.createSpy('setRoundPixels') },
+    };
+    // No input/bridge on the registry → the map renders but no player spawns
+    // (the FD-12 player wiring is exercised by player-state.spec + visual run).
+    (scene as unknown as { registry: unknown }).registry = { get: () => undefined };
 
     scene.create();
   }
@@ -106,9 +119,9 @@ describe('PewterScene (#233 / #272)', () => {
     expect(addTilesetImage).toHaveBeenCalledWith('overworld_main', 'overworld_main');
   });
 
-  it('creates the four tile layers in order', () => {
+  it('creates the three tile layers in order', () => {
     const created = createLayer.calls.allArgs().map((a: unknown[]) => a[0]);
-    expect(created).toEqual(['ground', 'decoration', 'collision', 'overhead']);
+    expect(created).toEqual(['ground', 'decoration', 'collision']);
   });
 
   it('enables collision by exclusion on the collision layer (no hard-coded IDs)', () => {
@@ -120,13 +133,13 @@ describe('PewterScene (#233 / #272)', () => {
     expect(layers['ground'].setVisible).not.toHaveBeenCalled();
   });
 
-  it('lifts the overhead layer above the whole y-sort band (map height + 1)', () => {
-    expect(layers['overhead'].setDepth).toHaveBeenCalledWith(561);
-    expect(layers['ground'].setDepth).not.toHaveBeenCalled();
-  });
-
   it('sets the camera bounds to the map size', () => {
     expect(setBounds).toHaveBeenCalledWith(0, 0, 640, 560);
+  });
+
+  it('does not spawn a player when the input/bridge seams are absent', () => {
+    // Map-only render path (no registry wiring): camera must not follow anyone.
+    expect(startFollow).not.toHaveBeenCalled();
   });
 
   describe('collection-of-images buildings (#272)', () => {
@@ -168,5 +181,70 @@ describe('PewterScene (#233 / #272)', () => {
     it('ignores empty cells and non-building tiles', () => {
       expect(imageCalls.length).toBe(2);
     });
+  });
+});
+
+describe('PewterScene Gym gate (FD-14, H5/H9)', () => {
+  const GYM_EXIT: SceneExit = { door: 'gym_door', target: 'gym', gated: true };
+
+  let scene: PewterScene;
+  let openDialog: jasmine.Spy;
+  let list: jasmine.Spy;
+
+  /** Wire a fake DeckService + GameBridge onto the scene registry. */
+  function wire(): void {
+    scene = new PewterScene();
+    openDialog = jasmine.createSpy('openDialog');
+    (scene as unknown as { registry: unknown }).registry = {
+      get: (key: string) =>
+        key === 'decks' ? { list } : key === 'bridge' ? { openDialog } : undefined,
+    };
+  }
+
+  /** Invoke the protected gate hook the base would call before teleporting. */
+  function canTeleport(exit: SceneExit): boolean | Promise<boolean> {
+    return (
+      scene as unknown as {
+        canTeleport(e: SceneExit): boolean | Promise<boolean>;
+      }
+    ).canTeleport(exit);
+  }
+
+  it('blocks the Gym and opens the guidance dialog when the player has no decks', async () => {
+    list = jasmine.createSpy('list').and.returnValue(of([]));
+    wire();
+
+    const allowed = await canTeleport(GYM_EXIT);
+
+    expect(allowed).toBeFalse();
+    expect(openDialog).toHaveBeenCalledTimes(1);
+    expect(openDialog).toHaveBeenCalledWith(
+      jasmine.objectContaining({ speaker: 'Cartel' }),
+    );
+  });
+
+  it('opens the Gym (no dialog) when the player owns at least one deck', async () => {
+    list = jasmine.createSpy('list').and.returnValue(of([{ id: 1 }]));
+    wire();
+
+    const allowed = await canTeleport(GYM_EXIT);
+
+    expect(allowed).toBeTrue();
+    expect(openDialog).not.toHaveBeenCalled();
+  });
+
+  it('allows non-gated doors straight through (no deck fetch)', () => {
+    list = jasmine.createSpy('list').and.returnValue(of([]));
+    wire();
+
+    expect(canTeleport({ door: 'npc_enfermera_door', target: 'centro' })).toBeTrue();
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it('fails closed if the deck fetch errors (no crash, door stays shut)', async () => {
+    list = jasmine.createSpy('list').and.returnValue(throwError(() => new Error('net')));
+    wire();
+
+    await expectAsync(canTeleport(GYM_EXIT) as Promise<boolean>).toBeResolvedTo(false);
   });
 });

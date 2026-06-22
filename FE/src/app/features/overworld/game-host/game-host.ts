@@ -10,7 +10,12 @@ import {
 } from '@angular/core';
 import * as Phaser from 'phaser';
 
+import { INPUT_STRATEGY } from '../../../core/input/input-strategy.token';
+import { DeckService } from '../../../core/services/deck.service';
+import { GameBridge } from '../../../core/services/game-bridge';
 import { BootScene } from '../scenes/boot.scene';
+import { CentroScene } from '../scenes/centro.scene';
+import { GymScene } from '../scenes/gym.scene';
 import { PewterScene } from '../scenes/pewter.scene';
 import { PhaserGameFactory } from './phaser-game.factory';
 
@@ -45,6 +50,13 @@ export class GameHost implements AfterViewInit, OnDestroy {
   private readonly zone = inject(NgZone);
   private readonly gameFactory = inject(PhaserGameFactory);
 
+  // Angular singletons the Phaser scenes consume. The scenes run OUTSIDE
+  // Angular, so they can't inject these — GameHost is the only Angular-aware
+  // seam, so it injects them here and hands them to Phaser via the registry.
+  private readonly input = inject(INPUT_STRATEGY);
+  private readonly bridge = inject(GameBridge);
+  private readonly decks = inject(DeckService);
+
   /** The `<div>` Phaser injects its `<canvas>` into. */
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
 
@@ -68,9 +80,19 @@ export class GameHost implements AfterViewInit, OnDestroy {
           mode: Phaser.Scale.FIT,
           autoCenter: Phaser.Scale.CENTER_BOTH,
         },
+        // preBoot runs before any scene boots, so the input/dialog seams are on
+        // the registry by the time PewterScene.create() reads them (FD-12).
+        callbacks: {
+          preBoot: (game) => {
+            game.registry.set('input', this.input);
+            game.registry.set('bridge', this.bridge);
+            game.registry.set('decks', this.decks);
+          },
+        },
         // BootScene preloads + hands off to the first location scene (FD-10).
-        // Centro/Gym scenes are added as their teleports land (FD-14).
-        scene: [BootScene, PewterScene],
+        // Only the first scene auto-starts; Pewter/Centro/Gym stay dormant until
+        // a teleport (FD-14) starts them, lazily preloading their assets then.
+        scene: [BootScene, PewterScene, CentroScene, GymScene],
       });
 
       window.addEventListener('resize', this.onResize);

@@ -14,6 +14,7 @@ import {
   IS_TOUCH_PLATFORM,
 } from '../../../core/input/input-strategy.token';
 import { GameBridge } from '../../../core/services/game-bridge';
+import { GbaDialog } from '../../../shared/ui-gba/gba-dialog/gba-dialog';
 import { MatchmakingOverlay } from '../../matchmaking/matchmaking-overlay/matchmaking-overlay';
 import { PokedexOverlay } from '../../pokedex/pokedex-overlay/pokedex-overlay';
 import { DeckBuilderStub } from '../overlay-stubs/deck-builder-stub';
@@ -41,6 +42,7 @@ import { TouchControls } from '../touch-controls/touch-controls';
     PokedexOverlay,
     DeckBuilderStub,
     MatchmakingOverlay,
+    GbaDialog,
   ],
   templateUrl: './overworld-shell.html',
   styleUrl: './overworld-shell.scss',

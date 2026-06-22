@@ -18,4 +18,8 @@
   @if (bridge.matchmaking() !== null) {
     <app-matchmaking-overlay />
   }
+
+  <!-- Diálogo GBA (FD-16): siempre montado, se auto-renderiza según
+       bridge.dialog(). Es lo que muestra, p.ej., el gate del Gym (FD-14). -->
+  <gba-dialog />
 </div>
