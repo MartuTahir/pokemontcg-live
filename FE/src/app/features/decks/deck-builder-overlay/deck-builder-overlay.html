@@ -51,14 +51,15 @@
                 </p>
               } @else {
                 <cdk-virtual-scroll-viewport
+                  #viewportEl
                   class="deck-builder-overlay__viewport"
-                  [itemSize]="rowHeight"
+                  [itemSize]="rowHeight()"
                   data-testid="viewport"
                 >
                   <div
                     *cdkVirtualFor="let row of rows(); trackBy: trackRow"
                     class="deck-builder-overlay__row"
-                    [style.height.px]="rowHeight"
+                    [style.height.px]="rowHeight()"
                   >
                     @for (card of row; track card.id) {
                       <app-card-cell

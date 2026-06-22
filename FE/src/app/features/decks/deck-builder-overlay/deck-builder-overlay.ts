@@ -3,10 +3,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   HostListener,
   computed,
+  effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, expand, reduce } from 'rxjs';
@@ -33,12 +36,16 @@ import {
 
 const SET = 'xy1';
 const PAGE_SIZE = 100;
-// 3 columnas (en vez de 4) para que el arte de cada carta sea más grande y no
-// se pixele dentro del modal escalado 1.5×. ROW_HEIGHT_PX = alto natural de una
-// celda a 3 columnas en el modal de 560px (arte 5:7 + nombre + paddings), así
-// las cartas quedan con espacio parejo arriba/abajo sin huecos entre filas.
+// Catálogo en grilla de 3 columnas. El alto de cada fila se calcula según el
+// ancho real del viewport (updateRowHeight) para que la carta entre completa
+// (proporción 5:7, sin recorte) y no sobre espacio entre la última fila y la
+// barra de scroll, en cualquier tamaño de ventana.
 const COLS = 3;
-const ROW_HEIGHT_PX = 252;
+const CARD_GAP_PX = 12; // gap entre celdas (var(--space-3))
+const ROW_PAD_X_PX = 4; // padding horizontal de la fila (var(--space-1))
+const CARD_PAD_PX = 8; // padding interno del card-cell (var(--space-2))
+const NAME_BLOCK_PX = 28; // alto del nombre (2 líneas) + gap arte-nombre
+const MIN_ROW_PX = 160;
 
 @Component({
   selector: 'app-deck-builder-overlay',
@@ -57,7 +64,11 @@ export class DeckBuilderOverlay {
 
   protected readonly _draft = signal<ReadonlyMap<string, DraftLine>>(new Map());
   protected readonly deckSize = DECK_SIZE;
-  protected readonly rowHeight = ROW_HEIGHT_PX;
+
+  // Alto de fila dinámico (recalculado según el ancho real del viewport).
+  protected readonly rowHeight = signal(MIN_ROW_PX);
+  private readonly viewportEl = viewChild<ElementRef<HTMLElement>>('viewportEl');
+  private resizeObserver?: ResizeObserver;
 
   // catálogo
   protected readonly loading = signal(true);
@@ -145,6 +156,31 @@ export class DeckBuilderOverlay {
 
   constructor() {
     this.loadCatalog();
+
+    // Mide el ancho real del viewport y recalcula el alto de fila (se re-ejecuta
+    // cuando el viewport aparece/desaparece al cambiar de pestaña o filtrar).
+    effect(() => {
+      const el = this.viewportEl()?.nativeElement;
+      this.resizeObserver?.disconnect();
+      if (!el) return;
+      this.updateRowHeight(el);
+      this.resizeObserver = new ResizeObserver(() => this.updateRowHeight(el));
+      this.resizeObserver.observe(el);
+    });
+
+    this.destroyRef.onDestroy(() => this.resizeObserver?.disconnect());
+  }
+
+  private updateRowHeight(viewport: HTMLElement): void {
+    const width = viewport.clientWidth;
+    if (width <= 0) return;
+    const inner = width - 2 * ROW_PAD_X_PX;
+    const cellWidth = (inner - (COLS - 1) * CARD_GAP_PX) / COLS;
+    const artWidth = cellWidth - 2 * CARD_PAD_PX;
+    const artHeight = (artWidth * 7) / 5; // proporción de carta 5:7
+    this.rowHeight.set(
+      Math.max(MIN_ROW_PX, Math.round(artHeight + NAME_BLOCK_PX + 2 * CARD_PAD_PX)),
+    );
   }
 
   @HostListener('document:keydown.control.z', ['$event'])

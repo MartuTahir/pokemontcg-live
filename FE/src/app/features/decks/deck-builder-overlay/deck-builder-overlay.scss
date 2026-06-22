@@ -104,35 +104,22 @@
     border-radius: var(--radius-box);
   }
 
+  // 3 columnas que ocupan todo el ancho del viewport (sin columna vacía a la
+  // derecha). El padding horizontal es mínimo (var(--space-1)) para que las
+  // cartas casi toquen el borde/scroll; el alto de fila lo fija el componente
+  // (rowHeight) para que la carta entre completa sin espacio sobrante.
   &__row {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     grid-auto-rows: 1fr;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-2) var(--space-1);
     box-sizing: border-box;
   }
 
   &__cell {
     display: flex;
     min-width: 0;
-    // Llena el alto de la fila para que la carta pueda ocupar todo el espacio.
-    height: 100%;
-  }
-
-  // Override del card-cell SOLO acá (no afecta a la pókedex, que comparte el
-  // componente): el arte llena la celda en vez de quedar fijo a la proporción
-  // 5:7, así no sobra espacio arriba/abajo y la imagen se ve lo más grande
-  // posible. object-fit: cover (ya definido en card-cell) recorta lo mínimo.
-  &__cell ::ng-deep .card-cell {
-    height: 100%;
-    box-sizing: border-box;
-  }
-
-  &__cell ::ng-deep .card-cell__art {
-    flex: 1;
-    min-height: 0;
-    aspect-ratio: auto;
   }
 
   // --- Mazo en construcción ---
