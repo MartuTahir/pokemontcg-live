@@ -79,6 +79,30 @@ if [ -n "$TOKEN" ]; then
   log "Importando catálogo xy1 (idempotente)…"
   curl -s -X POST "$API/api/v1/admin/cards/import?set=xy1" \
     -H "Authorization: Bearer $TOKEN" >/dev/null 2>&1 || true
+
+  # La importación es ASÍNCRONA: el POST vuelve enseguida pero el catálogo sigue
+  # poblándose en background. Sin esperar acá, los tests que arrancan apenas
+  # levanta el stack (p. ej. matchmaking, que crea un mazo por API con Pokémon
+  # Básicos del catálogo) le ganan la carrera a la importación y ven 0 cartas.
+  # Polleamos hasta tener ≥20 Pokémon Básicos (lo que necesita createDeckViaApi)
+  # o agotar el timeout. En reuso del stack el catálogo ya está → pasa al toque.
+  log "Esperando a que el catálogo xy1 termine de importarse…"
+  CATALOG_READY=0
+  for _ in $(seq 1 90); do
+    TOTAL="$(curl -s "$API/api/v1/cards?set=xy1&type=POKEMON_BASICO&page=1&size=1" \
+      -H "Authorization: Bearer $TOKEN" \
+      | sed -n 's/.*"total":\([0-9]\{1,\}\).*/\1/p')"
+    if [ -n "$TOTAL" ] && [ "$TOTAL" -ge 20 ] 2>/dev/null; then
+      CATALOG_READY=1
+      break
+    fi
+    sleep 2
+  done
+  if [ "$CATALOG_READY" -eq 1 ]; then
+    log "Catálogo xy1 listo (${TOTAL} Pokémon Básicos)."
+  else
+    log "ADVERTENCIA: el catálogo no llegó a ≥20 Pokémon Básicos a tiempo; los tests pueden fallar."
+  fi
 else
   log "ADVERTENCIA: no obtuve token para sembrar el catálogo (¿auth caído?)."
 fi

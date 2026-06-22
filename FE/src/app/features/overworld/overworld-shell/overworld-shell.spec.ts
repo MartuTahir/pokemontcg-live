@@ -108,11 +108,11 @@ describe('OverworldShell', () => {
       expect(fixture.debugElement.query(By.css('app-pokedex-overlay'))).toBeTruthy();
     });
 
-    it('renderiza deck-builder stub cuando bridge.deckBuilderOpen() es true', () => {
+    it('renderiza deck-builder overlay cuando bridge.deckBuilderOpen() es true', () => {
       bridge.openDeckBuilder();
       fixture.detectChanges();
 
-      expect(fixture.debugElement.query(By.css('app-deck-builder-stub'))).toBeTruthy();
+      expect(fixture.debugElement.query(By.css('app-deck-builder-overlay'))).toBeTruthy();
     });
 
     it('renderiza matchmaking overlay cuando bridge.matchmaking() no es null', () => {
