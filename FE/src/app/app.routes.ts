@@ -32,30 +32,6 @@ export const routes: Routes = [
       )
   },
   {
-    path: 'decks',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/decks/pages/decks-page/decks-page').then(
-        (m) => m.DecksPage,
-      )
-  },
-  {
-    path: 'decks/builder',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/decks/pages/deck-builder-page/deck-builder-page').then(
-        (m) => m.DeckBuilderPage,
-      )
-  },
-  {
-    path: 'decks/builder/:id',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/decks/pages/deck-builder-page/deck-builder-page').then(
-        (m) => m.DeckBuilderPage,
-      )
-  },
-  {
     // FD-04 (#228): shell del overworld con rutas hijas para overlays.
     // Las hijas existen para deep-link entrante; en uso normal el GameBridge
     // es la fuente de verdad y la URL no cambia al abrir/cerrar overlays.
