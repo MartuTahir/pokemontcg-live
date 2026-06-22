@@ -490,6 +490,78 @@ F2 + F4 done
 
 ---
 
+## Fase 5.5 — Gate previo: Match Setup (RF-01a) (deadline 2026-06-23) 🚨
+
+**Objetivo**: cerrar el gap detectado en review de RF-01a — la **preparación de partida** (barajar, robo de 7, mulligan, colocación inicial, reparto de 6 premios, coin flip y transición `SETUP → ACTIVE`) **no está implementada en ningún archivo del backend**. Solo existen piezas sueltas (`DeckShuffler`, `CoinFlipper`, `MatchState.SETUP` como enum, `INITIAL_PRIZE_COUNT` como constante de mapper) y un test (`MatchEngineIntegrationTest` "RF-01a") que arma el estado a mano y arranca en `ACTIVE` — **no testea el setup, testea con un estado ya seteado**.
+
+> **Gate previo a Fase 6 Ventana B y a Fase 7.** Sin esto: (1) el tablero jugable (`MB-02..12`) no tiene `MatchState` que renderizar; (2) los IT de Fase 7 listan "mulligan múltiple" como criterio, **sin que exista nada que ejecutar un mulligan**. Se documenta y corrige antes del code freeze (2026-06-23).
+
+### Status
+
+| Estado | Issue | Tarea | Asignado |
+|---|---|---|---|
+| ⏳ | [#303](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/303) | BE — `MatchSetupService` — orquesta shuffle + draw 7 + mulligan loop + placement + 6 premios + coin flip + transición a `ACTIVE` (RF-01a) ⭐ ≥90% cobertura | Por asignar |
+
+### Scope técnico
+
+1. **Disparo**: `MatchServiceImpl.joinMatch()` ya transiciona el match a `MatchStatus.SETUP`. Invocar `MatchSetupService.run(match)` sincrónicamente en la misma transacción, post-transición. Es CPU-puro: shuffle + draw + reparto, sin I/O externo.
+2. **Pipeline** (Facade GoF — un solo `run()` esconde los pasos):
+   - Construir `GameState` inicial vacío (deck pile cargado desde `MatchPlayer.deck` vía `CardRegistry`).
+   - **Barajar** ambos mazos con `DeckShuffler` (semilla determinística en tests; `RandomDeckShuffler` en prod).
+   - **Robo inicial**: mover 7 cartas del top del deck a `hand` de cada jugador.
+   - **Mulligan loop**:
+     - Detectar "no hay Pokémon Básico en mano" mirando `Card.kind == POKEMON && stage == BASIC`.
+     - Si aplica: emitir `MulliganDeclaredEvent` (con `revealedHand` — el filtro de perspectiva #219 decide qué muestra el broadcast), devolver las 7 cartas al deck, rebarajar, redibujar 7. Por cada mulligan declarado, **el oponente roba +1** del top de su deck (sin barajar el suyo).
+     - Repetir **hasta que ambos** tengan ≥1 Básico. El loop termina con probabilidad 1 porque `DeckValidator` (RF-04) garantiza ≥1 Básico en el mazo.
+   - **Placement** (decisión técnica abajo): definir `activePokemon` + `bench` (≤5) para cada jugador.
+   - **Premios**: mover 6 cartas del top del deck a `prizeCards` de cada jugador.
+   - **Coin flip** con `CoinFlipper`: define `startingPlayer`. Emitir `CoinFlipResolvedEvent`.
+   - Transición: `matchState = ACTIVE`, `currentPlayer = startingPlayer`, `turnNumber = 1`, `currentPhase = DRAW`. La regla "el que empieza no roba en turno 1" ya la cubre RF-01b en `DefaultTurnManager`.
+3. **Eventos** publicados vía `MatchEventPublisher` (#218) para broadcast WS: `MulliganDeclaredEvent`, `CoinFlipResolvedEvent`, `MatchSetupCompletedEvent`.
+4. **Persistencia**: el listener de #221 ya engancha al publisher y persiste snapshot post-cada-evento. Sin trabajo adicional.
+
+### Decisiones a alinear ANTES de codear
+
+1. **Placement: ¿interactivo o automático?**
+   - **A (fiel al RF)** — cada jugador elige Activo + hasta 5 Banca via WS. Bloquea hasta que ambos confirmen. Requiere nuevos `PlayerActionMessage`: `SETUP_PLACE_ACTIVE`, `SETUP_PLACE_BENCH`, `SETUP_CONFIRM`. **Costo**: alto, agrega un mini state-machine SETUP_PLACEMENT.
+   - **B (pragmática, dado code freeze mañana)** — placement automático con heurística: primer Básico en mano = Activo; los siguientes Básicos = Banca hasta 5. Resto queda en mano. Dejar TODO documentado para Opción A post-entrega.
+   - **Recomendación**: **B**, con tarea de seguimiento abierta. La rúbrica del TPI penaliza ausencia de la regla, no el grado de interactividad del placement.
+2. **Mostrar mano al rival durante mulligan**: emitir `MulliganDeclaredEvent` con `revealedHand: List<CardId>`. El filtro de perspectiva (#219) controla quién la ve. **Recomendación**: incluirla en el evento; el FE decide UI.
+3. **Sincronía vs evento Spring**: ejecutar dentro de `joinMatch()` sincrónicamente. La operación es ms (shuffle + reparto), no justifica `@EventListener` async ni complicar la transacción.
+
+### Tests obligatorios (DoD)
+
+- Setup happy path: ambos con ≥1 Básico al primer robo → no mulligan, 7 en mano, 6 premios, 1 Activo, ≥0 Banca, transición a ACTIVE.
+- Mulligan simple: P1 sin Básico → declara mulligan → P2 roba +1 → ambos OK.
+- Mulligan múltiple: 3 mulligans consecutivos del mismo jugador → oponente roba +3.
+- Mulligan paralelo: ambos sin Básicos en el primer intento → ambos rebarajan.
+- Coin flip determinista (inyectar `CoinFlipper` fake).
+- Exactamente 6 premios en cada jugador y deck restante = deck size - 7 - 6.
+- Transición de `MatchStatus.SETUP` → `ACTIVE` queda persistida.
+- **Cobertura ≥ 90%** del `MatchSetupService` (regla crítica de motor).
+
+### Patrones GoF aplicados
+
+- **Facade** — `MatchSetupService.run()` esconde shuffle + draw + mulligan + placement + premios + coin flip.
+- **State** — transición `SETUP → ACTIVE` modelada en el enum `MatchState` (ya existente).
+- **Strategy** — `CoinFlipper` y `DeckShuffler` (ya inyectables).
+
+### Dependencias
+
+- **Upstream**: ✅ todo cerrado. Usa `DeckShuffler`, `CoinFlipper`, `CardRegistry`, `MatchEventPublisher` (#218), persistence listener (#221), `MatchStatus.SETUP`.
+- **Downstream (bloquea)**:
+  - **F6 Ventana B** — `MB-02..12` (tablero) consume `MatchState` ya seteado.
+  - **F7** — IT de "partida completa, mulligan múltiple" (línea 645) no pueden escribirse sin esto.
+
+### Definition of Done
+
+- Una vez que P2 hace join, el match pasa a `ACTIVE` automáticamente con: ambos jugadores con Activo + Banca, 6 premios cada uno, mano post-mulligan con ≥1 Básico, `currentPlayer` definido por coin flip, `turnNumber=1`, `currentPhase=DRAW`.
+- `mvn clean verify` verde, JaCoCo ≥ 90% en `MatchSetupService`, ≥ 80% global.
+- Snapshot post-setup persistido por listener de #221.
+- Evento broadcasteado por #218; el FE recibe `MatchSetupCompletedEvent` y entra al tablero.
+
+---
+
 ## Fase 6 — Rediseño Frontend (Overworld GBA) + Tablero jugable (deadline 2026-06-21)
 
 **Objetivo**: el frontend se rehace bajo el **nuevo diseño** de la rama `frontend-design`: overworld estilo Pokémon FRLG en **Phaser 3** embebido en Angular, **toda la UI en DOM con estética GBA** (un único design system, ver [design-system.md](./design-system.md)), y el **tablero de partida jugable** sobre el WebSocket de Fase 5. Los 7 convergen.
