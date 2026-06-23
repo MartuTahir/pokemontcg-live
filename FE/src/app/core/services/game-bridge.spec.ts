@@ -71,12 +71,14 @@ describe('GameBridge', () => {
   it('toggles the deck builder overlay', () => {
     const b = bridge();
 
-    b.openDeckBuilder();
+    b.openDeckBuilder(7);
     expect(b.deckBuilderOpen()).toBeTrue();
+    expect(b.deckBuilderId()).toBe(7);
     expect(b.inputEnabled()).toBeFalse();
 
     b.closeDeckBuilder();
     expect(b.deckBuilderOpen()).toBeFalse();
+    expect(b.deckBuilderId()).toBeNull();
   });
 
   it('queues a teleport request and clears it once consumed', () => {

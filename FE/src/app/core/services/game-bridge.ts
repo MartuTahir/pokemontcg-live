@@ -52,6 +52,10 @@ export class GameBridge {
   private readonly _deckBuilderOpen = signal(false);
   readonly deckBuilderOpen = this._deckBuilderOpen.asReadonly();
 
+  /** Deck being edited by the builder; null means create a new deck. */
+  private readonly _deckBuilderId = signal<number | null>(null);
+  readonly deckBuilderId = this._deckBuilderId.asReadonly();
+
   /** Pending teleport the scene must perform, or `null`. UI/scene → scene. */
   private readonly _teleportRequest = signal<TeleportTarget | null>(null);
   readonly teleportRequest = this._teleportRequest.asReadonly();
@@ -93,7 +97,8 @@ export class GameBridge {
   }
 
   /** Nurse NPC: ask the UI to open the deck builder. */
-  openDeckBuilder(): void {
+  openDeckBuilder(deckId: number | null = null): void {
+    this._deckBuilderId.set(deckId);
     this._deckBuilderOpen.set(true);
   }
 
@@ -117,6 +122,7 @@ export class GameBridge {
   /** UI closed the deck builder overlay. */
   closeDeckBuilder(): void {
     this._deckBuilderOpen.set(false);
+    this._deckBuilderId.set(null);
   }
 
   // --- Cierre genérico (ESC handler) ---------------------------------------

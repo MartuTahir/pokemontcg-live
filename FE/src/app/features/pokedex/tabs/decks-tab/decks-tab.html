@@ -12,6 +12,13 @@
     </div>
 
     <div class="decks-detail__footer">
+      <gba-button
+        variant="primary"
+        (pressed)="editFocused()"
+        data-testid="edit"
+      >
+        EDITAR
+      </gba-button>
       <gba-button (pressed)="back()" data-testid="back">REGRESAR</gba-button>
     </div>
   </div>

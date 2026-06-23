@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 
 import { CardService } from '../../../core/services/card.service';
 import { DeckService } from '../../../core/services/deck.service';
+import { GameBridge } from '../../../core/services/game-bridge';
 import type { Card } from '../../../shared/models/card.model';
 import type { DeckDetail, DeckValidationResult } from '../../../shared/models/deck.model';
 import type { DraftLine } from '../domain/deck-draft';
@@ -21,6 +22,13 @@ const STUB_CARD: Card = {
   imageUrl: '',
   setCode: 'xy1',
   attacks: [],
+};
+
+const ENERGY_CARD: Card = {
+  ...STUB_CARD,
+  id: 'xy1-90',
+  name: 'Energía Planta',
+  type: 'ENERGIA_BASICA',
 };
 
 interface ComponentUnderTest {
@@ -44,9 +52,10 @@ describe('DeckBuilderOverlay', () => {
   let component: ComponentUnderTest;
   let deckServiceSpy: jasmine.SpyObj<DeckService>;
   let cardServiceSpy: jasmine.SpyObj<CardService>;
+  let bridge: GameBridge;
 
   beforeEach(async () => {
-    deckServiceSpy = jasmine.createSpyObj('DeckService', ['create', 'update', 'validate']);
+    deckServiceSpy = jasmine.createSpyObj('DeckService', ['get', 'create', 'update', 'validate']);
     cardServiceSpy = jasmine.createSpyObj('CardService', ['searchCards']);
     cardServiceSpy.searchCards.and.returnValue(
       of({ content: [], page: 1, size: 100, total: 0 }),
@@ -64,6 +73,7 @@ describe('DeckBuilderOverlay', () => {
 
     fixture = TestBed.createComponent(DeckBuilderOverlay);
     component = fixture.componentInstance as unknown as ComponentUnderTest;
+    bridge = TestBed.inject(GameBridge);
     fixture.detectChanges();
   });
 
@@ -155,6 +165,32 @@ describe('DeckBuilderOverlay', () => {
     component.save();
     expect(deckServiceSpy.create).toHaveBeenCalledOnceWith(
       jasmine.objectContaining({ name: 'Mi mazo' }),
+    );
+  });
+
+  it('carga un mazo existente y lo guarda mediante update', async () => {
+    const existing: DeckDetail = {
+      id: 7,
+      name: 'Mazo existente',
+      lines: [
+        { card: STUB_CARD, quantity: 4 },
+        { card: ENERGY_CARD, quantity: 56 },
+      ],
+    };
+    deckServiceSpy.get.and.returnValue(of(existing));
+    deckServiceSpy.update.and.returnValue(of(existing));
+    deckServiceSpy.validate.and.returnValue(of({ valid: true, violations: [] }));
+
+    bridge.openDeckBuilder(7);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(deckServiceSpy.get).toHaveBeenCalledOnceWith(7);
+    component.save();
+    expect(deckServiceSpy.update).toHaveBeenCalledOnceWith(
+      7,
+      jasmine.objectContaining({ name: 'Mazo existente' }),
     );
   });
 });

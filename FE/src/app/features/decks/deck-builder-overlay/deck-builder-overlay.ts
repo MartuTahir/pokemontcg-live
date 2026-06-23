@@ -3,10 +3,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  effect,
   HostListener,
   computed,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, expand, reduce } from 'rxjs';
@@ -151,6 +153,13 @@ export class DeckBuilderOverlay {
 
   constructor() {
     this.loadCatalog();
+
+    effect(() => {
+      const id = this.bridge.deckBuilderId();
+      if (id !== null && id !== untracked(this.deckId)) {
+        this.loadDeck(id);
+      }
+    });
   }
 
   @HostListener('document:keydown.control.z', ['$event'])
@@ -249,6 +258,29 @@ export class DeckBuilderOverlay {
       .subscribe({
         next: (result) => this.serverViolations.set(result.violations),
         error: () => undefined,
+      });
+  }
+
+  /** Hydrates the draft from an existing deck before updating it. */
+  private loadDeck(id: number): void {
+    this.deckService
+      .get(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (detail) => {
+          const draft = new Map<string, DraftLine>();
+          for (const line of detail.lines) {
+            draft.set(line.card.id, { card: line.card, quantity: line.quantity });
+          }
+          this.deckId.set(detail.id);
+          this.name.set(detail.name);
+          this._draft.set(draft);
+          this.stack.reset();
+          this.syncUndoRedo();
+          this.serverViolations.set([]);
+          this.activeTab.set('deck');
+        },
+        error: () => this.error.set(true),
       });
   }
 

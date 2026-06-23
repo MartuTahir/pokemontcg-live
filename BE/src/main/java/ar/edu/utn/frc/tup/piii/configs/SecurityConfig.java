@@ -71,7 +71,8 @@ public class SecurityConfig {
                                 // sino en el frame CONNECT; el JwtChannelInterceptor valida
                                 // la conexión recién ahí. Si pidiéramos auth a nivel HTTP
                                 // bloquearíamos el upgrade antes de poder leer el token.
-                                "/ws/**"
+                                "/ws/**",
+                                "/error"
                         ).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(eh -> eh.authenticationEntryPoint(restAuthenticationEntryPoint))
