@@ -1,0 +1,14 @@
+<gba-modal
+  [open]="open()"
+  [chromeless]="true"
+  label="Vista ampliada de la carta"
+  (closed)="onClose()"
+>
+  <!-- Esqueleto MB-01: marco de carta ampliada. El render de la MatchCard
+       real (sprite, nombre, HP, ataques) lo proyecta MB-03 acá adentro. -->
+  <div
+    class="card-preview__frame"
+    data-testid="card-preview-frame"
+    aria-hidden="true"
+  ></div>
+</gba-modal>

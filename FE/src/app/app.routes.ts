@@ -60,14 +60,13 @@ export const routes: Routes = [
     ],
   },
   {
-    // Stub temporal del tablero hasta que aterrice MB-01 (Ventana B). El
-    // handoff de FD-21 navega acá cuando una mesa pasa a SETUP; reemplazar
-    // por el tablero real cuando esté.
+    // MB-01 — tablero estático (mocks) que reemplaza al stub de FD-21. El
+    // render real del stream WS aterriza en MB-02 (Ventana B).
     path: 'match/:id',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/match/match-board-stub/match-board-stub').then(
-        (m) => m.MatchBoardStub,
+      import('./features/match/match-board/match-board').then(
+        (m) => m.MatchBoard,
       )
   },
   {

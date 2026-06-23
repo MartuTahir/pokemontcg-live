@@ -1,0 +1,20 @@
+<span class="hp-bar__label" aria-hidden="true">PS</span>
+
+<div
+  class="hp-bar__track"
+  role="progressbar"
+  [attr.aria-valuenow]="current()"
+  [attr.aria-valuemin]="0"
+  [attr.aria-valuemax]="max()"
+  [attr.aria-label]="'PS ' + current() + ' de ' + max()"
+>
+  <div
+    class="hp-bar__fill"
+    data-testid="hp-bar-fill"
+    [style.width]="fillWidth()"
+  ></div>
+</div>
+
+<span class="hp-bar__numbers" data-testid="hp-bar-numbers">
+  {{ current() }}/{{ max() }}
+</span>
