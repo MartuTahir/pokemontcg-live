@@ -22,6 +22,9 @@ export interface DialogPayload {
 /** How the matchmaking overlay (FD-21) should open. */
 export type MatchmakingMode = 'browse' | 'create';
 
+/** Pokédex section selected when the overlay opens. */
+export type PokedexTab = 'profile' | 'storage' | 'decks';
+
 /** Destinations the teleport can target. */
 export type TeleportTarget = 'centro' | 'gym' | 'pewter';
 
@@ -43,6 +46,9 @@ export class GameBridge {
   /** Whether the Pokédex overlay (FD-19) is open. */
   private readonly _pokedexOpen = signal(false);
   readonly pokedexOpen = this._pokedexOpen.asReadonly();
+
+  private readonly _pokedexTab = signal<PokedexTab>('storage');
+  readonly pokedexTab = this._pokedexTab.asReadonly();
 
   /** Active matchmaking mode (FD-21), or `null` when closed. */
   private readonly _matchmaking = signal<MatchmakingMode | null>(null);
@@ -87,8 +93,14 @@ export class GameBridge {
   }
 
   /** Touch input / `P` key: ask the UI to open the Pokédex. */
-  openPokedex(): void {
+  openPokedex(tab: PokedexTab = 'storage'): void {
+    this._pokedexTab.set(tab);
     this._pokedexOpen.set(true);
+  }
+
+  /** Switches the visible Pokédex section without closing the overlay. */
+  selectPokedexTab(tab: PokedexTab): void {
+    this._pokedexTab.set(tab);
   }
 
   /** Matchmaking NPC: ask the UI to open the matchmaking overlay. */

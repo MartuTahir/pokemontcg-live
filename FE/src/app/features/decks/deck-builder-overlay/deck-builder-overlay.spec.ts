@@ -192,5 +192,8 @@ describe('DeckBuilderOverlay', () => {
       7,
       jasmine.objectContaining({ name: 'Mazo existente' }),
     );
+    expect(bridge.deckBuilderOpen()).toBeFalse();
+    expect(bridge.pokedexOpen()).toBeTrue();
+    expect(bridge.pokedexTab()).toBe('decks');
   });
 });

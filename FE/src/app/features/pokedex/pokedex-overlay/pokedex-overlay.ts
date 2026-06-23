@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
 import { GameBridge } from '../../../core/services/game-bridge';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
@@ -8,8 +8,6 @@ import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-ta
 import { PokedexDecksTab } from '../tabs/decks-tab/decks-tab';
 import { PokedexProfileTab } from '../tabs/profile-tab/profile-tab';
 import { PokedexStorageTab } from '../tabs/storage-tab/storage-tab';
-
-type PokedexTab = 'profile' | 'storage' | 'decks';
 
 /**
  * Pokédex overlay (issue #238, FD-19). Full-screen GBA modal opened from the
@@ -45,9 +43,11 @@ export class PokedexOverlay {
     { id: 'profile', label: 'Perfil' },
   ];
 
-  protected readonly activeTab = signal<PokedexTab>('storage');
+  protected readonly activeTab = this.bridge.pokedexTab;
 
   protected selectTab(id: string): void {
-    this.activeTab.set(id as PokedexTab);
+    if (id === 'profile' || id === 'storage' || id === 'decks') {
+      this.bridge.selectPokedexTab(id);
+    }
   }
 }

@@ -238,6 +238,11 @@ export class DeckBuilderOverlay {
         this.saved.set(true);
         this.stack.reset();
         this.syncUndoRedo();
+        if (id !== null) {
+          this.bridge.closeDeckBuilder();
+          this.bridge.openPokedex('decks');
+          return;
+        }
         this.confirmWithServer(detail.id);
       },
       error: (err: unknown) => {
