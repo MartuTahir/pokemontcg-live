@@ -3,23 +3,34 @@ import { of } from 'rxjs';
 
 import { DeckService } from '../../../../core/services/deck.service';
 import { GameBridge } from '../../../../core/services/game-bridge';
-import { Deck } from '../../../../shared/models/deck.model';
+import { Deck, DeckDetail } from '../../../../shared/models/deck.model';
 import { PokedexDecksTab } from './decks-tab';
 
 describe('PokedexDecksTab (#238)', () => {
   let fixture: ComponentFixture<PokedexDecksTab>;
-  let bridge: { closePokedex: jasmine.Spy; requestTeleport: jasmine.Spy };
+  let bridge: {
+    closePokedex: jasmine.Spy;
+    requestTeleport: jasmine.Spy;
+    openDeckBuilder: jasmine.Spy;
+  };
 
   function configure(decks: Deck[]): void {
     bridge = {
       closePokedex: jasmine.createSpy('closePokedex'),
       requestTeleport: jasmine.createSpy('requestTeleport'),
+      openDeckBuilder: jasmine.createSpy('openDeckBuilder'),
     };
     TestBed.configureTestingModule({
       imports: [PokedexDecksTab],
       providers: [
         { provide: GameBridge, useValue: bridge },
-        { provide: DeckService, useValue: { list: () => of(decks), get: () => of(null) } },
+        {
+          provide: DeckService,
+          useValue: {
+            list: () => of(decks),
+            get: (id: number) => of({ id, name: decks[0]?.name ?? '', lines: [] } as DeckDetail),
+          },
+        },
       ],
     });
   }
@@ -58,5 +69,17 @@ describe('PokedexDecksTab (#238)', () => {
     build();
 
     expect(el('empty')).not.toBeNull();
+  });
+
+  it('opens the selected deck in edit mode', () => {
+    configure([{ id: 7, name: 'Mono Fuego', cardCount: 60 }]);
+    build();
+
+    el('deck-inspect-7')!.querySelector('button')!.click();
+    fixture.detectChanges();
+    el('edit')!.querySelector('button')!.click();
+
+    expect(bridge.closePokedex).toHaveBeenCalled();
+    expect(bridge.openDeckBuilder).toHaveBeenCalledOnceWith(7);
   });
 });

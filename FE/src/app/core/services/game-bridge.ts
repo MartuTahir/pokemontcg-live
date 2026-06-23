@@ -22,6 +22,9 @@ export interface DialogPayload {
 /** How the matchmaking overlay (FD-21) should open. */
 export type MatchmakingMode = 'browse' | 'create';
 
+/** Pokédex section selected when the overlay opens. */
+export type PokedexTab = 'profile' | 'storage' | 'decks';
+
 /** Destinations the teleport can target. */
 export type TeleportTarget = 'centro' | 'gym' | 'pewter';
 
@@ -44,6 +47,9 @@ export class GameBridge {
   private readonly _pokedexOpen = signal(false);
   readonly pokedexOpen = this._pokedexOpen.asReadonly();
 
+  private readonly _pokedexTab = signal<PokedexTab>('storage');
+  readonly pokedexTab = this._pokedexTab.asReadonly();
+
   /** Active matchmaking mode (FD-21), or `null` when closed. */
   private readonly _matchmaking = signal<MatchmakingMode | null>(null);
   readonly matchmaking = this._matchmaking.asReadonly();
@@ -51,6 +57,10 @@ export class GameBridge {
   /** Whether the deck builder overlay (FD-20) is open. */
   private readonly _deckBuilderOpen = signal(false);
   readonly deckBuilderOpen = this._deckBuilderOpen.asReadonly();
+
+  /** Deck being edited by the builder; null means create a new deck. */
+  private readonly _deckBuilderId = signal<number | null>(null);
+  readonly deckBuilderId = this._deckBuilderId.asReadonly();
 
   /** Pending teleport the scene must perform, or `null`. UI/scene → scene. */
   private readonly _teleportRequest = signal<TeleportTarget | null>(null);
@@ -83,8 +93,14 @@ export class GameBridge {
   }
 
   /** Touch input / `P` key: ask the UI to open the Pokédex. */
-  openPokedex(): void {
+  openPokedex(tab: PokedexTab = 'storage'): void {
+    this._pokedexTab.set(tab);
     this._pokedexOpen.set(true);
+  }
+
+  /** Switches the visible Pokédex section without closing the overlay. */
+  selectPokedexTab(tab: PokedexTab): void {
+    this._pokedexTab.set(tab);
   }
 
   /** Matchmaking NPC: ask the UI to open the matchmaking overlay. */
@@ -93,7 +109,8 @@ export class GameBridge {
   }
 
   /** Nurse NPC: ask the UI to open the deck builder. */
-  openDeckBuilder(): void {
+  openDeckBuilder(deckId: number | null = null): void {
+    this._deckBuilderId.set(deckId);
     this._deckBuilderOpen.set(true);
   }
 
@@ -117,6 +134,7 @@ export class GameBridge {
   /** UI closed the deck builder overlay. */
   closeDeckBuilder(): void {
     this._deckBuilderOpen.set(false);
+    this._deckBuilderId.set(null);
   }
 
   // --- Cierre genérico (ESC handler) ---------------------------------------

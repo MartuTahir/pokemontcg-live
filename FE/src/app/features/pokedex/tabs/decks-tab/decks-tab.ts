@@ -71,6 +71,15 @@ export class PokedexDecksTab {
   }
 
   /** H3: closes the Pokédex and walks the trainer to the Centro Pokémon. */
+  /** Opens the selected deck in the builder and closes the Pokédex overlay. */
+  protected editFocused(): void {
+    const deck = this.focused();
+    if (deck === null) return;
+
+    this.bridge.closePokedex();
+    this.bridge.openDeckBuilder(deck.id);
+  }
+
   protected goToCentro(): void {
     this.bridge.closePokedex();
     this.bridge.requestTeleport('centro');

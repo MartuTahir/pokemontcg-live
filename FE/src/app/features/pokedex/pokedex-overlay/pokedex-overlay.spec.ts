@@ -22,7 +22,9 @@ describe('PokedexOverlay (#238)', () => {
           useValue: {
             pokedexUnlocked: unlocked,
             pokedexOpen: signal(true),
+            pokedexTab: signal('storage'),
             closePokedex: jasmine.createSpy('closePokedex'),
+            selectPokedexTab: jasmine.createSpy('selectPokedexTab'),
           },
         },
         // Consumed once the (unlocked) tabs render.

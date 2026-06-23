@@ -48,9 +48,13 @@ describe('GameBridge', () => {
   it('toggles the Pokédex overlay and pauses input', () => {
     const b = bridge();
 
-    b.openPokedex();
+    b.openPokedex('decks');
     expect(b.pokedexOpen()).toBeTrue();
+    expect(b.pokedexTab()).toBe('decks');
     expect(b.inputEnabled()).toBeFalse();
+
+    b.selectPokedexTab('profile');
+    expect(b.pokedexTab()).toBe('profile');
 
     b.closePokedex();
     expect(b.pokedexOpen()).toBeFalse();
@@ -71,12 +75,14 @@ describe('GameBridge', () => {
   it('toggles the deck builder overlay', () => {
     const b = bridge();
 
-    b.openDeckBuilder();
+    b.openDeckBuilder(7);
     expect(b.deckBuilderOpen()).toBeTrue();
+    expect(b.deckBuilderId()).toBe(7);
     expect(b.inputEnabled()).toBeFalse();
 
     b.closeDeckBuilder();
     expect(b.deckBuilderOpen()).toBeFalse();
+    expect(b.deckBuilderId()).toBeNull();
   });
 
   it('queues a teleport request and clears it once consumed', () => {

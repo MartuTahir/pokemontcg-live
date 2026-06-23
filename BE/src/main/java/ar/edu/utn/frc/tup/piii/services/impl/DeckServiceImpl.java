@@ -78,6 +78,9 @@ public class DeckServiceImpl implements DeckService {
         // properly. Re-assigning with setCards(...) breaks orphan removal under
         // cascade=ALL + orphanRemoval=true and leaves stale rows in deck_cards.
         deck.getCards().clear();
+        // Flush orphan removals before creating replacement rows with the
+        // same (deck_id, card_id) identifier in Hibernate's persistence context.
+        deckRepository.flush();
         attachLines(deck, request, cards);
         runDeckValidator(deck);
         // No explicit save: the entity is managed in this transaction, so
