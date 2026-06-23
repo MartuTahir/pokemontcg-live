@@ -72,3 +72,24 @@
   background: var(--prize-pip-gold);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
 }
+
+// Mobile: apila verticalmente para entrar en el flanco angosto (~64-78px).
+@media (max-width: 639.98px) {
+  :host {
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .player-profile__avatar {
+    --gba-avatar-size: 26px;
+    --gba-avatar-initial-size: 10px;
+  }
+
+  .player-profile__name {
+    max-width: 52px;
+    font-size: 8px;
+    text-align: center;
+  }
+}

@@ -95,4 +95,14 @@ export class MatchBoard {
   closePreview(): void {
     this.previewOpen.set(false);
   }
+
+  // ---------------------------------------------------------------------------
+  // Side panel (Registro/Chat + turno/Finalizar) — en desktop está siempre
+  // visible; en tablet/mobile colapsa y se despliega con un toggle (flecha).
+  // ---------------------------------------------------------------------------
+  readonly sidePanelOpen = signal(false);
+
+  toggleSidePanel(): void {
+    this.sidePanelOpen.update((open) => !open);
+  }
 }

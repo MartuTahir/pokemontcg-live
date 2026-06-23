@@ -152,8 +152,25 @@
     </div>
   </section>
 
+  <!-- Toggle del panel — solo visible en tablet/mobile (CSS). En desktop el
+       panel está siempre desplegado y este botón se oculta. -->
+  <button
+    type="button"
+    class="match-board__side-toggle"
+    [class.match-board__side-toggle--open]="sidePanelOpen()"
+    (click)="toggleSidePanel()"
+    [attr.aria-expanded]="sidePanelOpen()"
+    aria-controls="match-board-side"
+    aria-label="Registro y chat del combate"
+    data-testid="match-board-side-toggle"
+  >
+    <span aria-hidden="true">{{ sidePanelOpen() ? '▶' : '◀' }}</span>
+  </button>
+
   <aside
+    id="match-board-side"
     class="match-board__side"
+    [class.match-board__side--open]="sidePanelOpen()"
     aria-label="Panel lateral — registro y chat"
     data-testid="match-board-side"
   >

@@ -261,6 +261,17 @@ describe('MatchBoard (MB-01)', () => {
     expect(previewFrame()).not.toBeNull();
   });
 
+  it('arranca con el side panel colapsado (mobile/tablet)', () => {
+    expect(fixture.componentInstance.sidePanelOpen()).toBeFalse();
+  });
+
+  it('alterna el side panel con toggleSidePanel()', () => {
+    fixture.componentInstance.toggleSidePanel();
+    expect(fixture.componentInstance.sidePanelOpen()).toBeTrue();
+    fixture.componentInstance.toggleSidePanel();
+    expect(fixture.componentInstance.sidePanelOpen()).toBeFalse();
+  });
+
   it('cierra el preview cuando el overlay lo pide', () => {
     fixture.componentInstance.openPreview();
     fixture.detectChanges();
