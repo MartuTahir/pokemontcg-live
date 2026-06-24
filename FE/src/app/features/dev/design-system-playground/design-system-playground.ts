@@ -13,6 +13,8 @@ import { GbaDpad, GbaDpadDirection } from '../../../shared/ui-gba/gba-dpad/gba-d
 import { GbaEnergyIcon, EnergyIconSize } from '../../../shared/ui-gba/gba-energy-icon/gba-energy-icon';
 import { GbaModal } from '../../../shared/ui-gba/gba-modal/gba-modal';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
+import { GbaToast } from '../../../shared/ui-gba/gba-toast/gba-toast';
+import { GbaToastService, type GbaToastType } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import { ELEMENT_TYPES } from '../../../shared/models/card.model';
 
 /**
@@ -21,7 +23,7 @@ import { ELEMENT_TYPES } from '../../../shared/models/card.model';
  */
 @Component({
   selector: 'app-design-system-playground',
-  imports: [CardCell, CardDetail, GbaAvatar, GbaBox, GbaButton, GbaChip, GbaDialog, GbaDpad, GbaEnergyIcon, GbaModal, GbaTabs],
+  imports: [CardCell, CardDetail, GbaAvatar, GbaBox, GbaButton, GbaChip, GbaDialog, GbaDpad, GbaEnergyIcon, GbaModal, GbaTabs, GbaToast],
   templateUrl: './design-system-playground.html',
   styleUrl: './design-system-playground.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +36,8 @@ export class DesignSystemPlayground {
   readonly demoUsernames = ['juan', 'Ana', 'Leo', 'Sol', 'Martín', 'juanetecosmic'];
   /** GbaDialog (FD-16) mirrors this bridge, so the demo drives it through it. */
   private readonly bridge = inject(GameBridge);
+  /** GbaToast (MB-07) lee la cola de este servicio; el demo lo alimenta. */
+  private readonly toasts = inject(GbaToastService);
 
   // Cartas de muestra para card-cell + card-detail.
   readonly demoCards: readonly Card[] = [
@@ -141,6 +145,16 @@ export class DesignSystemPlayground {
 
   clearFocusedCard(): void {
     this.focusedDemoCard.set(null);
+  }
+
+  /** Demo del `<gba-toast>` (MB-07): encola un toast de la severidad pedida. */
+  showToast(type: GbaToastType): void {
+    const messages: Record<GbaToastType, string> = {
+      info: 'Tu rival se está preparando…',
+      warning: 'Te queda poco tiempo para mover.',
+      error: 'No podés adjuntar dos herramientas al mismo Pokémon.',
+    };
+    this.toasts.show(messages[type], type);
   }
 
   /*

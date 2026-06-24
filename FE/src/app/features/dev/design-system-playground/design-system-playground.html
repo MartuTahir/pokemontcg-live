@@ -199,4 +199,21 @@
       </div>
     }
   </section>
+
+  <section class="playground__section" aria-labelledby="ds-toast">
+    <h2 id="ds-toast" class="playground__heading">gba-toast</h2>
+    <p class="playground__hint">
+      MB-07 · notificaciones in-game. Stack de hasta 3 (descarta el más viejo),
+      auto-dismiss a los 3 s y slide-in retro. Los <code>ACTION_REJECTED</code>
+      del WS disparan un toast de error automáticamente.
+    </p>
+    <div class="playground__row">
+      <gba-button (pressed)="showToast('info')">Toast info</gba-button>
+      <gba-button (pressed)="showToast('warning')">Toast warning</gba-button>
+      <gba-button (pressed)="showToast('error')">Toast error</gba-button>
+    </div>
+  </section>
+
+  <!-- Stack global: una sola instancia escucha la cola del GbaToastService. -->
+  <gba-toast />
 </main>
