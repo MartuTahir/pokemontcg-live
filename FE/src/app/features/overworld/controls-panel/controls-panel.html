@@ -1,0 +1,16 @@
+<gba-box class="controls-panel" role="complementary" aria-label="Controles del juego">
+  <h2 class="controls-panel__title">Controles</h2>
+
+  <ul class="controls-panel__list">
+    @for (hint of hints; track hint.label) {
+      <li class="controls-panel__row">
+        <span class="controls-panel__keys">
+          @for (key of hint.keys; track key) {
+            <kbd class="controls-panel__key">{{ key }}</kbd>
+          }
+        </span>
+        <span class="controls-panel__label">{{ hint.label }}</span>
+      </li>
+    }
+  </ul>
+</gba-box>

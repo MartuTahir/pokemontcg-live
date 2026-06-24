@@ -3,7 +3,16 @@
   [class.has-overlay]="!bridge.inputEnabled()"
   data-testid="overworld-shell"
 >
-  <app-game-host />
+  <!-- Juego + cheat-sheet de teclas, centrados como un solo grupo. El stage
+       aísla el layout flex; los overlays (fixed/absolute) cuelgan del shell. -->
+  <div class="overworld-shell__stage">
+    <app-game-host />
+
+    <!-- Controles solo en desktop; en táctil el jugador usa <app-touch-controls>. -->
+    @if (!showTouchControls) {
+      <app-controls-panel />
+    }
+  </div>
 
   @if (showTouchControls) {
     <app-touch-controls />

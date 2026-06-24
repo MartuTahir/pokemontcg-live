@@ -18,6 +18,7 @@ import { GbaDialog } from '../../../shared/ui-gba/gba-dialog/gba-dialog';
 import { MatchmakingOverlay } from '../../matchmaking/matchmaking-overlay/matchmaking-overlay';
 import { PokedexOverlay } from '../../pokedex/pokedex-overlay/pokedex-overlay';
 import { DeckBuilderOverlay } from '../../decks/deck-builder-overlay/deck-builder-overlay';
+import { ControlsPanel } from '../controls-panel/controls-panel';
 import { GameHost } from '../game-host/game-host';
 import { TouchControls } from '../touch-controls/touch-controls';
 
@@ -38,6 +39,7 @@ import { TouchControls } from '../touch-controls/touch-controls';
   selector: 'app-overworld-shell',
   imports: [
     GameHost,
+    ControlsPanel,
     TouchControls,
     PokedexOverlay,
     DeckBuilderOverlay,
