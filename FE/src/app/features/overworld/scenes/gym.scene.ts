@@ -1,5 +1,6 @@
 import { GYM_OWNED_KEYS, GYM_TILEMAP, queueGymAssets } from './gym-assets';
 import { LocationConfig, LocationScene } from './location-scene';
+import { GYM_NPCS } from './npc/npc-config';
 
 /** Gym / Trainer Fan Club configuration for the shared {@link LocationScene}. */
 const GYM_CONFIG: LocationConfig = {
@@ -12,6 +13,7 @@ const GYM_CONFIG: LocationConfig = {
   playerTexture: 'player_m',
   // The single door leads back out to Pewter.
   exits: [{ door: 'exit_door', target: 'pewter' }],
+  npcs: GYM_NPCS,
   queueAssets: queueGymAssets,
   ownedKeys: GYM_OWNED_KEYS,
 };

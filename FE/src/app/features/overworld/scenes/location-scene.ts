@@ -3,9 +3,22 @@ import * as Phaser from 'phaser';
 import { InputStrategy } from '../../../core/input/input-strategy';
 import { GameBridge, TeleportTarget } from '../../../core/services/game-bridge';
 
+import { Interactable, MapInteractable } from './npc/interactable';
+import { Npc } from './npc/npc';
+import { LocationNpcs } from './npc/npc-config';
+import { NpcInteractor } from './npc/npc-interactor';
+import { NpcPool } from './npc/npc-pool';
 import { AssetLoader } from './pewter-assets';
 import { Player } from './player/player';
 import { OVERHEAD_DEPTH } from './player/player-depth';
+
+/** Registry key for the game-scoped NPC pool (FD-13 Object Pool). */
+const NPC_POOL_KEY = 'npcPool';
+
+/** A Tiled object with real extent (a rectangle) rather than a point marker. */
+function isRect(obj: { width?: number; height?: number }): boolean {
+  return (obj.width ?? 0) > 0 && (obj.height ?? 0) > 0;
+}
 
 /** Camera fade duration when crossing a door (FD-14: "fade out corto ~150ms"). */
 const FADE_MS = 150;
@@ -49,6 +62,8 @@ export interface LocationConfig {
   playerTexture: string;
   /** Door triggers out of this scene. */
   exits: readonly SceneExit[];
+  /** NPCs and interactable objects placed from the map (FD-13). Default: none. */
+  npcs?: LocationNpcs;
   /** Queue this location's assets for lazy load (§2.4). */
   queueAssets(load: AssetLoader): void;
   /**
@@ -177,6 +192,10 @@ export abstract class LocationScene extends Phaser.Scene {
   protected bridge?: GameBridge;
 
   private activeInput?: InputStrategy;
+  /** NPCs live in this scene, borrowed from the game-scoped pool (FD-13). */
+  private npcs: Npc[] = [];
+  /** Drives `interact` against the NPCs/objects this scene placed (FD-13). */
+  private interactor?: NpcInteractor;
   /** Source scene key the teleport passed in; selects the spawn point. */
   private spawnFrom?: string;
   /** Door tile rectangles, resolved once in {@link create}. */
@@ -220,12 +239,18 @@ export abstract class LocationScene extends Phaser.Scene {
     // Free this scene's own assets when it stops (§2.4 — only the active scene
     // stays in memory). No-op for the resident hub (no ownedKeys). `events` is
     // absent on a bare scene in unit tests, hence the optional chain.
-    this.events?.once(Phaser.Scenes.Events.SHUTDOWN, () => this.unloadOwnedAssets());
+    this.events?.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.releaseNpcs();
+      this.unloadOwnedAssets();
+    });
   }
 
-  /** Phaser game loop: advance the player, flush input, then check for teleports. */
-  override update(_time: number, delta: number): void {
+  /** Phaser game loop: advance the player and NPCs, handle interaction, then teleports. */
+  override update(time: number, delta: number): void {
     this.player?.step(delta);
+    for (const npc of this.npcs) npc.tick(time, delta);
+    // Interact is read BEFORE the input flush so `justPressed` is still live.
+    this.interactor?.update();
     this.activeInput?.update();
     this.checkTeleportRequest();
     this.checkExits();
@@ -307,7 +332,10 @@ export abstract class LocationScene extends Phaser.Scene {
 
     this.player = new Player(this, tileX, tileY, this.config.playerTexture, {
       input,
-      isBlocked: (x, y) => this.isBlocked(map, x, y),
+      // NPCs add no collision tile, so the player would walk through them — also
+      // treat any tile an NPC stands on as blocked (FD-13). NPCs are spawned just
+      // below, so this closure sees them by the time the player first moves.
+      isBlocked: (x, y) => this.isBlocked(map, x, y) || this.isNpcAt(x, y),
       isInputEnabled: () => bridge.inputEnabled(),
       isDialogActive: () => bridge.dialog() !== null,
     });
@@ -317,6 +345,122 @@ export abstract class LocationScene extends Phaser.Scene {
     // blurs the pixel-art (FD-12).
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
     this.cameras.main.setRoundPixels(true);
+
+    this.spawnNpcs(map, input, bridge);
+  }
+
+  // --- NPCs (FD-13) --------------------------------------------------------
+
+  /**
+   * Places this location's NPCs and interactable objects (FD-13).
+   *
+   * NPC sprites are borrowed from the game-scoped {@link NpcPool} so crossing a
+   * door recycles them instead of reallocating. Each NPC is anchored on its named
+   * Tiled object; rectangle objects (e.g. the Gym's empty table) become sprite-less
+   * {@link MapInteractable}s. The {@link NpcInteractor} then drives `interact`
+   * against the whole set, with the player as the facing source.
+   */
+  private spawnNpcs(
+    map: Phaser.Tilemaps.Tilemap,
+    input: InputStrategy,
+    bridge: GameBridge,
+  ): void {
+    const config = this.config.npcs;
+    if (!config || !this.player) return;
+
+    const pool = this.npcPool();
+    const interactables: Interactable[] = [];
+
+    for (const spec of config.npcs) {
+      const obj = map.findObject('objects', (o) => o.name === spec.object);
+      if (!obj) {
+        console.warn(`[${this.config.key}] NPC "${spec.object}" no encontrado en el mapa.`);
+        continue;
+      }
+      const npc = pool.acquire(this, {
+        textureKey: spec.textureKey,
+        tileX: Math.floor((obj.x ?? 0) / map.tileWidth),
+        tileY: Math.floor((obj.y ?? 0) / map.tileHeight),
+        facing: spec.facing,
+        routine: spec.routine,
+        onInteract: () => spec.interact(bridge),
+        deps: {
+          isBlocked: (x, y) => this.isBlocked(map, x, y),
+          isPaused: () => !bridge.inputEnabled(),
+        },
+      });
+      this.npcs.push(npc);
+      // A point NPC (professor, nurse) interacts on its own tile. An NPC anchored
+      // on a rectangle object (the Gym's staffed table spans several tiles) reacts
+      // from anywhere on the rectangle, so facing any edge of the table works.
+      interactables.push(
+        isRect(obj)
+          ? this.toMapInteractable(obj, map, () => npc.interact())
+          : npc,
+      );
+    }
+
+    for (const spec of config.objects) {
+      const obj = map.findObject('objects', (o) => o.name === spec.object);
+      if (!obj) {
+        console.warn(`[${this.config.key}] Objeto "${spec.object}" no encontrado en el mapa.`);
+        continue;
+      }
+      interactables.push(this.toMapInteractable(obj, map, () => spec.interact(bridge)));
+    }
+
+    this.interactor = new NpcInteractor(
+      input,
+      this.player,
+      () => bridge.inputEnabled(),
+      interactables,
+    );
+  }
+
+  /** Builds a rectangle interactable covering every tile a Tiled object spans. */
+  private toMapInteractable(
+    obj: { x?: number; y?: number; width?: number; height?: number },
+    map: Phaser.Tilemaps.Tilemap,
+    action: () => void,
+  ): MapInteractable {
+    const x = obj.x ?? 0;
+    const y = obj.y ?? 0;
+    const w = obj.width ?? 0;
+    const h = obj.height ?? 0;
+    const minTileX = Math.floor(x / map.tileWidth);
+    const minTileY = Math.floor(y / map.tileHeight);
+    return new MapInteractable(
+      minTileX,
+      minTileY,
+      w > 0 ? Math.floor((x + w - 1) / map.tileWidth) : minTileX,
+      h > 0 ? Math.floor((y + h - 1) / map.tileHeight) : minTileY,
+      action,
+    );
+  }
+
+  /** True when any NPC in this scene stands on the given tile (player collision). */
+  private isNpcAt(tileX: number, tileY: number): boolean {
+    return this.npcs.some((npc) => npc.occupies(tileX, tileY));
+  }
+
+  /** Returns the game-scoped NPC pool, creating it on first use (FD-13). */
+  private npcPool(): NpcPool {
+    let pool = this.registry.get(NPC_POOL_KEY) as NpcPool | undefined;
+    if (!pool) {
+      pool = new NpcPool();
+      this.registry.set(NPC_POOL_KEY, pool);
+    }
+    return pool;
+  }
+
+  /** Parks this scene's NPCs back in the pool on shutdown for the next visit. */
+  private releaseNpcs(): void {
+    const pool = this.registry.get(NPC_POOL_KEY) as NpcPool | undefined;
+    if (pool) {
+      for (const npc of this.npcs) pool.release(npc.texture.key, npc);
+    }
+    this.npcs = [];
+    this.interactor = undefined;
   }
 
   /** A tile blocks movement if it's off-map or painted on the collision layer. */

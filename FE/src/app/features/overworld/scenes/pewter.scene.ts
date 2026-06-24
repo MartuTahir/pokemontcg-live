@@ -4,6 +4,7 @@ import { DeckService } from '../../../core/services/deck.service';
 import { GameBridge } from '../../../core/services/game-bridge';
 
 import { LocationConfig, LocationScene, SceneExit } from './location-scene';
+import { PEWTER_NPCS } from './npc/npc-config';
 import {
   PEWTER_TILEMAP,
   PEWTER_TILESET_IMAGES,
@@ -51,6 +52,7 @@ const PEWTER_CONFIG: LocationConfig = {
     { door: 'npc_enfermera_door', target: 'centro' },
     { door: 'gym_door', target: 'gym', gated: true },
   ],
+  npcs: PEWTER_NPCS,
   queueAssets: queuePewterAssets,
 };
 

@@ -1,5 +1,6 @@
 import { CENTRO_OWNED_KEYS, CENTRO_TILEMAP, queueCentroAssets } from './centro-assets';
 import { LocationConfig, LocationScene } from './location-scene';
+import { CENTRO_NPCS } from './npc/npc-config';
 
 /** Centro Pokémon configuration for the shared {@link LocationScene} (FD-14). */
 const CENTRO_CONFIG: LocationConfig = {
@@ -12,6 +13,7 @@ const CENTRO_CONFIG: LocationConfig = {
   playerTexture: 'player_m',
   // The single door leads back out to Pewter.
   exits: [{ door: 'exit_door', target: 'pewter' }],
+  npcs: CENTRO_NPCS,
   queueAssets: queueCentroAssets,
   ownedKeys: CENTRO_OWNED_KEYS,
 };
