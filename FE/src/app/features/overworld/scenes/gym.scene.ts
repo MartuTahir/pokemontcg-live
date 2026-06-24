@@ -31,4 +31,10 @@ export class GymScene extends LocationScene {
   constructor() {
     super('gym');
   }
+
+  /** Reaching the Gym ends the onboarding hints (FD-13 onboarding). */
+  override create(): void {
+    super.create();
+    this.bridge?.markGymVisited();
+  }
 }

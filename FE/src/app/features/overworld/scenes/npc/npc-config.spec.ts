@@ -44,6 +44,18 @@ describe('NPC config (FD-13 wiring)', () => {
     expect(GYM_NPCS.objects[0].object).toBe('mesa_vacia');
   });
 
+  it('wires the Pewter signs to easter-egg dialogs', () => {
+    const signs = PEWTER_NPCS.objects.filter((o) => o.object.startsWith('cartel_'));
+    expect(signs.length).toBeGreaterThan(0);
+
+    const rec = fakeBridge();
+    signs.forEach((s) => s.interact(rec.bridge));
+
+    expect(rec.dialogs.length).toBe(signs.length);
+    // Every sign shows at least one line of flavour text.
+    rec.dialogs.forEach((d) => expect(d.lines.join(' ').length).toBeGreaterThan(10));
+  });
+
   it('the professor opens a dialog and unlocks the Pokédex on close', () => {
     const rec = fakeBridge();
 

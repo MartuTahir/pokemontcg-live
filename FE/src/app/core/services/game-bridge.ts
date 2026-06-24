@@ -5,6 +5,9 @@ import { TokenStorageService } from './token-storage.service';
 /** localStorage namespace for the per-user "Pokédex unlocked" flag. */
 const UNLOCK_KEY_PREFIX = 'pkm_pokedex_unlocked';
 
+/** localStorage namespace for the per-user "reached the Gym" flag (onboarding). */
+const GYM_VISITED_KEY_PREFIX = 'pkm_gym_visited';
+
 /** Payload the scene sends to the UI to render a dialog box (FD-16). */
 export interface DialogPayload {
   /** Who is speaking — an NPC id or display name. */
@@ -76,6 +79,13 @@ export class GameBridge {
    */
   private readonly _pokedexUnlocked = signal(this.readUnlocked());
   readonly pokedexUnlocked = this._pokedexUnlocked.asReadonly();
+
+  /**
+   * Whether the player has reached the Gym at least once. Ends the onboarding
+   * hints. Persisted per user, like {@link pokedexUnlocked}.
+   */
+  private readonly _gymVisited = signal(this.readGymVisited());
+  readonly gymVisited = this._gymVisited.asReadonly();
 
   /**
    * Whether the scene should accept player input. Goes `false` while any
@@ -207,14 +217,28 @@ export class GameBridge {
     localStorage.setItem(this.storageKey(), 'true');
   }
 
+  /** The Gym scene calls this on first entry; ends the onboarding hints. */
+  markGymVisited(): void {
+    this._gymVisited.set(true);
+    localStorage.setItem(this.gymKey(), 'true');
+  }
+
   /** Reads the persisted flag for the current user on construction. */
   private readUnlocked(): boolean {
     return localStorage.getItem(this.storageKey()) === 'true';
   }
 
+  private readGymVisited(): boolean {
+    return localStorage.getItem(this.gymKey()) === 'true';
+  }
+
   /** Per-user localStorage key, derived from the JWT `sub` claim. */
   private storageKey(): string {
     return `${UNLOCK_KEY_PREFIX}:${this.userId()}`;
+  }
+
+  private gymKey(): string {
+    return `${GYM_VISITED_KEY_PREFIX}:${this.userId()}`;
   }
 
   /** Extracts a stable user id from the JWT, or `'anon'` when unavailable. */

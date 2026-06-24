@@ -60,6 +60,43 @@ export const PROFESOR_DIALOG = {
   ],
 };
 
+/**
+ * Easter eggs on the Pewter signs — a joke/fact about a Pokémon that lives in
+ * the loaded xy1 set, so it always matches a real card. Keyed by the Tiled
+ * sign object's name. Tono de voz GBA (docs/design-system.md): voseo, cálido,
+ * sin emojis.
+ */
+const SIGN_EGGS: Record<string, { speaker: string; lines: string[] }> = {
+  cartel_spawn: {
+    speaker: 'Cartel',
+    lines: [
+      'Pikachu guarda electricidad en los cachetes.',
+      'Si te saluda y sentís un chispazo… bienvenido a la aventura.',
+    ],
+  },
+  cartel_caidos: {
+    speaker: 'Cartel',
+    lines: [
+      'Aviso: Bidoof aprende casi cualquier maniobra.',
+      'No lo subestimes por esa carita de "doof".',
+    ],
+  },
+  cartel_museo: {
+    speaker: 'Cartel del museo',
+    lines: [
+      'En vitrina: una Aegislash, espada con espíritu propio.',
+      'Se mira, no se toca. Por las dudas.',
+    ],
+  },
+};
+
+/** Builds the sign interactables that open their easter-egg dialog. */
+const signObjects = (): ObjectInteractableSpec[] =>
+  Object.entries(SIGN_EGGS).map(([object, dialog]) => ({
+    object,
+    interact: (bridge) => bridge.openDialog(dialog),
+  }));
+
 /** Pewter City — the professor greets the player and unlocks the Pokédex. */
 export const PEWTER_NPCS: LocationNpcs = {
   npcs: [
@@ -75,7 +112,7 @@ export const PEWTER_NPCS: LocationNpcs = {
         }),
     },
   ],
-  objects: [],
+  objects: signObjects(),
 };
 
 /** Centro Pokémon — the nurse opens the deck builder. */

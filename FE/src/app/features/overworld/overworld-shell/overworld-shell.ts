@@ -19,6 +19,7 @@ import { MatchmakingOverlay } from '../../matchmaking/matchmaking-overlay/matchm
 import { PokedexOverlay } from '../../pokedex/pokedex-overlay/pokedex-overlay';
 import { DeckBuilderOverlay } from '../../decks/deck-builder-overlay/deck-builder-overlay';
 import { GameHost } from '../game-host/game-host';
+import { OnboardingBanner } from '../onboarding-banner/onboarding-banner';
 import { SettingsOverlay } from '../settings-overlay/settings-overlay';
 import { TouchControls } from '../touch-controls/touch-controls';
 
@@ -39,6 +40,7 @@ import { TouchControls } from '../touch-controls/touch-controls';
   selector: 'app-overworld-shell',
   imports: [
     GameHost,
+    OnboardingBanner,
     TouchControls,
     PokedexOverlay,
     DeckBuilderOverlay,
