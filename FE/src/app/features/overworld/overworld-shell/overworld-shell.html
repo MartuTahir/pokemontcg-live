@@ -3,16 +3,16 @@
   [class.has-overlay]="!bridge.inputEnabled()"
   data-testid="overworld-shell"
 >
-  <!-- Juego + cheat-sheet de teclas, centrados como un solo grupo. El stage
-       aísla el layout flex; los overlays (fixed/absolute) cuelgan del shell. -->
-  <div class="overworld-shell__stage">
-    <app-game-host />
+  <app-game-host />
 
-    <!-- Controles solo en desktop; en táctil el jugador usa <app-touch-controls>. -->
-    @if (!showTouchControls) {
-      <app-controls-panel />
-    }
-  </div>
+  <!-- Ruedita de ajustes: abre el menú in-game (también con ESC, vía el shell). -->
+  <button
+    type="button"
+    class="overworld-shell__gear"
+    aria-label="Abrir opciones"
+    data-testid="settings-gear"
+    (click)="bridge.openSettings()"
+  >⚙</button>
 
   @if (showTouchControls) {
     <app-touch-controls />
@@ -26,6 +26,9 @@
   }
   @if (bridge.matchmaking() !== null) {
     <app-matchmaking-overlay />
+  }
+  @if (bridge.settingsOpen()) {
+    <app-settings-overlay />
   }
 
   <!-- Diálogo GBA (FD-16): siempre montado, se auto-renderiza según

@@ -71,7 +71,7 @@ export class LoginPage {
       .login(credentials)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => void this.router.navigateByUrl('/'),
+        next: () => void this.router.navigateByUrl('/overworld'),
         error: (err: HttpErrorResponse) => {
           this.error.set(
             err.status === 401

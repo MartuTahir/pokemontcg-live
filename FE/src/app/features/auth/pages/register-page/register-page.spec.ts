@@ -61,7 +61,7 @@ describe('RegisterPage (#142 · restyle GBA #237)', () => {
     submit();
 
     expect(auth.register).toHaveBeenCalledWith({ username: 'ash', password: 'pikapika' });
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/overworld');
   });
 
   it('un 409 muestra que el usuario ya está tomado y no redirige', () => {

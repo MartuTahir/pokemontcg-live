@@ -62,6 +62,10 @@ export class GameBridge {
   private readonly _deckBuilderId = signal<number | null>(null);
   readonly deckBuilderId = this._deckBuilderId.asReadonly();
 
+  /** Whether the in-game settings menu (gear / ESC) is open. */
+  private readonly _settingsOpen = signal(false);
+  readonly settingsOpen = this._settingsOpen.asReadonly();
+
   /** Pending teleport the scene must perform, or `null`. UI/scene → scene. */
   private readonly _teleportRequest = signal<TeleportTarget | null>(null);
   readonly teleportRequest = this._teleportRequest.asReadonly();
@@ -82,7 +86,8 @@ export class GameBridge {
       this._dialog() === null &&
       !this._pokedexOpen() &&
       this._matchmaking() === null &&
-      !this._deckBuilderOpen(),
+      !this._deckBuilderOpen() &&
+      !this._settingsOpen(),
   );
 
   // --- Scene → UI ----------------------------------------------------------
@@ -114,6 +119,11 @@ export class GameBridge {
     this._deckBuilderOpen.set(true);
   }
 
+  /** Gear button / `ESC` on a clear screen: open the in-game settings menu. */
+  openSettings(): void {
+    this._settingsOpen.set(true);
+  }
+
   // --- UI → Scene ----------------------------------------------------------
 
   /** UI closed the dialog; the player's TalkingState ends. */
@@ -137,6 +147,11 @@ export class GameBridge {
     this._deckBuilderId.set(null);
   }
 
+  /** UI closed the settings menu. */
+  closeSettings(): void {
+    this._settingsOpen.set(false);
+  }
+
   // --- Cierre genérico (ESC handler) ---------------------------------------
 
   /**
@@ -144,13 +159,17 @@ export class GameBridge {
    * (FD-04, #228). Llamado por el shell del overworld al recibir `esc` desde
    * el `InputStrategy` activo.
    *
-   * Orden de prioridad: `dialog` (más modal) → `matchmaking` → `deckBuilder` →
-   * `pokedex` (más liviano). Idempotente: sin overlays abiertos devuelve `false`,
-   * que el shell usará en el futuro para abrir el panel de settings.
+   * Orden de prioridad: `dialog` (más modal) → `settings` → `matchmaking` →
+   * `deckBuilder` → `pokedex` (más liviano). Idempotente: sin overlays abiertos
+   * devuelve `false`, que el shell usa para ABRIR el menú de settings con ESC.
    */
   requestClose(): boolean {
     if (this._dialog() !== null) {
       this.closeDialog();
+      return true;
+    }
+    if (this._settingsOpen()) {
+      this.closeSettings();
       return true;
     }
     if (this._matchmaking() !== null) {

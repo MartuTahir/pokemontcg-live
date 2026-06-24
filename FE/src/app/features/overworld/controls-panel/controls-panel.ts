@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
-import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
-
-/** One row of the controls panel: the key(s) to press and what they do. */
+/** One row of the controls list: the key(s) to press and what they do. */
 interface ControlHint {
   /** Keycaps shown, in order (e.g. the four movement keys). */
   keys: string[];
@@ -11,16 +9,15 @@ interface ControlHint {
 }
 
 /**
- * Keyboard controls cheat-sheet shown beside the overworld canvas (desktop).
+ * Keyboard controls cheat-sheet for the overworld, rendered inside the in-game
+ * settings menu ({@link SettingsOverlay}).
  *
  * Pure presentational: it mirrors the keys the {@link KeyboardInputStrategy}
- * maps (WASD + E + P + ESC, plus Space to advance dialogs, FD-04) so the player
- * always has the bindings in view. Touch devices use the on-screen
- * `<app-touch-controls>` instead, so the shell hides this panel there.
+ * maps (WASD + E + P + ESC, plus Space to advance dialogs, FD-04).
  */
 @Component({
   selector: 'app-controls-panel',
-  imports: [GbaBox],
+  imports: [],
   templateUrl: './controls-panel.html',
   styleUrl: './controls-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +28,6 @@ export class ControlsPanel {
     { keys: ['E'], label: 'Hablar e interactuar' },
     { keys: ['P'], label: 'Abrir la Pokédex' },
     { keys: ['ESPACIO'], label: 'Seguir el diálogo' },
-    { keys: ['ESC'], label: 'Volver atrás' },
+    { keys: ['ESC'], label: 'Abrir o cerrar este menú' },
   ];
 }

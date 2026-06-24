@@ -38,7 +38,7 @@ describe('ControlsPanel', () => {
     expect(caps).toContain('D');
   });
 
-  it('documents interact, Pokédex, dialog and back keys', () => {
+  it('documents interact, Pokédex, dialog and menu keys', () => {
     const caps = keycaps();
     expect(caps).toContain('E');
     expect(caps).toContain('P');
@@ -50,10 +50,5 @@ describe('ControlsPanel', () => {
     const text = labels();
     expect(text).toContain('Moverte');
     expect(text).toContain('Abrir la Pokédex');
-  });
-
-  it('exposes a labelled landmark for screen readers', () => {
-    const box = fixture.debugElement.query(By.css('[aria-label="Controles del juego"]'));
-    expect(box).toBeTruthy();
   });
 });

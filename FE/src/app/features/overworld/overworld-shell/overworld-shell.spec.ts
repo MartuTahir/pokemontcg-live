@@ -202,4 +202,30 @@ describe('OverworldShell', () => {
       expect(bridge.pokedexOpen()).toBeFalse();
     });
   });
+
+  describe('menú de ajustes (la ruedita)', () => {
+    beforeEach(async () => boot(false));
+
+    it('el gear abre el menú de ajustes', () => {
+      const gear = fixture.debugElement.query(By.css('[data-testid="settings-gear"]'))
+        .nativeElement as HTMLButtonElement;
+      gear.click();
+      fixture.detectChanges();
+
+      expect(bridge.settingsOpen()).toBeTrue();
+      expect(fixture.debugElement.query(By.css('app-settings-overlay'))).toBeTruthy();
+    });
+
+    it('ESC en pantalla limpia abre el menú de ajustes', async () => {
+      await router.navigate(['/overworld']);
+      strategy.pressesSubject.next('esc');
+      expect(bridge.settingsOpen()).toBeTrue();
+    });
+
+    it('ESC cierra el menú de ajustes si está abierto', () => {
+      bridge.openSettings();
+      strategy.pressesSubject.next('esc');
+      expect(bridge.settingsOpen()).toBeFalse();
+    });
+  });
 });

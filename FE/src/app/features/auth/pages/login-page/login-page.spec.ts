@@ -58,7 +58,7 @@ describe('LoginPage (#142 · restyle GBA #236)', () => {
     submit();
 
     expect(auth.login).toHaveBeenCalledWith({ username: 'ash', password: 'pikapika' });
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/overworld');
   });
 
   it('un 401 muestra el error inline y no redirige', () => {

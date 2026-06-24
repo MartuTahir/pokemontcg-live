@@ -1,23 +1,7 @@
-// Controls cheat-sheet beside the overworld canvas. All colours/sizes come from
-// the design-system tokens (docs/design-system.md) — no literal hex/px here.
+// Controls cheat-sheet, rendered inside the settings menu. All colours/sizes
+// come from the design-system tokens (docs/design-system.md) — no literal hex.
 :host {
   display: block;
-  width: 240px;
-}
-
-.controls-panel {
-  width: 100%;
-  font-family: var(--font-sans);
-}
-
-.controls-panel__title {
-  margin: 0 0 var(--space-3);
-  font-family: var(--font-pixel);
-  font-size: var(--font-sm);
-  font-weight: var(--font-weight-regular);
-  color: var(--box-ink);
-  text-align: center;
-  letter-spacing: 1px;
 }
 
 .controls-panel__list {
@@ -43,7 +27,7 @@
 }
 
 // FRLG-style keycap: light face, hard border + drop, pixel glyph. border-box so
-// padding + border never widen the cap past the row (kept the WASD row clipping).
+// padding + border never widen the cap past the row.
 .controls-panel__key {
   box-sizing: border-box;
   display: inline-flex;
@@ -64,7 +48,7 @@
 
 .controls-panel__label {
   flex: 1 1 auto;
-  min-width: 0; // permite que el texto largo wrapee en vez de desbordar la caja
+  min-width: 0;
   font-size: var(--font-sm);
   color: var(--ink-medium);
 }

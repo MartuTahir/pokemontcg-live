@@ -1,49 +1,67 @@
-// El shell llena el viewport por DEBAJO del header (~57px) y recorta lo que
-// sobre: así el canvas no empuja la página y no aparece scroll (ni vertical ni
-// horizontal). 57px = alto del <app-header> (padding var(--space-3) + contenido).
+// El overworld es inmersivo: sin navbar, llena el viewport completo. El canvas
+// FIT se centra solo con letterbox; overflow hidden evita cualquier scroll.
 :host {
   display: block;
-  height: calc(100dvh - 57px);
+  height: 100dvh;
+}
+
+// Transición al entrar al juego (p.ej. desde el login): el mundo emerge con un
+// fade + un leve zoom. Se respeta la preferencia de reducción de movimiento.
+@media (prefers-reduced-motion: no-preference) {
+  :host {
+    animation: overworld-enter 500ms ease both;
+  }
+}
+
+@keyframes overworld-enter {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .overworld-shell {
   position: relative;
   width: 100%;
   height: 100%;
-  // Anchor para el position: fixed/absolute de TouchControls, overlays y diálogo.
+  // Anchor para el position: fixed/absolute de la ruedita, TouchControls,
+  // overlays y diálogo.
   overflow: hidden;
 }
 
-// Juego + panel de controles como un solo grupo centrado. El juego mantiene su
-// relación 4:3 (alto del shell) y el panel se sienta justo a su lado, de modo
-// que la composición queda centrada en vez del menú perdido contra el borde.
-.overworld-shell__stage {
-  display: flex;
+// Ruedita de ajustes (FRLG box redondo) en la esquina superior derecha.
+.overworld-shell__gear {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  z-index: 3;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-6);
-  width: 100%;
-  height: 100%;
+  width: var(--space-12);
+  height: var(--space-12);
+  font-size: var(--font-lg);
+  line-height: 1;
+  color: var(--box-ink);
+  background: linear-gradient(var(--box-bg-top), var(--box-bg-bottom));
+  border: 3px solid var(--box-border);
+  border-radius: var(--radius-chip);
+  box-shadow: 0 3px 0 var(--box-shadow-hard);
+  cursor: pointer;
 }
 
-.overworld-shell__stage app-game-host {
-  flex: 0 0 auto;
-  height: 100%;
-  width: auto;
-  max-width: 100%;
-  aspect-ratio: 4 / 3; // hace que el host abrace al canvas (sin letterbox interno)
+.overworld-shell__gear:hover {
+  filter: brightness(1.04);
 }
 
-.overworld-shell__stage app-controls-panel {
-  flex: 0 0 auto;
-}
-
-// En pantallas angostas el panel se esconde para no comerle lugar al juego
-// (en táctil ya está oculto por el @if del shell).
-@media (max-width: 760px) {
-  .overworld-shell__stage app-controls-panel {
-    display: none;
-  }
+.overworld-shell__gear:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
 }
 
 // Cuando hay un overlay abierto, el bridge marca inputEnabled() = false y
