@@ -57,6 +57,7 @@ const CENTRO_POKEMON = card('s-centro', 'Centro Pokémon', 'stadium', 'colorless
 export const BOARD_MIDGAME_FIXTURE: MatchState = {
   matchId: 1,
   state: 'ACTIVE',
+  youSlot: 1,
   currentTurn: {
     player: 1,
     phase: 'MAIN',

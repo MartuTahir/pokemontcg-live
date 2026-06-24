@@ -60,6 +60,7 @@ describe('MatchStateService', () => {
   const sampleState = (matchId: number): MatchState => ({
     matchId,
     state: 'ACTIVE',
+    youSlot: 1,
     currentTurn: { player: 1, phase: 'MAIN', turnNumber: 1 },
     you: {
       active: null,

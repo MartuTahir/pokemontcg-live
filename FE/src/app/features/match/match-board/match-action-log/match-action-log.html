@@ -1,0 +1,23 @@
+<div class="action-log" role="log" aria-label="Registro de la partida" aria-live="polite">
+  @if (entries$ | async; as entries) {
+    @if (entries.length === 0) {
+      <p class="action-log__empty" data-testid="action-log-empty">
+        Todavía no pasó nada en esta partida.
+      </p>
+    } @else {
+      <ul class="action-log__list">
+        @for (entry of entries; track entry.seq) {
+          <li
+            class="action-log__item"
+            data-testid="action-log-entry"
+            [attr.data-event]="entry.eventType"
+          >
+            <span class="action-log__icon" aria-hidden="true">{{ icon(entry.eventType) }}</span>
+            <span class="action-log__turn">T{{ entry.turnNumber }}</span>
+            <span class="action-log__label">{{ label(entry.eventType) }}</span>
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>

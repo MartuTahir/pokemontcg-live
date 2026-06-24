@@ -13,6 +13,7 @@ import type { MatchState } from '../domain/match-state';
 export const BOARD_EMPTY_FIXTURE: MatchState = {
   matchId: 0,
   state: 'SETUP',
+  youSlot: 1,
   currentTurn: {
     player: 1,
     phase: 'DRAW',

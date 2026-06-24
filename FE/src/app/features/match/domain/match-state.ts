@@ -98,6 +98,12 @@ export interface MatchLogEntry {
 export interface MatchState {
   readonly matchId: number;
   readonly state: MatchStatusName;
+  /**
+   * Slot propio del viewer (`1` o `2`). El backend lo deriva de la perspectiva
+   * en cada frame, así el FE sabe de quién es el turno
+   * (`currentTurn.player === youSlot`) sin recordar su slot entre reloads.
+   */
+  readonly youSlot: 1 | 2;
   readonly currentTurn: MatchCurrentTurn;
   readonly you: MatchPlayerView;
   readonly opponent: MatchOpponentView;
