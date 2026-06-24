@@ -48,6 +48,7 @@ public class MatchStateDtoMapper {
         MatchStateDto.MatchStateDtoBuilder dto = MatchStateDto.builder()
                 .matchId(matchId)
                 .state(status.name())
+                .youSlot(slotNumber(perspective))
                 .winner(winner)
                 .log(log);
 

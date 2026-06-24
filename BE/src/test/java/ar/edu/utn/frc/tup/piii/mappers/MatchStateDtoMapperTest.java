@@ -77,6 +77,9 @@ class MatchStateDtoMapperTest {
                 10L, MatchStatus.ACTIVE, activeState(), Player.ONE, null, List.of());
 
         assertThat(dto.getState()).isEqualTo("ACTIVE");
+        // youSlot identifica al viewer: P1 ⇒ 1, y currentTurn.player coincide ⇒ es su turno.
+        assertThat(dto.getYouSlot()).isEqualTo(1);
+        assertThat(dto.getCurrentTurn().getPlayer()).isEqualTo(dto.getYouSlot());
         assertThat(dto.getYou().getDeckCount()).isEqualTo(3);
         assertThat(dto.getYou().getActive().getDamageCounters()).isEqualTo(3);
         assertThat(dto.getYou().getPrizes().getRemaining()).isEqualTo(2);
@@ -93,6 +96,7 @@ class MatchStateDtoMapperTest {
                 10L, MatchStatus.ACTIVE, activeState(), Player.TWO, null, List.of());
 
         // From P2's perspective "you" is the slot-TWO board (hand of 3).
+        assertThat(dto.getYouSlot()).isEqualTo(2);
         assertThat(dto.getYou().getHand()).extracting(CardDto::getId)
                 .containsExactly("xy1-o1", "xy1-o2", "xy1-o3");
         assertThat(dto.getOpponent().getHandCount()).isEqualTo(2);
@@ -104,6 +108,8 @@ class MatchStateDtoMapperTest {
                 10L, MatchStatus.WAITING, null, Player.ONE, null, List.of());
 
         assertThat(dto.getState()).isEqualTo("WAITING");
+        // youSlot está presente aun sin snapshot del engine (se deriva de la perspectiva).
+        assertThat(dto.getYouSlot()).isEqualTo(1);
         assertThat(dto.getYou().getHand()).isEmpty();
         assertThat(dto.getOpponent().getHandCount()).isZero();
         assertThat(dto.getCurrentTurn()).isNull();

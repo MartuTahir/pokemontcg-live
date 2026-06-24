@@ -20,6 +20,16 @@ public class MatchStateDto {
 
     private Long matchId;
     private String state;
+
+    /**
+     * The requester's own player slot ({@code 1} or {@code 2}). Lets the client
+     * tell whose turn it is ({@code currentTurn.player == youSlot}) without
+     * tracking its slot across reloads — the slot is part of every state frame.
+     * Always present once a snapshot exists; the perspective is resolved before
+     * this DTO is built (a non-participant gets a 404, never a partial view).
+     */
+    private Integer youSlot;
+
     private CurrentTurnDto currentTurn;
     private PlayerViewDto you;
     private OpponentViewDto opponent;

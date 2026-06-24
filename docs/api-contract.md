@@ -130,6 +130,7 @@ El backend envía a cada jugador una versión filtrada del estado:
 interface MatchStateDTO {
   matchId: string;
   state: "WAITING" | "SETUP" | "ACTIVE" | "FINISHED";
+  youSlot: 1 | 2;         // ← slot propio del solicitante; `currentTurn.player === youSlot` ⇒ es tu turno
   currentTurn: { player: 1 | 2; phase: "DRAW" | "MAIN" | "ATTACK" | "BETWEEN_TURNS"; turnNumber: number };
   you: PlayerView;        // ← con la mano completa visible
   opponent: OpponentView; // ← solo count de mano, descarte visible
