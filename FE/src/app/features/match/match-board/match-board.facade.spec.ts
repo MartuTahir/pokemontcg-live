@@ -1,0 +1,157 @@
+import { ApplicationRef, signal, type WritableSignal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Observable, Subject } from 'rxjs';
+
+import { MatchStateService } from '../../../core/services/match-state.service';
+import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
+import type { ActionRejected } from '../domain/action-rejected';
+import type { MatchCardInPlay, MatchState } from '../domain/match-state';
+import { BOARD_MIDGAME_FIXTURE } from './board.midgame.fixture';
+import {
+  MatchBoardFacadeService,
+  toCardView,
+  toLogEntry,
+  toSlotView,
+} from './match-board.facade';
+
+describe('MatchBoardFacadeService (MB-07)', () => {
+  let stateSig: WritableSignal<MatchState | null>;
+  let errors$: Subject<ActionRejected>;
+  let toastSpy: jasmine.SpyObj<GbaToastService>;
+  let facade: MatchBoardFacadeService;
+  let appRef: ApplicationRef;
+
+  beforeEach(() => {
+    stateSig = signal<MatchState | null>(null);
+    errors$ = new Subject<ActionRejected>();
+    toastSpy = jasmine.createSpyObj<GbaToastService>('GbaToastService', ['show']);
+
+    TestBed.configureTestingModule({
+      providers: [
+        MatchBoardFacadeService,
+        {
+          provide: MatchStateService,
+          useValue: { state: stateSig, errors$: errors$.asObservable() },
+        },
+        { provide: GbaToastService, useValue: toastSpy },
+      ],
+    });
+
+    facade = TestBed.inject(MatchBoardFacadeService);
+    appRef = TestBed.inject(ApplicationRef);
+  });
+
+  /** Se suscribe, corre el efecto de `toObservable` y devuelve el último valor. */
+  function latest<T>(obs: Observable<T>): T {
+    let value!: T;
+    let received = false;
+    const sub = obs.subscribe((emitted) => {
+      value = emitted;
+      received = true;
+    });
+    appRef.tick();
+    sub.unsubscribe();
+    expect(received).withContext('el observable no emitió ningún valor').toBeTrue();
+    return value;
+  }
+
+  it('emite fallbacks mientras no hay frame (state === null)', () => {
+    expect(latest(facade.myHand$)).toEqual([]);
+    expect(latest(facade.myActivePokemon$)).toBeNull();
+    expect(latest(facade.myBench$)).toEqual([]);
+    expect(latest(facade.myPrizeCount$)).toBe(0);
+    expect(latest(facade.opponentActivePokemon$)).toBeNull();
+    expect(latest(facade.opponentBench$)).toEqual([]);
+    expect(latest(facade.opponentHandCount$)).toBe(0);
+    expect(latest(facade.isMyTurn$)).toBeFalse();
+    expect(latest(facade.matchStatus$)).toBe('WAITING');
+    expect(latest(facade.actionLog$)).toEqual([]);
+  });
+
+  it('mapea el frame midgame a los view-models del tablero', () => {
+    stateSig.set(BOARD_MIDGAME_FIXTURE);
+
+    const hand = latest(facade.myHand$);
+    expect(hand.length).toBe(BOARD_MIDGAME_FIXTURE.you.hand.length);
+    expect(hand[0]).toEqual(toCardView(BOARD_MIDGAME_FIXTURE.you.hand[0]));
+
+    const active = latest(facade.myActivePokemon$);
+    expect(active).not.toBeNull();
+    expect(active!.card.name).toBe('Charmander');
+    expect(active!.maxHp).toBe(70);
+    expect(active!.currentHp).toBe(50); // 70 PS - 20 de daño
+    expect(active!.damage).toBe(20);
+    expect(active!.energyCount).toBe(1);
+
+    expect(latest(facade.myBench$).length).toBe(2);
+    expect(latest(facade.myPrizeCount$)).toBe(4);
+    expect(latest(facade.opponentActivePokemon$)!.card.name).toBe('Squirtle');
+    expect(latest(facade.opponentBench$).length).toBe(1);
+    expect(latest(facade.opponentHandCount$)).toBe(4);
+    expect(latest(facade.matchStatus$)).toBe('ACTIVE');
+    expect(latest(facade.actionLog$).length).toBe(1);
+  });
+
+  it('isMyTurn$ compara currentTurn.player con youSlot', () => {
+    stateSig.set({ ...BOARD_MIDGAME_FIXTURE, youSlot: 2 });
+    expect(latest(facade.isMyTurn$)).toBeFalse();
+
+    stateSig.set({ ...BOARD_MIDGAME_FIXTURE, youSlot: 1 });
+    expect(latest(facade.isMyTurn$)).toBeTrue();
+  });
+
+  it('reenvía cada ACTION_REJECTED del WS como toast de error', () => {
+    errors$.next({
+      matchId: 1,
+      actionType: 'PLAY_TRAINER',
+      errorCode: 'RULE_VIOLATION',
+      reason: 'No podés jugar ese entrenador ahora.',
+    });
+
+    expect(toastSpy.show).toHaveBeenCalledWith(
+      'No podés jugar ese entrenador ahora.',
+      'error',
+    );
+  });
+
+  describe('mapeo wire → view-model (funciones puras)', () => {
+    it('toSlotView devuelve null para un slot vacío', () => {
+      expect(toSlotView(null)).toBeNull();
+    });
+
+    it('toCardView expone los campos públicos de la carta', () => {
+      const card = BOARD_MIDGAME_FIXTURE.you.hand[0];
+      expect(toCardView(card)).toEqual(
+        jasmine.objectContaining({ id: card.id, name: card.name, kind: card.type }),
+      );
+    });
+
+    it('currentHp se clampa a 0 cuando el daño supera los PS', () => {
+      const inPlay: MatchCardInPlay = {
+        ...BOARD_MIDGAME_FIXTURE.you.active!,
+        damageCounters: 999,
+      };
+      expect(toSlotView(inPlay)!.currentHp).toBe(0);
+    });
+
+    it('currentHp es null si la carta no declara PS', () => {
+      const energy = BOARD_MIDGAME_FIXTURE.you.hand.find((c) => c.hp === null)!;
+      const inPlay: MatchCardInPlay = {
+        card: energy,
+        damageCounters: 0,
+        attachedEnergies: [],
+        attachedTool: null,
+        conditions: [],
+        enteredPlayThisTurn: false,
+      };
+      expect(toSlotView(inPlay)!.currentHp).toBeNull();
+    });
+
+    it('toLogEntry copia la entrada del registro', () => {
+      const entry = BOARD_MIDGAME_FIXTURE.log[0];
+      expect(toLogEntry(entry)).toEqual(
+        jasmine.objectContaining({ seq: entry.seq, eventType: entry.eventType }),
+      );
+    });
+  });
+});

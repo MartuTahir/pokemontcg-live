@@ -18,6 +18,7 @@ describe('match domain — shape tests', () => {
     const sample: MatchState = {
       matchId: 42,
       state: 'ACTIVE',
+      youSlot: 1,
       currentTurn: { player: 1, phase: 'MAIN', turnNumber: 3 },
       you: {
         active: {
@@ -58,6 +59,9 @@ describe('match domain — shape tests', () => {
     };
 
     expect(sample.matchId).toBe(42);
+    // RF-01b: youSlot identifica al viewer (1|2) → habilita `isMyTurn`.
+    expect(sample.youSlot).toBe(1);
+    expect(sample.currentTurn.player).toBe(sample.youSlot);
     expect(sample.you.prizes.remaining).toBe(6);
     // RF-05: el oponente no expone `hand`, solo el count.
     expect((sample.opponent as { hand?: unknown }).hand).toBeUndefined();
