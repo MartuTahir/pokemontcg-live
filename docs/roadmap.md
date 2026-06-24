@@ -490,7 +490,7 @@ F2 + F4 done
 
 ---
 
-## Fase 5.5 — Gate previo: Match Setup (RF-01a) (deadline 2026-06-23) 🚨
+## Fase 5.5 — Gate previo: Match Setup (RF-01a) ✅ COMPLETA
 
 **Objetivo**: cerrar el gap detectado en review de RF-01a — la **preparación de partida** (barajar, robo de 7, mulligan, colocación inicial, reparto de 6 premios, coin flip y transición `SETUP → ACTIVE`) **no está implementada en ningún archivo del backend**. Solo existen piezas sueltas (`DeckShuffler`, `CoinFlipper`, `MatchState.SETUP` como enum, `INITIAL_PRIZE_COUNT` como constante de mapper) y un test (`MatchEngineIntegrationTest` "RF-01a") que arma el estado a mano y arranca en `ACTIVE` — **no testea el setup, testea con un estado ya seteado**.
 
@@ -500,7 +500,7 @@ F2 + F4 done
 
 | Estado | Issue | Tarea | Asignado |
 |---|---|---|---|
-| ⏳ | [#303](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/303) | BE — `MatchSetupService` — orquesta shuffle + draw 7 + mulligan loop + placement + 6 premios + coin flip + transición a `ACTIVE` (RF-01a) ⭐ ≥90% cobertura | Por asignar |
+| ✅ | [#303](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/303) | BE — `MatchSetupService` — orquesta shuffle + draw 7 + mulligan loop + placement + 6 premios + coin flip + transición a `ACTIVE` (RF-01a) ⭐ ≥90% cobertura | 412102-PRESSET |
 
 ### Scope técnico
 
