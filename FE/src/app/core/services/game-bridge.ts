@@ -5,6 +5,9 @@ import { TokenStorageService } from './token-storage.service';
 /** localStorage namespace for the per-user "Pokédex unlocked" flag. */
 const UNLOCK_KEY_PREFIX = 'pkm_pokedex_unlocked';
 
+/** localStorage namespace for the per-user "reached the Gym" flag (onboarding). */
+const GYM_VISITED_KEY_PREFIX = 'pkm_gym_visited';
+
 /** Payload the scene sends to the UI to render a dialog box (FD-16). */
 export interface DialogPayload {
   /** Who is speaking — an NPC id or display name. */
@@ -62,6 +65,10 @@ export class GameBridge {
   private readonly _deckBuilderId = signal<number | null>(null);
   readonly deckBuilderId = this._deckBuilderId.asReadonly();
 
+  /** Whether the in-game settings menu (gear / ESC) is open. */
+  private readonly _settingsOpen = signal(false);
+  readonly settingsOpen = this._settingsOpen.asReadonly();
+
   /** Pending teleport the scene must perform, or `null`. UI/scene → scene. */
   private readonly _teleportRequest = signal<TeleportTarget | null>(null);
   readonly teleportRequest = this._teleportRequest.asReadonly();
@@ -74,6 +81,13 @@ export class GameBridge {
   readonly pokedexUnlocked = this._pokedexUnlocked.asReadonly();
 
   /**
+   * Whether the player has reached the Gym at least once. Ends the onboarding
+   * hints. Persisted per user, like {@link pokedexUnlocked}.
+   */
+  private readonly _gymVisited = signal(this.readGymVisited());
+  readonly gymVisited = this._gymVisited.asReadonly();
+
+  /**
    * Whether the scene should accept player input. Goes `false` while any
    * overlay is open so the player can't walk behind a dialog/menu.
    */
@@ -82,7 +96,8 @@ export class GameBridge {
       this._dialog() === null &&
       !this._pokedexOpen() &&
       this._matchmaking() === null &&
-      !this._deckBuilderOpen(),
+      !this._deckBuilderOpen() &&
+      !this._settingsOpen(),
   );
 
   // --- Scene → UI ----------------------------------------------------------
@@ -114,6 +129,11 @@ export class GameBridge {
     this._deckBuilderOpen.set(true);
   }
 
+  /** Gear button / `ESC` on a clear screen: open the in-game settings menu. */
+  openSettings(): void {
+    this._settingsOpen.set(true);
+  }
+
   // --- UI → Scene ----------------------------------------------------------
 
   /** UI closed the dialog; the player's TalkingState ends. */
@@ -137,6 +157,11 @@ export class GameBridge {
     this._deckBuilderId.set(null);
   }
 
+  /** UI closed the settings menu. */
+  closeSettings(): void {
+    this._settingsOpen.set(false);
+  }
+
   // --- Cierre genérico (ESC handler) ---------------------------------------
 
   /**
@@ -144,13 +169,17 @@ export class GameBridge {
    * (FD-04, #228). Llamado por el shell del overworld al recibir `esc` desde
    * el `InputStrategy` activo.
    *
-   * Orden de prioridad: `dialog` (más modal) → `matchmaking` → `deckBuilder` →
-   * `pokedex` (más liviano). Idempotente: sin overlays abiertos devuelve `false`,
-   * que el shell usará en el futuro para abrir el panel de settings.
+   * Orden de prioridad: `dialog` (más modal) → `settings` → `matchmaking` →
+   * `deckBuilder` → `pokedex` (más liviano). Idempotente: sin overlays abiertos
+   * devuelve `false`, que el shell usa para ABRIR el menú de settings con ESC.
    */
   requestClose(): boolean {
     if (this._dialog() !== null) {
       this.closeDialog();
+      return true;
+    }
+    if (this._settingsOpen()) {
+      this.closeSettings();
       return true;
     }
     if (this._matchmaking() !== null) {
@@ -188,14 +217,28 @@ export class GameBridge {
     localStorage.setItem(this.storageKey(), 'true');
   }
 
+  /** The Gym scene calls this on first entry; ends the onboarding hints. */
+  markGymVisited(): void {
+    this._gymVisited.set(true);
+    localStorage.setItem(this.gymKey(), 'true');
+  }
+
   /** Reads the persisted flag for the current user on construction. */
   private readUnlocked(): boolean {
     return localStorage.getItem(this.storageKey()) === 'true';
   }
 
+  private readGymVisited(): boolean {
+    return localStorage.getItem(this.gymKey()) === 'true';
+  }
+
   /** Per-user localStorage key, derived from the JWT `sub` claim. */
   private storageKey(): string {
     return `${UNLOCK_KEY_PREFIX}:${this.userId()}`;
+  }
+
+  private gymKey(): string {
+    return `${GYM_VISITED_KEY_PREFIX}:${this.userId()}`;
   }
 
   /** Extracts a stable user id from the JWT, or `'anon'` when unavailable. */

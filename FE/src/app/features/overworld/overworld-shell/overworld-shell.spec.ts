@@ -13,6 +13,7 @@ import {
 } from '../../../core/input/input-strategy.token';
 import { GameBridge } from '../../../core/services/game-bridge';
 import { GameHost } from '../game-host/game-host';
+import { OnboardingBanner } from '../onboarding-banner/onboarding-banner';
 import { TouchControls } from '../touch-controls/touch-controls';
 
 import { OverworldShell } from './overworld-shell';
@@ -23,6 +24,10 @@ class GameHostStub {}
 
 @Component({ selector: 'app-touch-controls', template: '<div data-testid="touch-controls-stub"></div>' })
 class TouchControlsStub {}
+
+/** Stub del banner: el real inyecta DeckService/HttpClient, que el shell no testea. */
+@Component({ selector: 'app-onboarding-banner', template: '' })
+class OnboardingBannerStub {}
 
 /** Stub mínimo de strategy — alcanza con presses$ para los tests del shell. */
 class StubStrategy implements InputStrategy {
@@ -55,8 +60,8 @@ describe('OverworldShell', () => {
       ],
     })
       .overrideComponent(OverworldShell, {
-        remove: { imports: [GameHost, TouchControls] },
-        add: { imports: [GameHostStub, TouchControlsStub] },
+        remove: { imports: [GameHost, TouchControls, OnboardingBanner] },
+        add: { imports: [GameHostStub, TouchControlsStub, OnboardingBannerStub] },
       })
       .compileComponents();
 
@@ -200,6 +205,32 @@ describe('OverworldShell', () => {
       strategy.pressesSubject.next('pokedex');
       strategy.pressesSubject.next('pokedex');
       expect(bridge.pokedexOpen()).toBeFalse();
+    });
+  });
+
+  describe('menú de ajustes (la ruedita)', () => {
+    beforeEach(async () => boot(false));
+
+    it('el gear abre el menú de ajustes', () => {
+      const gear = fixture.debugElement.query(By.css('[data-testid="settings-gear"]'))
+        .nativeElement as HTMLButtonElement;
+      gear.click();
+      fixture.detectChanges();
+
+      expect(bridge.settingsOpen()).toBeTrue();
+      expect(fixture.debugElement.query(By.css('app-settings-overlay'))).toBeTruthy();
+    });
+
+    it('ESC en pantalla limpia abre el menú de ajustes', async () => {
+      await router.navigate(['/overworld']);
+      strategy.pressesSubject.next('esc');
+      expect(bridge.settingsOpen()).toBeTrue();
+    });
+
+    it('ESC cierra el menú de ajustes si está abierto', () => {
+      bridge.openSettings();
+      strategy.pressesSubject.next('esc');
+      expect(bridge.settingsOpen()).toBeFalse();
     });
   });
 });

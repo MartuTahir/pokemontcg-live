@@ -19,6 +19,8 @@ import { MatchmakingOverlay } from '../../matchmaking/matchmaking-overlay/matchm
 import { PokedexOverlay } from '../../pokedex/pokedex-overlay/pokedex-overlay';
 import { DeckBuilderOverlay } from '../../decks/deck-builder-overlay/deck-builder-overlay';
 import { GameHost } from '../game-host/game-host';
+import { OnboardingBanner } from '../onboarding-banner/onboarding-banner';
+import { SettingsOverlay } from '../settings-overlay/settings-overlay';
 import { TouchControls } from '../touch-controls/touch-controls';
 
 /**
@@ -38,10 +40,12 @@ import { TouchControls } from '../touch-controls/touch-controls';
   selector: 'app-overworld-shell',
   imports: [
     GameHost,
+    OnboardingBanner,
     TouchControls,
     PokedexOverlay,
     DeckBuilderOverlay,
     MatchmakingOverlay,
+    SettingsOverlay,
     GbaDialog,
   ],
   templateUrl: './overworld-shell.html',
@@ -104,13 +108,17 @@ export class OverworldShell {
   }
 
   private handleEsc(): void {
-    const closed = this.bridge.requestClose();
-    // Si veníamos por deep-link (URL distinta a /overworld) y ya no hay overlays
-    // abiertos, limpiamos la URL sin pushear historial.
-    if (!closed && this.location.path() !== '/overworld') {
-      void this.router.navigate(['/overworld'], { replaceUrl: true });
+    // 1) Si hay un overlay abierto, ESC lo cierra (prioridad en requestClose).
+    if (this.bridge.requestClose()) {
+      return;
     }
-    // (Futuro: cuando no haya nada que cerrar, abrir panel de settings.)
+    // 2) Sin overlays pero veníamos por deep-link: limpiamos la URL y listo.
+    if (this.location.path() !== '/overworld') {
+      void this.router.navigate(['/overworld'], { replaceUrl: true });
+      return;
+    }
+    // 3) Pantalla limpia: ESC abre el menú de ajustes (la ruedita).
+    this.bridge.openSettings();
   }
 
   private handlePokedex(): void {

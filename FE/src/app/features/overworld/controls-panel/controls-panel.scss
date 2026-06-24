@@ -1,0 +1,54 @@
+// Controls cheat-sheet, rendered inside the settings menu. All colours/sizes
+// come from the design-system tokens (docs/design-system.md) — no literal hex.
+:host {
+  display: block;
+}
+
+.controls-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.controls-panel__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.controls-panel__keys {
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+// FRLG-style keycap: light face, hard border + drop, pixel glyph. border-box so
+// padding + border never widen the cap past the row.
+.controls-panel__key {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-6);
+  height: var(--space-6);
+  padding: 0 var(--space-1);
+  font-family: var(--font-pixel);
+  font-size: var(--font-xs);
+  line-height: 1;
+  color: var(--box-ink);
+  background: var(--bar-bg);
+  border: 2px solid var(--box-border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 2px 0 var(--box-shadow-hard);
+}
+
+.controls-panel__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--font-sm);
+  color: var(--ink-medium);
+}
