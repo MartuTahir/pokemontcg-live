@@ -4,6 +4,7 @@ import { BehaviorSubject, of } from 'rxjs';
 import type { TurnPhaseName } from '../domain/match-state';
 import { BOARD_EMPTY_FIXTURE } from './board.empty.fixture';
 import { BOARD_MIDGAME_FIXTURE } from './board.midgame.fixture';
+import type { PokemonSlotView } from './board.models';
 import { MatchBoard } from './match-board';
 import { MatchBoardFacadeService } from './match-board.facade';
 import type { SlotId } from './target-slot';
@@ -465,6 +466,30 @@ describe('MatchBoard (MB-02) — stream WS reactivo', () => {
     fixture.detectChanges();
   }
 
+  function activeView(conditions: string[] = []): PokemonSlotView {
+    return {
+      card: {
+        id: 'xy1-1',
+        name: 'Venusaur',
+        kind: 'pokemon',
+        elementType: 'grass',
+        hp: 70,
+        weaknessType: null,
+        resistanceType: null,
+        retreatCost: null,
+        evolvesFrom: null,
+      },
+      currentHp: 70,
+      maxHp: 70,
+      damage: 0,
+      attachedEnergies: [],
+      energyCount: 0,
+      attachedTool: null,
+      conditions,
+      enteredPlayThisTurn: false,
+    };
+  }
+
   it('muestra "—" en el chip de turno antes del primer frame del WS', () => {
     setup();
     expect(el('match-board-turn-chip')?.textContent?.trim()).toBe('—');
@@ -537,11 +562,9 @@ describe('MatchBoard (MB-02) — stream WS reactivo', () => {
   it('alimenta la HP del jugador activo desde myActivePokemon$', () => {
     setup({
       myActivePokemon$: of({
-        card: { id: 'c1', name: 'Charmander', kind: 'pokemon', elementType: 'fire',
-                hp: 70, weaknessType: null, resistanceType: null, retreatCost: null, evolvesFrom: null },
-        currentHp: 50, maxHp: 70, damage: 20,
-        attachedEnergies: [], energyCount: 0, attachedTool: null,
-        conditions: [], enteredPlayThisTurn: false,
+        ...activeView(),
+        currentHp: 50,
+        damage: 20,
       }),
     });
     expect(fixture.componentInstance['playerHpCurrent']()).toBe(50);
@@ -550,13 +573,7 @@ describe('MatchBoard (MB-02) — stream WS reactivo', () => {
 
   it('alimenta la HP del rival activo desde opponentActivePokemon$', () => {
     setup({
-      opponentActivePokemon$: of({
-        card: { id: 'c2', name: 'Squirtle', kind: 'pokemon', elementType: 'water',
-                hp: 70, weaknessType: null, resistanceType: null, retreatCost: null, evolvesFrom: null },
-        currentHp: 70, maxHp: 70, damage: 0,
-        attachedEnergies: [], energyCount: 0, attachedTool: null,
-        conditions: [], enteredPlayThisTurn: false,
-      }),
+      opponentActivePokemon$: of(activeView()),
     });
     expect(fixture.componentInstance['opponentHpCurrent']()).toBe(70);
     expect(fixture.componentInstance['opponentHpMax']()).toBe(70);
@@ -566,5 +583,40 @@ describe('MatchBoard (MB-02) — stream WS reactivo', () => {
     setup({ myActivePokemon$: of(null), opponentActivePokemon$: of(null) });
     expect(fixture.componentInstance['playerHpCurrent']()).toBe(0);
     expect(fixture.componentInstance['opponentHpCurrent']()).toBe(0);
+  });
+
+  it('muestra badges para múltiples condiciones del Pokémon activo propio', () => {
+    setup({ myActivePokemon$: of(activeView(['ENVENENADO', 'QUEMADO'])) });
+
+    const statuses = el('match-board-player-statuses') as HTMLElement;
+    const badges = statuses.querySelectorAll('gba-status-badge');
+
+    expect(badges.length).toBe(2);
+    expect(statuses.textContent).toContain('Veneno');
+    expect(statuses.textContent).toContain('Quemado');
+  });
+
+  it('muestra badges para las condiciones del Pokémon activo rival', () => {
+    setup({ opponentActivePokemon$: of(activeView(['CONFUNDIDO'])) });
+
+    const statuses = el('match-board-opponent-statuses') as HTMLElement;
+
+    expect(statuses.querySelectorAll('gba-status-badge').length).toBe(1);
+    expect(statuses.textContent).toContain('Confusión');
+  });
+
+  it('quita el badge cuando el stream informa que la condición fue curada', () => {
+    const active$ = new BehaviorSubject<PokemonSlotView | null>(
+      activeView(['ENVENENADO']),
+    );
+    setup({ myActivePokemon$: active$.asObservable() });
+    expect(el('match-board-player-statuses')?.querySelectorAll('gba-status-badge').length)
+      .toBe(1);
+
+    active$.next(activeView([]));
+    fixture.detectChanges();
+
+    expect(el('match-board-player-statuses')?.querySelectorAll('gba-status-badge').length)
+      .toBe(0);
   });
 });
