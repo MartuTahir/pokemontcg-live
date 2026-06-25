@@ -50,7 +50,9 @@ class MatchStatePerspectiveWhitelistTest {
             "supporterPlayedThisTurn", "stadiumPlayedThisTurn");
 
     private static final Set<String> GAME_STATE_PUBLIC = Set.of(
-            "matchState", "currentPhase", "currentPlayer", "turnNumber", "players", "sharedField");
+            "matchState", "currentPhase", "currentPlayer", "turnNumber", "players", "sharedField",
+            // RF-01a interactive setup fields (#349) — surfaced in MatchStateDto
+            "setupPhase", "coinFlipChooser", "coinFlipWinner");
 
     /** Only needed for the turn-1 DRAW exception; never surfaced. */
     private static final Set<String> GAME_STATE_INTERNAL = Set.of("startingPlayer");

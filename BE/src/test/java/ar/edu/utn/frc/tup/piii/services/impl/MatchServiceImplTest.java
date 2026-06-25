@@ -195,13 +195,13 @@ class MatchServiceImplTest {
         assertThat(p2.getUser().getId()).isEqualTo(JOINER_ID);
         assertThat(p2.getDeck()).isSameAs(deck);
 
-        // Persisted on the same instance: WAITING→SETUP (bumps optimistic version)
-        // then SETUP→ACTIVE once setup finished. Ends ACTIVE (#303).
-        verify(matchRepository, times(2)).save(match);
-        assertThat(match.getStatus()).isEqualTo(MatchStatus.ACTIVE);
+        // Persisted once: WAITING→SETUP. The SETUP→ACTIVE transition happens later,
+        // when both players place their Active Pokémon (RF-01a interactive flow, #349).
+        verify(matchRepository, times(1)).save(match);
+        assertThat(match.getStatus()).isEqualTo(MatchStatus.SETUP);
 
-        // RF-01a setup runs between both saves, in the same transaction (#303)
-        verify(setupService).run(MATCH_ID);
+        // RF-01a interactive setup: kicks off the coin-flip flow, match stays SETUP (#349)
+        verify(setupService).startCoinFlip(MATCH_ID);
     }
 
     @Test
