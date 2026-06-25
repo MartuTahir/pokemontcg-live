@@ -121,6 +121,11 @@
                   }
                 </div>
               }
+              @if (violations().length === 0 && nameMissing()) {
+                <p class="deck-builder-overlay__violation" data-testid="name-missing">
+                  Escribí un nombre para el mazo antes de guardar.
+                </p>
+              }
 
               @if (saved()) {
                 <p class="deck-builder-overlay__saved" data-testid="saved">¡Mazo guardado!</p>

@@ -101,6 +101,8 @@ export class DeckBuilderOverlay {
     ];
   });
 
+  protected readonly nameMissing = computed(() => this.name().trim() === '');
+
   // guardar
   protected readonly saving = signal(false);
   protected readonly saved = signal(false);
