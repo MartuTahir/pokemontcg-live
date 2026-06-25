@@ -640,7 +640,7 @@ F2 + F4 done
 |---|---|---|
 | ⏳ | MB-02 Render del estado en vivo (consume stream WS, Observer) | Bauti |
 | ⏳ | MB-03 Mano + drag&drop (Angular CDK) + tap (alternativa táctil) | Marti |
-| ⏳ | MB-04 Highlights de targets válidos | Juan |
+| ✅ | MB-04 Highlights de targets válidos | Juan |
 | ⏳ | MB-05 Panel de acciones contextual | Juli |
 | ⏳ | MB-06 Envío de `PlayerAction` por WS + manejo de `ACTION_REJECTED` (Command) | Jero |
 | ⏳ | MB-07 Log de acciones + toasts | Mateo Pelado |
