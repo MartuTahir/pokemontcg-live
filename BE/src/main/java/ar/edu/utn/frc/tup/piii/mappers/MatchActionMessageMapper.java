@@ -72,6 +72,15 @@ public class MatchActionMessageMapper {
             case PlayerActionMessage.Attack m ->
                     new AttackAction(actor, resolveAttack(actor, state, m.attackName()),
                             toTargetRefs(m.selectedTargets()));
+            // Setup actions are intercepted in MatchActionServiceImpl before reaching here.
+            case PlayerActionMessage.ChooseSide ignored ->
+                    throw new MalformedActionException("CHOOSE_SIDE es una acción de setup.");
+            case PlayerActionMessage.ChooseStarter ignored ->
+                    throw new MalformedActionException("CHOOSE_STARTER es una acción de setup.");
+            case PlayerActionMessage.PlaceActiveSetup ignored ->
+                    throw new MalformedActionException("PLACE_ACTIVE_SETUP es una acción de setup.");
+            case PlayerActionMessage.PlaceBenchSetup ignored ->
+                    throw new MalformedActionException("PLACE_BENCH_SETUP es una acción de setup.");
         };
     }
 
