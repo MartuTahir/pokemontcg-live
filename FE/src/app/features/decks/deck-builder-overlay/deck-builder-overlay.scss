@@ -67,12 +67,12 @@ gba-modal {
   }
 
   // Panel izquierdo (catálogo) — ocupa el track 2fr.
+  // Sin overflow:hidden para no clipear las sombras de los botones.
   &__pane-catalog {
     display: flex;
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    overflow: hidden;
     gap: var(--space-2);
   }
 
@@ -82,7 +82,6 @@ gba-modal {
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    overflow: hidden;
     gap: var(--space-2);
     border-left: none;
     padding-left: 0;
@@ -126,12 +125,8 @@ gba-modal {
     gap: var(--space-1);
   }
 
-  // Grid 6 columnas → fila 1: 6 tipos, fila 2: 5 tipos (última celda vacía).
   &__chips--types {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: var(--space-1);
-    justify-items: center;
+    justify-content: space-between;
   }
 
   &__chips--types ::ng-deep .gba-chip {
@@ -196,14 +191,14 @@ gba-modal {
     border-radius: var(--radius-box);
   }
 
-  // Misma altura de fila que storage-tab (ROW_HEIGHT_PX=204, padding 8px arriba/abajo).
+  // 3 columnas + mismo padding que storage-tab → ROW_HEIGHT_PX=204 exacto.
   &__row {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     grid-auto-rows: 1fr;
     gap: var(--space-3);
     box-sizing: border-box;
-    padding: var(--space-2) var(--space-2);
+    padding: var(--space-2) var(--space-3);
   }
 
   // Wrapper para las celdas del catálogo.
