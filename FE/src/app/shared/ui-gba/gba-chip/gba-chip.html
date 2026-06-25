@@ -1,0 +1,12 @@
+<button
+  type="button"
+  class="gba-chip"
+  [class.gba-chip--selected]="selected()"
+  [style.--chip-accent]="accent()"
+  [disabled]="disabled()"
+  [attr.aria-pressed]="selected()"
+  (click)="onClick()"
+  data-testid="chip"
+>
+  <ng-content></ng-content>
+</button>

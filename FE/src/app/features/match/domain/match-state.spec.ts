@@ -1,0 +1,146 @@
+import { ActionRejected, ErrorCode, isErrorCode } from './action-rejected';
+import {
+  AttackResolvedEvent,
+  KnockoutEvent,
+  MatchEvent,
+  MatchEventType,
+  isMatchEventType,
+} from './match-event';
+import { MatchState } from './match-state';
+
+/**
+ * Tests de shape — replican samples canónicos del wire BE y dependen de que
+ * el compilador rechace cualquier divergencia. Si el BE cambia el contrato y
+ * acá no se actualiza, estos asserts dejan de compilar.
+ */
+describe('match domain — shape tests', () => {
+  it('MatchState acepta un sample completo con perspectiva propia y vacíos del oponente', () => {
+    const sample: MatchState = {
+      matchId: 42,
+      state: 'ACTIVE',
+      youSlot: 1,
+      yourUsername: 'Ash',
+      opponentUsername: 'Gary',
+      currentTurn: { player: 1, phase: 'MAIN', turnNumber: 3 },
+      you: {
+        active: {
+          card: {
+            id: 'xy1-1',
+            name: 'Venusaur',
+            type: 'POKEMON',
+            elementType: 'GRASS',
+            hp: 150,
+            weaknessType: 'FIRE',
+            resistanceType: null,
+            retreatCost: 4,
+            evolvesFrom: 'Ivysaur',
+          },
+          damageCounters: 30,
+          attachedEnergies: [],
+          attachedTool: null,
+          conditions: ['POISONED'],
+          enteredPlayThisTurn: false,
+        },
+        bench: [],
+        hand: [],
+        deckCount: 40,
+        discardPile: [],
+        prizes: { taken: 0, remaining: 6 },
+      },
+      opponent: {
+        active: null,
+        bench: [],
+        handCount: 7,
+        deckCount: 40,
+        discardPile: [],
+        prizes: { taken: 0, remaining: 6 },
+      },
+      sharedStadium: null,
+      log: [],
+      winner: null,
+      endReason: null,
+    };
+
+    expect(sample.matchId).toBe(42);
+    // RF-01b: youSlot identifica al viewer (1|2) → habilita `isMyTurn`.
+    expect(sample.youSlot).toBe(1);
+    expect(sample.currentTurn.player).toBe(sample.youSlot);
+    expect(sample.you.prizes.remaining).toBe(6);
+    // RF-05: el oponente no expone `hand`, solo el count.
+    expect((sample.opponent as { hand?: unknown }).hand).toBeUndefined();
+  });
+
+  it('MatchState.winner soporta 1 | 2 | "TIE" | null', () => {
+    const winners: MatchState['winner'][] = [1, 2, 'TIE', null];
+    expect(winners.length).toBe(4);
+  });
+
+  it('MatchEvent narrows correctamente por `type`', () => {
+    const attack: MatchEvent = {
+      type: 'ATTACK_RESOLVED',
+      player: 'ONE',
+      defenderDamage: 30,
+      attackerSelfDamage: 0,
+    };
+    if (attack.type === 'ATTACK_RESOLVED') {
+      const narrowed: AttackResolvedEvent = attack;
+      expect(narrowed.defenderDamage).toBe(30);
+    }
+
+    const ko: MatchEvent = {
+      type: 'KNOCKOUT',
+      player: 'TWO',
+      knockedOutCardId: 'xy1-2',
+      knockedOutCardName: 'Charizard',
+      fromActive: true,
+      awaitingReplacement: true,
+    };
+    if (ko.type === 'KNOCKOUT') {
+      const narrowed: KnockoutEvent = ko;
+      expect(narrowed.awaitingReplacement).toBeTrue();
+    }
+  });
+
+  it('MatchEvent acepta los seis tipos del enum BE', () => {
+    const types: MatchEventType[] = [
+      'TURN_STARTED',
+      'ATTACK_RESOLVED',
+      'CONDITION_APPLIED',
+      'KNOCKOUT',
+      'PRIZE_TAKEN',
+      'MATCH_FINISHED',
+    ];
+    expect(types.every(isMatchEventType)).toBeTrue();
+    expect(isMatchEventType('UNKNOWN')).toBeFalse();
+    expect(isMatchEventType(42)).toBeFalse();
+  });
+
+  it('ActionRejected acepta los cinco ErrorCode del enum BE', () => {
+    const codes: ErrorCode[] = [
+      'NOT_PARTICIPANT',
+      'MATCH_NOT_ACTIVE',
+      'MATCH_NOT_FOUND',
+      'RULE_VIOLATION',
+      'MALFORMED_PAYLOAD',
+    ];
+    expect(codes.every(isErrorCode)).toBeTrue();
+    expect(isErrorCode('SOMETHING_ELSE')).toBeFalse();
+
+    const rejection: ActionRejected = {
+      matchId: 42,
+      actionType: 'PLAY_TRAINER',
+      errorCode: 'RULE_VIOLATION',
+      reason: 'No podés adjuntar dos Tools al mismo Pokémon.',
+    };
+    expect(rejection.errorCode).toBe('RULE_VIOLATION');
+
+    // `actionType` puede ser null si el payload no se pudo deserializar.
+    const malformed: ActionRejected = {
+      matchId: 42,
+      actionType: null,
+      errorCode: 'MALFORMED_PAYLOAD',
+      reason: 'Payload no reconocido.',
+    };
+    expect(malformed.actionType).toBeNull();
+  });
+});

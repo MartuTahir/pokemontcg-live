@@ -1,0 +1,107 @@
+// MB-11 — Pantalla de fin de partida. La superficie y el chrome los aporta
+// gba-box; acá solo el layout del contenido, el acento por resultado y la
+// animación GBA-style (fanfare al ganar, atenuado al perder). Cero color
+// literal: todo se consume vía var(--token) del design system.
+
+.match-end {
+  display: flex;
+  justify-content: center;
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    max-width: 28rem;
+    text-align: center;
+  }
+
+  &__eyebrow {
+    margin: 0;
+    font-family: var(--font-pixel);
+    font-size: var(--font-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--font-pixel);
+    font-size: var(--font-2xl);
+    line-height: 1.1;
+    color: var(--box-ink);
+    animation: match-end-pop 0.32s ease-out both;
+  }
+
+  &__subtitle {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--font-base);
+    color: var(--ink-medium);
+  }
+
+  &__reason {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--font-sm);
+    color: var(--ink-faint);
+  }
+
+  &__cta {
+    margin-top: var(--space-3);
+  }
+
+  // --- Acento por resultado -------------------------------------------------
+  &--win &__title {
+    color: var(--accent-gold);
+    // El "pop" de entrada + un pulso dorado tipo fanfare al ganar.
+    animation:
+      match-end-pop 0.32s ease-out both,
+      match-end-fanfare 1.1s ease-in-out 0.32s 2;
+  }
+
+  &--lose &__title {
+    color: var(--accent-red);
+  }
+
+  // Derrota: tablero apagado, sin celebración.
+  &--lose &__content {
+    filter: saturate(0.75) brightness(0.96);
+  }
+
+  &--tie &__title {
+    color: var(--ink-medium);
+  }
+}
+
+@keyframes match-end-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+// Fanfare: pulso dorado sutil sobre el título de victoria.
+@keyframes match-end-fanfare {
+  0%,
+  100% {
+    text-shadow: 0 0 0 transparent;
+  }
+
+  50% {
+    text-shadow: 0 0.2rem 0.7rem var(--accent-gold);
+  }
+}
+
+// Accesibilidad: respetar a quien pidió menos movimiento (WCAG 2.3.3).
+@media (prefers-reduced-motion: reduce) {
+  .match-end__title {
+    animation: none;
+  }
+}

@@ -1,0 +1,27 @@
+<div class="gba-toast-stack" role="region" aria-label="Notificaciones">
+  @for (toast of toasts(); track toast.id) {
+    <gba-box
+      class="gba-toast"
+      [class.gba-toast--info]="toast.type === 'info'"
+      [class.gba-toast--warning]="toast.type === 'warning'"
+      [class.gba-toast--error]="toast.type === 'error'"
+      role="status"
+      data-testid="gba-toast"
+      [attr.data-type]="toast.type"
+    >
+      <div class="gba-toast__body">
+        <span class="gba-toast__icon" aria-hidden="true">{{ icon(toast.type) }}</span>
+        <p class="gba-toast__message">{{ toast.message }}</p>
+        <button
+          type="button"
+          class="gba-toast__close"
+          aria-label="Cerrar notificación"
+          data-testid="gba-toast-close"
+          (click)="dismiss(toast.id)"
+        >
+          ×
+        </button>
+      </div>
+    </gba-box>
+  }
+</div>

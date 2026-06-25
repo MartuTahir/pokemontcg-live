@@ -7,7 +7,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
@@ -63,7 +62,10 @@ public class MatchLogEntity {
     @Column(name = "event_type", nullable = false, length = 40)
     private String eventType;
 
-    @Lob
+    // No @Lob: on PostgreSQL @Lob on a String maps to a Large Object (oid),
+    // which stores the JSON in pg_largeobject and reads the column as a long —
+    // breaking raw SQL access and pg_dump. The payload is plain JSON in a TEXT
+    // column (same convention as CardEntity.attacksJson).
     @Column(nullable = false, columnDefinition = "TEXT")
     private String payload;
 

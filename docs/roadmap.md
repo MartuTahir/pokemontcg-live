@@ -1,4 +1,4 @@
-# Roadmap
+        # Roadmap
 
 Plan de fases sugerido para el TPI con división de tareas por rol. **El equipo es de 7 personas** — esta división es un punto de partida; ajustar según habilidades y disponibilidad de cada uno.
 
@@ -182,7 +182,7 @@ Fase 0 done
 
 ---
 
-## Fase 2 — Game Engine core (deadline 2026-06-14) 🔥
+## Fase 2 — Game Engine core (deadline 2026-06-14) — ✅ COMPLETA
 
 **Objetivo**: el motor de reglas funciona aislado, con coverage ≥ 90% en componentes críticos. Sin Spring REST/WS.
 
@@ -210,7 +210,7 @@ Fase 0 done
 | ✅ | [#102](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/102) | refactor — `EffectRegistry` → `TrainerEffectRegistry` (simetría con `AttackEffectRegistry`) | **Bauti** |
 | ✅ | [#103](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/103) | `DefaultGameEngine` — facade RNF-04 + dispatch de `PlayerAction` (desbloquea #66) — [PR #116](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/116) | **Tronco** |
 | ✅ | [#114](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/114) | Implementar los 11 efectos de Entrenador restantes de xy1 (follow-up #65) — [PR #118](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/118) | **Marti** |
-| 🟡 | [#119](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/119) | Cablear los efectos pasivos de Entrenadores (Muscle Band, Hard Charm, Shadow Circle, Fairy Garden) en `CalculateDamageHandler` y `RuleValidator` (follow-up #114) | **Juan** |
+| ✅ | [#119](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/119) | Cablear los efectos pasivos de Entrenadores (Muscle Band, Hard Charm, Shadow Circle, Fairy Garden) en `CalculateDamageHandler` y `RuleValidator` (follow-up #114) | **Juan** |
 
 > **⭐ = cobertura ≥90% → pareja (owner · co-owner).** Reparto: 2 tareas por dev, todos tocan engine + tests. Detalle del modelo en [Modelo de trabajo desde Fase 2](#modelo-de-trabajo-desde-fase-2--full-stack-equitativo).
 
@@ -252,7 +252,7 @@ Fase 0 done
 
 ---
 
-## Fase 3 — Deck Builder (deadline 2026-06-14)
+## Fase 3 — Deck Builder (deadline 2026-06-14) — ✅ COMPLETA
 
 **Objetivo**: un jugador puede construir y guardar un mazo válido de 60 cartas.
 
@@ -266,7 +266,7 @@ Fase 0 done
 | ✅ | [#68](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/68) | BE — CRUD `GET/POST/PUT/DELETE /api/v1/decks` + DTOs + ownership | Jero |
 | ✅ | [#69](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/69) | BE — `POST /api/v1/decks/{id}/validate` (dry-run) + integration tests | Juan |
 | ✅ | [#70](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/70) | FE — `DeckService` + modelos TS + regen API client — [PR #111](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/pull/111) | Marti |
-| ⏳ | [#71](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/71) | FE — Pantalla `/decks` (lista de mazos del user) | Tronco |
+| ✅ | [#71](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/71) | FE — Pantalla `/decks` (lista de mazos del user) | Tronco |
 | ✅ | [#72](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/72) | FE — Pantalla `/decks/builder/[id?]` (buscador, contador, validación en vivo, botón Guardar) | Bauti |
 | ✅ | [#73](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/73) | QA — E2E del deck builder (Playwright: happy + negativo) + cobertura de la fase verificada (BE ≥80% JaCoCo; FE 93% stmts / 74.6% branches — sin gaps) | Mateo Pelado |
 | ✅ | [#82](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/82) | Docs+BE — remover regla AS TÁCTICO del scope obligatorio xy1 (criterio de cátedra 2026-06-04) | Juli |
@@ -313,8 +313,7 @@ F1 done
 
 ---
 
-## Fase 3.1 — Correcciones de base: Flyweight de cartas (deadline 2026-06-14) — ✅ COMPLETA
-## Fase 3.1 — Correcciones de base: Flyweight de cartas + ciclo de usuarios/JWT (deadline 2026-06-14)
+## Fase 3.1 — Correcciones de base: Flyweight de cartas + ciclo de usuarios/JWT (deadline 2026-06-14) — ✅ COMPLETA
 
 **Objetivo**: endurecer el modelo de cartas para compartir definiciones como **Flyweight** (GoF) y evitar duplicar la definición de cada carta por slot/partida/snapshot. Además, **reemplazar el stub de identidad `X-User-Id` por autenticación real con JWT** para que el matchmaking de Fase 4 tenga usuarios de verdad.
 
@@ -333,11 +332,11 @@ F1 done
 
 | Estado | Issue | Tarea | Asignado |
 |---|---|---|---|
-| ⏳ | [#138](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/138) | BE — Infra de seguridad JWT: `SecurityConfig` stateless + `JwtService` + `JwtAuthenticationFilter` + `PasswordEncoder` (BCrypt) ⭐ seguridad | **Jero** |
-| ⏳ | [#139](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/139) | BE — `AuthService` + `AuthController` (`POST /auth/register`, `POST /auth/login` → JWT) + DTOs + OpenAPI | **Juan** |
-| ⏳ | [#140](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/140) | BE — Migrar `CurrentUserProvider` a `SecurityContext` + retirar stub `X-User-Id` + adaptar int tests | **Mateo Pelado** |
-| ⏳ | [#141](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/141) | FE — Plomería de auth: `AuthService` + interceptor `Bearer` + route guards + storage del token | **Bauti** |
-| ⏳ | [#142](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/142) | FE — Pantallas `/login` y `/register` (forms, validación, manejo de errores) | **Marti** |
+| ✅ | [#138](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/138) | BE — Infra de seguridad JWT: `SecurityConfig` stateless + `JwtService` + `JwtAuthenticationFilter` + `PasswordEncoder` (BCrypt) ⭐ seguridad | **Jero** |
+| ✅ | [#139](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/139) | BE — `AuthService` + `AuthController` (`POST /auth/register`, `POST /auth/login` → JWT) + DTOs + OpenAPI | **Juan** |
+| ✅ | [#140](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/140) | BE — Migrar `CurrentUserProvider` a `SecurityContext` + retirar stub `X-User-Id` + adaptar int tests | **Mateo Pelado** |
+| ✅ | [#141](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/141) | FE — Plomería de auth: `AuthService` + interceptor `Bearer` + route guards + storage del token | **Bauti** |
+| ✅ | [#142](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/142) | FE — Pantallas `/login` y `/register` (forms, validación, manejo de errores) | **Marti** |
 
 ### Orden y dependencias
 
@@ -373,7 +372,7 @@ F1 done
 
 ---
 
-## Fase 4 — Persistencia de partida + matchmaking (deadline 2026-06-18)
+## Fase 4 — Persistencia de partida + matchmaking (deadline 2026-06-18) — ✅ COMPLETA
 
 **Objetivo**: dos jugadores pueden crear/unirse a una partida desde el lobby. El estado persiste.
 
@@ -383,13 +382,13 @@ F1 done
 
 | Estado | Issue | Tarea | Asignado |
 |---|---|---|---|
-| ⏳ | [#123](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/123) | BE — Modelo de dominio `Match`, `MatchPlayer`, `MatchSnapshot`, `MatchLog` + repos + migración Flyway V5 (cimiento) | **Juan** |
-| ⏳ | [#124](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/124) | BE — `POST /api/v1/matches` (crea con `WAITING`) + `GET /matches/open` + DTOs | **Juli** |
-| ⏳ | [#125](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/125) | BE — `POST /api/v1/matches/{id}/join` (P2 entra, transición a `SETUP`) + validaciones | **Marti** |
-| ⏳ | [#126](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/126) | BE — Persistencia: snapshot + log append-only + reconstrucción + `GET /matches/{id}` + `/log` + surrender | **Jero** |
-| ⏳ | [#127](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/127) | FE — Pantalla `/lobby` (listar partidas abiertas + crear + unirse) | **Tronco** |
-| ⏳ | [#128](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/128) | FE — Pantalla `/match/{id}/waiting` (sala de espera + polling hasta `SETUP`) | **Bauti** |
-| ⏳ | [#129](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/129) | QA — Integración matchmaking + prueba de reinicio del server + E2E lobby→waiting + cobertura | **Mateo Pelado** |
+| ✅ | [#123](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/123) | BE — Modelo de dominio `Match`, `MatchPlayer`, `MatchSnapshot`, `MatchLog` + repos + migración Flyway V5 (cimiento) | **Juan** |
+| ✅ | [#124](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/124) | BE — `POST /api/v1/matches` (crea con `WAITING`) + `GET /matches/open` + DTOs | **Juli** |
+| ✅ | [#125](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/125) | BE — `POST /api/v1/matches/{id}/join` (P2 entra, transición a `SETUP`) + validaciones | **Marti** |
+| ✅ | [#126](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/126) | BE — Persistencia: snapshot + log append-only + reconstrucción + `GET /matches/{id}` + `/log` + surrender | **Mateo Presset** |
+| ✅ | [#127](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/127) | FE — Pantalla `/lobby` (listar partidas abiertas + crear + unirse) | **Tronco** |
+| ✅ | [#128](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/128) | FE — Pantalla `/match/{id}/waiting` (sala de espera + polling hasta `SETUP`) | **Bauti** |
+| ✅ | [#129](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/129) | QA — Integración matchmaking + prueba de reinicio del server + E2E lobby→waiting + cobertura | **Mateo Pelado** |
 
 ### Orden y dependencias
 
@@ -438,20 +437,24 @@ F2 (idealmente) + F3 done
 
 **Objetivo**: el estado se sincroniza en tiempo real entre ambos clientes. Tema NO dictado en clase — espíritu investigativo del TPI.
 
-> Las issues se crean al cerrar Fase 4.
+> **Equipo Fase 5 (3 devs)**: Tronco · Mateo Pelado · Jero. Corre **en paralelo** a la Ventana A de Fase 6 (Marti, Juli, Bauti, Juan). Las issues se crean al cerrar Fase 4.
 
-### Status (preliminar)
+### Status
 
-| Estado | Tarea | Asignado |
-|---|---|---|
-| ⏳ | BE — `spring-boot-starter-websocket` con STOMP | Jero |
-| ⏳ | BE — `WebSocketConfig` (endpoint `/ws`, broker `/topic` `/queue` `/app`) | Jero |
-| ⏳ | BE — `MatchWebSocketController` (`/app/match/{id}/action`) | Jero |
-| ⏳ | BE — `MatchEventPublisher` (Observer) broadcastea events + state | Jero |
-| ⏳ | BE — Filtrado de `MatchStateDTO` por perspectiva del jugador | Jero |
-| ⏳ | BE — Reconexión: re-suscripción reenvía snapshot | Jero |
-| ⏳ | FE — `WebSocketService` singleton (STOMP + exponential backoff) | Bauti |
-| ⏳ | FE — `MatchStateService` con `Observable<MatchState>` | Bauti |
+| Estado | Issue | Tarea | Asignado |
+|---|---|---|---|
+| ✅ | [#214](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/214) | BE — `spring-boot-starter-websocket` + STOMP setup | Jero |
+| ✅ | [#215](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/215) | BE — `WebSocketConfig` (endpoint `/ws`, broker `/topic` `/queue` `/app`) | Jero |
+| ✅ | [#216](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/216) | BE — `MatchWebSocketController` (`/app/match/{id}/action`) | Jero |
+| ⏳ | [#217](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/217) | FE — `MatchStateService` con `Observable<MatchState>` | Jero |
+| ✅ | [#218](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/218) | BE — `MatchEventPublisher` (Observer) broadcastea events + state | Mateo Pelado |
+| ✅ | [#219](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/219) | BE — Filtrado de `MatchStateDTO` por perspectiva del jugador | Mateo Pelado |
+| ✅ | [#220](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/220) | FE — `WebSocketService` singleton (STOMP + exponential backoff) | Mateo Pelado |
+| ✅ | [#221](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/221) | BE — Persistir snapshot + log append-only en cada acción (engancha al publisher) | Tronco |
+| ✅ | [#222](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/222) | BE — Reconexión: re-suscripción reenvía último snapshot | Tronco |
+| ✅ | [#223](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/223) | BE — Integration test del flow WS end-to-end | Tronco |
+
+> **Criterio del reparto**: los 3 son full-stack — cada uno arranca por una pieza BE distinta (infra/transport, broadcast/filtrado, persistencia/reconexión) y se queda con **al menos una tarea FE o de test** para no encasillarse. El IT WS y la persistencia van juntos porque cubren el mismo flujo (acción → snapshot → reconexión).
 
 ### Orden y dependencias
 
@@ -465,9 +468,16 @@ F2 (idealmente) + F3 done
 ```
 F2 + F4 done
    │
-   ├─► WebSocketConfig ──► MatchWebSocketController ──► MatchEventPublisher ──► filtrado por perspectiva ──► reconexión
+   ├─► WebSocketConfig (Jero) ──► MatchWebSocketController (Jero) ──┐
+   │                                                                 │
+   ├─► MatchEventPublisher (Pelado) ──► Filtrado por perspectiva (Pelado)
+   │                                                                 │
+   ├─► snapshot+log per-action (Tronco) ──► reconexión (Tronco) ─────┤
+   │                                                                 ▼
+   │                                                        IT WS end-to-end (Tronco)
    │
-   └─► FE WebSocketService ──► FE MatchStateService (puede arrancar en paralelo apenas el WS responda)
+   └─► FE WebSocketService (Pelado) ──► FE MatchStateService (Jero)
+       (arranca apenas el BE expone /ws con un evento de eco)
 ```
 
 - BE y FE se pueden testear juntos con dos navegadores apenas BE expone `/ws` y un evento de eco.
@@ -480,55 +490,217 @@ F2 + F4 done
 
 ---
 
-## Fase 6 — Tablero interactivo (deadline 2026-06-21)
+## Fase 5.5 — Gate previo: Match Setup (RF-01a) ✅ COMPLETA
 
-**Objetivo**: el frontend tiene un tablero usable con drag & drop. Una partida se puede jugar de inicio a fin manualmente.
+**Objetivo**: cerrar el gap detectado en review de RF-01a — la **preparación de partida** (barajar, robo de 7, mulligan, colocación inicial, reparto de 6 premios, coin flip y transición `SETUP → ACTIVE`) **no está implementada en ningún archivo del backend**. Solo existen piezas sueltas (`DeckShuffler`, `CoinFlipper`, `MatchState.SETUP` como enum, `INITIAL_PRIZE_COUNT` como constante de mapper) y un test (`MatchEngineIntegrationTest` "RF-01a") que arma el estado a mano y arranca en `ACTIVE` — **no testea el setup, testea con un estado ya seteado**.
 
-> Las issues se crean al cerrar Fase 5. Bauti puede arrancar el layout estático desde mucho antes — ver dependencias.
+> **Gate previo a Fase 6 Ventana B y a Fase 7.** Sin esto: (1) el tablero jugable (`MB-02..12`) no tiene `MatchState` que renderizar; (2) los IT de Fase 7 listan "mulligan múltiple" como criterio, **sin que exista nada que ejecutar un mulligan**. Se documenta y corrige antes del code freeze (2026-06-23).
 
-### Status (preliminar)
+### Status
+
+| Estado | Issue | Tarea | Asignado |
+|---|---|---|---|
+| ✅ | [#303](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/303) | BE — `MatchSetupService` — orquesta shuffle + draw 7 + mulligan loop + placement + 6 premios + coin flip + transición a `ACTIVE` (RF-01a) ⭐ ≥90% cobertura | 412102-PRESSET |
+
+### Scope técnico
+
+1. **Disparo**: `MatchServiceImpl.joinMatch()` ya transiciona el match a `MatchStatus.SETUP`. Invocar `MatchSetupService.run(match)` sincrónicamente en la misma transacción, post-transición. Es CPU-puro: shuffle + draw + reparto, sin I/O externo.
+2. **Pipeline** (Facade GoF — un solo `run()` esconde los pasos):
+   - Construir `GameState` inicial vacío (deck pile cargado desde `MatchPlayer.deck` vía `CardRegistry`).
+   - **Barajar** ambos mazos con `DeckShuffler` (semilla determinística en tests; `RandomDeckShuffler` en prod).
+   - **Robo inicial**: mover 7 cartas del top del deck a `hand` de cada jugador.
+   - **Mulligan loop**:
+     - Detectar "no hay Pokémon Básico en mano" mirando `Card.kind == POKEMON && stage == BASIC`.
+     - Si aplica: emitir `MulliganDeclaredEvent` (con `revealedHand` — el filtro de perspectiva #219 decide qué muestra el broadcast), devolver las 7 cartas al deck, rebarajar, redibujar 7. Por cada mulligan declarado, **el oponente roba +1** del top de su deck (sin barajar el suyo).
+     - Repetir **hasta que ambos** tengan ≥1 Básico. El loop termina con probabilidad 1 porque `DeckValidator` (RF-04) garantiza ≥1 Básico en el mazo.
+   - **Placement** (decisión técnica abajo): definir `activePokemon` + `bench` (≤5) para cada jugador.
+   - **Premios**: mover 6 cartas del top del deck a `prizeCards` de cada jugador.
+   - **Coin flip** con `CoinFlipper`: define `startingPlayer`. Emitir `CoinFlipResolvedEvent`.
+   - Transición: `matchState = ACTIVE`, `currentPlayer = startingPlayer`, `turnNumber = 1`, `currentPhase = DRAW`. La regla "el que empieza no roba en turno 1" ya la cubre RF-01b en `DefaultTurnManager`.
+3. **Eventos** publicados vía `MatchEventPublisher` (#218) para broadcast WS: `MulliganDeclaredEvent`, `CoinFlipResolvedEvent`, `MatchSetupCompletedEvent`.
+4. **Persistencia**: el listener de #221 ya engancha al publisher y persiste snapshot post-cada-evento. Sin trabajo adicional.
+
+### Decisiones a alinear ANTES de codear
+
+1. **Placement: ¿interactivo o automático?**
+   - **A (fiel al RF)** — cada jugador elige Activo + hasta 5 Banca via WS. Bloquea hasta que ambos confirmen. Requiere nuevos `PlayerActionMessage`: `SETUP_PLACE_ACTIVE`, `SETUP_PLACE_BENCH`, `SETUP_CONFIRM`. **Costo**: alto, agrega un mini state-machine SETUP_PLACEMENT.
+   - **B (pragmática, dado code freeze mañana)** — placement automático con heurística: primer Básico en mano = Activo; los siguientes Básicos = Banca hasta 5. Resto queda en mano. Dejar TODO documentado para Opción A post-entrega.
+   - **Recomendación**: **B**, con tarea de seguimiento abierta. La rúbrica del TPI penaliza ausencia de la regla, no el grado de interactividad del placement.
+2. **Mostrar mano al rival durante mulligan**: emitir `MulliganDeclaredEvent` con `revealedHand: List<CardId>`. El filtro de perspectiva (#219) controla quién la ve. **Recomendación**: incluirla en el evento; el FE decide UI.
+3. **Sincronía vs evento Spring**: ejecutar dentro de `joinMatch()` sincrónicamente. La operación es ms (shuffle + reparto), no justifica `@EventListener` async ni complicar la transacción.
+
+### Tests obligatorios (DoD)
+
+- Setup happy path: ambos con ≥1 Básico al primer robo → no mulligan, 7 en mano, 6 premios, 1 Activo, ≥0 Banca, transición a ACTIVE.
+- Mulligan simple: P1 sin Básico → declara mulligan → P2 roba +1 → ambos OK.
+- Mulligan múltiple: 3 mulligans consecutivos del mismo jugador → oponente roba +3.
+- Mulligan paralelo: ambos sin Básicos en el primer intento → ambos rebarajan.
+- Coin flip determinista (inyectar `CoinFlipper` fake).
+- Exactamente 6 premios en cada jugador y deck restante = deck size - 7 - 6.
+- Transición de `MatchStatus.SETUP` → `ACTIVE` queda persistida.
+- **Cobertura ≥ 90%** del `MatchSetupService` (regla crítica de motor).
+
+### Patrones GoF aplicados
+
+- **Facade** — `MatchSetupService.run()` esconde shuffle + draw + mulligan + placement + premios + coin flip.
+- **State** — transición `SETUP → ACTIVE` modelada en el enum `MatchState` (ya existente).
+- **Strategy** — `CoinFlipper` y `DeckShuffler` (ya inyectables).
+
+### Dependencias
+
+- **Upstream**: ✅ todo cerrado. Usa `DeckShuffler`, `CoinFlipper`, `CardRegistry`, `MatchEventPublisher` (#218), persistence listener (#221), `MatchStatus.SETUP`.
+- **Downstream (bloquea)**:
+  - **F6 Ventana B** — `MB-02..12` (tablero) consume `MatchState` ya seteado.
+  - **F7** — IT de "partida completa, mulligan múltiple" (línea 645) no pueden escribirse sin esto.
+
+### Definition of Done
+
+- Una vez que P2 hace join, el match pasa a `ACTIVE` automáticamente con: ambos jugadores con Activo + Banca, 6 premios cada uno, mano post-mulligan con ≥1 Básico, `currentPlayer` definido por coin flip, `turnNumber=1`, `currentPhase=DRAW`.
+- `mvn clean verify` verde, JaCoCo ≥ 90% en `MatchSetupService`, ≥ 80% global.
+- Snapshot post-setup persistido por listener de #221.
+- Evento broadcasteado por #218; el FE recibe `MatchSetupCompletedEvent` y entra al tablero.
+
+---
+
+## Fase 6 — Rediseño Frontend (Overworld GBA) + Tablero jugable (deadline 2026-06-21)
+
+**Objetivo**: el frontend se rehace bajo el **nuevo diseño** de la rama `frontend-design`: overworld estilo Pokémon FRLG en **Phaser 3** embebido en Angular, **toda la UI en DOM con estética GBA** (un único design system, ver [design-system.md](./design-system.md)), y el **tablero de partida jugable** sobre el WebSocket de Fase 5. Los 7 convergen.
+
+> **Plan detallado y decomponible en issues**: [frontend-design-plan.md](./frontend-design-plan.md) (épicas, tareas `FD-xx`/`MB-xx`, dependencias, criterios de aceptación, asignación por frentes).
+> La versión anterior de esta fase (tablero suelto con drag&drop) queda **reescrita** por este plan.
+
+**Restricciones transversales obligatorias**: entrega en **10 días corridos** · **responsive** (mobile/tablet/desktop) · cada decisión de UI justificada contra las **10 heurísticas de Nielsen** · **optimización de recursos** + patrón de diseño por implementación.
+
+### Estructura temporal
+
+- **Ventana A** (≈ días 1-6): **3 devs** (Tronco, Mateo Pelado, Jero) → Fase 5 (WS) · **4 devs** (Marti, Juli, Bauti, Juan) → fundaciones + overworld + overlays + matchmaking hasta sala de espera.
+- **Ventana B** (≈ días 7-10): los **7 convergen** → tablero jugable (sobre WS ya listo) + transversales (responsive, Nielsen, optimización, QA, integración).
+
+### Restricciones de asignación
+
+- **Tareas de Tiled (FD-06/07/08/09) van obligatoriamente a Juan y Bauti**, además de las otras tareas que cada uno toma. Acuerdo del equipo (2026-06-14).
+- **Equidad por commit-count + complejidad**: los 4 de Ventana A reciben entre 4 y 6 tareas; los de Fase 5 se compensan en Ventana B con MB-* y transversales.
+
+### Status — Ventana A (4 devs, frontend-design)
+
+> Referencia completa de cada tarea en [frontend-design-plan.md §6](./frontend-design-plan.md#6-épicas-y-tareas-candidatas-a-issues). Tags: ⭐ Tiled · `[L/M/S]` tamaño.
+
+#### Juan (yo) — Tiled Pewter/Centro + assets + matchmaking + input
+
+| Estado | Issue | Tarea | Tag |
+|---|---|---|---|
+| ✅ | [#224](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/224) | FD-05 Script `sharp` de recorte de sprites | M |
+| ✅ | [#225](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/225) | FD-06 Tilesets a `public/assets/tilesets/` | S |
+| ⏳ | [#226](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/226) | FD-07 Mapa Pewter City (Tiled) | ⭐ L |
+| ⏳ | [#227](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/227) | FD-08 Interior Centro Pokémon (Tiled) | ⭐ M |
+| ⏳ | [#228](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/228) | FD-04 Routing/shell overworld + abstracción de input (teclado + táctil) | M |
+| ⏳ | [#229](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/229) | FD-21 Matchmaking overlay (reusa `Match` domain de #123) | L |
+
+#### Bauti — Phaser end-to-end + Tiled Gym
+
+| Estado | Issue | Tarea | Tag |
+|---|---|---|---|
+| ⏳ | [#230](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/230) | FD-01 Phaser 3 + `GameHostComponent` (Scale FIT, `runOutsideAngular`) | M |
+| ⏳ | [#231](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/231) | FD-09 Interior Gym = Trainer Fan Club (Tiled) | ⭐ M |
+| ⏳ | [#232](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/232) | FD-10 BootScene / preload (barra de carga + lazy load de assets) | S |
+| ⏳ | [#233](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/233) | FD-11 Tilemap + colisiones + overhead (culling) | M |
+| ⏳ | [#234](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/234) | FD-12 Player grid-based + animaciones + idle + cámara (State) | M |
+
+#### Marti — Design system + overlays auth/catálogo
+
+| Estado | Issue | Tarea | Tag |
+|---|---|---|---|
+| ⏳ | [#235](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/235) | FD-02 Design system GBA (tokens, Google Fonts, caja/botón/chip/modal) | L |
+| ⏳ | [#236](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/236) | FD-17 Login overlay (restyle + reusa `AuthService`) | M |
+| ⏳ | [#237](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/237) | FD-18 Registro overlay (restyle) | S |
+| ⏳ | [#238](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/238) | FD-19 Pokédex overlay (3 pestañas + Virtual Scroll del catálogo) | L |
+| ⏳ | [#239](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/239) | FD-22 Componente iconos de tipo | S |
+
+#### Juli — GameBridge + NPCs + diálogo + deck builder restyle
+
+| Estado | Issue | Tarea | Tag |
+|---|---|---|---|
+| ✅ | [#240](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/240) | FD-03 `GameBridge` (Observer/signals: openDialog, openPokedex, requestTeleport, unlockPokedex, inputEnabled) | M |
+| ✅ | [#241](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/241) | FD-13 NPCs (profesor, enfermera, mesa) + rutinas + interacción (Strategy + Object Pool) | M |
+| ✅ | [#242](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/242) | FD-16 Componente diálogo NPC GBA (typewriter + blip + `ESPACIO ▸`) | M |
+| ⏳ | [#243](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/243) | FD-20 Deck builder restyle (consume su `DeckValidator` RF-04, Command para deshacer) | L |
+
+#### Compartido Ventana A
+
+| Estado | Issue | Tarea | Asignado |
+|---|---|---|---|
+| ⏳ | [#245](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/245) | MB-01 Layout estático del tablero (con mocks, adelanto para Ventana B) | Bauti + Juan |
+| ⏳ | [#244](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/244) | FD-14 Puertas/triggers + teleport entre Pewter/Centro/Gym | Juan + Bauti |
+
+### Status — Ventana B (los 7 convergen)
+
+#### Épica 5 — Tablero jugable (`MB-02..12`) sobre WS de Fase 5
 
 | Estado | Tarea | Asignado |
 |---|---|---|
-| ⏳ | Layout estático del tablero (ver [design-system.md](./design-system.md)) | Bauti |
-| ⏳ | Drag & drop con Angular CDK | Bauti |
-| ⏳ | Highlights de targets válidos | Bauti |
-| ⏳ | Panel de acciones con botones contextuales | Bauti |
-| ⏳ | Log de acciones visible | Bauti |
-| ⏳ | Notificaciones (toasts) para eventos | Bauti |
-| ⏳ | Visualización de condiciones especiales (rotación + badges) | Bauti |
-| ⏳ | Cartas de Premio con face-down → reveal animado | Bauti |
-| ⏳ | Modal de selección de target para Entrenadores | Bauti |
-| ⏳ | Pantalla de fin de partida con resultado | Bauti |
+| ⏳ | MB-02 Render del estado en vivo (consume stream WS, Observer) | Bauti |
+| ⏳ | MB-03 Mano + drag&drop (Angular CDK) + tap (alternativa táctil) | Marti |
+| ✅ | MB-04 Highlights de targets válidos | Juan |
+| ⏳ | MB-05 Panel de acciones contextual | Juli |
+| ⏳ | MB-06 Envío de `PlayerAction` por WS + manejo de `ACTION_REJECTED` (Command) | Jero |
+| ⏳ | MB-07 Log de acciones + toasts | Mateo Pelado |
+| ⏳ | MB-08 Condiciones especiales (badges/rotación) | Juan |
+| ⏳ | MB-09 Premios face-down + reveal | Marti |
+| ⏳ | MB-10 Modal de selección de target (Entrenadores) | Juli |
+| ⏳ | MB-11 Pantalla de fin de partida | Tronco |
+| ⏳ | MB-12 UI de reconexión | Jero |
+
+#### Épica 6 — Transversales
+
+| Estado | Tarea | Asignado |
+|---|---|---|
+| ⏳ | FD-RESP Auditoría responsive (mobile/tablet/desktop, targets ≥44px) | Bauti + Marti |
+| ⏳ | FD-NIELSEN Pasada de 10 heurísticas H1-H10 (correcciones) | Juli + Juan |
+| ⏳ | FD-PERF Optimización (atlases, pooling, virtual scroll, lazy load, bundle) | Tronco + Juli |
+| ⏳ | FD-QA Tests unit overlays + diálogo + Playwright E2E del flujo overworld→tablero | Mateo Pelado + Marti |
+| ⏳ | FD-INT Integración WS ↔ matchmaking ↔ tablero (handoff sala→tablero) | Jero + Bauti |
+
+### Equidad estimada (Fase 5 + Fase 6)
+
+| Dev | Carga | Tiled | Notas |
+|---|---|---|---|
+| Juan | 6 V-A + 2 MB + 1 transversal | ✅ 2 maps + tilesets + sharp | Alta complejidad |
+| Bauti | 5 V-A + 1 shared + 1 MB + 2 transversales | ✅ 1 map | Dueño Phaser end-to-end |
+| Marti | 5 V-A + 2 MB + 1 transversal | — | Dueña DS (cimiento L) |
+| Juli | 4 V-A + 2 MB + 1 transversal | — | GameBridge + diálogo + restyle + perf |
+| Tronco | 3 F5 BE + 1 MB + 1 transversal | — | Persistence + reconexión + IT + perf |
+| Mateo Pelado | 2 F5 BE + 1 F5 FE + 1 MB + 1 transversal | — | Publisher + perspectiva + FE WS + QA |
+| Jero | 3 F5 BE + 1 F5 FE + 2 MB + 1 transversal | — | Infra WS + FE MatchState + integración |
 
 ### Orden y dependencias
 
 **Prerrequisitos:**
 
-- **Layout estático puede arrancar apenas Fase 1 esté lista** (con `<app-pokemon-card>` y tokens SCSS, Bauti arma el grid del tablero con datos mockeados).
-- **Drag & drop + paneles interactivos** necesitan Fase 5 (WS funcionando) — son inútiles sin estado real.
-- **Log y notificaciones** dependen de los eventos del `MatchEventPublisher` (Fase 5).
+- **Fase 5 (WS)** habilita el tablero en vivo (`MB-02`+). El `WebSocketService`/`MatchStateService` los entrega Fase 5.
+- **Layout estático del tablero (`MB-01`)** puede arrancar con datos mock en Ventana A, sin esperar a F5.
+- **Fase 3 (deck builder) y Fase 4 (matchmaking)** existentes se **re-estilizan** a GBA y se reusan (la capa core/services se conserva).
 
 **Orden interno:**
 
 ```
-F1 done
-   │
-   └─► Layout estático ──► Drag & drop (necesita F5) ──► Highlights ──► Panel acciones
-                                                              │
-                                                              ├─► Log + toasts
-                                                              ├─► Condiciones especiales
-                                                              ├─► Premios face-down
-                                                              ├─► Modal target
-                                                              └─► Pantalla fin
+Ventana A (4 devs)                                Ventana B (los 7)
+─────────────────────────                         ────────────────────────────
+FD-02 (Marti) ─────────────► overlays (Marti/Juli)
+FD-01 (Bauti) ─► FD-03 (Juli) ─► FD-16 (Juli) ─► FD-13 (Juli)
+FD-05 (Juan) ─► FD-06 (Juan) ─► FD-07 (Juan) ─► FD-08 (Juan)
+                              └► FD-09 (Bauti)
+                                                  ► FD-10 ─► FD-11 ─► FD-12 (Bauti) ─► FD-14
+FD-04 (Juan) ──────────────────────────────────┐
+MB-01 mock (Bauti + Juan) ─────────────────────┤
+Fase 5 (Tronco/Pelado/Jero) ──► WS listo ──────┴─► MB-02..12 ─► FD-INT ─► FD-QA
 ```
-
-- Bauti **arranca el layout estático cuando termine `<app-pokemon-card>` (#19)**, sin esperar a F5.
-- Apenas F5 le entrega `Observable<MatchState>`, conecta los componentes y arranca el drag & drop.
 
 ### Definition of Done
 
-- Dos navegadores conectados a la misma partida pueden jugar un match completo manualmente, sin intervención del backend más allá de los WS.
+- El usuario entra al overworld (Pewter City), camina, habla con el profesor (desbloquea la Pokédex), arma un mazo con la enfermera del Centro, entra al Gym (con ≥1 mazo) y crea/se une a una partida.
+- El **tablero jugable** consume el estado por WS y permite jugar una partida de inicio a fin; las acciones van por WS y los errores (`ACTION_REJECTED`) se muestran sin stacktrace.
+- Toda la UI sigue el **design system GBA** ([design-system.md](./design-system.md)); ningún recuadro de interfaz dibujado en canvas.
+- **Responsive** verificado en mobile/tablet/desktop; cada pantalla revisada contra las 10 heurísticas de Nielsen; optimización aplicada (atlases, pooling, lazy load, virtual scroll).
 
 ---
 
@@ -595,9 +767,9 @@ F6 quasi-done
 
 | Estado | Issue | Tarea | Asignado |
 |---|---|---|---|
-| 🟡 | [#186](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/186) | Resolver las 42 violaciones mecánicas/medias de PMD 7.17 (serialVersionUID, @FunctionalInterface, renames, suppressions justificados) — PR abierta contra `develop` | Juli |
-| 🟡 | [#199](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/199) | Resolver las 4 violaciones arquitectónicas (GodClass en `DefaultRuleValidator`; ExcessiveImports en `DeckController`/`DefaultGameEngine`; CouplingBetweenObjects en `DefaultGameEngine`) — code-complete, PR pendiente | Juli |
-| 🚫 | [#176](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/176) | Reabrir el bump `maven-pmd-plugin` 3.21.0 → 3.28.0 (PMD 7.17.0) — bloqueada hasta mergear #186 y #199 | — |
+| ✅ | [#186](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/186) | Resolver las 42 violaciones mecánicas/medias de PMD 7.17 (serialVersionUID, @FunctionalInterface, renames, suppressions justificados) | Juli |
+| ✅ | [#199](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/199) | Resolver las 4 violaciones arquitectónicas (GodClass en `DefaultRuleValidator`; ExcessiveImports en `DeckController`/`DefaultGameEngine`; CouplingBetweenObjects en `DefaultGameEngine`) | Juli |
+| ✅ | [#176](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/176) | Reabrir el bump `maven-pmd-plugin` 3.21.0 → 3.28.0 (PMD 7.17.0) — mergeado tras #186 y #199 | Dependabot |
 
 ### Orden y dependencias
 

@@ -1,0 +1,68 @@
+@if (focusedCard(); as card) {
+  <header class="deck-inspector__header">
+    <h2 class="deck-inspector__title" data-testid="deck-inspector-card-title">
+      {{ card.name }}
+    </h2>
+  </header>
+
+  <app-card-detail [card]="card" />
+
+  <div class="deck-inspector__footer">
+    <gba-button (pressed)="onCloseDetail()" data-testid="deck-inspector-detail-back">
+      REGRESAR
+    </gba-button>
+  </div>
+} @else {
+  <header class="deck-inspector__header">
+    @if (detail(); as deck) {
+      <h2 class="deck-inspector__title" data-testid="deck-inspector-title">
+        {{ deck.name }}
+      </h2>
+      <span class="deck-inspector__meta">{{ totalCards() }} cartas</span>
+    } @else {
+      <h2 class="deck-inspector__title">Inspeccionando mazo...</h2>
+    }
+  </header>
+
+  @if (loading()) {
+    <p class="deck-inspector__status" data-testid="deck-inspector-loading">
+      Cargando las cartas...
+    </p>
+  } @else if (error()) {
+    <p
+      class="deck-inspector__status deck-inspector__status--error"
+      data-testid="deck-inspector-error"
+    >
+      El camino se cortó por un momento. Probá de nuevo en unos segundos.
+    </p>
+  } @else if (detail(); as deck) {
+    <ul class="deck-inspector__grid" data-testid="deck-inspector-grid">
+      @for (line of deck.lines; track line.card.id) {
+        <li class="deck-inspector__grid-cell">
+          <app-card-cell
+            [card]="line.card"
+            [quantity]="line.quantity"
+            (pressed)="onCellPressed($event)"
+          />
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="deck-inspector__footer">
+    <gba-button (pressed)="onBack()" data-testid="deck-inspector-back">
+      REGRESAR
+    </gba-button>
+    <gba-button (pressed)="onEdit()" data-testid="deck-inspector-edit">
+      EDITAR
+    </gba-button>
+    <gba-button
+      variant="primary"
+      [disabled]="detail() === null"
+      (pressed)="onSelect()"
+      data-testid="deck-inspector-select"
+    >
+      SELECCIONAR
+    </gba-button>
+  </div>
+}

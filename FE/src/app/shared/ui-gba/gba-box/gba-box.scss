@@ -1,0 +1,44 @@
+:host {
+  position: relative;
+  display: block;
+  padding: var(--space-4);
+  color: var(--box-ink);
+  background: linear-gradient(var(--box-bg-top), var(--box-bg-bottom));
+  border: 3px solid var(--box-border);
+  border-radius: var(--radius-box);
+  box-shadow:
+    0 5px 0 var(--box-shadow-hard),
+    0 16px 36px -12px rgba(0, 0, 0, 0.6);
+}
+
+// Doubled inner border — the classic GBA box detail.
+:host::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1.5px solid var(--box-inner-border);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+:host(.gba-box--modal) {
+  border-radius: var(--radius-modal);
+}
+
+:host(.gba-box--modal)::before {
+  inset: 5px;
+  border-radius: 13px;
+}
+
+// Chromeless: el wrapper se vuelve transparente, sin chrome alguno.
+:host(.gba-box--chromeless) {
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:host(.gba-box--chromeless)::before {
+  display: none;
+}

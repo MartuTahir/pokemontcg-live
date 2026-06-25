@@ -1,0 +1,125 @@
+/**
+ * Mirror plano (1:1) del `MatchStateDto` que el BE empuja por STOMP a
+ * `/user/queue/match/{id}/state` — ya filtrado por perspectiva del jugador
+ * (#219): `you` lleva la mano completa, `opponent` solo `handCount` (RF-05).
+ *
+ * Replicado a mano porque el contrato del WebSocket no se autogenera vía
+ * OpenAPI. Si el BE cambia el shape, los specs de `match-state.spec.ts`
+ * deberían romper en compilación.
+ */
+
+/** Slot del jugador en el wire (engine `Player` enum). */
+export type PlayerSlot = 'ONE' | 'TWO';
+
+/** Ganador al cerrar la partida (RF-01f). */
+export type MatchWinner = 1 | 2 | 'TIE' | null;
+
+/**
+ * Por qué terminó la partida (RF-01f) — espejo del enum `MatchEndReason` del BE,
+ * serializado por nombre. `null` mientras la partida sigue en juego.
+ */
+export type MatchEndReason = 'PRIZES' | 'KNOCKOUT' | 'DECK_OUT' | 'SURRENDER' | null;
+
+/** Estado de alto nivel del match (engine `MatchStatus` enum). */
+export type MatchStatusName = 'WAITING' | 'SETUP' | 'ACTIVE' | 'FINISHED';
+
+/** Fase del turno (engine `TurnPhase` enum). */
+export type TurnPhaseName =
+  | 'DRAW'
+  | 'MAIN'
+  | 'ATTACK'
+  | 'BETWEEN_TURNS'
+  | 'AWAIT_REPLACEMENT';
+
+/** Definición pública de una carta — espejo del `CardDto`. */
+export interface MatchCard {
+  readonly id: string;
+  readonly name: string;
+  readonly type: string;
+  readonly elementType: string;
+  readonly hp: number | null;
+  readonly weaknessType: string | null;
+  readonly resistanceType: string | null;
+  readonly retreatCost: number | null;
+  readonly evolvesFrom: string | null;
+}
+
+/** Pokémon en juego con su estado mutable — espejo del `CardInPlayDto`. */
+export interface MatchCardInPlay {
+  readonly card: MatchCard;
+  readonly damageCounters: number;
+  readonly attachedEnergies: MatchCard[];
+  readonly attachedTool: MatchCard | null;
+  readonly conditions: string[];
+  readonly enteredPlayThisTurn: boolean;
+}
+
+/** Progreso de premios — espejo del `PrizesDto`. */
+export interface MatchPrizes {
+  readonly taken: number;
+  readonly remaining: number;
+}
+
+/** Vista propia (`you`): mano completa visible (RF-05). */
+export interface MatchPlayerView {
+  readonly active: MatchCardInPlay | null;
+  readonly bench: MatchCardInPlay[];
+  readonly hand: MatchCard[];
+  readonly deckCount: number;
+  readonly discardPile: MatchCard[];
+  readonly prizes: MatchPrizes;
+}
+
+/** Vista del oponente: mano oculta, solo `handCount` (RF-05 / RNF-05). */
+export interface MatchOpponentView {
+  readonly active: MatchCardInPlay | null;
+  readonly bench: MatchCardInPlay[];
+  readonly handCount: number;
+  readonly deckCount: number;
+  readonly discardPile: MatchCard[];
+  readonly prizes: MatchPrizes;
+}
+
+/** Quién juega y en qué fase del turno (RF-01b). */
+export interface MatchCurrentTurn {
+  readonly player: 1 | 2;
+  readonly phase: TurnPhaseName;
+  readonly turnNumber: number;
+}
+
+/**
+ * Entrada del log append-only del match. `payload` viaja como JSON serializado
+ * (el BE almacena el detalle del evento como string) — el FE no lo parsea
+ * todavía; cuando MB-02 lo necesite, se hace en el adapter del tablero.
+ */
+export interface MatchLogEntry {
+  readonly seq: number;
+  readonly turnNumber: number;
+  readonly eventType: string;
+  readonly payload: string;
+  readonly createdAt: string;
+}
+
+/** Tablero completo desde la perspectiva del jugador autenticado. */
+export interface MatchState {
+  readonly matchId: number;
+  readonly state: MatchStatusName;
+  /**
+   * Slot propio del viewer (`1` o `2`). El backend lo deriva de la perspectiva
+   * en cada frame, así el FE sabe de quién es el turno
+   * (`currentTurn.player === youSlot`) sin recordar su slot entre reloads.
+   */
+  readonly youSlot: 1 | 2;
+  /** Username del jugador autenticado, resuelto por el BE desde el roster. */
+  readonly yourUsername: string;
+  /** Username del oponente, resuelto por el BE desde el roster. */
+  readonly opponentUsername: string;
+  readonly currentTurn: MatchCurrentTurn;
+  readonly you: MatchPlayerView;
+  readonly opponent: MatchOpponentView;
+  readonly sharedStadium: MatchCardInPlay | null;
+  readonly log: MatchLogEntry[];
+  readonly winner: MatchWinner;
+  /** Razón de cierre (RF-01f), o `null` mientras la partida sigue en juego. */
+  readonly endReason: MatchEndReason;
+}

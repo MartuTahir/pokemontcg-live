@@ -1,0 +1,94 @@
+@if (inspectingId() === null) {
+  <header class="create-view__header">
+    <h2 class="create-view__title">{{ title() }}</h2>
+  </header>
+
+  @if (loading()) {
+    <p class="create-view__status" data-testid="create-loading">
+      Buscando tus mazos...
+    </p>
+  } @else if (error()) {
+    <p class="create-view__status create-view__status--error" data-testid="create-error">
+      El camino se cortó por un momento. Volvé a intentar en unos segundos.
+    </p>
+  } @else if (!hasAnyLegal()) {
+    <div class="create-view__empty" data-testid="create-empty">
+      <p>
+        Tu aventura no puede arrancar sin equipo.<br />
+        ¡Acercate al Centro Pokémon para armar uno!
+      </p>
+      <gba-button
+        variant="primary"
+        (pressed)="onDeckBuilder()"
+        data-testid="create-cta-builder"
+      >
+        VOY AL CENTRO POKÉMON
+      </gba-button>
+    </div>
+  } @else {
+    <ul class="create-view__list" data-testid="create-list">
+      @for (deck of allDecks(); track deck.id) {
+        <li
+          class="create-view__row"
+          [class.create-view__row--selected]="deck.id === selectedId()"
+          [class.create-view__row--blocked]="!isLegal(deck)"
+          role="button"
+          [attr.tabindex]="isLegal(deck) ? 0 : null"
+          [attr.aria-disabled]="isLegal(deck) ? null : 'true'"
+          [attr.aria-pressed]="deck.id === selectedId()"
+          (click)="onSelect(deck)"
+          (keydown.enter)="onSelect(deck)"
+          (keydown.space)="onSelect(deck); $event.preventDefault()"
+          [attr.data-testid]="'create-row-' + deck.id"
+        >
+          <span
+            class="create-view__radio"
+            [class.create-view__radio--checked]="deck.id === selectedId()"
+            aria-hidden="true"
+          ></span>
+          <span class="create-view__name">{{ deck.name }}</span>
+          <span class="create-view__meta">
+            @if (isLegal(deck)) {
+              ({{ deck.cardCount }})
+            } @else {
+              ({{ deck.cardCount }}/60 · bloqueado)
+            }
+          </span>
+          <gba-button
+            class="create-view__inspect"
+            (click)="$event.stopPropagation()"
+            (pressed)="onInspect(deck.id)"
+            [attr.data-testid]="'create-inspect-' + deck.id"
+          >
+            VER MAZO
+          </gba-button>
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="create-view__footer">
+    <gba-button (pressed)="onBack()" data-testid="create-back">
+      ATRÁS
+    </gba-button>
+    @if (hasAnyLegal()) {
+      <gba-button
+        variant="primary"
+        [disabled]="selectedId() === null || creating()"
+        [loading]="creating()"
+        hint="Elegí un mazo legal para empezar el combate"
+        (pressed)="onConfirm()"
+        data-testid="create-confirm"
+      >
+        {{ primaryLabel() }}
+      </gba-button>
+    }
+  </div>
+} @else {
+  <app-deck-inspector
+    [deckId]="inspectingId()!"
+    (selectDeck)="onInspectorSelect($event)"
+    (editDeck)="onDeckBuilder()"
+    (back)="onInspectorBack()"
+  />
+}

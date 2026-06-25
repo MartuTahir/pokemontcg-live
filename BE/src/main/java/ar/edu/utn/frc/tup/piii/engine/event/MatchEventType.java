@@ -5,6 +5,11 @@ package ar.edu.utn.frc.tup.piii.engine.event;
  */
 public enum MatchEventType {
 
+    // RF-01a — match setup (#303).
+    MULLIGAN_DECLARED,
+    COIN_FLIP_RESOLVED,
+    MATCH_SETUP_COMPLETED,
+
     TURN_STARTED,
     ATTACK_RESOLVED,
     CONDITION_APPLIED,

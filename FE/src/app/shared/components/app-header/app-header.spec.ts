@@ -38,23 +38,23 @@ describe('AppHeader (#142)', () => {
     return fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
   }
 
-  it('sin sesión muestra el link de login y oculta mazos y logout', () => {
+  it('sin sesión muestra el link de login y oculta el overworld y logout', () => {
     configure(false);
 
     build();
 
     expect(element('login')).not.toBeNull();
     expect(element('logout')).toBeNull();
-    expect(element('nav-decks')).toBeNull();
+    expect(element('nav-overworld')).toBeNull();
   });
 
-  it('con sesión muestra mazos y el botón de logout', () => {
+  it('con sesión muestra el overworld y el botón de logout', () => {
     configure(true);
 
     build();
 
     expect(element('logout')).not.toBeNull();
-    expect(element('nav-decks')).not.toBeNull();
+    expect(element('nav-overworld')).not.toBeNull();
     expect(element('login')).toBeNull();
   });
 

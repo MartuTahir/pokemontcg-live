@@ -1,0 +1,66 @@
+:host {
+  display: block;
+}
+
+// Contenedor de la fila de pestañas. La línea inferior actúa de "estante"
+// del que cuelgan las lengüetas; la pestaña activa la cubre para fusionarse
+// con la superficie del contenido (look de carpeta clásico GBA).
+.gba-tabs {
+  display: flex;
+  gap: var(--space-1);
+  padding: 0 var(--space-3);
+  // El "estante" del que cuelgan las lengüetas. Color override-able vía
+  // --gba-tabs-estante para casos donde el panel debajo aporta su propio
+  // borde superior (ej. <gba-tabs> sobre un <gba-box>): pasar
+  // `transparent` para evitar que la línea sobresalga por las esquinas
+  // redondeadas del panel.
+  border-bottom: 2px solid var(--gba-tabs-estante, var(--box-border));
+}
+
+// Cada pestaña usa el ancho de su contenido + padding; un min-width
+// asegura que dos labels de distinto largo queden visualmente equilibrados.
+.gba-tabs__tab {
+  position: relative;
+  min-width: 140px;
+  min-height: 40px;
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--ink-medium);
+  background: var(--box-bg-bottom);
+  border: 2px solid var(--box-border);
+  border-bottom: none;
+  border-top-left-radius: var(--radius-btn);
+  border-top-right-radius: var(--radius-btn);
+  box-shadow: inset 0 -3px 0 var(--shadow-hard, rgba(0, 0, 0, 0.08));
+  cursor: pointer;
+  transition:
+    color 0.08s ease,
+    background 0.08s ease,
+    box-shadow 0.08s ease,
+    transform 0.08s ease;
+}
+
+.gba-tabs__tab:hover:not(.gba-tabs__tab--active) {
+  color: var(--box-ink);
+  background: var(--box-bg-top);
+  transform: translateY(-1px);
+}
+
+.gba-tabs__tab:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+  z-index: 2;
+}
+
+// Lengüeta activa: superficie clara y un strip inferior que tapa la línea
+// del estante, fusionando la pestaña con el contenido de abajo.
+.gba-tabs__tab--active {
+  color: var(--box-ink);
+  background: var(--box-bg-top);
+  box-shadow: 0 2px 0 0 var(--box-bg-top);
+  z-index: 1;
+}

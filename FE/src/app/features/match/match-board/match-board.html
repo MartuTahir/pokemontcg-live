@@ -1,0 +1,289 @@
+<main class="match-board" data-testid="match-board">
+  <!-- Root grid 2×2 (north-star §Pantalla de combate). En desktop la 2da col
+       hospeda el side panel; en tablet/mobile colapsa y el panel pasa a
+       bottom sheet (C6'). -->
+
+  <section
+    class="match-board__board"
+    aria-label="Tablero de juego"
+    data-testid="match-board-board"
+  >
+    <!-- Board grid 3×3 mirror espejo 180°. -->
+
+    <!-- Decoración: pokébola watermark detrás de todo y estadio compartido
+         anclado al eje central (fila 2). El eje no se dibuja como línea
+         visible; lo marcan la pokébola y el estadio. -->
+    <div
+      class="match-board__pokeball"
+      data-testid="match-board-pokeball"
+      aria-hidden="true"
+    ></div>
+
+    <!-- Fila 1 — RIVAL. Inversión espejo 180° del jugador. -->
+    <div
+      class="match-board__cell match-board__cell--flank-rival match-board__cell--piles"
+      data-board-cell="1-1"
+      data-zone="opponent-flank-left"
+    >
+      <!-- Rival: descarte a la izquierda del mazo (espejo del jugador). -->
+      <div class="match-board__slot match-board__slot--pile" data-slot="opponent-discard">
+        <gba-slot-empty ariaLabel="Descarte del rival" />
+      </div>
+      <div class="match-board__slot match-board__slot--pile" data-slot="opponent-deck">
+        <gba-slot-empty ariaLabel="Mazo del rival" />
+      </div>
+    </div>
+
+    <div
+      class="match-board__cell match-board__cell--center-rival"
+      data-board-cell="1-2"
+      data-zone="opponent-center"
+    >
+      <div class="match-board__bench" data-testid="match-board-opponent-bench">
+        @for (i of benchSlots; track i) {
+          <div
+            class="match-board__slot match-board__slot--bench match-board__target-slot"
+            [attr.data-slot]="opponentBenchSlotId(i)"
+            [attr.data-target-state]="targetState(opponentBenchSlotId(i))"
+            [class.match-board__target-slot--valid]="isValidTarget(opponentBenchSlotId(i))"
+            [class.match-board__target-slot--invalid]="isInvalidTarget(opponentBenchSlotId(i))"
+          >
+            <gba-slot-empty ariaLabel="Banca del rival" />
+          </div>
+        }
+      </div>
+      <div class="match-board__active-wrap match-board__active-wrap--opponent">
+        <div class="match-board__slot match-board__slot--tool" data-slot="opponent-tool">
+          <gba-slot-empty ariaLabel="Herramienta del rival" />
+        </div>
+        <div
+          class="match-board__slot match-board__slot--active match-board__target-slot"
+          [attr.data-slot]="opponentActiveSlotId"
+          [attr.data-target-state]="targetState(opponentActiveSlotId)"
+          [class.match-board__target-slot--valid]="isValidTarget(opponentActiveSlotId)"
+          [class.match-board__target-slot--invalid]="isInvalidTarget(opponentActiveSlotId)"
+        >
+          <gba-slot-empty ariaLabel="Pokémon activo del rival" />
+        </div>
+        <app-hp-bar
+          class="match-board__hp"
+          data-testid="match-board-opponent-hp"
+          [current]="opponentHpCurrent()"
+          [max]="opponentHpMax()"
+        />
+      </div>
+    </div>
+
+    <div
+      class="match-board__cell match-board__cell--flank-rival match-board__cell--profile"
+      data-board-cell="1-3"
+      data-zone="opponent-flank-right"
+    >
+      <app-player-profile
+        data-slot="opponent-profile"
+        [username]="opponentUsername()"
+        variant="opponent"
+        [prizesTaken]="opponentPrizesTaken()"
+        [handCount]="opponentHandCount()"
+      />
+      <div class="match-board__slot match-board__slot--pile" data-slot="opponent-prizes">
+        <gba-slot-empty ariaLabel="Premios del rival" />
+      </div>
+    </div>
+
+    <!-- Fila 2 — eje central del espejo (semánticamente reservada;
+         decoración y estadio van como absolute sobre el board). -->
+    <div class="match-board__cell match-board__cell--seam" data-board-cell="2-1" data-zone="seam-left"></div>
+    <div class="match-board__cell match-board__cell--seam" data-board-cell="2-2" data-zone="seam-center"></div>
+    <div class="match-board__cell match-board__cell--seam" data-board-cell="2-3" data-zone="seam-right"></div>
+
+    <!-- Fila 3 — JUGADOR. Inversión espejo 180° del rival. -->
+    <div
+      class="match-board__cell match-board__cell--flank-player match-board__cell--profile"
+      data-board-cell="3-1"
+      data-zone="player-flank-left"
+    >
+      <div class="match-board__slot match-board__slot--pile" data-slot="player-prizes">
+        <gba-slot-empty ariaLabel="Tus premios" />
+      </div>
+      <app-player-profile
+        data-slot="player-profile"
+        [username]="playerUsername()"
+        variant="player"
+        [prizesTaken]="playerPrizesTaken()"
+      />
+    </div>
+
+    <div
+      class="match-board__cell match-board__cell--center-player"
+      data-board-cell="3-2"
+      data-zone="player-center"
+    >
+      <div class="match-board__active-wrap match-board__active-wrap--player">
+        <app-hp-bar
+          class="match-board__hp"
+          data-testid="match-board-player-hp"
+          [current]="playerHpCurrent()"
+          [max]="playerHpMax()"
+        />
+        <div
+          class="match-board__slot match-board__slot--active match-board__target-slot"
+          [attr.data-slot]="playerActiveSlotId"
+          [attr.data-target-state]="targetState(playerActiveSlotId)"
+          [class.match-board__target-slot--valid]="isValidTarget(playerActiveSlotId)"
+          [class.match-board__target-slot--invalid]="isInvalidTarget(playerActiveSlotId)"
+        >
+          <gba-slot-empty ariaLabel="Tu Pokémon activo" />
+        </div>
+        <div class="match-board__slot match-board__slot--tool" data-slot="player-tool">
+          <gba-slot-empty ariaLabel="Tu herramienta" />
+        </div>
+      </div>
+      <div class="match-board__bench" data-testid="match-board-player-bench">
+        @for (i of benchSlots; track i) {
+          <div
+            class="match-board__slot match-board__slot--bench match-board__target-slot"
+            [attr.data-slot]="playerBenchSlotId(i)"
+            [attr.data-target-state]="targetState(playerBenchSlotId(i))"
+            [class.match-board__target-slot--valid]="isValidTarget(playerBenchSlotId(i))"
+            [class.match-board__target-slot--invalid]="isInvalidTarget(playerBenchSlotId(i))"
+          >
+            <gba-slot-empty ariaLabel="Tu banca" />
+          </div>
+        }
+      </div>
+    </div>
+
+    <div
+      class="match-board__cell match-board__cell--flank-player match-board__cell--piles"
+      data-board-cell="3-3"
+      data-zone="player-flank-right"
+    >
+      <!-- Jugador: mazo a la izquierda del descarte. -->
+      <div class="match-board__slot match-board__slot--pile" data-slot="player-deck">
+        <gba-slot-empty ariaLabel="Tu mazo" />
+      </div>
+      <div class="match-board__slot match-board__slot--pile" data-slot="player-discard">
+        <gba-slot-empty ariaLabel="Tu descarte" />
+      </div>
+    </div>
+
+    <div
+      class="match-board__stadium-slot match-board__target-slot"
+      data-testid="match-board-stadium"
+      data-zone="shared-stadium"
+      data-slot="shared-stadium"
+      [attr.data-target-state]="targetState('shared-stadium')"
+      [class.match-board__target-slot--valid]="isValidTarget('shared-stadium')"
+      [class.match-board__target-slot--invalid]="isInvalidTarget('shared-stadium')"
+    >
+      <gba-slot-empty ariaLabel="Estadio compartido (sin carta)" />
+    </div>
+  </section>
+
+  <!-- Toggle del panel — solo visible en tablet/mobile (CSS). En desktop el
+       panel está siempre desplegado y este botón se oculta. -->
+  <button
+    type="button"
+    class="match-board__side-toggle"
+    [class.match-board__side-toggle--open]="sidePanelOpen()"
+    (click)="toggleSidePanel()"
+    [attr.aria-expanded]="sidePanelOpen()"
+    aria-controls="match-board-side"
+    aria-label="Registro y chat del combate"
+    data-testid="match-board-side-toggle"
+  >
+    <span aria-hidden="true">{{ sidePanelOpen() ? '▶' : '◀' }}</span>
+  </button>
+
+  <aside
+    id="match-board-side"
+    class="match-board__side"
+    [class.match-board__side--open]="sidePanelOpen()"
+    aria-label="Panel lateral — registro y chat"
+    data-testid="match-board-side"
+  >
+    <!-- Tabs sobresalen del panel siguiendo el patrón de FD-21 matchmaking:
+         las lengüetas viven afuera del <gba-box> y la pestaña activa se
+         fusiona con el borde superior del box (margin-top: -2px). -->
+    <gba-tabs
+      class="match-board__tabs"
+      [items]="tabItems"
+      [activeId]="activeTab()"
+      (activeIdChange)="onTabChange($event)"
+      ariaLabel="Registro y chat del combate"
+    />
+
+    <gba-box class="match-board__side-panel" data-testid="match-board-side-panel">
+      <header class="match-board__side-header">
+        <span
+          class="match-board__turn-chip"
+          data-testid="match-board-turn-chip"
+        >{{ turnLabel() }}</span>
+        <gba-button
+          variant="primary"
+          [disabled]="!isMyTurn()"
+          [hint]="isMyTurn() ? '' : 'Esperando tu turno'"
+        >Finalizar</gba-button>
+      </header>
+
+      <div class="match-board__side-body" data-testid="match-board-side-body">
+        @if (activeTab() === 'registro') {
+          <div
+            id="side-panel-registro"
+            class="match-board__panel-empty"
+            role="tabpanel"
+            aria-labelledby="registro"
+          >
+            <p class="match-board__panel-empty-text">
+              El registro va a aparecer cuando arranque el combate.
+            </p>
+          </div>
+        } @else {
+          <div
+            id="side-panel-chat"
+            class="match-board__panel-empty"
+            role="tabpanel"
+            aria-labelledby="chat"
+          >
+            <p class="match-board__panel-empty-text">
+              Vas a poder mandar mensajes a tu rival una vez que arranque.
+            </p>
+          </div>
+        }
+      </div>
+    </gba-box>
+  </aside>
+
+  <section
+    class="match-board__hand"
+    aria-label="Tu mano"
+    data-testid="match-board-hand"
+  >
+    <!-- Mano placeholder: cartas vacías solapadas en fan horizontal. El
+         render real con datos y drag&drop aterriza en MB-03. El hover lift
+         es puramente visual en MB-01 (sin acción al click). -->
+    @for (i of handSlots; track i) {
+      <div
+        class="match-board__hand-card"
+        data-slot="player-hand-card"
+        tabindex="0"
+        role="button"
+        aria-label="Ver carta de tu mano ampliada"
+        (click)="openPreview()"
+        (keydown.enter)="openPreview()"
+        (keydown.space)="openPreview()"
+      >
+        <gba-slot-empty ariaLabel="Carta de tu mano" />
+      </div>
+    }
+  </section>
+
+  <!-- Preview ampliado de carta. Esqueleto MB-01: el overlay y su mecánica de
+       abrir/cerrar; el render de la MatchCard real lo enchufa MB-03. -->
+  <app-card-preview [open]="previewOpen()" (closed)="closePreview()" />
+
+  <!-- MB-11 (#308): pantalla de fin de partida. Se auto-activa cuando el facade
+       reporta FINISHED; "Volver al overworld" corta el WS y navega. -->
+  <app-match-end-overlay />
+</main>

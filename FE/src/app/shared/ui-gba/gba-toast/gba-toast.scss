@@ -1,0 +1,99 @@
+// GBA toast stack — notificaciones in-game (MB-07). Ancladas arriba a la
+// derecha; z entre el diálogo (900) y el modal (1000). Solo tokens del DS.
+
+.gba-toast-stack {
+  position: fixed;
+  top: var(--space-4);
+  right: var(--space-4);
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: calc(100% - var(--space-8));
+  max-width: 360px;
+  // El contenedor deja pasar el puntero; cada toast lo recupera.
+  pointer-events: none;
+}
+
+.gba-toast {
+  display: block;
+  pointer-events: auto;
+  animation: gba-toast-in 0.18s ease;
+}
+
+.gba-toast__body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gba-toast__icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--box-bg-top);
+  border-radius: var(--radius-chip);
+  background: var(--ink-medium);
+}
+
+.gba-toast--info .gba-toast__icon {
+  background: var(--color-info);
+}
+
+.gba-toast--warning .gba-toast__icon {
+  background: var(--color-warning);
+}
+
+.gba-toast--error .gba-toast__icon {
+  background: var(--color-danger);
+}
+
+.gba-toast__message {
+  flex: 1 1 auto;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--font-sm);
+  line-height: 1.35;
+  color: var(--box-ink);
+}
+
+.gba-toast__close {
+  flex: 0 0 auto;
+  padding: 0 var(--space-1);
+  font-family: var(--font-pixel);
+  font-size: var(--font-base);
+  line-height: 1;
+  color: var(--ink-medium);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.gba-toast__close:hover,
+.gba-toast__close:focus-visible {
+  color: var(--box-ink);
+}
+
+@keyframes gba-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gba-toast {
+    animation: none;
+  }
+}

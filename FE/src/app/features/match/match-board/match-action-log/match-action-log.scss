@@ -1,0 +1,62 @@
+// Registro de eventos del tablero (MB-07). Lista compacta y scrolleable que
+// vive dentro del side-panel (pestaña "Registro"). Solo tokens del DS.
+
+.action-log {
+  max-height: 100%;
+  overflow-y: auto;
+  font-family: var(--font-sans);
+}
+
+.action-log__empty {
+  margin: 0;
+  padding: var(--space-3);
+  font-size: var(--font-sm);
+  color: var(--ink-faint);
+  text-align: center;
+}
+
+.action-log__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.action-log__item {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-sm);
+  color: var(--box-ink);
+  border-bottom: 1px solid var(--separator);
+}
+
+.action-log__item:last-child {
+  border-bottom: 0;
+}
+
+.action-log__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  font-family: var(--font-mono);
+  color: var(--ink-medium);
+}
+
+.action-log__turn {
+  font-family: var(--font-pixel);
+  font-size: var(--font-xs);
+  color: var(--ink-faint);
+}
+
+.action-log__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

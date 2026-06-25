@@ -11,6 +11,7 @@ import {
 } from '@angular/common/http';
 
 import { routes } from './app.routes';
+import { provideInputStrategy } from './core/input/input-strategy.provider';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 
 export const appConfig: ApplicationConfig = {
@@ -19,5 +20,6 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideInputStrategy(),
   ],
 };

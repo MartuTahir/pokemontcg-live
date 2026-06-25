@@ -250,6 +250,20 @@ class DeckServiceImplTest {
         }
 
         @Test
+        @DisplayName("flushea las líneas eliminadas antes de reutilizar una carta")
+        void flushesAfterClearBeforeReusingACard() {
+            DeckEntity existing = deckEntity(7L, "viejo nombre");
+            existing.addCard(deckCard(existing, venusaur, 2));
+            when(deckRepository.findByIdAndUserId(7L, owner.getId())).thenReturn(Optional.of(existing));
+            when(cardRepository.findAllById(any())).thenReturn(List.of(venusaur));
+            when(deckValidator.validate(any())).thenReturn(DeckValidationResult.passed());
+
+            service.updateDeck(7L, request("nuevo nombre", line("xy1-1", 4)), owner.getId());
+
+            verify(deckRepository).flush();
+        }
+
+        @Test
         @DisplayName("no mazo del usuario → DeckNotFoundException")
         void notFound() {
             when(deckRepository.findByIdAndUserId(7L, owner.getId())).thenReturn(Optional.empty());

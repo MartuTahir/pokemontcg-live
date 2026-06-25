@@ -1,0 +1,87 @@
+package ar.edu.utn.frc.tup.piii.dtos.matches.ws;
+
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import java.util.List;
+
+/**
+ * Payload the FE sends on {@code SEND /app/match/{id}/action}. The variant is
+ * picked from a {@code "type"} discriminator in the JSON so the controller can
+ * dispatch without resorting to a flat DTO with every field optional.
+ *
+ * <p>This hierarchy is deliberately separate from the engine's {@code
+ * PlayerAction} (which the {@code engine} module owns and ArchUnit isolates):
+ * the transport contract changes when the FE needs it to, the engine changes
+ * when the rules do.</p>
+ *
+ * <p>The {@code actor} field is NOT part of the contract — the controller
+ * always derives it from the authenticated {@code Principal}, never from the
+ * payload, so a client cannot ghost-write a move as their opponent.</p>
+ */
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
+@JsonSubTypes({
+        @JsonSubTypes.Type(value = PlayerActionMessage.PlaceBasic.class, name = "PLACE_BASIC"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.Evolve.class, name = "EVOLVE"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.AttachEnergy.class, name = "ATTACH_ENERGY"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.PlayTrainer.class, name = "PLAY_TRAINER"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.UseAbility.class, name = "USE_ABILITY"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.Retreat.class, name = "RETREAT"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.Attack.class, name = "ATTACK"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.EndTurn.class, name = "END_TURN")
+})
+public sealed interface PlayerActionMessage
+        permits PlayerActionMessage.PlaceBasic,
+                PlayerActionMessage.Evolve,
+                PlayerActionMessage.AttachEnergy,
+                PlayerActionMessage.PlayTrainer,
+                PlayerActionMessage.UseAbility,
+                PlayerActionMessage.Retreat,
+                PlayerActionMessage.Attack,
+                PlayerActionMessage.EndTurn {
+
+    /** Stable short name of the variant — handy for logging and the rejected payload. */
+    String typeName();
+
+    // ---- variants ----------------------------------------------------------
+
+    /** {@code {"type":"PLACE_BASIC","cardId":"xy1-1"}}. */
+    record PlaceBasic(String cardId) implements PlayerActionMessage {
+        @Override public String typeName() { return "PLACE_BASIC"; }
+    }
+
+    /** {@code {"type":"EVOLVE","evolutionCardId":"xy1-2","target":{...}}}. */
+    record Evolve(String evolutionCardId, BoardPositionDto target) implements PlayerActionMessage {
+        @Override public String typeName() { return "EVOLVE"; }
+    }
+
+    /** {@code {"type":"ATTACH_ENERGY","energyCardId":"xy1-en","target":{...}}}. */
+    record AttachEnergy(String energyCardId, BoardPositionDto target) implements PlayerActionMessage {
+        @Override public String typeName() { return "ATTACH_ENERGY"; }
+    }
+
+    /** {@code {"type":"PLAY_TRAINER","trainerCardId":"xy1-tr","targets":[...]}}. */
+    record PlayTrainer(String trainerCardId, List<TargetRefDto> targets) implements PlayerActionMessage {
+        @Override public String typeName() { return "PLAY_TRAINER"; }
+    }
+
+    /** {@code {"type":"USE_ABILITY","source":{...},"abilityId":"poison-fang"}}. */
+    record UseAbility(BoardPositionDto source, String abilityId) implements PlayerActionMessage {
+        @Override public String typeName() { return "USE_ABILITY"; }
+    }
+
+    /** {@code {"type":"RETREAT","replacement":{...},"energiesToDiscardIds":[...]}}. */
+    record Retreat(BoardPositionDto replacement, List<String> energiesToDiscardIds)
+            implements PlayerActionMessage {
+        @Override public String typeName() { return "RETREAT"; }
+    }
+
+    /** {@code {"type":"ATTACK","attackName":"fire-spin","selectedTargets":[...]}}. */
+    record Attack(String attackName, List<TargetRefDto> selectedTargets) implements PlayerActionMessage {
+        @Override public String typeName() { return "ATTACK"; }
+    }
+
+    /** {@code {"type":"END_TURN"}} — the only payload-less action. */
+    record EndTurn() implements PlayerActionMessage {
+        @Override public String typeName() { return "END_TURN"; }
+    }
+}

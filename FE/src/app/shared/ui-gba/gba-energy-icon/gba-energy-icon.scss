@@ -1,0 +1,34 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--type-color);
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  vertical-align: middle;
+  // Near-white glyph from the token layer (no literal HEX); legible on the disc.
+  color: var(--box-bg-top);
+}
+
+:host(.energy--sm) {
+  width: 16px;
+  height: 16px;
+}
+
+:host(.energy--md) {
+  width: 24px;
+  height: 24px;
+}
+
+:host(.energy--lg) {
+  width: 32px;
+  height: 32px;
+}
+
+.energy__glyph {
+  width: 64%;
+  height: 64%;
+  // Crisp drop-shadow so light-disc types keep the glyph readable.
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.3));
+}

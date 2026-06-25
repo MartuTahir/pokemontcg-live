@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -26,6 +27,7 @@ import ar.edu.utn.frc.tup.piii.mappers.MatchMapper;
 import ar.edu.utn.frc.tup.piii.repositories.DeckRepository;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchPlayerRepository;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchRepository;
+import ar.edu.utn.frc.tup.piii.services.MatchSetupService;
 import ar.edu.utn.frc.tup.piii.services.exceptions.CannotJoinOwnMatchException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckInvalidException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckNotFoundException;
@@ -67,6 +69,8 @@ class MatchServiceImplTest {
     private DeckMapper deckMapper;
     @Spy
     private MatchMapper matchMapper = new MatchMapper();
+    @Mock
+    private MatchSetupService setupService;
 
     @InjectMocks
     private MatchServiceImpl service;
@@ -191,9 +195,13 @@ class MatchServiceImplTest {
         assertThat(p2.getUser().getId()).isEqualTo(JOINER_ID);
         assertThat(p2.getDeck()).isSameAs(deck);
 
-        // transition persisted on the same match instance (bumps optimistic version)
-        verify(matchRepository).save(match);
-        assertThat(match.getStatus()).isEqualTo(MatchStatus.SETUP);
+        // Persisted on the same instance: WAITING→SETUP (bumps optimistic version)
+        // then SETUP→ACTIVE once setup finished. Ends ACTIVE (#303).
+        verify(matchRepository, times(2)).save(match);
+        assertThat(match.getStatus()).isEqualTo(MatchStatus.ACTIVE);
+
+        // RF-01a setup runs between both saves, in the same transaction (#303)
+        verify(setupService).run(MATCH_ID);
     }
 
     @Test

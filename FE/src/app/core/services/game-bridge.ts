@@ -1,0 +1,255 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+
+import { TokenStorageService } from './token-storage.service';
+
+/** localStorage namespace for the per-user "Pokédex unlocked" flag. */
+const UNLOCK_KEY_PREFIX = 'pkm_pokedex_unlocked';
+
+/** localStorage namespace for the per-user "reached the Gym" flag (onboarding). */
+const GYM_VISITED_KEY_PREFIX = 'pkm_gym_visited';
+
+/** Payload the scene sends to the UI to render a dialog box (FD-16). */
+export interface DialogPayload {
+  /** Who is speaking — an NPC id or display name. */
+  speaker: string;
+  /** Ordered lines to show, one screen at a time. */
+  lines: string[];
+  /**
+   * Optional callback the UI runs once the last block is dismissed (e.g. the
+   * professor passes `() => bridge.unlockPokedex()`). The NPC owns the action;
+   * FD-16 only fires it (see game-rules / FD-13).
+   */
+  onClose?: () => void;
+}
+
+/** How the matchmaking overlay (FD-21) should open. */
+export type MatchmakingMode = 'browse' | 'create';
+
+/** Pokédex section selected when the overlay opens. */
+export type PokedexTab = 'profile' | 'storage' | 'decks';
+
+/** Destinations the teleport can target. */
+export type TeleportTarget = 'centro' | 'gym' | 'pewter';
+
+/**
+ * Singleton bridge between the Phaser scene and the Angular DOM UI (FD-03).
+ *
+ * Phaser and the UI never touch each other directly: the scene emits intent
+ * through the signals below and the UI reacts, and vice-versa (Observer). This
+ * service only coordinates state — it never talks HTTP.
+ */
+@Injectable({ providedIn: 'root' })
+export class GameBridge {
+  private readonly tokens = inject(TokenStorageService);
+
+  /** Open dialog box, or `null` when none is showing. Scene → UI. */
+  private readonly _dialog = signal<DialogPayload | null>(null);
+  readonly dialog = this._dialog.asReadonly();
+
+  /** Whether the Pokédex overlay (FD-19) is open. */
+  private readonly _pokedexOpen = signal(false);
+  readonly pokedexOpen = this._pokedexOpen.asReadonly();
+
+  private readonly _pokedexTab = signal<PokedexTab>('storage');
+  readonly pokedexTab = this._pokedexTab.asReadonly();
+
+  /** Active matchmaking mode (FD-21), or `null` when closed. */
+  private readonly _matchmaking = signal<MatchmakingMode | null>(null);
+  readonly matchmaking = this._matchmaking.asReadonly();
+
+  /** Whether the deck builder overlay (FD-20) is open. */
+  private readonly _deckBuilderOpen = signal(false);
+  readonly deckBuilderOpen = this._deckBuilderOpen.asReadonly();
+
+  /** Deck being edited by the builder; null means create a new deck. */
+  private readonly _deckBuilderId = signal<number | null>(null);
+  readonly deckBuilderId = this._deckBuilderId.asReadonly();
+
+  /** Whether the in-game settings menu (gear / ESC) is open. */
+  private readonly _settingsOpen = signal(false);
+  readonly settingsOpen = this._settingsOpen.asReadonly();
+
+  /** Pending teleport the scene must perform, or `null`. UI/scene → scene. */
+  private readonly _teleportRequest = signal<TeleportTarget | null>(null);
+  readonly teleportRequest = this._teleportRequest.asReadonly();
+
+  /**
+   * Whether the player has unlocked the Pokédex (the professor grants it once).
+   * Persisted in localStorage, namespaced per user, so it survives reloads.
+   */
+  private readonly _pokedexUnlocked = signal(this.readUnlocked());
+  readonly pokedexUnlocked = this._pokedexUnlocked.asReadonly();
+
+  /**
+   * Whether the player has reached the Gym at least once. Ends the onboarding
+   * hints. Persisted per user, like {@link pokedexUnlocked}.
+   */
+  private readonly _gymVisited = signal(this.readGymVisited());
+  readonly gymVisited = this._gymVisited.asReadonly();
+
+  /**
+   * Whether the scene should accept player input. Goes `false` while any
+   * overlay is open so the player can't walk behind a dialog/menu.
+   */
+  readonly inputEnabled = computed(
+    () =>
+      this._dialog() === null &&
+      !this._pokedexOpen() &&
+      this._matchmaking() === null &&
+      !this._deckBuilderOpen() &&
+      !this._settingsOpen(),
+  );
+
+  // --- Scene → UI ----------------------------------------------------------
+
+  /** NPC interaction: ask the UI to show a dialog box. */
+  openDialog(payload: DialogPayload): void {
+    this._dialog.set(payload);
+  }
+
+  /** Touch input / `P` key: ask the UI to open the Pokédex. */
+  openPokedex(tab: PokedexTab = 'storage'): void {
+    this._pokedexTab.set(tab);
+    this._pokedexOpen.set(true);
+  }
+
+  /** Switches the visible Pokédex section without closing the overlay. */
+  selectPokedexTab(tab: PokedexTab): void {
+    this._pokedexTab.set(tab);
+  }
+
+  /** Matchmaking NPC: ask the UI to open the matchmaking overlay. */
+  openMatchmaking(mode: MatchmakingMode): void {
+    this._matchmaking.set(mode);
+  }
+
+  /** Nurse NPC: ask the UI to open the deck builder. */
+  openDeckBuilder(deckId: number | null = null): void {
+    this._deckBuilderId.set(deckId);
+    this._deckBuilderOpen.set(true);
+  }
+
+  /** Gear button / `ESC` on a clear screen: open the in-game settings menu. */
+  openSettings(): void {
+    this._settingsOpen.set(true);
+  }
+
+  // --- UI → Scene ----------------------------------------------------------
+
+  /** UI closed the dialog; the player's TalkingState ends. */
+  closeDialog(): void {
+    this._dialog.set(null);
+  }
+
+  /** UI closed the Pokédex overlay. */
+  closePokedex(): void {
+    this._pokedexOpen.set(false);
+  }
+
+  /** UI closed the matchmaking overlay. */
+  closeMatchmaking(): void {
+    this._matchmaking.set(null);
+  }
+
+  /** UI closed the deck builder overlay. */
+  closeDeckBuilder(): void {
+    this._deckBuilderOpen.set(false);
+    this._deckBuilderId.set(null);
+  }
+
+  /** UI closed the settings menu. */
+  closeSettings(): void {
+    this._settingsOpen.set(false);
+  }
+
+  // --- Cierre genérico (ESC handler) ---------------------------------------
+
+  /**
+   * Cierra el overlay activo más prioritario y devuelve si hubo algo que cerrar
+   * (FD-04, #228). Llamado por el shell del overworld al recibir `esc` desde
+   * el `InputStrategy` activo.
+   *
+   * Orden de prioridad: `dialog` (más modal) → `settings` → `matchmaking` →
+   * `deckBuilder` → `pokedex` (más liviano). Idempotente: sin overlays abiertos
+   * devuelve `false`, que el shell usa para ABRIR el menú de settings con ESC.
+   */
+  requestClose(): boolean {
+    if (this._dialog() !== null) {
+      this.closeDialog();
+      return true;
+    }
+    if (this._settingsOpen()) {
+      this.closeSettings();
+      return true;
+    }
+    if (this._matchmaking() !== null) {
+      this.closeMatchmaking();
+      return true;
+    }
+    if (this._deckBuilderOpen()) {
+      this.closeDeckBuilder();
+      return true;
+    }
+    if (this._pokedexOpen()) {
+      this.closePokedex();
+      return true;
+    }
+    return false;
+  }
+
+  // --- Teleport ------------------------------------------------------------
+
+  /** Request the scene to move the player to another map. */
+  requestTeleport(target: TeleportTarget): void {
+    this._teleportRequest.set(target);
+  }
+
+  /** Scene calls this once it has performed the pending teleport. */
+  consumeTeleport(): void {
+    this._teleportRequest.set(null);
+  }
+
+  // --- Persistent state ----------------------------------------------------
+
+  /** The professor calls this when his intro dialog ends. Persists per user. */
+  unlockPokedex(): void {
+    this._pokedexUnlocked.set(true);
+    localStorage.setItem(this.storageKey(), 'true');
+  }
+
+  /** The Gym scene calls this on first entry; ends the onboarding hints. */
+  markGymVisited(): void {
+    this._gymVisited.set(true);
+    localStorage.setItem(this.gymKey(), 'true');
+  }
+
+  /** Reads the persisted flag for the current user on construction. */
+  private readUnlocked(): boolean {
+    return localStorage.getItem(this.storageKey()) === 'true';
+  }
+
+  private readGymVisited(): boolean {
+    return localStorage.getItem(this.gymKey()) === 'true';
+  }
+
+  /** Per-user localStorage key, derived from the JWT `sub` claim. */
+  private storageKey(): string {
+    return `${UNLOCK_KEY_PREFIX}:${this.userId()}`;
+  }
+
+  private gymKey(): string {
+    return `${GYM_VISITED_KEY_PREFIX}:${this.userId()}`;
+  }
+
+  /** Extracts a stable user id from the JWT, or `'anon'` when unavailable. */
+  private userId(): string {
+    const token = this.tokens.token;
+    if (!token) return 'anon';
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1] ?? ''));
+      return String(payload.sub ?? 'anon');
+    } catch {
+      return 'anon';
+    }
+  }
+}

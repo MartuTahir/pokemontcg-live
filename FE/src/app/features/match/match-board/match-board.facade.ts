@@ -1,0 +1,209 @@
+import { Injectable, inject } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Observable } from 'rxjs';
+import { distinctUntilChanged, map } from 'rxjs/operators';
+
+import { MatchStateService } from '../../../core/services/match-state.service';
+import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
+import type {
+  MatchCard,
+  MatchCardInPlay,
+  MatchEndReason,
+  MatchLogEntry,
+  MatchState,
+  TurnPhaseName,
+  MatchWinner,
+} from '../domain/match-state';
+import type {
+  ActionLogEntry,
+  CardView,
+  MatchOutcome,
+  MatchStatus,
+  PokemonSlotView,
+} from './board.models';
+
+/**
+ * MB-07 — Facade del tablero. Capa de abstracción (GoF Facade) entre el
+ * `MatchStateService` (signals del WebSocket, ya filtrado por perspectiva) y el
+ * tablero: expone observables tipados y ya mapeados a view-models, de modo que
+ * MB-02..MB-12 no toquen `MatchState` crudo.
+ *
+ * <p>El turno propio se resuelve con `currentTurn.player === youSlot` — el
+ * backend manda `youSlot` (1|2) en cada frame, así no hay que recordar el slot
+ * entre reloads.</p>
+ *
+ * <p>Además, los `ACTION_REJECTED` del WS se reenvían como toast de error
+ * (Entregable 2): el facade es el único consumidor del stream de errores del
+ * tablero, así que la traducción rechazo → toast vive acá y no se duplica.</p>
+ */
+@Injectable({ providedIn: 'root' })
+export class MatchBoardFacadeService {
+  private readonly matchState = inject(MatchStateService);
+  private readonly toasts = inject(GbaToastService);
+
+  /** Último `MatchState` recibido como stream (`null` antes del primer frame). */
+  private readonly state$: Observable<MatchState | null> = toObservable(this.matchState.state);
+
+  readonly myHand$: Observable<CardView[]> = this.select(
+    (s) => s.you.hand.map(toCardView),
+    [],
+  );
+  readonly myActivePokemon$: Observable<PokemonSlotView | null> = this.select(
+    (s) => toSlotView(s.you.active),
+    null,
+  );
+  readonly myBench$: Observable<PokemonSlotView[]> = this.select(
+    (s) => s.you.bench.map(toSlotViewNonNull),
+    [],
+  );
+  readonly myPrizeCount$: Observable<number> = this.select((s) => s.you.prizes.remaining, 0);
+
+  readonly opponentActivePokemon$: Observable<PokemonSlotView | null> = this.select(
+    (s) => toSlotView(s.opponent.active),
+    null,
+  );
+  readonly opponentBench$: Observable<PokemonSlotView[]> = this.select(
+    (s) => s.opponent.bench.map(toSlotViewNonNull),
+    [],
+  );
+  readonly opponentHandCount$: Observable<number> = this.select((s) => s.opponent.handCount, 0);
+
+  readonly isMyTurn$: Observable<boolean> = this.select(
+    (s) => s.currentTurn.player === s.youSlot,
+    false,
+  );
+  readonly matchStatus$: Observable<MatchStatus> = this.select<MatchStatus>((s) => s.state, 'WAITING');
+
+  /** `true` una vez que la partida cerró (`FINISHED`). MB-11 gatea el overlay con esto. */
+  readonly isMatchFinished$: Observable<boolean> = this.select((s) => s.state === 'FINISHED', false);
+
+  /**
+   * Resultado desde la perspectiva del jugador autenticado (`WIN`/`LOSE`/`TIE`),
+   * o `null` mientras no haya ganador. Resuelve `winner` contra `youSlot` acá para
+   * que el overlay de fin (MB-11) no toque `MatchState` crudo.
+   */
+  readonly matchOutcome$: Observable<MatchOutcome | null> = this.select(
+    (s) => resolveOutcome(s.winner, s.youSlot),
+    null,
+  );
+
+  /** Razón de cierre (`PRIZES`/`KNOCKOUT`/`DECK_OUT`/`SURRENDER`) o `null` si sigue en juego. */
+  readonly matchEndReason$: Observable<MatchEndReason> = this.select((s) => s.endReason, null);
+
+  readonly actionLog$: Observable<ActionLogEntry[]> = this.select((s) => s.log.map(toLogEntry), []);
+
+  /** Username del jugador autenticado, resuelto por el BE desde el roster (#328). */
+  readonly myUsername$: Observable<string> = this.select((s) => s.yourUsername, 'Tú');
+
+  /** Username del oponente, resuelto por el BE desde el roster (#328). */
+  readonly opponentUsername$: Observable<string> = this.select((s) => s.opponentUsername, 'Rival');
+
+  /** Premios tomados por el jugador (de 0 a 6). MB-02 alimenta `PlayerProfile`. */
+  readonly myPrizesTaken$: Observable<number> = this.select((s) => s.you.prizes.taken, 0);
+
+  /** Premios tomados por el rival (de 0 a 6). MB-02 alimenta `PlayerProfile`. */
+  readonly opponentPrizesTaken$: Observable<number> = this.select((s) => s.opponent.prizes.taken, 0);
+
+  /**
+   * Turno actual con número y fase. `null` antes del primer frame del WS.
+   * MB-02 lo usa para armar el chip "Turno N · FASE" del side panel.
+   */
+  readonly currentTurn$: Observable<{ turnNumber: number; phase: TurnPhaseName } | null> = this.select(
+    (s) => ({ turnNumber: s.currentTurn.turnNumber, phase: s.currentTurn.phase }),
+    null,
+  );
+
+  constructor() {
+    // Entregable 2: cada rechazo del backend dispara un toast de error.
+    this.matchState.errors$
+      .pipe(takeUntilDestroyed())
+      .subscribe((rejection) => this.toasts.show(rejection.reason, 'error'));
+  }
+
+  /**
+   * Cierra la partida activa: corta las suscripciones del WebSocket y resetea el
+   * estado del tablero. Lo usa MB-11 al "Volver al overworld"; la navegación
+   * queda en el componente (es responsabilidad de routing, no del facade).
+   */
+  leaveMatch(): void {
+    this.matchState.disconnect();
+  }
+
+  /**
+   * Deriva un observable tipado del último `MatchState`: aplica `project`
+   * cuando hay frame, `fallback` mientras `state` es `null`, y deduplica por
+   * valor para no re-emitir frames idénticos.
+   */
+  private select<T>(project: (state: MatchState) => T, fallback: T): Observable<T> {
+    return this.state$.pipe(
+      map((state) => (state ? project(state) : fallback)),
+      distinctUntilChanged(equalByValue),
+    );
+  }
+}
+
+// --- Mapeo wire → view-model (funciones puras, testeables sin Angular) -------
+
+export function toCardView(card: MatchCard): CardView {
+  return {
+    id: card.id,
+    name: card.name,
+    kind: card.type,
+    elementType: card.elementType,
+    hp: card.hp,
+    weaknessType: card.weaknessType,
+    resistanceType: card.resistanceType,
+    retreatCost: card.retreatCost,
+    evolvesFrom: card.evolvesFrom,
+  };
+}
+
+export function toSlotView(inPlay: MatchCardInPlay | null): PokemonSlotView | null {
+  return inPlay ? toSlotViewNonNull(inPlay) : null;
+}
+
+function toSlotViewNonNull(inPlay: MatchCardInPlay): PokemonSlotView {
+  const maxHp = inPlay.card.hp;
+  const currentHp = maxHp === null ? null : Math.max(0, maxHp - inPlay.damageCounters);
+  return {
+    card: toCardView(inPlay.card),
+    maxHp,
+    currentHp,
+    damage: inPlay.damageCounters,
+    attachedEnergies: inPlay.attachedEnergies.map(toCardView),
+    energyCount: inPlay.attachedEnergies.length,
+    attachedTool: inPlay.attachedTool ? toCardView(inPlay.attachedTool) : null,
+    conditions: inPlay.conditions,
+    enteredPlayThisTurn: inPlay.enteredPlayThisTurn,
+  };
+}
+
+export function toLogEntry(entry: MatchLogEntry): ActionLogEntry {
+  return {
+    seq: entry.seq,
+    turnNumber: entry.turnNumber,
+    eventType: entry.eventType,
+    payload: entry.payload,
+    createdAt: entry.createdAt,
+  };
+}
+
+/**
+ * Resuelve el resultado del match desde la perspectiva del viewer (`youSlot`):
+ * `null` si todavía no hay ganador, `TIE` en empate, y `WIN`/`LOSE` comparando
+ * el slot ganador contra el propio. Pura y testeable sin Angular.
+ */
+export function resolveOutcome(winner: MatchWinner, youSlot: 1 | 2): MatchOutcome | null {
+  if (winner === null) {
+    return null;
+  }
+  if (winner === 'TIE') {
+    return 'TIE';
+  }
+  return winner === youSlot ? 'WIN' : 'LOSE';
+}
+
+/** Igualdad estructural barata para `distinctUntilChanged` (frames pequeños). */
+function equalByValue<T>(a: T, b: T): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}

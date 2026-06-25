@@ -1,0 +1,13 @@
+/**
+ * MatchPage shell — structural layout only.
+ *
+ * display: contents lets the children position themselves directly relative
+ * to the viewport. The banner uses position: fixed via gba-modal, so it
+ * anchors to the viewport regardless of this shell. MatchBoard maintains its
+ * own 100dvh grid layout unchanged.
+ *
+ * Zero color tokens — this file is purely structural.
+ */
+:host {
+  display: contents;
+}

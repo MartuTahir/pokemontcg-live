@@ -1,0 +1,35 @@
+<div class="settings-overlay" role="dialog" aria-modal="true" aria-label="Opciones">
+  <gba-box variant="modal" class="settings-overlay__panel">
+    <header class="settings-overlay__head">
+      <h2 class="settings-overlay__title">Opciones</h2>
+      <gba-button
+        variant="ghost-close"
+        aria-label="Cerrar opciones"
+        hint="Volver al juego"
+        data-testid="close"
+        (pressed)="close()"
+      >×</gba-button>
+    </header>
+
+    <section class="settings-overlay__section" aria-label="Controles">
+      <h3 class="settings-overlay__heading">Controles</h3>
+      <app-controls-panel />
+    </section>
+
+    <section class="settings-overlay__section settings-overlay__section--row" aria-label="Sonido">
+      <h3 class="settings-overlay__heading">Sonido</h3>
+      <gba-button
+        [attr.aria-pressed]="sound.enabled()"
+        (pressed)="toggleSound()"
+        data-testid="sound-toggle"
+      >{{ sound.enabled() ? 'Activado' : 'Desactivado' }}</gba-button>
+    </section>
+
+    <gba-button
+      variant="primary"
+      class="settings-overlay__logout"
+      (pressed)="logout()"
+      data-testid="logout"
+    >Cerrar sesión</gba-button>
+  </gba-box>
+</div>

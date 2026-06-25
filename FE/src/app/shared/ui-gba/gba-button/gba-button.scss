@@ -1,0 +1,105 @@
+:host {
+  display: inline-block;
+}
+
+.gba-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 44px;
+  min-height: 44px; // H7 — touch target.
+  padding: 0 var(--space-4);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--box-ink);
+  background: #fff;
+  border: 2px solid var(--box-border);
+  border-radius: var(--radius-btn);
+  box-shadow: 0 3px 0 var(--box-inner-border);
+  cursor: pointer;
+  transition:
+    transform 0.08s ease,
+    border-color 0.08s ease,
+    box-shadow 0.08s ease;
+}
+
+.gba-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--accent-red);
+}
+
+.gba-button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--box-inner-border);
+}
+
+.gba-button:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.gba-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.gba-button--primary {
+  color: #1c1500;
+  background: linear-gradient(var(--accent-yellow), var(--accent-gold));
+  box-shadow: 0 4px 0 #b88600;
+}
+
+.gba-button--close {
+  width: 44px; // doc says 38px; bumped to 44 for H7.
+  min-width: 44px;
+  padding: 0;
+  font-size: 16px;
+}
+
+.gba-button--close:hover:not(:disabled) {
+  color: #fff;
+  background: var(--accent-red);
+  border-color: var(--accent-red);
+}
+
+// Ghost-close: × sin chrome, pensado para modales chromeless donde el
+// botón se integra con el contenido en vez de flotar como una pieza
+// aparte. Sin borde, fondo ni sombra; hover muestra el accent rojo.
+.gba-button--ghost-close {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  font-size: 16px;
+  color: var(--ink-medium);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-btn);
+  box-shadow: none;
+}
+
+.gba-button--ghost-close:hover:not(:disabled) {
+  color: #fff;
+  background: var(--accent-red);
+  transform: none;
+}
+
+.gba-button--ghost-close:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+
+.gba-button__spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: gba-button-spin 0.6s linear infinite;
+}
+
+@keyframes gba-button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

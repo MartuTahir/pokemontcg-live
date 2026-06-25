@@ -9,7 +9,7 @@ import { LoginPage } from './login-page';
 
 const TOKEN: AuthResponse = { token: 'jwt', tokenType: 'Bearer', expiresInMinutes: 60 };
 
-describe('LoginPage (#142)', () => {
+describe('LoginPage (#142 · restyle GBA #236)', () => {
   let fixture: ComponentFixture<LoginPage>;
   let auth: jasmine.SpyObj<AuthService>;
   let router: Router;
@@ -58,7 +58,7 @@ describe('LoginPage (#142)', () => {
     submit();
 
     expect(auth.login).toHaveBeenCalledWith({ username: 'ash', password: 'pikapika' });
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/overworld');
   });
 
   it('un 401 muestra el error inline y no redirige', () => {
@@ -71,7 +71,10 @@ describe('LoginPage (#142)', () => {
     fill('ash', 'wrong');
     submit();
 
-    expect(element('error')!.textContent).toContain('incorrectos');
+    const message = element('error')!.textContent!;
+    expect(message).toContain('no coinciden');
+    // The Professor voice never leaks technical terms (H9).
+    expect(message).not.toMatch(/401|token|request|server|servidor|error/i);
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
@@ -96,5 +99,24 @@ describe('LoginPage (#142)', () => {
 
     expect(auth.login).not.toHaveBeenCalled();
     expect(element('username-error')).not.toBeNull();
+  });
+
+  it('ESC resetea el formulario y limpia el error (H3)', () => {
+    configure();
+    auth.login.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 401 })),
+    );
+
+    build();
+    fill('ash', 'wrong');
+    submit();
+    expect(element('error')).not.toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+
+    expect(element('error')).toBeNull();
+    expect(element<HTMLInputElement>('username')!.value).toBe('');
+    expect(element<HTMLInputElement>('password')!.value).toBe('');
   });
 });

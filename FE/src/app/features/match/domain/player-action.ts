@@ -1,0 +1,99 @@
+/**
+ * Mirror del `PlayerActionMessage` que el FE manda a
+ * `/app/match/{id}/action` (#216, #315). Cada variante es discriminada por
+ * `type` (consistente con `@JsonTypeInfo(Id.NAME, property = "type")`).
+ *
+ * El campo `actor` NO va en el wire — el controller lo deriva del Principal
+ * autenticado (RF-05 / #216, `MatchWebSocketController` javadoc).
+ */
+
+/**
+ * Mirror del `int ownerSlot` del `TargetRefDto`: 1 para `Player.ONE`, 2 para
+ * `Player.TWO`. Mismo shape numérico que `MatchState.youSlot`, deliberadamente
+ * distinto del `PlayerSlot = 'ONE' | 'TWO'` que usan los eventos públicos.
+ */
+export type OwnerSlot = 1 | 2;
+
+export const PLAYER_ACTION_TYPES = [
+  'PLACE_BASIC',
+  'EVOLVE',
+  'ATTACH_ENERGY',
+  'PLAY_TRAINER',
+  'USE_ABILITY',
+  'RETREAT',
+  'ATTACK',
+  'END_TURN',
+] as const;
+
+export type PlayerActionType = (typeof PLAYER_ACTION_TYPES)[number];
+
+/** Sub-DTO: mirror de `BoardPositionDto.SlotDto`. */
+export type BoardSlot = 'ACTIVE' | 'BENCH';
+
+/** Mirror de `BoardPositionDto`. `benchIndex` se ignora si `slot === 'ACTIVE'`. */
+export interface BoardPosition {
+  readonly slot: BoardSlot;
+  readonly benchIndex: number;
+}
+
+/** Mirror de `TargetRefDto`. */
+export interface TargetRef {
+  readonly ownerSlot: OwnerSlot;
+  readonly position: BoardPosition;
+}
+
+interface BasePlayerAction<T extends PlayerActionType> {
+  readonly type: T;
+}
+
+export interface PlaceBasicAction extends BasePlayerAction<'PLACE_BASIC'> {
+  readonly cardId: string;
+}
+
+export interface EvolveAction extends BasePlayerAction<'EVOLVE'> {
+  readonly evolutionCardId: string;
+  readonly target: BoardPosition;
+}
+
+export interface AttachEnergyAction extends BasePlayerAction<'ATTACH_ENERGY'> {
+  readonly energyCardId: string;
+  readonly target: BoardPosition;
+}
+
+export interface PlayTrainerAction extends BasePlayerAction<'PLAY_TRAINER'> {
+  readonly trainerCardId: string;
+  readonly targets: readonly TargetRef[];
+}
+
+export interface UseAbilityAction extends BasePlayerAction<'USE_ABILITY'> {
+  readonly source: BoardPosition;
+  readonly abilityId: string;
+}
+
+export interface RetreatAction extends BasePlayerAction<'RETREAT'> {
+  readonly replacement: BoardPosition;
+  readonly energiesToDiscardIds: readonly string[];
+}
+
+export interface AttackAction extends BasePlayerAction<'ATTACK'> {
+  readonly attackName: string;
+  readonly selectedTargets: readonly TargetRef[];
+}
+
+export type EndTurnAction = BasePlayerAction<'END_TURN'>;
+
+/** Unión discriminada — type-safe contra el sealed del BE. */
+export type PlayerActionMessage =
+  | PlaceBasicAction
+  | EvolveAction
+  | AttachEnergyAction
+  | PlayTrainerAction
+  | UseAbilityAction
+  | RetreatAction
+  | AttackAction
+  | EndTurnAction;
+
+/** Type guard runtime — útil para descartar payloads con `type` desconocido. */
+export function isPlayerActionType(value: unknown): value is PlayerActionType {
+  return typeof value === 'string' && (PLAYER_ACTION_TYPES as readonly string[]).includes(value);
+}

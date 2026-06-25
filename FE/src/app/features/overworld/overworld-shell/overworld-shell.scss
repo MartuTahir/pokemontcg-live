@@ -1,0 +1,73 @@
+// El overworld es inmersivo: sin navbar, llena el viewport completo. El canvas
+// FIT se centra solo con letterbox; overflow hidden evita cualquier scroll.
+:host {
+  display: block;
+  height: 100dvh;
+}
+
+// Transición al entrar al juego (p.ej. desde el login): el mundo emerge con un
+// fade + un leve zoom. Se respeta la preferencia de reducción de movimiento.
+@media (prefers-reduced-motion: no-preference) {
+  :host {
+    animation: overworld-enter 500ms ease both;
+  }
+}
+
+@keyframes overworld-enter {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.overworld-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  // Anchor para el position: fixed/absolute de la ruedita, TouchControls,
+  // overlays y diálogo.
+  overflow: hidden;
+}
+
+// Ruedita de ajustes (FRLG box redondo) en la esquina superior derecha.
+.overworld-shell__gear {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  font-size: var(--font-lg);
+  line-height: 1;
+  color: var(--box-ink);
+  background: linear-gradient(var(--box-bg-top), var(--box-bg-bottom));
+  border: 3px solid var(--box-border);
+  border-radius: var(--radius-chip);
+  box-shadow: 0 3px 0 var(--box-shadow-hard);
+  cursor: pointer;
+}
+
+.overworld-shell__gear:hover {
+  filter: brightness(1.04);
+}
+
+.overworld-shell__gear:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+// Cuando hay un overlay abierto, el bridge marca inputEnabled() = false y
+// nosotros agregamos esta clase: oculta el D-pad táctil para evitar que el
+// jugador "camine" detrás del modal (regla equivalente al filtro editable
+// del KeyboardInputStrategy, pero para el lado touch).
+.overworld-shell.has-overlay app-touch-controls {
+  display: none;
+}

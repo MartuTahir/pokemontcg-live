@@ -1,0 +1,31 @@
+.profile {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.profile__avatar {
+  flex: 0 0 auto;
+}
+
+.profile__info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.profile__name {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  color: var(--box-ink);
+  word-break: break-word;
+}
+
+.profile__decks {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--ink-medium);
+}

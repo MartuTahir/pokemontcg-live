@@ -1,0 +1,116 @@
+@if (focused(); as card) {
+  <div class="storage-detail" data-testid="detail">
+    <app-card-detail [card]="card" />
+    <gba-button (pressed)="clearFocus()" data-testid="back">VOLVER</gba-button>
+  </div>
+} @else {
+  <div class="storage">
+    <div class="storage__filters">
+      <input
+        #search
+        class="storage__search"
+        type="search"
+        placeholder="Buscar por nombre…"
+        [value]="query()"
+        (input)="query.set(search.value)"
+        data-testid="search"
+        aria-label="Buscar carta por nombre"
+      />
+
+      <div
+        class="storage__chips storage__chips--types"
+        role="group"
+        aria-label="Filtrar por tipo"
+      >
+        @for (type of elementTypes; track type) {
+          <gba-chip
+            [selected]="selectedTypes().has(type)"
+            (toggled)="toggleType(type, $event)"
+          >
+            <gba-energy-icon [type]="type" size="md" />
+          </gba-chip>
+        }
+      </div>
+
+      <div class="storage__filters-row">
+        <div
+          class="storage__chips storage__chips--compact"
+          role="group"
+          aria-label="Filtrar por categoría"
+        >
+          @for (cat of categories; track cat.id) {
+            <gba-chip
+              [selected]="selectedCategory() === cat.id"
+              accent="var(--accent-blue)"
+              (toggled)="toggleCategory(cat.id)"
+            >
+              {{ cat.label }}
+            </gba-chip>
+          }
+        </div>
+
+        <div class="storage__tools">
+          @if (hasActiveFilters()) {
+            <button
+              type="button"
+              class="storage__tool"
+              (click)="clearFilters()"
+              data-testid="clear-filters"
+            >
+              Limpiar
+            </button>
+          }
+          <button
+            type="button"
+            class="storage__tool storage__sort"
+            [class.storage__tool--active]="sortMode() !== 'num'"
+            [attr.aria-label]="
+              sortMode() === 'asc'
+                ? 'Orden alfabético ascendente (A-Z)'
+                : 'Orden alfabético descendente (Z-A)'
+            "
+            (click)="toggleSort()"
+            data-testid="sort"
+          >
+            A-Z
+            <span class="storage__sort-arrow" aria-hidden="true">
+              {{ sortMode() === 'asc' ? '▲' : '▼' }}
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <p class="storage__status" data-testid="loading">Cargando el catálogo…</p>
+    } @else if (error()) {
+      <p class="storage__status" role="alert" data-testid="error">
+        No pudimos traer las cartas. Probá de nuevo en un momento.
+      </p>
+    } @else if (filtered().length === 0) {
+      <p class="storage__status" data-testid="empty">
+        No hay cartas que coincidan con tu búsqueda.
+      </p>
+    } @else {
+      <cdk-virtual-scroll-viewport
+        class="storage__viewport"
+        [itemSize]="rowHeight"
+        data-testid="viewport"
+      >
+        <div
+          *cdkVirtualFor="let row of rows(); trackBy: trackRow"
+          class="storage__row"
+          [style.height.px]="rowHeight"
+        >
+          @for (card of row; track card.id) {
+            <app-card-cell
+              class="storage__cell"
+              [card]="card"
+              (pressed)="focus($event)"
+            />
+          }
+        </div>
+      </cdk-virtual-scroll-viewport>
+    }
+  </div>
+}

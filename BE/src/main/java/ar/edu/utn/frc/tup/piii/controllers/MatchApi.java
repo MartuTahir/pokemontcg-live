@@ -5,8 +5,11 @@ import ar.edu.utn.frc.tup.piii.dtos.decks.DeckInvalidResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CreateMatchRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.LogEntryDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchCreatedResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.OpenMatchResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.SurrenderResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -120,4 +123,85 @@ public interface MatchApi {
             )
     })
     JoinMatchResponseDto joinMatch(Long id, JoinMatchRequestDto request);
+
+    @Operation(
+            operationId = "getMatchState",
+            summary = "Get the current match state (filtered to the caller)",
+            description = "Returns the match state from the requesting player's perspective: their "
+                    + "own hand is revealed, the opponent's hand only as a count (RF-05). If the "
+                    + "server lost the in-memory state, it is reconstructed from the last snapshot."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Match state for the caller",
+                    content = @Content(schema = @Schema(implementation = MatchStateDto.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No user bound to the request",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Match not found, or not visible to this user",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))
+            )
+    })
+    MatchStateDto getMatchState(Long id);
+
+    @Operation(
+            operationId = "getMatchLog",
+            summary = "Get the chronological match log",
+            description = "Returns the append-only event log of the match in chronological order. "
+                    + "Pass fromTurn=N to skip events before turn N."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Log entries (may be empty)",
+                    content = @Content(schema = @Schema(implementation = LogEntryDto.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No user bound to the request",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Match not found",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))
+            )
+    })
+    List<LogEntryDto> getMatchLog(Long id, Integer fromTurn);
+
+    @Operation(
+            operationId = "surrenderMatch",
+            summary = "Surrender the match",
+            description = "The authenticated player resigns: the match is marked FINISHED with the "
+                    + "opponent as winner and SURRENDER as the end reason."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Match finished by surrender",
+                    content = @Content(schema = @Schema(implementation = SurrenderResponseDto.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No user bound to the request",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Match not found, or not visible to this user",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "Match already finished or has no opponent yet",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))
+            )
+    })
+    SurrenderResponseDto surrender(Long id);
 }

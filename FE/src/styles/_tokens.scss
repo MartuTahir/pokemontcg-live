@@ -87,6 +87,93 @@ $radii: (
 );
 
 // ---------------------------------------------------------------------------
+// GBA design system (FireRed/LeafGreen) — see docs/design-system.md.
+// Additive: the dark-theme tokens above stay until each screen is restyled
+// (FD-17/18/19/20). New screens and ui-gba/ components consume these.
+// ---------------------------------------------------------------------------
+$gba-box: (
+  'bg-top': #f8fbff,
+  'bg-bottom': #e7eefb,
+  'ink': #20283a,
+  'border': #2b3550,
+  'inner-border': #b9c6e0,
+  'shadow-hard': #98a4c4,
+);
+
+$gba-accents: (
+  'red': #e23b3b,
+  'yellow': #ffcb05,
+  'gold': #f6b800,
+  'blue': #2a4fb0,
+);
+
+// Secondary inks, separators and bars (literal token names per the doc).
+$gba-ink: (
+  'ink-medium': #46546f,
+  'ink-faint': #76829e,
+  'separator': #cdd7e8,
+  'bar-bg': #eef3fb,
+);
+
+$gba-fonts: (
+  'pixel': "'Silkscreen', monospace",
+  'mono': "'VT323', monospace",
+  'sans': "'Outfit', system-ui, sans-serif",
+);
+
+$gba-radii: (
+  'chip': 999px,
+  'btn': 11px,
+  'box': 12px,
+  'modal': 18px,
+);
+
+// ---------------------------------------------------------------------------
+// Tablero — north-star MB-01..MB-12 (ver docs/design-system.md §Tablero).
+// Campo del tablero (degradado radial azul oscuro) y reverso de cartas.
+// Los pips de premios, la barra de PS y el dorado del perfil del jugador
+// reusan tokens existentes (--accent-gold, --color-success, --accent-yellow,
+// --color-danger, --box-shadow-hard) — ver §Tablero para el mapeo semántico.
+// ---------------------------------------------------------------------------
+$board-field: (
+  'top': #1a2c52,
+  'mid': #122140,
+  'bottom': #0c1730,
+);
+
+$board-card-back: (
+  // 'top' reusa $gba-accents 'blue' (#2a4fb0) en runtime — ver mixin.
+  'bottom': #18356f,
+);
+
+// ---------------------------------------------------------------------------
+// Scanlines CRT — overlay global y opcional sobre tablero.
+// Ver docs/design-system.md §Scanlines.
+// ---------------------------------------------------------------------------
+$scanline: (
+  'color': rgba(0, 0, 0, 0.1),
+  'step': 3px,
+  'line': 1px,
+  'opacity': 0.36,
+);
+
+// Energy/element type colors (gba-energy-icon, FD-22). One per ElementType.
+// Chosen dark enough to keep a white glyph legible on top.
+$type-colors: (
+  'fire': #d83b2e,
+  'water': #2e7fc4,
+  'grass': #3f9b3a,
+  'lightning': #c79100,
+  'psychic': #9b3fb5,
+  'fighting': #b0461c,
+  'darkness': #33333f,
+  'metal': #5f6b7a,
+  'fairy': #d9568f,
+  'dragon': #4f3fa6,
+  'colorless': #8d8576,
+);
+
+// ---------------------------------------------------------------------------
 // Compile-time accessors (optional sugar for `@use`)
 // ---------------------------------------------------------------------------
 @function color($key) {
@@ -149,5 +236,61 @@ $radii: (
     @each $name, $value in $radii {
       --radius-#{$name}: #{$value};
     }
+
+    // GBA box surface
+    @each $name, $value in $gba-box {
+      --box-#{$name}: #{$value};
+    }
+
+    // GBA brand accents
+    @each $name, $value in $gba-accents {
+      --accent-#{$name}: #{$value};
+    }
+
+    // GBA secondary inks, separators and bars (literal names)
+    @each $name, $value in $gba-ink {
+      --#{$name}: #{$value};
+    }
+
+    // GBA font families
+    @each $name, $value in $gba-fonts {
+      --font-#{$name}: #{$value};
+    }
+
+    // GBA radii
+    @each $name, $value in $gba-radii {
+      --radius-#{$name}: #{$value};
+    }
+
+    // Energy/element type colors
+    @each $name, $value in $type-colors {
+      --type-#{$name}: #{$value};
+    }
+
+    // Tablero — campo de batalla (degradado radial azul oscuro)
+    @each $name, $value in $board-field {
+      --board-field-#{$name}: #{$value};
+    }
+
+    // Tablero — reverso de cartas (mazo, premios, mano del oponente)
+    --board-card-back-top: var(--accent-blue);
+    @each $name, $value in $board-card-back {
+      --board-card-back-#{$name}: #{$value};
+    }
+
+    // Scanlines CRT
+    --scanline-color: #{map.get($scanline, 'color')};
+    --scanline-step: #{map.get($scanline, 'step')};
+    --scanline-line: #{map.get($scanline, 'line')};
+    --scanline-opacity: #{map.get($scanline, 'opacity')};
+
+    // Aliases semánticos del tablero (reusan tokens existentes — ver doc)
+    --prize-pip-gold: var(--accent-gold);
+    --prize-pip-grey: var(--box-shadow-hard);
+    --hp-bar-high: var(--color-success);
+    --hp-bar-mid: var(--accent-yellow);
+    --hp-bar-low: var(--color-danger);
+    --profile-accent-player: var(--accent-gold);
+    --profile-accent-opponent: var(--accent-red);
   }
 }

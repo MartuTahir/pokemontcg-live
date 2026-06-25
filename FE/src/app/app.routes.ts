@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 
 import { authGuard } from './core/guards/auth.guard';
+import { devOnlyGuard } from './core/guards/dev-only.guard';
+import { overlayResolver } from './features/overworld/overworld-shell/overlay.resolver';
 import { PokedexPage } from './features/pokedex/pages/pokedex-page/pokedex-page';
 
 export const routes: Routes = [
@@ -30,28 +32,52 @@ export const routes: Routes = [
       )
   },
   {
-    path: 'decks',
+    // FD-04 (#228): shell del overworld con rutas hijas para overlays.
+    // Las hijas existen para deep-link entrante; en uso normal el GameBridge
+    // es la fuente de verdad y la URL no cambia al abrir/cerrar overlays.
+    path: 'overworld',
+    loadComponent: () =>
+      import('./features/overworld/overworld-shell/overworld-shell').then(
+        (m) => m.OverworldShell,
+      ),
+    children: [
+      { path: '', children: [] },
+      {
+        path: 'pokedex',
+        canActivate: [overlayResolver('pokedex')],
+        children: [],
+      },
+      {
+        path: 'deck-builder',
+        canActivate: [overlayResolver('deck-builder')],
+        children: [],
+      },
+      {
+        path: 'matchmaking',
+        canActivate: [overlayResolver('matchmaking')],
+        children: [],
+      },
+    ],
+  },
+  {
+    // MB-01 — tablero estático (mocks) que reemplaza al stub de FD-21. El
+    // render real del stream WS aterriza en MB-02 (Ventana B).
+    path: 'match/:id',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/decks/pages/decks-page/decks-page').then(
-        (m) => m.DecksPage,
+      import('./features/match/match-page/match-page').then(
+        (m) => m.MatchPage,
       )
   },
   {
-    path: 'decks/builder',
-    canActivate: [authGuard],
+    // FD-02: living documentation for the GBA design system. Dev-only —
+    // devOnlyGuard redirects to '' in production builds.
+    path: 'dev/ds',
+    canMatch: [devOnlyGuard],
     loadComponent: () =>
-      import('./features/decks/pages/deck-builder-page/deck-builder-page').then(
-        (m) => m.DeckBuilderPage,
-      )
-  },
-  {
-    path: 'decks/builder/:id',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/decks/pages/deck-builder-page/deck-builder-page').then(
-        (m) => m.DeckBuilderPage,
-      )
+      import(
+        './features/dev/design-system-playground/design-system-playground'
+      ).then((m) => m.DesignSystemPlayground)
   },
   {
     path: '**',

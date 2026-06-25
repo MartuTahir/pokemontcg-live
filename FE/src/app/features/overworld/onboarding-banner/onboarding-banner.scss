@@ -1,0 +1,32 @@
+// Onboarding hint pinned to the top-center of the overworld. Informational only
+// (pointer-events: none) so it never blocks the canvas or the gear. Tokens only.
+.onboarding-banner {
+  position: absolute;
+  top: var(--space-4);
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(90vw, 520px);
+  pointer-events: none;
+}
+
+.onboarding-banner__box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.onboarding-banner__hint {
+  font-family: var(--font-pixel);
+  font-size: var(--font-xs);
+  letter-spacing: 1px;
+  color: var(--accent-red);
+}
+
+.onboarding-banner__text {
+  font-family: var(--font-sans);
+  font-size: var(--font-sm);
+  color: var(--box-ink);
+}

@@ -17,6 +17,7 @@ import ar.edu.utn.frc.tup.piii.repositories.DeckRepository;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchPlayerRepository;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchRepository;
 import ar.edu.utn.frc.tup.piii.services.MatchService;
+import ar.edu.utn.frc.tup.piii.services.MatchSetupService;
 import ar.edu.utn.frc.tup.piii.services.exceptions.CannotJoinOwnMatchException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckInvalidException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckNotFoundException;
@@ -44,6 +45,7 @@ public class MatchServiceImpl implements MatchService {
     private final DeckValidator deckValidator;
     private final DeckMapper deckMapper;
     private final MatchMapper matchMapper;
+    private final MatchSetupService setupService;
 
     @Override
     public MatchCreatedResponseDto createMatch(Long deckId, UserEntity creator) {
@@ -99,7 +101,20 @@ public class MatchServiceImpl implements MatchService {
         // optimistic @Version: if a second player raced into the same slot, one of
         // the two commits fails with an optimistic-lock error instead of both
         // joining.
+        // startedAt is set here per the contract documented on MatchEntity.startedAt
+        // (#129): the match leaves WAITING and both players are committed, so the
+        // history list can render duration without parsing the snapshot log.
         match.setStatus(MatchStatus.SETUP);
+        match.setStartedAt(java.time.LocalDateTime.now());
+        matchRepository.save(match);
+
+        // RF-01a (#303): shuffle, mulligan, auto-placement, prizes and coin flip,
+        // leaving the engine GameState ACTIVE on turn 1. Runs in this same
+        // transaction; the brief SETUP status is never observed by other requests.
+        setupService.run(match.getId());
+
+        // Setup done → the match lifecycle is ACTIVE (source of truth for the DTO).
+        match.setStatus(MatchStatus.ACTIVE);
         matchRepository.save(match);
 
         return JoinMatchResponseDto.builder().matchId(match.getId()).build();
