@@ -44,6 +44,7 @@
   }
 
   &__chips--types {
+    flex-wrap: nowrap;
     justify-content: space-between;
   }
 
@@ -201,7 +202,7 @@
     min-height: 0;
     gap: var(--space-3);
     overflow-y: auto;
-    align-items: center;
+    align-items: stretch;
   }
 
   &__card-detail-actions {

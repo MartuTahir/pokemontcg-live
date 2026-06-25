@@ -17,12 +17,20 @@ gba-modal {
     color: var(--box-ink);
   }
 
-  // Barra superior con el × solo; ambas secciones arrancan debajo.
+  // Barra superior: título a la izquierda, × a la derecha.
   &__topbar {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
     margin-bottom: var(--space-2);
     flex-shrink: 0;
+  }
+
+  &__title {
+    font-family: var(--font-pixel);
+    font-size: var(--font-sm);
+    color: var(--box-ink);
+    letter-spacing: 0.5px;
   }
 
   // --- Confirmación al cerrar ---

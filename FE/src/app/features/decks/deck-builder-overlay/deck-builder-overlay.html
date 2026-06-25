@@ -10,8 +10,11 @@
   } @else {
     <gba-box variant="modal" class="deck-builder-overlay__panel" data-testid="deck-builder-panel">
 
-      <!-- Barra superior: solo el botón de cerrar -->
+      <!-- Barra superior: título + botón de cerrar -->
       <div class="deck-builder-overlay__topbar">
+        <span class="deck-builder-overlay__title">
+          {{ deckId() ? 'Editando mazo' : 'Nuevo mazo' }}
+        </span>
         <gba-button
           class="deck-builder-overlay__close"
           variant="ghost-close"
