@@ -15,6 +15,7 @@ import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import type { MatchState } from '../domain/match-state';
+import { MatchActionPanel } from './action-panel/action-panel';
 import { CardPreview } from './card-preview/card-preview';
 import { MatchBoardFacadeService } from './match-board.facade';
 import { MatchHpBar } from './hp-bar/hp-bar';
@@ -54,6 +55,7 @@ import {
     MatchPlayerProfile,
     CardPreview,
     MatchEndOverlay,
+    MatchActionPanel,
   ],
   templateUrl: './match-board.html',
   styleUrl: './match-board.scss',
