@@ -50,8 +50,8 @@ class MatchTimestampsIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("startedAt se setea cuando la partida transita a SETUP (join exitoso)")
-    void startedAt_isSet_onSetupTransition() throws Exception {
+    @DisplayName("startedAt se setea al unirse (WAITING -> SETUP -> ACTIVE, setup auto-run #319)")
+    void startedAt_isSet_onJoin() throws Exception {
         UserEntity p1 = support.registerUser("ash-ts");
         UserEntity p2 = support.registerUser("misty-ts");
         DeckEntity d1 = support.persistValidDeck(p1, "P1 deck");
@@ -67,10 +67,13 @@ class MatchTimestampsIT extends AbstractIntegrationTest {
         LocalDateTime beforeJoin = LocalDateTime.now();
         joinMatch(p2, matchId, d2.getId()).andExpect(status().isOk());
 
-        MatchEntity setUp = matchRepository.findById(matchId).orElseThrow();
-        assertThat(setUp.getStatus()).isEqualTo(MatchStatus.SETUP);
-        assertThat(setUp.getStartedAt())
-                .as("startedAt debe persistirse en la transición WAITING -> SETUP")
+        MatchEntity afterJoin = matchRepository.findById(matchId).orElseThrow();
+        // #319: el setup se auto-ejecuta dentro del join, así que la partida
+        // queda en ACTIVE (el SETUP intermedio no lo observa ningún otro
+        // request). startedAt se persiste igual, en la transición WAITING -> SETUP.
+        assertThat(afterJoin.getStatus()).isEqualTo(MatchStatus.ACTIVE);
+        assertThat(afterJoin.getStartedAt())
+                .as("startedAt debe persistirse al unirse (transición WAITING -> SETUP)")
                 .isNotNull()
                 .isAfterOrEqualTo(beforeJoin);
     }

@@ -26,10 +26,11 @@ const POLL_INTERVAL_MS = 2000;
  * Sala de espera del overlay de matchmaking (FD-21, #229).
  *
  * Aparece cuando el jugador acaba de crear una mesa. Pollea
- * `GET /matches/{id}` hasta que el state pase a SETUP y, en cuanto eso
- * pasa, emite `setupReady(matchId)` para que el padre encadene la
- * navegación al tablero. El botón CANCELAR llama `surrender(id)` y
- * emite `cancelled()` para volver al BROWSE.
+ * `GET /matches/{id}` hasta que el state deje de ser WAITING y, en cuanto eso
+ * pasa, emite `setupReady(matchId)` para que el padre encadene la navegación
+ * al tablero. El setup de #319 se auto-ejecuta en el join, así que el match
+ * puede saltar de WAITING directo a ACTIVE sin un SETUP observable. El botón
+ * CANCELAR llama `surrender(id)` y emite `cancelled()` para volver al BROWSE.
  *
  * Lee creator+deck desde `listOpen()` al montar — mientras estemos en
  * WAITING nuestra mesa todavía aparece en el listado, así no necesitamos
@@ -96,7 +97,10 @@ export class WaitingView {
       )
       .subscribe({
         next: (state) => {
-          if (state.status === 'SETUP') {
+          // #319: el setup se auto-ejecuta en el join, así que el match puede
+          // saltar de WAITING directo a ACTIVE sin un SETUP observable.
+          // Navegamos en cuanto deja de estar WAITING (SETUP o ACTIVE).
+          if (state.status !== 'WAITING') {
             this.setupReady.emit(matchId);
           }
         },
