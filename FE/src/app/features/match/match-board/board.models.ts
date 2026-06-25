@@ -34,6 +34,8 @@ export interface CardView {
   readonly resistanceType: string | null;
   readonly retreatCost: number | null;
   readonly evolvesFrom: string | null;
+  /** Arte XY1 de la carta. El componente cae al placeholder si falla la carga. */
+  readonly imageUrl: string;
 }
 
 /**

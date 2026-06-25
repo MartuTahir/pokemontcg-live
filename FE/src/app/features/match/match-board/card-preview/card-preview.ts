@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 
 import { GbaEnergyIcon } from '../../../../shared/ui-gba/gba-energy-icon/gba-energy-icon';
 import { GbaModal } from '../../../../shared/ui-gba/gba-modal/gba-modal';
@@ -6,11 +6,10 @@ import type { CardView } from '../board.models';
 import { kindToLabel, normalizeElementType } from '../player-hand/hand-card/hand-card';
 
 /**
- * Preview ampliado de carta. MB-01 dejó el esqueleto (overlay + cierre); MB-03
- * proyecta acá la `CardView` real: ícono de energía + nombre + tipo + PS si la
- * carta los declara. Cuando una pieza posterior agregue `imageUrl` al
- * `CardView`, el sprite XY1 reemplaza el marco placeholder en una sola
- * plantilla.
+ * Preview ampliado de carta. Si `card().imageUrl` está disponible y carga
+ * bien, muestra el arte XY1 a tamaño completo dentro del modal. Si la URL
+ * viene vacía o falla la carga, cae al marco GBA con nombre/PS/tipo + ícono
+ * de energía (placeholder histórico de MB-03).
  *
  * Reusa `gba-modal` para el backdrop, ESC/click/× y chrome GBA (FD-02).
  */
@@ -40,6 +39,17 @@ export class CardPreview {
     const value = this.card();
     return value ? kindToLabel(value.kind) : '';
   });
+
+  private readonly imageFailed = signal(false);
+
+  protected readonly showImage = computed<boolean>(() => {
+    const value = this.card();
+    return !!value?.imageUrl && !this.imageFailed();
+  });
+
+  protected onImageError(): void {
+    this.imageFailed.set(true);
+  }
 
   onClose(): void {
     this.closed.emit();

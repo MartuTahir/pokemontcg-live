@@ -1,7 +1,22 @@
 <div class="hand-card__frame" data-testid="hand-card-frame">
-  <div class="hand-card__art" aria-hidden="true">
-    <gba-energy-icon [type]="elementType()" size="md" />
-  </div>
-  <div class="hand-card__name" data-testid="hand-card-name">{{ card().name }}</div>
-  <div class="hand-card__kind" data-testid="hand-card-kind">{{ kindLabel() }}</div>
+  @if (showImage()) {
+    <img
+      class="hand-card__image"
+      data-testid="hand-card-image"
+      [src]="card().imageUrl"
+      [alt]="card().name"
+      loading="lazy"
+      decoding="async"
+      draggable="false"
+      (error)="onImageError()"
+    />
+  } @else {
+    <div class="hand-card__placeholder" data-testid="hand-card-placeholder">
+      <div class="hand-card__art" aria-hidden="true">
+        <gba-energy-icon [type]="elementType()" size="md" />
+      </div>
+      <div class="hand-card__name" data-testid="hand-card-name">{{ card().name }}</div>
+      <div class="hand-card__kind" data-testid="hand-card-kind">{{ kindLabel() }}</div>
+    </div>
+  }
 </div>

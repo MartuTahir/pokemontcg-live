@@ -149,6 +149,7 @@ export function toCardView(card: MatchCard): CardView {
     resistanceType: card.resistanceType,
     retreatCost: card.retreatCost,
     evolvesFrom: card.evolvesFrom,
+    imageUrl: card.imageUrl,
   };
 }
 
