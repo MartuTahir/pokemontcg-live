@@ -61,6 +61,13 @@ export class GameBridge {
   private readonly _deckBuilderOpen = signal(false);
   readonly deckBuilderOpen = this._deckBuilderOpen.asReadonly();
 
+  /**
+   * Custom close handler registered by the deck builder. When set,
+   * `requestClose()` delegates to this instead of calling `closeDeckBuilder()`
+   * directly, so the unsaved-changes confirmation dialog is preserved on ESC.
+   */
+  private _deckBuilderCloseOverride: (() => void) | null = null;
+
   /** Deck being edited by the builder; null means create a new deck. */
   private readonly _deckBuilderId = signal<number | null>(null);
   readonly deckBuilderId = this._deckBuilderId.asReadonly();
@@ -157,6 +164,11 @@ export class GameBridge {
     this._deckBuilderId.set(null);
   }
 
+  /** Registers a handler called by `requestClose()` instead of `closeDeckBuilder()`. */
+  setDeckBuilderCloseOverride(fn: (() => void) | null): void {
+    this._deckBuilderCloseOverride = fn;
+  }
+
   /** UI closed the settings menu. */
   closeSettings(): void {
     this._settingsOpen.set(false);
@@ -187,7 +199,11 @@ export class GameBridge {
       return true;
     }
     if (this._deckBuilderOpen()) {
-      this.closeDeckBuilder();
+      if (this._deckBuilderCloseOverride) {
+        this._deckBuilderCloseOverride();
+      } else {
+        this.closeDeckBuilder();
+      }
       return true;
     }
     if (this._pokedexOpen()) {

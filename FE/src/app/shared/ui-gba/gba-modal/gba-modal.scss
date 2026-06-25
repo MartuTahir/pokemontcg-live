@@ -23,7 +23,7 @@
 .gba-modal__box {
   position: relative;
   width: 100%;
-  max-width: min(560px, calc((100vw - var(--space-8)) / 1.5));
+  max-width: var(--gba-modal-max-width, min(560px, calc((100vw - var(--space-8)) / 1.5)));
   max-height: calc((100% - var(--space-8)) / 1.5);
   overflow: auto;
   transform: scale(1.5);
