@@ -654,7 +654,7 @@ F2 + F4 done
 
 | Estado | Tarea | Asignado |
 |---|---|---|
-| ⏳ | FD-RESP Auditoría responsive (mobile/tablet/desktop, targets ≥44px) | Bauti + Marti |
+| ✅ | FD-RESP Auditoría responsive (mobile/tablet/desktop, targets ≥44px) | Bauti + Marti |
 | ⏳ | FD-NIELSEN Pasada de 10 heurísticas H1-H10 (correcciones) | Juli + Juan |
 | ⏳ | FD-PERF Optimización (atlases, pooling, virtual scroll, lazy load, bundle) | Tronco + Juli |
 | ⏳ | FD-QA Tests unit overlays + diálogo + Playwright E2E del flujo overworld→tablero | Mateo Pelado + Marti |
