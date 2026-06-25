@@ -61,25 +61,25 @@
     }
   }
 
-  // Panel izquierdo (catálogo) — 3 fracciones vs 2 del derecho.
+  // Panel izquierdo (catálogo) — 2/3 del ancho; el mazo ocupa 1/3.
   &__pane-catalog {
     display: flex;
     flex-direction: column;
-    flex: 3;
+    flex: 2;
     min-height: 0;
     gap: var(--space-2);
 
     @media (max-width: 519px) {
       flex: none;
-      height: 50%;
+      height: 55%;
     }
   }
 
-  // Panel derecho (mazo en construcción).
+  // Panel derecho (mazo en construcción) — columna angosta de 1/3.
   &__pane-draft {
     display: flex;
     flex-direction: column;
-    flex: 2;
+    flex: 1;
     min-height: 0;
     gap: var(--space-2);
     border-left: none;
@@ -92,7 +92,7 @@
 
     @media (max-width: 519px) {
       flex: none;
-      height: 50%;
+      height: 45%;
     }
   }
 
@@ -200,11 +200,11 @@
 
   &__row {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     grid-auto-rows: 1fr;
-    column-gap: var(--space-2);
+    column-gap: var(--space-3);
     box-sizing: border-box;
-    padding: calc(var(--space-2) / 2) var(--space-1);
+    padding: calc(var(--space-3) / 4) var(--space-2);
   }
 
   // Wrapper para las celdas del catálogo: contiene la carta + el overlay de botones.

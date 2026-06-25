@@ -84,11 +84,13 @@
                     type="button"
                     class="deck-builder-overlay__tool deck-builder-overlay__sort"
                     [class.deck-builder-overlay__tool--active]="sortMode() !== 'num'"
-                    [attr.aria-label]="sortMode() === 'asc' ? 'Orden A-Z' : 'Orden Z-A'"
+                    [attr.aria-label]="sortMode() === 'num' ? 'Ordenar A-Z' : sortMode() === 'asc' ? 'Orden A-Z (click para Z-A)' : 'Orden Z-A (click para quitar)'"
                     (click)="toggleSort()"
                     data-testid="sort"
                   >
-                    A-Z <span aria-hidden="true">{{ sortMode() === 'asc' ? '▲' : '▼' }}</span>
+                    A-Z
+                    @if (sortMode() === 'asc') { <span aria-hidden="true">▲</span> }
+                    @else if (sortMode() === 'desc') { <span aria-hidden="true">▼</span> }
                   </button>
                 </div>
               </div>

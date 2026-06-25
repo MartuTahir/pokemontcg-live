@@ -38,10 +38,11 @@ import {
 
 const SET = 'xy1';
 const PAGE_SIZE = 100;
-// Catálogo en grilla de 3 columnas dentro del panel izquierdo (~55% del modal).
-// ROW_HEIGHT_PX calibrado para ese ancho menor: art 5:7 + nombre + padding.
-const COLS = 3;
-const ROW_HEIGHT_PX = 200;
+// Catálogo en grilla de 2 columnas dentro del panel izquierdo (~67% del modal).
+// Con 2 cols en ~344px (pre-scale), cada carta tiene ~148px de ancho → arte 207px →
+// ROW_HEIGHT_PX 255 es el mismo orden que el builder original a ancho completo.
+const COLS = 2;
+const ROW_HEIGHT_PX = 255;
 
 type Category = 'POKEMON' | 'ENTRENADOR' | 'ENERGIA';
 
@@ -197,7 +198,11 @@ export class DeckBuilderOverlay {
   }
 
   protected toggleSort(): void {
-    this.sortMode.update((mode) => (mode === 'asc' ? 'desc' : 'asc'));
+    this.sortMode.update((mode) => {
+      if (mode === 'num') return 'asc';
+      if (mode === 'asc') return 'desc';
+      return 'num';
+    });
   }
 
   protected clearFilters(): void {
