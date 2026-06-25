@@ -9,6 +9,7 @@ import { MatchStateService } from '../../../core/services/match-state.service';
 import { WebSocketService } from '../../../core/services/web-socket.service';
 
 const MAX_CHAT_HISTORY = 50;
+const MAX_PENDING_MATCH_WINDOW_MS = 5_000;
 
 @Injectable({ providedIn: 'root' })
 export class MatchChatService {
@@ -24,6 +25,8 @@ export class MatchChatService {
 
   private readonly _error = signal<string | null>(null);
   readonly error = this._error.asReadonly();
+
+  private localMessageSeq = 0;
 
   readonly activeMatchId = computed(() => this.matchState.activeMatchId());
   readonly myUsername = computed(() => this.matchState.state()?.yourUsername ?? 'Tú');
@@ -46,7 +49,7 @@ export class MatchChatService {
         .get<MatchChatMessage[]>(chatHistoryUrl(matchId))
         .subscribe({
           next: (messages) => {
-            this.mergeMessages(messages);
+            this.mergeServerMessages(messages);
             this._loading.set(false);
           },
           error: () => {
@@ -73,6 +76,7 @@ export class MatchChatService {
         if (rejection.matchId !== matchId || !isChatErrorCode(rejection.errorCode)) {
           return;
         }
+        this.discardPendingMessages();
         this._error.set(rejection.reason);
       });
   }
@@ -94,6 +98,7 @@ export class MatchChatService {
     }
 
     this._error.set(null);
+    this.appendPendingMessage(matchId, trimmed);
     this.ws.send(`/app/match/${matchId}/chat`, { text: trimmed });
     return true;
   }
@@ -102,20 +107,97 @@ export class MatchChatService {
     if (!isChatMessage(body) || body.matchId !== matchId) {
       return;
     }
-    this.mergeMessages([body]);
+    this.mergeServerMessages([body]);
   }
 
-  private mergeMessages(messages: readonly MatchChatMessage[]): void {
-    const merged = new Map<number, MatchChatMessage>();
-    for (const message of this._messages()) {
-      merged.set(message.seq, message);
-    }
+  private appendPendingMessage(matchId: number, text: string): void {
+    const pending: MatchChatMessage = {
+      seq: this.nextLocalSequence(),
+      matchId,
+      senderId: -1,
+      senderUsername: this.myUsername(),
+      text,
+      sentAt: new Date().toISOString(),
+      clientKey: this.nextClientKey(),
+      pending: true,
+    };
+    this._messages.update((messages) => this.limitHistory([...messages, pending]));
+  }
+
+  private mergeServerMessages(messages: readonly MatchChatMessage[]): void {
+    const merged = [...this._messages()];
+
     for (const message of messages) {
-      merged.set(message.seq, message);
+      const pendingIndex = this.findPendingMessageIndex(merged, message);
+      if (pendingIndex !== -1) {
+        merged[pendingIndex] = message;
+        continue;
+      }
+
+      const existingIndex = merged.findIndex((item) => item.seq === message.seq);
+      if (existingIndex !== -1) {
+        merged[existingIndex] = message;
+        continue;
+      }
+
+      merged.push(message);
     }
-    this._messages.set(
-      [...merged.values()].sort((a, b) => a.seq - b.seq).slice(-MAX_CHAT_HISTORY),
+
+    this._messages.set(this.limitHistory(merged));
+  }
+
+  private discardPendingMessages(): void {
+    this._messages.update((messages) => messages.filter((message) => !message.pending));
+  }
+
+  private findPendingMessageIndex(
+    messages: readonly MatchChatMessage[],
+    incoming: MatchChatMessage,
+  ): number {
+    return messages.findIndex((message) =>
+      message.pending === true &&
+      message.matchId === incoming.matchId &&
+      message.senderUsername === incoming.senderUsername &&
+      message.text === incoming.text &&
+      this.isRecentPendingMessage(message),
     );
+  }
+
+  private isRecentPendingMessage(message: MatchChatMessage): boolean {
+    const pendingAt = new Date(message.sentAt).getTime();
+    if (Number.isNaN(pendingAt)) {
+      return true;
+    }
+    return Date.now() - pendingAt <= MAX_PENDING_MATCH_WINDOW_MS;
+  }
+
+  private limitHistory(messages: readonly MatchChatMessage[]): readonly MatchChatMessage[] {
+    return [...messages]
+      .sort((a, b) => this.compareMessages(a, b))
+      .slice(-MAX_CHAT_HISTORY);
+  }
+
+  private compareMessages(a: MatchChatMessage, b: MatchChatMessage): number {
+    const aTime = new Date(a.sentAt).getTime();
+    const bTime = new Date(b.sentAt).getTime();
+    if (!Number.isNaN(aTime) && !Number.isNaN(bTime) && aTime !== bTime) {
+      return aTime - bTime;
+    }
+    if (a.seq !== b.seq) {
+      return a.seq - b.seq;
+    }
+    const aKey = a.clientKey ?? '';
+    const bKey = b.clientKey ?? '';
+    return aKey.localeCompare(bKey);
+  }
+
+  private nextLocalSequence(): number {
+    this.localMessageSeq += 1;
+    return -this.localMessageSeq;
+  }
+
+  private nextClientKey(): string {
+    return `local-${Date.now()}-${this.localMessageSeq}`;
   }
 }
 

@@ -8,4 +8,6 @@ export interface MatchChatMessage {
   readonly senderUsername: string;
   readonly text: string;
   readonly sentAt: string;
+  readonly clientKey?: string;
+  readonly pending?: boolean;
 }

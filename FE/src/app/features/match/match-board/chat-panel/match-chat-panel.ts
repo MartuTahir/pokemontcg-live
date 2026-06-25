@@ -48,6 +48,10 @@ export class MatchChatPanel {
     return senderUsername === this.myUsername();
   }
 
+  protected trackChatMessage(_index: number, message: { seq: number; clientKey?: string }): string | number {
+    return message.clientKey ?? message.seq;
+  }
+
   protected formatChatTime(value: string): string {
     return new Intl.DateTimeFormat('es-AR', {
       hour: '2-digit',

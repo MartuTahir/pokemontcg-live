@@ -31,7 +31,7 @@
         </p>
       </div>
     } @else {
-      @for (message of chatMessages(); track message.seq) {
+      @for (message of chatMessages(); track trackChatMessage($index, message)) {
         <article
           class="match-board__chat-message"
           [class.match-board__chat-message--own]="isOwnChatMessage(message.senderUsername)"
