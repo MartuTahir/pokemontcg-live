@@ -32,7 +32,12 @@ class MatchStateDtoMapperTest {
     private final MatchStateDtoMapper mapper = new MatchStateDtoMapper();
 
     private Card card(String id) {
-        return Card.builder().id(id).name("Card " + id).type(CardType.POKEMON_BASICO).build();
+        return Card.builder()
+                .id(id)
+                .name("Card " + id)
+                .type(CardType.POKEMON_BASICO)
+                .imageUrl("https://images.pokemontcg.io/xy1/" + id + ".png")
+                .build();
     }
 
     private GameState activeState() {
@@ -67,6 +72,10 @@ class MatchStateDtoMapperTest {
 
         assertThat(dto.getYou().getHand()).extracting(CardDto::getId)
                 .containsExactly("xy1-h1", "xy1-h2");
+        assertThat(dto.getYou().getHand()).extracting(CardDto::getImageUrl)
+                .containsExactly(
+                        "https://images.pokemontcg.io/xy1/xy1-h1.png",
+                        "https://images.pokemontcg.io/xy1/xy1-h2.png");
         assertThat(dto.getOpponent().getHandCount()).isEqualTo(3);
         // OpponentViewDto has no hand field at all — leak is impossible by construction.
     }
