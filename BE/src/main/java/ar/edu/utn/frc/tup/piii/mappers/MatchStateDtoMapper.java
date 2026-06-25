@@ -38,20 +38,25 @@ public class MatchStateDtoMapper {
     private static final int INITIAL_PRIZE_COUNT = 6;
 
     /**
-     * @param matchId     the match id
-     * @param status      persisted lifecycle (source of truth for {@code state})
-     * @param state       engine state, or {@code null} if the match has no snapshot yet
-     * @param perspective the requesting player's slot
-     * @param winner      {@code 1}/{@code 2}/{@code "TIE"}/{@code null} (already resolved)
-     * @param endReason   the {@code MatchEndReason} name, or {@code null} while running
-     * @param log         chronological log entries
+     * @param matchId          the match id
+     * @param status           persisted lifecycle (source of truth for {@code state})
+     * @param state            engine state, or {@code null} if the match has no snapshot yet
+     * @param perspective      the requesting player's slot
+     * @param yourUsername     display name of the requesting player
+     * @param opponentUsername display name of the opponent
+     * @param winner           {@code 1}/{@code 2}/{@code "TIE"}/{@code null} (already resolved)
+     * @param endReason        the {@code MatchEndReason} name, or {@code null} while running
+     * @param log              chronological log entries
      */
     public MatchStateDto toMatchStateDto(Long matchId, MatchStatus status, GameState state,
-            Player perspective, Object winner, String endReason, List<LogEntryDto> log) {
+            Player perspective, String yourUsername, String opponentUsername,
+            Object winner, String endReason, List<LogEntryDto> log) {
         MatchStateDto.MatchStateDtoBuilder dto = MatchStateDto.builder()
                 .matchId(matchId)
                 .state(status.name())
                 .youSlot(slotNumber(perspective))
+                .yourUsername(yourUsername)
+                .opponentUsername(opponentUsername)
                 .winner(winner)
                 .endReason(endReason)
                 .log(log);

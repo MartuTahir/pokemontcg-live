@@ -50,6 +50,16 @@
   box-shadow: 0 4px 0 #b88600;
 }
 
+.gba-button--danger {
+  color: #fff;
+  background: var(--accent-red);
+  box-shadow: 0 4px 0 var(--color-danger);
+}
+
+.gba-button--danger:hover:not(:disabled) {
+  border-color: var(--color-danger);
+}
+
 .gba-button--close {
   width: 44px; // doc says 38px; bumped to 44 for H7.
   min-width: 44px;

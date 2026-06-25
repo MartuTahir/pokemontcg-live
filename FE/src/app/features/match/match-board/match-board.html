@@ -98,7 +98,7 @@
     >
       <app-player-profile
         data-slot="opponent-profile"
-        [username]="opponentUsername"
+        [username]="opponentUsername()"
         variant="opponent"
         [prizesTaken]="opponentPrizesTaken()"
         [handCount]="opponentHandCount()"
@@ -133,7 +133,7 @@
       </div>
       <app-player-profile
         data-slot="player-profile"
-        [username]="playerUsername"
+        [username]="playerUsername()"
         variant="player"
         [prizesTaken]="playerPrizesTaken()"
       />
@@ -231,6 +231,13 @@
     </div>
   </section>
 
+  <app-action-panel
+    class="match-board__actions"
+    data-testid="match-board-actions"
+  />
+
+  <!-- Toggle del panel — solo visible en tablet/mobile (CSS). En desktop el
+       panel está siempre desplegado y este botón se oculta. -->
   <!-- Toggle del panel — solo visible en tablet/mobile. -->
   <button
     type="button"

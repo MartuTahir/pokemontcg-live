@@ -60,6 +60,8 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
   matchId: 1,
   state: 'ACTIVE',
   youSlot: 1,
+  yourUsername: 'Ash',
+  opponentUsername: 'Gary',
   currentTurn: {
     player: 1,
     phase: 'MAIN',

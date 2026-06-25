@@ -41,6 +41,12 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   matchOutcome$: of(null),
   matchEndReason$: of(null),
   actionLog$: of([]),
+  myHand$: of([]),
+  myBench$: of([]),
+  myPrizeCount$: of(0),
+  myUsername$: of('Tú'),
+  opponentUsername$: of('Rival'),
+  leaveMatch: jasmine.createSpy('leaveMatch'),
   currentTurn$: of(null),
   leaveMatch: () => undefined,
 };
@@ -645,5 +651,21 @@ describe('buildHandCommand', () => {
     expect(
       buildHandCommand(baseCard({ kind: 'POKEMON_FASE_1' }), 'player-bench-0'),
     ).toBeNull();
+  });
+
+  it('muestra el username del jugador desde myUsername$ (#328)', () => {
+    setup({ myUsername$: of('Ash') });
+    const name = fixture.nativeElement.querySelector(
+      'app-player-profile[data-slot="player-profile"] [data-testid="player-profile-name"]',
+    );
+    expect(name?.textContent?.trim()).toBe('Ash');
+  });
+
+  it('muestra el username del rival desde opponentUsername$ (#328)', () => {
+    setup({ opponentUsername$: of('Gary') });
+    const name = fixture.nativeElement.querySelector(
+      'app-player-profile[data-slot="opponent-profile"] [data-testid="player-profile-name"]',
+    );
+    expect(name?.textContent?.trim()).toBe('Gary');
   });
 });

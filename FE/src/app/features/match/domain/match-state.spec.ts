@@ -19,6 +19,8 @@ describe('match domain — shape tests', () => {
       matchId: 42,
       state: 'ACTIVE',
       youSlot: 1,
+      yourUsername: 'Ash',
+      opponentUsername: 'Gary',
       currentTurn: { player: 1, phase: 'MAIN', turnNumber: 3 },
       you: {
         active: {

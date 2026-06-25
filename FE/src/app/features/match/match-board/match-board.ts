@@ -24,6 +24,7 @@ import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-emp
 import { GbaStatusBadge } from '../../../shared/ui-gba/gba-status-badge/gba-status-badge';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import type { MatchState } from '../domain/match-state';
+import { MatchActionPanel } from './action-panel/action-panel';
 import type { CardView } from './board.models';
 import { CardPreview } from './card-preview/card-preview';
 import { MatchBoardFacadeService } from './match-board.facade';
@@ -69,6 +70,7 @@ import {
     MatchPlayerProfile,
     CardPreview,
     MatchEndOverlay,
+    MatchActionPanel,
     PlayerHand,
     PrizesZone,
   ],
@@ -244,10 +246,8 @@ export class MatchBoard {
   // Datos de perfil / HP / turno desde el facade (MB-02 #329).
   // ---------------------------------------------------------------------------
 
-  // TODO(#328): reemplazar por myUsername$/opponentUsername$ del facade
-  // cuando el BE incluya los nombres en MatchStateDto.
-  protected readonly playerUsername = 'Tú';
-  protected readonly opponentUsername = 'Rival';
+  protected readonly playerUsername = toSignal(this.facade.myUsername$, { initialValue: 'Tú' });
+  protected readonly opponentUsername = toSignal(this.facade.opponentUsername$, { initialValue: 'Rival' });
 
   private readonly myActive = toSignal(this.facade.myActivePokemon$, { initialValue: null });
   private readonly opponentActive = toSignal(this.facade.opponentActivePokemon$, { initialValue: null });

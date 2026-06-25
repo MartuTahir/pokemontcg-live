@@ -86,7 +86,7 @@ class MatchStateDtoMapperTest {
     @Test
     void revealsOwnHandButOnlyOpponentHandCount() {
         MatchStateDto dto = mapper.toMatchStateDto(
-                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, null, null, List.of());
+                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, "player", "opponent", null, null, List.of());
 
         assertThat(dto.getYou().getHand()).extracting(CardDto::getId)
                 .containsExactly("xy1-h1", "xy1-h2");
@@ -101,7 +101,7 @@ class MatchStateDtoMapperTest {
     @Test
     void mapsCountsAndTurnFromTheRequesterPerspective() {
         MatchStateDto dto = mapper.toMatchStateDto(
-                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, null, null, List.of());
+                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, "player", "opponent", null, null, List.of());
 
         assertThat(dto.getState()).isEqualTo("ACTIVE");
         // youSlot identifica al viewer: P1 ⇒ 1, y currentTurn.player coincide ⇒ es su turno.
@@ -120,7 +120,7 @@ class MatchStateDtoMapperTest {
     @Test
     void swapsYouAndOpponentWhenViewedFromPlayerTwo() {
         MatchStateDto dto = mapper.toMatchStateDto(
-                10L, MatchStatus.ACTIVE, activeState(), Player.TWO, null, null, List.of());
+                10L, MatchStatus.ACTIVE, activeState(), Player.TWO, "player", "opponent", null, null, List.of());
 
         // From P2's perspective "you" is the slot-TWO board (hand of 3).
         assertThat(dto.getYouSlot()).isEqualTo(2);
@@ -186,7 +186,7 @@ class MatchStateDtoMapperTest {
     @Test
     void buildsLifecycleOnlyViewWhenNoEngineStateYet() {
         MatchStateDto dto = mapper.toMatchStateDto(
-                10L, MatchStatus.WAITING, null, Player.ONE, null, null, List.of());
+                10L, MatchStatus.WAITING, null, Player.ONE, "player", "opponent", null, null, List.of());
 
         assertThat(dto.getState()).isEqualTo("WAITING");
         // youSlot está presente aun sin snapshot del engine (se deriva de la perspectiva).
@@ -200,7 +200,7 @@ class MatchStateDtoMapperTest {
     @Test
     void passesWinnerThrough() {
         MatchStateDto dto = mapper.toMatchStateDto(
-                10L, MatchStatus.FINISHED, activeState(), Player.ONE, 2, null, List.of());
+                10L, MatchStatus.FINISHED, activeState(), Player.ONE, "player", "opponent", 2, null, List.of());
 
         assertThat(dto.getWinner()).isEqualTo(2);
     }
@@ -208,7 +208,7 @@ class MatchStateDtoMapperTest {
     @Test
     void passesEndReasonThrough() {
         MatchStateDto dto = mapper.toMatchStateDto(
-                10L, MatchStatus.FINISHED, activeState(), Player.ONE, 2, "SURRENDER", List.of());
+                10L, MatchStatus.FINISHED, activeState(), Player.ONE, "player", "opponent", 2, "SURRENDER", List.of());
 
         assertThat(dto.getEndReason()).isEqualTo("SURRENDER");
     }
@@ -242,7 +242,7 @@ class MatchStateDtoMapperTest {
                 .sharedField(StadiumInPlay.builder().card(card("xy1-stadium")).owner(Player.ONE).build())
                 .build();
 
-        MatchStateDto dto = mapper.toMatchStateDto(10L, MatchStatus.ACTIVE, state, Player.ONE, null, null, List.of());
+        MatchStateDto dto = mapper.toMatchStateDto(10L, MatchStatus.ACTIVE, state, Player.ONE, "player", "opponent", null, null, List.of());
 
         // Descarte: público y completo en ambos lados.
         assertThat(dto.getYou().getDiscardPile()).extracting(CardDto::getId).containsExactly("xy1-disc1");

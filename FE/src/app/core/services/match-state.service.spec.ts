@@ -61,6 +61,8 @@ describe('MatchStateService', () => {
     matchId,
     state: 'ACTIVE',
     youSlot: 1,
+    yourUsername: 'Ash',
+    opponentUsername: 'Gary',
     currentTurn: { player: 1, phase: 'MAIN', turnNumber: 1 },
     you: {
       active: null,

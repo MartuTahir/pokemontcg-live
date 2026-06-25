@@ -12,7 +12,7 @@
   grid-template-columns: 1fr clamp(260px, 24vw, 320px);
   // Mano más comprimida: las cartas sobresalen desde el borde inferior
   // del viewport y solo se ve su parte superior; el board ocupa el resto.
-  grid-template-rows: 1fr clamp(36px, 6vh, 56px);
+  grid-template-rows: 1fr auto clamp(36px, 6vh, 56px);
   gap: var(--space-6);
   padding: var(--space-6);
   // Marco del mismo tono oscuro que la base del campo interior, así el
@@ -199,8 +199,13 @@
 // posicionamiento del wrapper (overflow visible para que el fan no se recorte).
 // ---------------------------------------------------------------------------
 
+.match-board__actions {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
 .match-board__hand {
-  grid-area: 2 / 1;
+  grid-area: 3 / 1;
   display: flex;
   align-items: flex-start;
   justify-content: center;
