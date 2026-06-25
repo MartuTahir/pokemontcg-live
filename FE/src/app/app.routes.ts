@@ -2,13 +2,16 @@ import { Routes } from '@angular/router';
 
 import { authGuard } from './core/guards/auth.guard';
 import { devOnlyGuard } from './core/guards/dev-only.guard';
+import { rootRedirectGuard } from './core/guards/root-redirect.guard';
 import { overlayResolver } from './features/overworld/overworld-shell/overlay.resolver';
-import { PokedexPage } from './features/pokedex/pages/pokedex-page/pokedex-page';
 
 export const routes: Routes = [
   {
+    // Entrada raíz: el guard decide si llevar al overworld o al login según
+    // el estado de la sesión. No monta ningún componente — siempre redirige.
     path: '',
-    component: PokedexPage
+    canActivate: [rootRedirectGuard],
+    children: [],
   },
   {
     path: 'login',

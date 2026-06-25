@@ -18,6 +18,32 @@ import { PointerCoarseDetector } from './player-hand/pointer-coarse-detector';
 import type { SlotId } from './target-slot';
 import type { TurnPhaseName } from '../domain/match-state';
 
+/**
+ * Stubs por default para `MatchBoardFacadeService` cuando un describe no quiere
+ * armar un `StubFacade` completo. Cada stream emite el valor "vacío" típico de
+ * antes del primer frame del WS. Los tests sobrescriben solo los streams que
+ * les interesan via `{ ...NULL_FACADE, miStream$: of(...) }`.
+ */
+const NULL_FACADE: Partial<MatchBoardFacadeService> = {
+  myHand$: of([]),
+  myActivePokemon$: of(null),
+  myBench$: of([]),
+  myPrizeCount$: of(0),
+  myPrizesTaken$: of(0),
+  opponentActivePokemon$: of(null),
+  opponentBench$: of([]),
+  opponentHandCount$: of(0),
+  opponentPrizesTaken$: of(0),
+  isMyTurn$: of(false),
+  matchStatus$: of('WAITING'),
+  isMatchFinished$: of(false),
+  matchOutcome$: of(null),
+  matchEndReason$: of(null),
+  actionLog$: of([]),
+  currentTurn$: of(null),
+  leaveMatch: () => undefined,
+};
+
 function makeCard(overrides: Partial<CardView> = {}): CardView {
   return {
     id: 'card-1',
@@ -424,6 +450,7 @@ describe('MatchBoard (MB-02) — stream WS reactivo', () => {
         resistanceType: null,
         retreatCost: null,
         evolvesFrom: null,
+        imageUrl: '',
       },
       currentHp: 70,
       maxHp: 70,
@@ -456,6 +483,72 @@ describe('MatchBoard (MB-02) — stream WS reactivo', () => {
     turn$.next({ turnNumber: 2, phase: 'MAIN' });
     fixture.detectChanges();
     expect(el('match-board-turn-chip')?.textContent?.trim()).toBe('Turno 2 · MAIN');
+  });
+
+  // -------------------------------------------------------------------------
+  // HP (MB-02)
+  // -------------------------------------------------------------------------
+
+  it('alimenta la HP del jugador activo desde myActivePokemon$', () => {
+    setup({
+      myActivePokemon$: of({
+        ...activeView(),
+        currentHp: 50,
+        damage: 20,
+      }),
+    });
+    expect(fixture.componentInstance['playerHpCurrent']()).toBe(50);
+    expect(fixture.componentInstance['playerHpMax']()).toBe(70);
+  });
+
+  it('alimenta la HP del rival activo desde opponentActivePokemon$', () => {
+    setup({
+      opponentActivePokemon$: of(activeView()),
+    });
+    expect(fixture.componentInstance['opponentHpCurrent']()).toBe(70);
+    expect(fixture.componentInstance['opponentHpMax']()).toBe(70);
+  });
+
+  // -------------------------------------------------------------------------
+  // Condition badges (MB-08, #316)
+  // -------------------------------------------------------------------------
+
+  it('muestra badges para múltiples condiciones del Pokémon activo propio', () => {
+    setup({ myActivePokemon$: of(activeView(['ENVENENADO', 'QUEMADO'])) });
+
+    const statuses = el('match-board-player-statuses') as HTMLElement;
+    const badges = statuses.querySelectorAll('gba-status-badge');
+
+    expect(badges.length).toBe(2);
+    expect(statuses.textContent).toContain('Veneno');
+    expect(statuses.textContent).toContain('Quemado');
+  });
+
+  it('muestra badges para las condiciones del Pokémon activo rival', () => {
+    setup({ opponentActivePokemon$: of(activeView(['CONFUNDIDO'])) });
+
+    const statuses = el('match-board-opponent-statuses') as HTMLElement;
+
+    expect(statuses.querySelectorAll('gba-status-badge').length).toBe(1);
+    expect(statuses.textContent).toContain('Confusión');
+  });
+
+  it('quita el badge cuando el stream informa que la condición fue curada', () => {
+    const active$ = new BehaviorSubject<PokemonSlotView | null>(
+      activeView(['ENVENENADO']),
+    );
+    setup({ myActivePokemon$: active$.asObservable() });
+    expect(el('match-board-player-statuses')?.querySelectorAll('gba-status-badge').length)
+      .toBe(1);
+
+    active$.next(activeView([]));
+    fixture.detectChanges();
+
+    expect(el('match-board-player-statuses')?.querySelectorAll('gba-status-badge').length)
+      .toBe(0);
+  });
+});
+
 describe('buildHandCommand', () => {
   const baseCard = (overrides: Partial<CardView>): CardView => ({
     id: 'c',
@@ -514,24 +607,6 @@ describe('buildHandCommand', () => {
     ).toBeNull();
   });
 
-  it('alimenta la HP del jugador activo desde myActivePokemon$', () => {
-    setup({
-      myActivePokemon$: of({
-        ...activeView(),
-        currentHp: 50,
-        damage: 20,
-      }),
-    });
-    expect(fixture.componentInstance['playerHpCurrent']()).toBe(50);
-    expect(fixture.componentInstance['playerHpMax']()).toBe(70);
-  });
-
-  it('alimenta la HP del rival activo desde opponentActivePokemon$', () => {
-    setup({
-      opponentActivePokemon$: of(activeView()),
-    });
-    expect(fixture.componentInstance['opponentHpCurrent']()).toBe(70);
-    expect(fixture.componentInstance['opponentHpMax']()).toBe(70);
   it('ENTRENADOR_OBJETO en cualquier slot → PlayTrainer con targets vacíos', () => {
     const cmd = buildHandCommand(
       baseCard({ id: 't', kind: 'ENTRENADOR_OBJETO' }),
@@ -545,40 +620,5 @@ describe('buildHandCommand', () => {
     expect(
       buildHandCommand(baseCard({ kind: 'POKEMON_FASE_1' }), 'player-bench-0'),
     ).toBeNull();
-  });
-
-  it('muestra badges para múltiples condiciones del Pokémon activo propio', () => {
-    setup({ myActivePokemon$: of(activeView(['ENVENENADO', 'QUEMADO'])) });
-
-    const statuses = el('match-board-player-statuses') as HTMLElement;
-    const badges = statuses.querySelectorAll('gba-status-badge');
-
-    expect(badges.length).toBe(2);
-    expect(statuses.textContent).toContain('Veneno');
-    expect(statuses.textContent).toContain('Quemado');
-  });
-
-  it('muestra badges para las condiciones del Pokémon activo rival', () => {
-    setup({ opponentActivePokemon$: of(activeView(['CONFUNDIDO'])) });
-
-    const statuses = el('match-board-opponent-statuses') as HTMLElement;
-
-    expect(statuses.querySelectorAll('gba-status-badge').length).toBe(1);
-    expect(statuses.textContent).toContain('Confusión');
-  });
-
-  it('quita el badge cuando el stream informa que la condición fue curada', () => {
-    const active$ = new BehaviorSubject<PokemonSlotView | null>(
-      activeView(['ENVENENADO']),
-    );
-    setup({ myActivePokemon$: active$.asObservable() });
-    expect(el('match-board-player-statuses')?.querySelectorAll('gba-status-badge').length)
-      .toBe(1);
-
-    active$.next(activeView([]));
-    fixture.detectChanges();
-
-    expect(el('match-board-player-statuses')?.querySelectorAll('gba-status-badge').length)
-      .toBe(0);
   });
 });
