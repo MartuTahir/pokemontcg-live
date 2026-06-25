@@ -171,6 +171,37 @@ export function exitAt(
   return null;
 }
 
+export interface CameraBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Expands camera bounds when a map is smaller than the logical viewport.
+ *
+ * Phaser clamps the camera inside its bounds; if an interior map (Centro/Gym)
+ * uses the map size as bounds, it gets pinned to the top-left. A negative origin
+ * plus viewport-sized bounds keeps the map centered while preserving normal
+ * scrolling for larger maps like Pewter.
+ */
+export function cameraBoundsForMap(
+  mapWidth: number,
+  mapHeight: number,
+  viewportWidth: number,
+  viewportHeight: number,
+): CameraBounds {
+  const extraX = Math.max(0, viewportWidth - mapWidth);
+  const extraY = Math.max(0, viewportHeight - mapHeight);
+  return {
+    x: extraX > 0 ? -Math.floor(extraX / 2) : 0,
+    y: extraY > 0 ? -Math.floor(extraY / 2) : 0,
+    width: Math.max(mapWidth, viewportWidth),
+    height: Math.max(mapHeight, viewportHeight),
+  };
+}
+
 /**
  * Shared base for every overworld location scene (FD-14).
  *
@@ -233,7 +264,14 @@ export abstract class LocationScene extends Phaser.Scene {
     this.placeExtras();
     this.exitAreas = this.resolveExitAreas(map);
 
-    this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
+    const camera = this.cameras.main;
+    const bounds = cameraBoundsForMap(
+      map.widthInPixels,
+      map.heightInPixels,
+      camera.width || map.widthInPixels,
+      camera.height || map.heightInPixels,
+    );
+    camera.setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
     this.spawnPlayer(map);
 
     // Free this scene's own assets when it stops (§2.4 — only the active scene
