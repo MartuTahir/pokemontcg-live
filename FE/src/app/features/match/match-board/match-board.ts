@@ -110,8 +110,8 @@ export class MatchBoard {
   }
 
   @HostListener('document:keydown.escape', ['$event'])
-  protected onTargetSelectionEscape(event: KeyboardEvent): void {
-    if (!this.targetHighlightsActive()) {
+  protected onTargetSelectionEscape(event: Event): void {
+    if (!this.targetHighlightsActive() || !(event instanceof KeyboardEvent)) {
       return;
     }
 
