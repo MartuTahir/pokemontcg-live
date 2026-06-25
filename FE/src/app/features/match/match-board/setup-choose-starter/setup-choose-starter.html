@@ -1,0 +1,35 @@
+<gba-modal
+  [open]="(open$ | async) ?? false"
+  [chromeless]="true"
+  label="Elegí quién ataca primero"
+>
+  <section class="setup-choose-starter" data-testid="setup-choose-starter">
+    <gba-box variant="box">
+      <div class="setup-choose-starter__content">
+        <p class="setup-choose-starter__eyebrow">Preparación del combate</p>
+        <h2 class="setup-choose-starter__title">¡Ganaste el flip!</h2>
+        <p class="setup-choose-starter__body">
+          ¿Quién ataca primero?
+        </p>
+
+        <div class="setup-choose-starter__timer" data-testid="setup-choose-starter-timer">
+          <span class="setup-choose-starter__timer-value">{{ secondsLeft() }}</span>
+          <span class="setup-choose-starter__timer-label">s</span>
+        </div>
+
+        <div class="setup-choose-starter__actions">
+          <gba-button
+            variant="primary"
+            data-testid="setup-choose-starter-self"
+            (pressed)="chooseSelf()"
+          >YO PRIMERO</gba-button>
+          <gba-button
+            variant="secondary"
+            data-testid="setup-choose-starter-opponent"
+            (pressed)="chooseOpponent()"
+          >MI RIVAL</gba-button>
+        </div>
+      </div>
+    </gba-box>
+  </section>
+</gba-modal>

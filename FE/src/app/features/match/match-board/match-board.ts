@@ -30,6 +30,9 @@ import { CardPreview } from './card-preview/card-preview';
 import { MatchBoardFacadeService } from './match-board.facade';
 import { MatchHpBar } from './hp-bar/hp-bar';
 import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
+import { SetupCoinFlip } from './setup-coin-flip/setup-coin-flip';
+import { SetupChooseStarter } from './setup-choose-starter/setup-choose-starter';
+import { SetupPlacement } from './setup-placement/setup-placement';
 import { MatchPlayerProfile } from './player-profile/player-profile';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
 import { PrizesZone } from './prizes-zone/prizes-zone';
@@ -70,6 +73,9 @@ import {
     MatchPlayerProfile,
     CardPreview,
     MatchEndOverlay,
+    SetupCoinFlip,
+    SetupChooseStarter,
+    SetupPlacement,
     MatchActionPanel,
     PlayerHand,
     PrizesZone,

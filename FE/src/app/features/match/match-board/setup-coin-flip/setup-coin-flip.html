@@ -1,0 +1,35 @@
+<gba-modal
+  [open]="(open$ | async) ?? false"
+  [chromeless]="true"
+  label="Elegí la cara de la moneda"
+>
+  <section class="setup-coin-flip" data-testid="setup-coin-flip">
+    <gba-box variant="box">
+      <div class="setup-coin-flip__content">
+        <p class="setup-coin-flip__eyebrow">Preparación del combate</p>
+        <h2 class="setup-coin-flip__title">¿Cara o sello?</h2>
+        <p class="setup-coin-flip__body">
+          El resultado define quién elige quién ataca primero.
+        </p>
+
+        <div class="setup-coin-flip__timer" data-testid="setup-coin-flip-timer">
+          <span class="setup-coin-flip__timer-value">{{ secondsLeft() }}</span>
+          <span class="setup-coin-flip__timer-label">s</span>
+        </div>
+
+        <div class="setup-coin-flip__actions">
+          <gba-button
+            variant="primary"
+            data-testid="setup-coin-flip-heads"
+            (pressed)="chooseHeads()"
+          >CARA</gba-button>
+          <gba-button
+            variant="secondary"
+            data-testid="setup-coin-flip-tails"
+            (pressed)="chooseTails()"
+          >SELLO</gba-button>
+        </div>
+      </div>
+    </gba-box>
+  </section>
+</gba-modal>

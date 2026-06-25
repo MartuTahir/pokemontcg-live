@@ -11,6 +11,7 @@ import type {
   MatchEndReason,
   MatchLogEntry,
   MatchState,
+  SetupPhase,
   TurnPhaseName,
   MatchWinner,
 } from '../domain/match-state';
@@ -79,6 +80,9 @@ export class MatchBoardFacadeService {
   );
   readonly matchStatus$: Observable<MatchStatus> = this.select<MatchStatus>((s) => s.state, 'WAITING');
 
+  /** Slot propio (1|2) del jugador autenticado — estable durante toda la partida. */
+  readonly youSlot$: Observable<1 | 2> = this.select((s) => s.youSlot, 1 as 1 | 2);
+
   /** `true` una vez que la partida cerró (`FINISHED`). MB-11 gatea el overlay con esto. */
   readonly isMatchFinished$: Observable<boolean> = this.select((s) => s.state === 'FINISHED', false);
 
@@ -94,6 +98,24 @@ export class MatchBoardFacadeService {
 
   /** Razón de cierre (`PRIZES`/`KNOCKOUT`/`DECK_OUT`/`SURRENDER`) o `null` si sigue en juego. */
   readonly matchEndReason$: Observable<MatchEndReason> = this.select((s) => s.endReason, null);
+
+  /** Fase del setup interactivo (RF-01a, #349). `null` cuando no está en SETUP. */
+  readonly setupPhase$: Observable<SetupPhase | null> = this.select(
+    (s) => s.setupPhase ?? null,
+    null,
+  );
+
+  /** Slot (1|2) del jugador que elige cara/sello. `null` fuera de COIN_FLIP_PENDING. */
+  readonly coinFlipChooserSlot$: Observable<1 | 2 | null> = this.select(
+    (s) => s.coinFlipChooserSlot ?? null,
+    null,
+  );
+
+  /** Slot (1|2) del ganador del flip. `null` hasta que se resuelva. */
+  readonly coinFlipWinnerSlot$: Observable<1 | 2 | null> = this.select(
+    (s) => s.coinFlipWinnerSlot ?? null,
+    null,
+  );
 
   readonly actionLog$: Observable<ActionLogEntry[]> = this.select((s) => s.log.map(toLogEntry), []);
 
