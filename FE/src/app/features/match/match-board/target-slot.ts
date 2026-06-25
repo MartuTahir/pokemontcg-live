@@ -20,6 +20,8 @@ export type StadiumSlotId = 'shared-stadium';
 
 export type SlotId = ActiveSlotId | BenchSlotId | StadiumSlotId;
 
+export type TargetSlotState = 'idle' | 'valid' | 'invalid';
+
 export const TARGETABLE_SLOT_IDS = [
   'opponent-active',
   'opponent-bench-0',
@@ -49,4 +51,32 @@ export function isSlotId(value: unknown): value is SlotId {
     typeof value === 'string' &&
     (TARGETABLE_SLOT_IDS as readonly string[]).includes(value)
   );
+}
+
+export function normalizeSlotIds(values: readonly SlotId[]): readonly SlotId[] {
+  const seen = new Set<SlotId>();
+  const normalized: SlotId[] = [];
+
+  for (const value of values) {
+    if (!isSlotId(value) || seen.has(value)) {
+      continue;
+    }
+
+    seen.add(value);
+    normalized.push(value);
+  }
+
+  return normalized;
+}
+
+export function targetSlotState(
+  slotId: SlotId,
+  active: boolean,
+  validTargets: ReadonlySet<SlotId>,
+): TargetSlotState {
+  if (!active) {
+    return 'idle';
+  }
+
+  return validTargets.has(slotId) ? 'valid' : 'invalid';
 }

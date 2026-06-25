@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
@@ -14,6 +14,10 @@ import {
   benchSlotId,
   BOARD_BENCH_INDEXES,
   type BoardBenchIndex,
+  normalizeSlotIds,
+  type SlotId,
+  type TargetSlotState,
+  targetSlotState,
 } from './target-slot';
 
 /**
@@ -50,6 +54,20 @@ export class MatchBoard {
   // distinguir "esperando primer frame" de "match terminado".
   readonly state = input<MatchState | null>(null);
 
+  readonly validTargets = input<readonly SlotId[]>([]);
+
+  protected readonly normalizedValidTargets = computed(() =>
+    normalizeSlotIds(this.validTargets()),
+  );
+
+  protected readonly targetHighlightsActive = computed(
+    () => this.normalizedValidTargets().length > 0,
+  );
+
+  protected readonly validTargetSet = computed(
+    () => new Set<SlotId>(this.normalizedValidTargets()),
+  );
+
   /** Índices fijos de la Banca (RF-01: hasta 5 slots por jugador). */
   protected readonly benchSlots = BOARD_BENCH_INDEXES;
 
@@ -62,6 +80,14 @@ export class MatchBoard {
 
   protected opponentBenchSlotId(index: BoardBenchIndex): string {
     return benchSlotId('opponent', index);
+  }
+
+  protected targetState(slotId: SlotId): TargetSlotState {
+    return targetSlotState(
+      slotId,
+      this.targetHighlightsActive(),
+      this.validTargetSet(),
+    );
   }
 
   // TODO(MB-02): consumir username + prizes desde `state()` cuando el
