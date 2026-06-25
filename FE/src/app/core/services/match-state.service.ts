@@ -43,7 +43,8 @@ export class MatchStateService {
   readonly isConnected = computed(() => this.activeMatchId() !== null);
 
   private readonly _activeMatchId = signal<number | null>(null);
-  private readonly activeMatchId = this._activeMatchId.asReadonly();
+  /** Match al que está conectado este service, o `null` si no hay sesión activa (#315). */
+  readonly activeMatchId = this._activeMatchId.asReadonly();
 
   private readonly _errors = new Subject<ActionRejected>();
   /** Stream de rechazos del backend (`ACTION_REJECTED`) ya filtrado por `matchId`. */
