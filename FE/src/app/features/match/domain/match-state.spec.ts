@@ -33,6 +33,14 @@ describe('match domain — shape tests', () => {
             retreatCost: 4,
             evolvesFrom: 'Ivysaur',
             imageUrl: 'https://images.pokemontcg.io/xy1/1_hires.png',
+            attacks: [
+              {
+                name: 'Poison Powder',
+                baseDamage: 60,
+                energyCost: ['GRASS', 'COLORLESS'],
+                effectText: 'The Defending Pokemon is now Poisoned.',
+              },
+            ],
           },
           damageCounters: 30,
           attachedEnergies: [],

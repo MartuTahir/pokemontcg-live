@@ -148,6 +148,29 @@ describe('MatchBoardFacadeService (MB-07)', () => {
       expect(toSlotView(inPlay)!.currentHp).toBe(0);
     });
 
+    it('toCardView conserva los ataques para el panel de acciones', () => {
+      const card = {
+        ...BOARD_MIDGAME_FIXTURE.you.active!.card,
+        attacks: [
+          {
+            name: 'Ember',
+            baseDamage: 30,
+            energyCost: ['FIRE', 'COLORLESS'],
+            effectText: 'Discard an Energy attached to this Pokemon.',
+          },
+        ],
+      };
+
+      expect(toCardView(card).attacks).toEqual([
+        {
+          name: 'Ember',
+          baseDamage: 30,
+          energyCost: ['FIRE', 'COLORLESS'],
+          effectText: 'Discard an Energy attached to this Pokemon.',
+        },
+      ]);
+    });
+
     it('currentHp es null si la carta no declara PS', () => {
       const energy = BOARD_MIDGAME_FIXTURE.you.hand.find((c) => c.hp === null)!;
       const inPlay: MatchCardInPlay = {

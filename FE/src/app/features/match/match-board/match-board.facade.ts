@@ -15,6 +15,7 @@ import type {
   MatchWinner,
 } from '../domain/match-state';
 import type {
+  AttackView,
   ActionLogEntry,
   CardView,
   MatchOutcome,
@@ -154,6 +155,16 @@ export function toCardView(card: MatchCard): CardView {
     retreatCost: card.retreatCost,
     evolvesFrom: card.evolvesFrom,
     imageUrl: card.imageUrl,
+    attacks: card.attacks.map(toAttackView),
+  };
+}
+
+function toAttackView(attack: MatchCard['attacks'][number]): AttackView {
+  return {
+    name: attack.name,
+    baseDamage: attack.baseDamage,
+    energyCost: [...attack.energyCost],
+    effectText: attack.effectText,
   };
 }
 

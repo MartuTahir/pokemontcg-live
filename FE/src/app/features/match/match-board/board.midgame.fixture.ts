@@ -31,6 +31,7 @@ function card(
     retreatCost: null,
     evolvesFrom: null,
     imageUrl: `https://images.pokemontcg.io/xy1/${id}_hires.png`,
+    attacks: [],
   };
 }
 
