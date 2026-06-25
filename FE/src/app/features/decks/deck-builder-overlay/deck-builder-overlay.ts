@@ -47,7 +47,7 @@ function cardNumber(card: { cardNumber?: string; id: string }): number {
 // Con 2 cols en ~344px (pre-scale), cada carta tiene ~148px de ancho → arte 207px →
 // ROW_HEIGHT_PX 255 es el mismo orden que el builder original a ancho completo.
 const COLS = 2;
-const ROW_HEIGHT_PX = 255;
+const ROW_HEIGHT_PX = 204;
 
 type Category = 'POKEMON' | 'ENTRENADOR' | 'ENERGIA';
 

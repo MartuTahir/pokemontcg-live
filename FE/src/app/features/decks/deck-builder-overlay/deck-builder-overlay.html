@@ -9,13 +9,17 @@
     </gba-box>
   } @else {
     <gba-box variant="modal" class="deck-builder-overlay__panel" data-testid="deck-builder-panel">
-      <gba-button
-        class="deck-builder-overlay__close"
-        variant="ghost-close"
-        aria-label="Cerrar constructor de mazo"
-        hint="Volver al juego"
-        (pressed)="onCloseRequest()"
-      >×</gba-button>
+
+      <!-- Barra superior: solo el botón de cerrar -->
+      <div class="deck-builder-overlay__topbar">
+        <gba-button
+          class="deck-builder-overlay__close"
+          variant="ghost-close"
+          aria-label="Cerrar constructor de mazo"
+          hint="Volver al juego"
+          (pressed)="onCloseRequest()"
+        >×</gba-button>
+      </div>
 
       @if (loading()) {
         <p class="deck-builder-overlay__status" data-testid="loading">Cargando el catálogo…</p>
@@ -158,21 +162,15 @@
 
           <!-- Panel derecho: mazo en construcción -->
           <section class="deck-builder-overlay__pane-draft" aria-label="Mazo en construcción">
-            <div class="deck-builder-overlay__draft-head">
-              <input
-                type="text"
-                class="deck-builder-overlay__name"
-                placeholder="Nombre del mazo"
-                aria-label="Nombre del mazo"
-                data-testid="deck-name"
-                [value]="name()"
-                (input)="onNameInput($event)"
-              />
-              <div class="deck-builder-overlay__undo-btns" role="group" aria-label="Deshacer y rehacer">
-                <gba-button [disabled]="!canUndo()" hint="No hay acciones para deshacer" data-testid="undo" (pressed)="undo()">↩</gba-button>
-                <gba-button [disabled]="!canRedo()" hint="No hay acciones para rehacer" data-testid="redo" (pressed)="redo()">↪</gba-button>
-              </div>
-            </div>
+            <input
+              type="text"
+              class="deck-builder-overlay__name"
+              placeholder="Nombre del mazo"
+              aria-label="Nombre del mazo"
+              data-testid="deck-name"
+              [value]="name()"
+              (input)="onNameInput($event)"
+            />
 
             <div class="deck-builder-overlay__counter" data-testid="counter">{{ total() }} / {{ deckSize }}</div>
 
@@ -219,14 +217,19 @@
               </p>
             }
 
-            <gba-button
-              variant="primary"
-              [disabled]="!canSave()"
-              [loading]="saving()"
-              hint="El mazo debe tener exactamente 60 cartas y un nombre"
-              data-testid="save"
-              (pressed)="save()"
-            >Guardar mazo</gba-button>
+            <!-- Undo/redo al lado del botón guardar -->
+            <div class="deck-builder-overlay__save-row" role="group" aria-label="Deshacer, rehacer y guardar">
+              <gba-button [disabled]="!canUndo()" hint="No hay acciones para deshacer" data-testid="undo" (pressed)="undo()">↩</gba-button>
+              <gba-button [disabled]="!canRedo()" hint="No hay acciones para rehacer" data-testid="redo" (pressed)="redo()">↪</gba-button>
+              <gba-button
+                variant="primary"
+                [disabled]="!canSave()"
+                [loading]="saving()"
+                hint="El mazo debe tener exactamente 60 cartas y un nombre"
+                data-testid="save"
+                (pressed)="save()"
+              >Guardar mazo</gba-button>
+            </div>
           </section>
 
         </div>
