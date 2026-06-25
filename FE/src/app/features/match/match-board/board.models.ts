@@ -6,6 +6,7 @@
  */
 
 import type { MatchStatusName } from '../domain/match-state';
+import type { TargetRef } from '../domain/player-action';
 
 /**
  * Estado de alto nivel de la partida que el tablero consume. Alias del
@@ -54,6 +55,17 @@ export interface PokemonSlotView {
   /** Condiciones especiales activas (`ENVENENADO`, `DORMIDO`, …). */
   readonly conditions: string[];
   readonly enteredPlayThisTurn: boolean;
+}
+
+/**
+ * Opción de target para el modal de selección (MB-10). El padre arma esta
+ * lista y la pasa al componente; este no conoce las reglas de validez.
+ */
+export interface TargetOption {
+  readonly ref: TargetRef;
+  readonly label: string;
+  readonly valid: boolean;
+  readonly invalidReason?: string;
 }
 
 /** Entrada del registro lista para el panel `<match-action-log>` (Entregable 3). */
