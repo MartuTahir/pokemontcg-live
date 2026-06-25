@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  computed,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
@@ -57,6 +65,8 @@ export class MatchBoard {
 
   readonly validTargets = input<readonly SlotId[]>([]);
 
+  readonly targetSelectionCancelled = output<void>();
+
   protected readonly normalizedValidTargets = computed(() =>
     normalizeSlotIds(this.validTargets()),
   );
@@ -97,6 +107,34 @@ export class MatchBoard {
 
   protected isInvalidTarget(slotId: SlotId): boolean {
     return this.targetState(slotId) === 'invalid';
+  }
+
+  @HostListener('document:keydown.escape', ['$event'])
+  protected onTargetSelectionEscape(event: KeyboardEvent): void {
+    if (!this.targetHighlightsActive()) {
+      return;
+    }
+
+    event.preventDefault();
+    this.cancelTargetSelection();
+  }
+
+  @HostListener('document:click', ['$event'])
+  protected onTargetSelectionClick(event: MouseEvent): void {
+    if (!this.targetHighlightsActive() || this.isTargetSlotClick(event)) {
+      return;
+    }
+
+    this.cancelTargetSelection();
+  }
+
+  private cancelTargetSelection(): void {
+    this.targetSelectionCancelled.emit();
+  }
+
+  private isTargetSlotClick(event: MouseEvent): boolean {
+    const target = event.target;
+    return target instanceof Element && target.closest('.match-board__target-slot') !== null;
   }
 
   // TODO(MB-02): consumir username + prizes desde `state()` cuando el
