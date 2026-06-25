@@ -1,0 +1,24 @@
+<!-- MB-12: Reconnection banner — placeholder, real template added in T3 -->
+<gba-modal [chromeless]="true" [open]="visible()" label="Estado de conexión">
+  <gba-box variant="box">
+    <div
+      [attr.role]="isTerminal() ? 'alert' : 'status'"
+      aria-live="polite"
+      class="banner__content"
+    >
+      @if (!isTerminal()) {
+        <div class="banner__spinner" aria-hidden="true"></div>
+      }
+      @if (copy().header) {
+        <p class="banner__header">{{ copy().header }}</p>
+      }
+      <p class="banner__body">{{ copy().body }}</p>
+      @if (attemptLabel()) {
+        <p class="banner__attempt">{{ attemptLabel() }}</p>
+      }
+      @if (isTerminal()) {
+        <gba-button variant="primary" (pressed)="goToOverworld()">VOLVER AL OVERWORLD</gba-button>
+      }
+    </div>
+  </gba-box>
+</gba-modal>
