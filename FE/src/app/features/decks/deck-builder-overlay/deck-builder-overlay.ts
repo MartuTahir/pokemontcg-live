@@ -38,6 +38,11 @@ import {
 
 const SET = 'xy1';
 const PAGE_SIZE = 100;
+
+function cardNumber(card: { cardNumber?: string; id: string }): number {
+  const raw = card.cardNumber ?? card.id.split('-').pop();
+  return Number(raw) || 0;
+}
 // Catálogo en grilla de 2 columnas dentro del panel izquierdo (~67% del modal).
 // Con 2 cols en ~344px (pre-scale), cada carta tiene ~148px de ancho → arte 207px →
 // ROW_HEIGHT_PX 255 es el mismo orden que el builder original a ancho completo.
@@ -372,7 +377,7 @@ export class DeckBuilderOverlay {
       )
       .subscribe({
         next: (cards) => {
-          this.allCards.set(cards);
+          this.allCards.set([...cards].sort((a, b) => cardNumber(a) - cardNumber(b)));
           this.loading.set(false);
         },
         error: () => {

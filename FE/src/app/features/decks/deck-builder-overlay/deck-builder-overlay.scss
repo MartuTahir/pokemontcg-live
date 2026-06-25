@@ -5,13 +5,11 @@
 }
 
 .deck-builder-overlay {
-  // Panel principal: contenedor de toda la UI del builder.
+  // Panel principal: solo posicionamiento para el × absoluto.
+  // gba-box (:host display:block) gana frente a display:flex externo,
+  // por eso la altura la controla __layout directamente.
   &__panel {
-    display: flex;
-    flex-direction: column;
     position: relative;
-    height: 56vh;
-    min-height: 300px;
     font-family: var(--font-sans);
     color: var(--box-ink);
   }
@@ -48,16 +46,19 @@
   }
 
   // --- Layout split: catálogo | mazo ---
-  // Por defecto apilado (mobile); en pantallas anchas, lado a lado.
+  // Altura explícita aquí porque gba-box (:host display:block) impide
+  // que flex:1 en un hijo herede altura del panel.
   &__layout {
     display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
+    flex-direction: row;
     gap: var(--space-3);
+    height: 50vh;
+    min-height: 280px;
 
-    @media (min-width: 520px) {
-      flex-direction: row;
+    @media (max-width: 519px) {
+      flex-direction: column;
+      height: 65vh;
+      min-height: 400px;
     }
   }
 
