@@ -10,6 +10,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DeckService } from '../../../../core/services/deck.service';
 import { GameBridge } from '../../../../core/services/game-bridge';
 import { CardCell } from '../../../../shared/components/card-cell/card-cell';
+import { CardDetail } from '../../../../shared/components/card-detail/card-detail';
+import { type Card } from '../../../../shared/models/card.model';
 import { Deck, DeckDetail } from '../../../../shared/models/deck.model';
 import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
 
@@ -26,7 +28,7 @@ function deckTotal(deck: DeckDetail): number {
  */
 @Component({
   selector: 'app-pokedex-decks-tab',
-  imports: [CardCell, GbaButton],
+  imports: [CardCell, CardDetail, GbaButton],
   templateUrl: './decks-tab.html',
   styleUrl: './decks-tab.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +42,7 @@ export class PokedexDecksTab {
   protected readonly error = signal(false);
   protected readonly list = signal<readonly Deck[]>([]);
   protected readonly focused = signal<DeckDetail | null>(null);
+  protected readonly focusedCard = signal<Card | null>(null);
 
   constructor() {
     this.decks
@@ -66,8 +69,17 @@ export class PokedexDecksTab {
 
   protected readonly deckTotal = deckTotal;
 
+  protected focusCard(card: Card): void {
+    this.focusedCard.set(card);
+  }
+
+  protected clearFocusedCard(): void {
+    this.focusedCard.set(null);
+  }
+
   protected back(): void {
     this.focused.set(null);
+    this.focusedCard.set(null);
   }
 
   /** H3: closes the Pokédex and walks the trainer to the Centro Pokémon. */
