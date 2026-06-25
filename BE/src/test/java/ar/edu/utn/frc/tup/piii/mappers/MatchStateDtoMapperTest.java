@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.mappers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.AttackDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.LogEntryDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
@@ -169,6 +170,17 @@ class MatchStateDtoMapperTest {
         assertThat(dto.getYou().getActive().getCard().getAttacks().get(1).getEffectText())
                 .isEqualTo("The Defending Pokemon is now Poisoned.");
         assertThat(dto.getYou().getHand().get(0).getAttacks()).hasSize(2);
+    }
+
+    @Test
+    void mapsCardsWithoutAttacksAsEmptyLists() {
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, null, null, List.of());
+
+        assertThat(dto.getYou().getActive().getCard().getAttacks()).isEmpty();
+        assertThat(dto.getYou().getHand()).extracting(CardDto::getAttacks)
+                .allSatisfy(attacks -> assertThat(attacks).isEmpty());
+        assertThat(dto.getOpponent().getActive().getCard().getAttacks()).isEmpty();
     }
 
     @Test
