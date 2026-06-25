@@ -21,6 +21,12 @@ public class MatchStateDto {
     private Long matchId;
     private String state;
 
+    /** Username of the requesting player (resolved by the service from the match roster). */
+    private String yourUsername;
+
+    /** Username of the opponent (resolved by the service from the match roster). */
+    private String opponentUsername;
+
     /**
      * The requester's own player slot ({@code 1} or {@code 2}). Lets the client
      * tell whose turn it is ({@code currentTurn.player == youSlot}) without

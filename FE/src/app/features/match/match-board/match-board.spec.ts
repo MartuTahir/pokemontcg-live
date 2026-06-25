@@ -24,6 +24,8 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   myHand$: of([]),
   myBench$: of([]),
   myPrizeCount$: of(0),
+  myUsername$: of('Tú'),
+  opponentUsername$: of('Rival'),
   leaveMatch: jasmine.createSpy('leaveMatch'),
 };
 
@@ -566,5 +568,21 @@ describe('MatchBoard (MB-02) — stream WS reactivo', () => {
     setup({ myActivePokemon$: of(null), opponentActivePokemon$: of(null) });
     expect(fixture.componentInstance['playerHpCurrent']()).toBe(0);
     expect(fixture.componentInstance['opponentHpCurrent']()).toBe(0);
+  });
+
+  it('muestra el username del jugador desde myUsername$ (#328)', () => {
+    setup({ myUsername$: of('Ash') });
+    const name = fixture.nativeElement.querySelector(
+      'app-player-profile[data-slot="player-profile"] [data-testid="player-profile-name"]',
+    );
+    expect(name?.textContent?.trim()).toBe('Ash');
+  });
+
+  it('muestra el username del rival desde opponentUsername$ (#328)', () => {
+    setup({ opponentUsername$: of('Gary') });
+    const name = fixture.nativeElement.querySelector(
+      'app-player-profile[data-slot="opponent-profile"] [data-testid="player-profile-name"]',
+    );
+    expect(name?.textContent?.trim()).toBe('Gary');
   });
 });

@@ -138,10 +138,8 @@ export class MatchBoard {
 
   private readonly facade = inject(MatchBoardFacadeService);
 
-  // TODO(#328): reemplazar por myUsername$/opponentUsername$ del facade
-  // cuando el BE incluya los nombres en MatchStateDto.
-  protected readonly playerUsername = 'Tú';
-  protected readonly opponentUsername = 'Rival';
+  protected readonly playerUsername = toSignal(this.facade.myUsername$, { initialValue: 'Tú' });
+  protected readonly opponentUsername = toSignal(this.facade.opponentUsername$, { initialValue: 'Rival' });
 
   private readonly myActive = toSignal(this.facade.myActivePokemon$, { initialValue: null });
   private readonly opponentActive = toSignal(this.facade.opponentActivePokemon$, { initialValue: null });

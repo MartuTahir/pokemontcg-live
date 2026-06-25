@@ -81,7 +81,7 @@
     >
       <app-player-profile
         data-slot="opponent-profile"
-        [username]="opponentUsername"
+        [username]="opponentUsername()"
         variant="opponent"
         [prizesTaken]="opponentPrizesTaken()"
         [handCount]="opponentHandCount()"
@@ -108,7 +108,7 @@
       </div>
       <app-player-profile
         data-slot="player-profile"
-        [username]="playerUsername"
+        [username]="playerUsername()"
         variant="player"
         [prizesTaken]="playerPrizesTaken()"
       />

@@ -97,12 +97,23 @@ public class MatchStateServiceImpl implements MatchStateService {
         MatchEntity match = requireMatch(matchId);
         List<MatchPlayerEntity> players = matchPlayerRepository.findByMatchId(matchId);
         Player perspective = perspectiveOf(players, matchId, userId);
+        String yourUsername = players.stream()
+                .filter(p -> toPlayer(p.getSlot()) == perspective)
+                .map(p -> p.getUser().getUsername())
+                .findFirst()
+                .orElse("Jugador");
+        String opponentUsername = players.stream()
+                .filter(p -> toPlayer(p.getSlot()) != perspective)
+                .map(p -> p.getUser().getUsername())
+                .findFirst()
+                .orElse("Rival");
         GameState state = liveOrReconstructed(matchId);
         List<LogEntryDto> log = logRepository.findByMatchIdOrderBySeqAsc(matchId).stream()
                 .map(stateMapper::toLogEntryDto)
                 .toList();
         return stateMapper.toMatchStateDto(
                 matchId, match.getStatus(), state, perspective,
+                yourUsername, opponentUsername,
                 winnerSlot(players, match.getWinner()), endReasonName(match), log);
     }
 

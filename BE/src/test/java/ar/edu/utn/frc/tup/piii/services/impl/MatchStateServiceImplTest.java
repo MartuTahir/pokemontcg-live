@@ -163,7 +163,8 @@ class MatchStateServiceImplTest {
             when(registry.find(MATCH_ID)).thenReturn(Optional.of(state));
             when(logRepository.findByMatchIdOrderBySeqAsc(MATCH_ID)).thenReturn(List.of());
             when(stateMapper.toMatchStateDto(
-                    eq(MATCH_ID), eq(MatchStatus.ACTIVE), eq(state), eq(Player.ONE), isNull(), isNull(), anyList()))
+                    eq(MATCH_ID), eq(MatchStatus.ACTIVE), eq(state), eq(Player.ONE),
+                    eq("ash"), eq("gary"), isNull(), isNull(), anyList()))
                     .thenReturn(expected);
 
             assertThat(service.getMatchState(MATCH_ID, 1L)).isSameAs(expected);
@@ -179,7 +180,7 @@ class MatchStateServiceImplTest {
                     .thenReturn(Optional.of(MatchSnapshotEntity.builder().payload("json").build()));
             when(codec.deserialize("json")).thenReturn(rebuilt);
             when(logRepository.findByMatchIdOrderBySeqAsc(MATCH_ID)).thenReturn(List.of());
-            when(stateMapper.toMatchStateDto(any(), any(), eq(rebuilt), any(), any(), any(), anyList()))
+            when(stateMapper.toMatchStateDto(any(), any(), eq(rebuilt), any(), any(), any(), any(), any(), anyList()))
                     .thenReturn(MatchStateDto.builder().build());
 
             service.getMatchState(MATCH_ID, 2L);
@@ -196,7 +197,7 @@ class MatchStateServiceImplTest {
             when(matchPlayerRepository.findByMatchId(MATCH_ID)).thenReturn(List.of(playerOne, playerTwo));
             when(registry.find(MATCH_ID)).thenReturn(Optional.of(GameState.builder().build()));
             when(logRepository.findByMatchIdOrderBySeqAsc(MATCH_ID)).thenReturn(List.of());
-            when(stateMapper.toMatchStateDto(any(), any(), any(), any(), any(), any(), anyList()))
+            when(stateMapper.toMatchStateDto(any(), any(), any(), any(), any(), any(), any(), any(), anyList()))
                     .thenReturn(MatchStateDto.builder().build());
 
             service.getMatchState(MATCH_ID, 1L);
@@ -205,7 +206,7 @@ class MatchStateServiceImplTest {
             ArgumentCaptor<String> endReason = ArgumentCaptor.forClass(String.class);
             verify(stateMapper).toMatchStateDto(
                     eq(MATCH_ID), eq(MatchStatus.FINISHED), any(), eq(Player.ONE),
-                    winner.capture(), endReason.capture(), anyList());
+                    any(), any(), winner.capture(), endReason.capture(), anyList());
             assertThat(winner.getValue()).isEqualTo(2);
             assertThat(endReason.getValue()).isEqualTo("PRIZES");
         }

@@ -110,6 +110,10 @@ export interface MatchState {
    * (`currentTurn.player === youSlot`) sin recordar su slot entre reloads.
    */
   readonly youSlot: 1 | 2;
+  /** Username del jugador autenticado, resuelto por el BE desde el roster. */
+  readonly yourUsername: string;
+  /** Username del oponente, resuelto por el BE desde el roster. */
+  readonly opponentUsername: string;
   readonly currentTurn: MatchCurrentTurn;
   readonly you: MatchPlayerView;
   readonly opponent: MatchOpponentView;

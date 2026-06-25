@@ -72,6 +72,8 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     expect(latest(facade.myPrizesTaken$)).toBe(0);
     expect(latest(facade.opponentPrizesTaken$)).toBe(0);
     expect(latest(facade.currentTurn$)).toBeNull();
+    expect(latest(facade.myUsername$)).toBe('Tú');
+    expect(latest(facade.opponentUsername$)).toBe('Rival');
   });
 
   it('mapea el frame midgame a los view-models del tablero', () => {
@@ -102,6 +104,8 @@ describe('MatchBoardFacadeService (MB-07)', () => {
       turnNumber: BOARD_MIDGAME_FIXTURE.currentTurn.turnNumber,
       phase: BOARD_MIDGAME_FIXTURE.currentTurn.phase,
     });
+    expect(latest(facade.myUsername$)).toBe(BOARD_MIDGAME_FIXTURE.yourUsername);
+    expect(latest(facade.opponentUsername$)).toBe(BOARD_MIDGAME_FIXTURE.opponentUsername);
   });
 
   it('isMyTurn$ compara currentTurn.player con youSlot', () => {

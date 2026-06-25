@@ -92,6 +92,12 @@ export class MatchBoardFacadeService {
 
   readonly actionLog$: Observable<ActionLogEntry[]> = this.select((s) => s.log.map(toLogEntry), []);
 
+  /** Username del jugador autenticado, resuelto por el BE desde el roster (#328). */
+  readonly myUsername$: Observable<string> = this.select((s) => s.yourUsername, 'Tú');
+
+  /** Username del oponente, resuelto por el BE desde el roster (#328). */
+  readonly opponentUsername$: Observable<string> = this.select((s) => s.opponentUsername, 'Rival');
+
   /** Premios tomados por el jugador (de 0 a 6). MB-02 alimenta `PlayerProfile`. */
   readonly myPrizesTaken$: Observable<number> = this.select((s) => s.you.prizes.taken, 0);
 
