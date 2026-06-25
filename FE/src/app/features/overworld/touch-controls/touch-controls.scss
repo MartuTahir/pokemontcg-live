@@ -6,30 +6,58 @@
   inset: 0;
   pointer-events: none; // los huecos no bloquean clicks al canvas
   z-index: 10;
+  min-width: 0;
+  overflow: hidden;
+  touch-action: none;
 }
 
 .touch-controls {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  min-width: 0;
+  overflow: hidden;
+  touch-action: none;
 }
 
 .touch-controls__dpad,
 .touch-controls__actions {
   position: absolute;
-  bottom: var(--space-4);
+  bottom: max(var(--space-4), env(safe-area-inset-bottom));
   pointer-events: auto;
   display: flex;
   gap: var(--space-2);
+  touch-action: manipulation;
 }
 
 .touch-controls__dpad {
-  left: var(--space-4);
+  left: max(var(--space-4), env(safe-area-inset-left));
 }
 
 .touch-controls__actions {
-  right: var(--space-4);
+  right: max(var(--space-4), env(safe-area-inset-right));
   flex-direction: column;
+}
+
+.touch-controls__actions gba-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (max-width: 479.98px), (max-height: 479.98px) {
+  .touch-controls__dpad,
+  .touch-controls__actions {
+    bottom: max(var(--space-3), env(safe-area-inset-bottom));
+  }
+
+  .touch-controls__dpad {
+    left: max(var(--space-3), env(safe-area-inset-left));
+  }
+
+  .touch-controls__actions {
+    right: max(var(--space-3), env(safe-area-inset-right));
+    gap: var(--space-1);
+  }
 }
 
 // Oculto en desktop con mouse fino (heurística del DS §229).
