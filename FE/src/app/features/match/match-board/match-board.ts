@@ -296,7 +296,8 @@ export class MatchBoard {
  * Traducción pura `(card, slot)` → `PlayerActionCommand`. Vive afuera de la
  * clase para poder testearla sin instanciar el componente.
  *
- * - `POKEMON_BASICO` + slot de banca propia → `PlaceBasicCommand`.
+ * - `POKEMON_BASICO` + slot propio (activo o banca) → `PlaceBasicCommand`.
+ *   El BE decide la posición exacta — el wire de PLACE_BASIC no la lleva.
  * - `ENERGIA_*` + slot propio (activo o banca) → `AttachEnergyCommand`.
  * - `ENTRENADOR*` + cualquier slot (o sin slot) → `PlayTrainerCommand` con
  *   `targets: []` (los targets reales los pedirá el modo de selección, fuera
@@ -315,7 +316,7 @@ export function buildHandCommand(
   | null {
   const kind = card.kind.toUpperCase();
 
-  if (kind === 'POKEMON_BASICO' && isPlayerBench(slot)) {
+  if (kind === 'POKEMON_BASICO' && isPlayerOwnPokemonSlot(slot)) {
     return new PlaceBasicCommand(card.id);
   }
 

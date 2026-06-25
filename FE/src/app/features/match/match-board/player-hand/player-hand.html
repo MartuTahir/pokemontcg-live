@@ -6,7 +6,7 @@
   data-testid="player-hand-row"
   (cdkDropListDropped)="onDrop($event)"
 >
-  @for (card of hand(); track card.id) {
+  @for (card of hand(); track $index) {
     <div
       class="player-hand__card-wrap"
       cdkDrag

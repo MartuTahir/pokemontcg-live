@@ -391,9 +391,15 @@ describe('buildHandCommand', () => {
     expect(cmd).toBeInstanceOf(PlaceBasicCommand);
   });
 
-  it('POKEMON_BASICO + slot que no es bench propio → null', () => {
+  it('POKEMON_BASICO + player-active → PlaceBasicCommand (SETUP coloca activo)', () => {
+    const cmd = buildHandCommand(baseCard({ id: 'p', kind: 'POKEMON_BASICO' }), 'player-active');
+    expect(cmd).toBeInstanceOf(PlaceBasicCommand);
+  });
+
+  it('POKEMON_BASICO + slot del rival o estadio → null', () => {
     expect(buildHandCommand(baseCard({ kind: 'POKEMON_BASICO' }), 'opponent-active')).toBeNull();
-    expect(buildHandCommand(baseCard({ kind: 'POKEMON_BASICO' }), 'player-active')).toBeNull();
+    expect(buildHandCommand(baseCard({ kind: 'POKEMON_BASICO' }), 'opponent-bench-0')).toBeNull();
+    expect(buildHandCommand(baseCard({ kind: 'POKEMON_BASICO' }), 'shared-stadium')).toBeNull();
   });
 
   it('ENERGIA_BASICA + player-bench-2 → AttachEnergy con BENCH idx=2', () => {
