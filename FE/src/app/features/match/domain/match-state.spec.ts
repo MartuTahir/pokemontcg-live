@@ -32,6 +32,7 @@ describe('match domain — shape tests', () => {
             resistanceType: null,
             retreatCost: 4,
             evolvesFrom: 'Ivysaur',
+            imageUrl: 'https://images.pokemontcg.io/xy1/1_hires.png',
           },
           damageCounters: 30,
           attachedEnergies: [],

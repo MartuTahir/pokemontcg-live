@@ -17,6 +17,7 @@ function makeCard(id: string, overrides: Partial<CardView> = {}): CardView {
     resistanceType: null,
     retreatCost: null,
     evolvesFrom: null,
+    imageUrl: '',
     ...overrides,
   };
 }

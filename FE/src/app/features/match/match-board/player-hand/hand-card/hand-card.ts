@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
 import {
   ELEMENT_TYPES,
@@ -10,9 +10,10 @@ import type { CardView } from '../../board.models';
 /**
  * MB-03 — Carta individual de la mano del jugador.
  *
- * Render mínimo de la `CardView`: ícono de energía por `elementType` + nombre +
- * chip del `kind` traducido a copy GBA. Cuando una pieza posterior agregue
- * `imageUrl` al `CardView`, el sprite se enchufa en una sola plantilla.
+ * Render: si `card().imageUrl` está disponible y carga bien, muestra el arte
+ * real XY1. Si la URL viene vacía o la imagen falla en cargar, cae al
+ * placeholder GBA (ícono de energía + nombre + chip del kind) para no romper
+ * el layout.
  */
 @Component({
   selector: 'app-hand-card',
@@ -36,6 +37,17 @@ export class HandCard {
   );
 
   protected readonly kindLabel = computed<string>(() => kindToLabel(this.card().kind));
+
+  /** Se levanta cuando la `<img>` dispara `error` para caer al placeholder. */
+  private readonly imageFailed = signal(false);
+
+  protected readonly showImage = computed<boolean>(
+    () => !!this.card().imageUrl && !this.imageFailed(),
+  );
+
+  protected onImageError(): void {
+    this.imageFailed.set(true);
+  }
 }
 
 const VALID_ELEMENT_TYPES = new Set<string>(ELEMENT_TYPES);

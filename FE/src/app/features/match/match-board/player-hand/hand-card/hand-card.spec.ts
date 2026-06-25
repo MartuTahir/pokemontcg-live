@@ -14,11 +14,12 @@ function makeCard(overrides: Partial<CardView> = {}): CardView {
     resistanceType: null,
     retreatCost: null,
     evolvesFrom: null,
+    imageUrl: '',
     ...overrides,
   };
 }
 
-describe('HandCard (MB-03)', () => {
+describe('HandCard (MB-03 + imageUrl)', () => {
   let fixture: ComponentFixture<HandCard>;
 
   beforeEach(() => {
@@ -31,18 +32,21 @@ describe('HandCard (MB-03)', () => {
     fixture.detectChanges();
   }
 
-  it('pinta nombre y label de tipo desde la CardView', () => {
+  function el(testId: string): HTMLElement | null {
+    return (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${testId}"]`);
+  }
+
+  // --- Placeholder (imageUrl vacío) --------------------------------------
+
+  it('pinta el placeholder con nombre y label de tipo cuando imageUrl está vacío', () => {
     setCard(makeCard({ name: 'Pikachu', kind: 'POKEMON_BASICO' }));
-    const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelector('[data-testid="hand-card-name"]')?.textContent?.trim()).toBe(
-      'Pikachu',
-    );
-    expect(root.querySelector('[data-testid="hand-card-kind"]')?.textContent?.trim()).toBe(
-      'Básico',
-    );
+    expect(el('hand-card-placeholder')).not.toBeNull();
+    expect(el('hand-card-image')).toBeNull();
+    expect(el('hand-card-name')?.textContent?.trim()).toBe('Pikachu');
+    expect(el('hand-card-kind')?.textContent?.trim()).toBe('Básico');
   });
 
-  it('renderiza el ícono de energía con el ElementType normalizado', () => {
+  it('renderiza el ícono de energía con el ElementType normalizado en el placeholder', () => {
     setCard(makeCard({ elementType: 'water' }));
     const icon = (fixture.nativeElement as HTMLElement).querySelector('gba-energy-icon');
     expect(icon).not.toBeNull();
@@ -54,6 +58,38 @@ describe('HandCard (MB-03)', () => {
     const icon = (fixture.nativeElement as HTMLElement).querySelector('gba-energy-icon');
     expect(icon?.getAttribute('aria-label')).toBe('Incoloro');
   });
+
+  // --- Imagen real -------------------------------------------------------
+
+  it('renderiza la imagen real cuando imageUrl está presente', () => {
+    setCard(makeCard({
+      name: 'Charizard',
+      imageUrl: 'https://images.pokemontcg.io/xy1/11_hires.png',
+    }));
+
+    const img = el('hand-card-image') as HTMLImageElement | null;
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute('src')).toBe('https://images.pokemontcg.io/xy1/11_hires.png');
+    expect(img?.getAttribute('alt')).toBe('Charizard');
+    expect(el('hand-card-placeholder')).toBeNull();
+  });
+
+  it('cae al placeholder cuando la imagen falla en cargar', () => {
+    setCard(makeCard({
+      imageUrl: 'https://images.pokemontcg.io/xy1/broken.png',
+    }));
+    expect(el('hand-card-image')).not.toBeNull();
+    expect(el('hand-card-placeholder')).toBeNull();
+
+    const img = el('hand-card-image') as HTMLImageElement;
+    img.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+
+    expect(el('hand-card-image')).toBeNull();
+    expect(el('hand-card-placeholder')).not.toBeNull();
+  });
+
+  // --- Estados visuales --------------------------------------------------
 
   it('aplica la clase host hand-card--selected cuando selected=true', () => {
     fixture.componentRef.setInput('card', makeCard());

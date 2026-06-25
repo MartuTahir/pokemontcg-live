@@ -29,6 +29,7 @@ function makeCard(overrides: Partial<CardView> = {}): CardView {
     resistanceType: null,
     retreatCost: null,
     evolvesFrom: null,
+    imageUrl: 'https://images.pokemontcg.io/xy1/card-1_hires.png',
     ...overrides,
   };
 }
@@ -251,8 +252,26 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     expect(handCardEls().length).toBe(0);
   });
 
-  it('abre el preview con la CardView al clickear una carta de la mano', () => {
-    const card = makeCard({ id: 'a', name: 'Bulbasaur' });
+  it('abre el preview con la imagen real de la carta al clickear', () => {
+    const card = makeCard({
+      id: 'a',
+      name: 'Bulbasaur',
+      imageUrl: 'https://images.pokemontcg.io/xy1/1_hires.png',
+    });
+    setHand([card]);
+
+    handCardEls()[0].click();
+    fixture.detectChanges();
+
+    const img = fixture.nativeElement.querySelector(
+      '[data-testid="card-preview-image"]',
+    ) as HTMLImageElement | null;
+    expect(img?.getAttribute('src')).toBe('https://images.pokemontcg.io/xy1/1_hires.png');
+    expect(img?.getAttribute('alt')).toBe('Bulbasaur');
+  });
+
+  it('abre el preview con placeholder cuando la carta no tiene imageUrl', () => {
+    const card = makeCard({ id: 'a', name: 'Bulbasaur', imageUrl: '' });
     setHand([card]);
 
     handCardEls()[0].click();
@@ -263,13 +282,16 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
   });
 
   it('cierra el preview cuando el overlay emite closed', () => {
-    setHand([makeCard()]);
+    setHand([makeCard({ imageUrl: '' })]);
     handCardEls()[0].click();
     fixture.detectChanges();
     fixture.componentInstance.closePreview();
     fixture.detectChanges();
     expect(
       fixture.nativeElement.querySelector('[data-testid="card-preview-name"]'),
+    ).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="card-preview-image"]'),
     ).toBeNull();
   });
 
@@ -383,6 +405,7 @@ describe('buildHandCommand', () => {
     resistanceType: null,
     retreatCost: null,
     evolvesFrom: null,
+    imageUrl: '',
     ...overrides,
   });
 

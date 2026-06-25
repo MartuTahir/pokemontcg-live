@@ -6,26 +6,40 @@
 >
   <div
     class="card-preview__frame"
+    [class.card-preview__frame--image]="showImage()"
     data-testid="card-preview-frame"
     [attr.aria-hidden]="card() ? null : 'true'"
   >
     @if (card(); as data) {
-      <header class="card-preview__header">
-        <h2 class="card-preview__name" data-testid="card-preview-name">{{ data.name }}</h2>
-        @if (data.hp !== null) {
-          <span class="card-preview__hp" data-testid="card-preview-hp">PS {{ data.hp }}</span>
-        }
-      </header>
+      @if (showImage()) {
+        <img
+          class="card-preview__image"
+          data-testid="card-preview-image"
+          [src]="data.imageUrl"
+          [alt]="data.name"
+          loading="eager"
+          decoding="async"
+          draggable="false"
+          (error)="onImageError()"
+        />
+      } @else {
+        <header class="card-preview__header">
+          <h2 class="card-preview__name" data-testid="card-preview-name">{{ data.name }}</h2>
+          @if (data.hp !== null) {
+            <span class="card-preview__hp" data-testid="card-preview-hp">PS {{ data.hp }}</span>
+          }
+        </header>
 
-      <div class="card-preview__art" aria-hidden="true">
-        @if (elementType(); as type) {
-          <gba-energy-icon [type]="type" size="lg" />
-        }
-      </div>
+        <div class="card-preview__art" aria-hidden="true">
+          @if (elementType(); as type) {
+            <gba-energy-icon [type]="type" size="lg" />
+          }
+        </div>
 
-      <footer class="card-preview__footer">
-        <span class="card-preview__kind" data-testid="card-preview-kind">{{ kindLabel() }}</span>
-      </footer>
+        <footer class="card-preview__footer">
+          <span class="card-preview__kind" data-testid="card-preview-kind">{{ kindLabel() }}</span>
+        </footer>
+      }
     }
   </div>
 </gba-modal>
