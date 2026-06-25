@@ -65,8 +65,8 @@ export const routes: Routes = [
     path: 'match/:id',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/match/match-board/match-board').then(
-        (m) => m.MatchBoard,
+      import('./features/match/match-page/match-page').then(
+        (m) => m.MatchPage,
       )
   },
   {

@@ -17,6 +17,9 @@ interface ActiveSubscription {
 const BACKOFF_BASE_MS = 1_000;
 const BACKOFF_MAX_MS = 30_000;
 
+/** Maximum number of automatic reconnect attempts before giving up. */
+export const MAX_RECONNECT_ATTEMPTS = 5;
+
 /**
  * Singleton STOMP-over-SockJS transport (#220). Low-level only: connection,
  * exponential-backoff reconnect, subscribe/send. Domain logic lives in
@@ -37,6 +40,12 @@ export class WebSocketService {
   private readonly _status = signal<ConnectionStatus>('DISCONNECTED');
   /** Connection lifecycle, for the reconnection UI (MB-12). */
   readonly status = this._status.asReadonly();
+
+  private readonly _attempt = signal(0);
+  /** Current reconnect attempt count (increments on each failed attempt, resets on connect/disconnect). */
+  readonly attempt = this._attempt.asReadonly();
+  /** Maximum automatic reconnect attempts before transitioning to terminal DISCONNECTED. */
+  readonly maxAttempts = MAX_RECONNECT_ATTEMPTS;
 
   private client: Client | null = null;
   private readonly subscriptions: ActiveSubscription[] = [];
@@ -59,6 +68,7 @@ export class WebSocketService {
     this.intentionalClose = true;
     this.clearReconnectTimer();
     this.reconnectAttempt = 0;
+    this._attempt.set(0);
     this.subscriptions.length = 0;
     void this.client?.deactivate();
     this.client = null;
@@ -135,6 +145,7 @@ export class WebSocketService {
 
   private handleConnect(): void {
     this.reconnectAttempt = 0;
+    this._attempt.set(0);
     this._status.set('CONNECTED');
     this.log('connected');
     this.subscriptions.forEach((subscription) => this.openSubscription(subscription));
@@ -149,9 +160,16 @@ export class WebSocketService {
   }
 
   private scheduleReconnect(): void {
+    // Terminal guard: if the cap is reached, stop reconnecting and mark as disconnected.
+    if (this.reconnectAttempt >= MAX_RECONNECT_ATTEMPTS) {
+      this._status.set('DISCONNECTED');
+      return;
+    }
+
     const delay = Math.min(BACKOFF_BASE_MS * 2 ** this.reconnectAttempt, BACKOFF_MAX_MS);
     this.reconnectAttempt += 1;
-    this.log(`reconnecting in ${delay}ms`);
+    this._attempt.set(this.reconnectAttempt);
+    this.log(`reconnecting in ${delay}ms (attempt ${this.reconnectAttempt}/${MAX_RECONNECT_ATTEMPTS})`);
     this.reconnectTimer = setTimeout(() => {
       if (this.intentionalClose) {
         return;
