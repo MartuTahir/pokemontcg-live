@@ -3,20 +3,33 @@ import {
   Component,
   HostListener,
   computed,
+  effect,
+  inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 
+import { AttachEnergyCommand } from '../application/commands/attach-energy.command';
+import { PlaceBasicCommand } from '../application/commands/place-basic.command';
+import { PlayTrainerCommand } from '../application/commands/play-trainer.command';
+import { PlayerActionService } from '../application/player-action.service';
+import type { BoardPosition } from '../domain/player-action';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import type { MatchState } from '../domain/match-state';
+import type { CardView } from './board.models';
 import { CardPreview } from './card-preview/card-preview';
 import { MatchHpBar } from './hp-bar/hp-bar';
+import { MatchBoardFacadeService } from './match-board.facade';
 import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
 import { MatchPlayerProfile } from './player-profile/player-profile';
+import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
 import {
   activeSlotId,
   benchSlotId,
@@ -30,19 +43,21 @@ import {
 } from './target-slot';
 
 /**
- * MB-01 — Layout estático del tablero (adelanto Ventana A, mocks).
+ * MB-03 — Tablero del match con la mano del jugador conectada al facade y a
+ * los commands del engine.
  *
  * Render visual de un `MatchState` ya filtrado por perspectiva por el
- * `MatchStateService` (#217). Esta pieza no toca WebSocket ni acciones:
- * solo consume el shape y dibuja las zonas de RF-01 siguiendo el
- * north-star de `docs/design-system.md` §Pantalla de combate.
- *
- * Cuando MB-02 enchufe el stream real, el único cambio es el origen del
- * `state` (mock → adapter); el contrato no se mueve.
+ * `MatchStateService` (#217). Esta pieza no toca WebSocket — el dispatch de
+ * acciones lo encapsula `PlayerActionService` (#315) y los streams vienen
+ * del `MatchBoardFacadeService` (#307). El tablero solo:
+ *  - Pinta zonas (RF-01) siguiendo el north-star.
+ *  - Renderiza la mano y traduce drop/tap → command.
  */
 @Component({
   selector: 'app-match-board',
   imports: [
+    CdkDropListGroup,
+    CdkDropList,
     GbaBox,
     GbaButton,
     GbaSlotEmpty,
@@ -51,21 +66,53 @@ import {
     MatchPlayerProfile,
     CardPreview,
     MatchEndOverlay,
+    PlayerHand,
   ],
   templateUrl: './match-board.html',
   styleUrl: './match-board.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MatchBoard {
-  // TODO(MB-02): revisar si `MatchState | null` sigue siendo el contrato
-  // correcto al enchufar el stream real, o si conviene un discriminated
-  // union ({ status: 'loading' | 'ready', state?: MatchState }) para
-  // distinguir "esperando primer frame" de "match terminado".
+  private readonly facade = inject(MatchBoardFacadeService);
+  private readonly actions = inject(PlayerActionService);
+
   readonly state = input<MatchState | null>(null);
 
   readonly validTargets = input<readonly SlotId[]>([]);
 
   readonly targetSelectionCancelled = output<void>();
+
+  /** Mano del jugador desde el facade. Arranca vacía hasta el primer frame. */
+  protected readonly myHand = toSignal(this.facade.myHand$, {
+    initialValue: [] as CardView[],
+  });
+  protected readonly isMyTurn = toSignal(this.facade.isMyTurn$, { initialValue: false });
+
+  /** `true` mientras hay una acción en vuelo o no es mi turno: bloquea drag/tap. */
+  protected readonly handDisabled = computed(
+    () => this.actions.pending() || !this.isMyTurn(),
+  );
+
+  /** Carta cuyo preview ampliado está abierto. `null` cierra el overlay. */
+  protected readonly previewCard = signal<CardView | null>(null);
+
+  protected readonly previewOpen = computed(() => this.previewCard() !== null);
+
+  private readonly playerHandRef = viewChild<PlayerHand>(PlayerHand);
+
+  constructor() {
+    // Si el facade cambia de mano (acción aplicada, nuevo frame), la selección
+    // anterior puede quedar colgada. Limpiamos cuando el id seleccionado deja
+    // de estar en mano para no quedar despachando contra cartas viejas.
+    effect(() => {
+      const ref = this.playerHandRef();
+      if (!ref) return;
+      const selectedId = ref.selectedCardId();
+      if (selectedId === null) return;
+      const exists = this.myHand().some((c) => c.id === selectedId);
+      if (!exists) ref.clearSelection();
+    });
+  }
 
   protected readonly normalizedValidTargets = computed(() =>
     normalizeSlotIds(this.validTargets()),
@@ -111,52 +158,101 @@ export class MatchBoard {
 
   @HostListener('document:keydown.escape', ['$event'])
   protected onTargetSelectionEscape(event: Event): void {
-    if (!this.targetHighlightsActive() || !(event instanceof KeyboardEvent)) {
-      return;
+    if (!(event instanceof KeyboardEvent)) return;
+    // ESC siempre limpia: cierra preview y deselecciona la mano. También
+    // emite la cancelación del modo target si estaba activa.
+    let handled = false;
+    if (this.previewOpen()) {
+      this.previewCard.set(null);
+      handled = true;
     }
-
-    event.preventDefault();
-    this.cancelTargetSelection();
+    this.playerHandRef()?.clearSelection();
+    if (this.targetHighlightsActive()) {
+      this.cancelTargetSelection();
+      handled = true;
+    }
+    if (handled) {
+      event.preventDefault();
+    }
   }
 
   @HostListener('document:click', ['$event'])
   protected onTargetSelectionClick(event: MouseEvent): void {
-    if (!this.targetHighlightsActive() || this.isTargetSlotClick(event)) {
-      return;
+    const target = event.target;
+    const insideHand = target instanceof Element && target.closest('app-player-hand') !== null;
+    const insideTargetSlot =
+      target instanceof Element && target.closest('.match-board__target-slot') !== null;
+
+    if (!insideHand && !insideTargetSlot) {
+      this.playerHandRef()?.clearSelection();
     }
 
-    this.cancelTargetSelection();
+    if (this.targetHighlightsActive() && !insideTargetSlot) {
+      this.cancelTargetSelection();
+    }
   }
 
   private cancelTargetSelection(): void {
     this.targetSelectionCancelled.emit();
   }
 
-  private isTargetSlotClick(event: MouseEvent): boolean {
-    const target = event.target;
-    return target instanceof Element && target.closest('.match-board__target-slot') !== null;
+  // ---------------------------------------------------------------------------
+  // Mano del jugador — wiring con commands.
+  // ---------------------------------------------------------------------------
+
+  protected onHandCardSelected(card: CardView): void {
+    this.previewCard.set(card);
   }
 
-  // TODO(MB-02): consumir username + prizes desde `state()` cuando el
-  // stream esté enchufado. Por ahora los dos perfiles muestran datos
-  // demo para que MB-01 pueda validar el layout visualmente.
+  protected onHandDrop(event: HandDropEvent): void {
+    this.dispatchFromCard(event.card, event.slot);
+  }
+
+  protected onHandTap(event: HandDropEvent): void {
+    this.previewCard.set(null);
+    this.dispatchFromCard(event.card, event.slot);
+  }
+
+  /**
+   * Tap sobre un slot (móvil). Si hay una carta seleccionada en la mano,
+   * delega a `PlayerHand.slotTapped` que decide si despacha o no.
+   */
+  protected onSlotTapped(slot: SlotId, event: Event): void {
+    const handRef = this.playerHandRef();
+    if (!handRef) return;
+    if (handRef.selectedCardId() === null) return;
+    event.stopPropagation();
+    handRef.slotTapped(slot);
+  }
+
+  /**
+   * Traduce (CardView, SlotId) → ConcreteCommand y despacha. Conoce solo el
+   * subset de acciones que se disparan desde la mano (PLACE_BASIC,
+   * ATTACH_ENERGY, PLAY_TRAINER). Evolve y abilities aterrizan en MB-04+.
+   */
+  private dispatchFromCard(card: CardView, slot: SlotId): void {
+    const command = buildHandCommand(card, slot);
+    if (command === null) return;
+    this.actions.dispatch(command);
+  }
+
+  // TODO(MB-04): consumir username + prizes desde `state()` cuando MB-04
+  // enchufe perfiles reales. Por ahora los dos perfiles muestran datos demo
+  // para validar el layout visualmente.
   protected readonly playerUsername = 'Tú';
   protected readonly opponentUsername = 'Rival';
   protected readonly playerPrizesTaken = 0;
   protected readonly opponentPrizesTaken = 0;
 
-  // TODO(MB-02): leer current/max desde `state.you.active.card.hp` y los
-  // damage counters cuando aterricen los datos reales. Por ahora valores
-  // demo para validar visualmente la integración de la placa PS.
+  // TODO(MB-04): leer current/max desde `state.you.active.card.hp` y los
+  // damage counters cuando aterricen los datos reales.
   protected readonly playerHpCurrent = 70;
   protected readonly playerHpMax = 70;
   protected readonly opponentHpCurrent = 90;
   protected readonly opponentHpMax = 90;
 
   // ---------------------------------------------------------------------------
-  // Side panel — tabs Registro/Chat. La pestaña activa la maneja MB-01 con un
-  // signal local; los cuerpos de las tabs son placeholders en MB-01 (el
-  // contenido real lo aterriza MB-07 para el log y MB-13 para el chat).
+  // Side panel — tabs Registro/Chat.
   // ---------------------------------------------------------------------------
   protected readonly tabItems: readonly GbaTabItem[] = [
     { id: 'registro', label: 'Registro', controls: 'side-panel-registro' },
@@ -171,38 +267,79 @@ export class MatchBoard {
   }
 
   // TODO(MB-07): leer turno + fase desde `state.currentTurn` cuando el stream
-  // esté enchufado, y habilitar el botón Finalizar Turno cuando sea el turno
-  // del jugador y la fase lo permita. Por ahora valores demo + disabled.
+  // esté enchufado.
   protected readonly turnLabel = 'Turno 1 · DRAW';
 
-  // ---------------------------------------------------------------------------
-  // Mano del jugador — fila de cartas placeholder en MB-01. El render real con
-  // las cartas de `state.you.hand` y el drag&drop lo entrega MB-03.
-  // ---------------------------------------------------------------------------
-  protected readonly handSlots = [0, 1, 2, 3, 4, 5, 6] as const;
-
-  // ---------------------------------------------------------------------------
-  // Preview de carta (FD/§ MB-01) — esqueleto. Seleccionar una carta abre un
-  // overlay con el marco ampliado. En MB-01 el marco es placeholder; MB-03
-  // proyecta adentro la `MatchCard` real. Sin lógica de acción todavía.
-  // ---------------------------------------------------------------------------
-  readonly previewOpen = signal(false);
-
-  openPreview(): void {
-    this.previewOpen.set(true);
-  }
-
   closePreview(): void {
-    this.previewOpen.set(false);
+    this.previewCard.set(null);
   }
 
   // ---------------------------------------------------------------------------
-  // Side panel (Registro/Chat + turno/Finalizar) — en desktop está siempre
-  // visible; en tablet/mobile colapsa y se despliega con un toggle (flecha).
+  // Side panel toggle (mobile/tablet).
   // ---------------------------------------------------------------------------
   readonly sidePanelOpen = signal(false);
 
   toggleSidePanel(): void {
     this.sidePanelOpen.update((open) => !open);
   }
+}
+
+/**
+ * Traducción pura `(card, slot)` → `PlayerActionCommand`. Vive afuera de la
+ * clase para poder testearla sin instanciar el componente.
+ *
+ * - `POKEMON_BASICO` + slot de banca propia → `PlaceBasicCommand`.
+ * - `ENERGIA_*` + slot propio (activo o banca) → `AttachEnergyCommand`.
+ * - `ENTRENADOR*` + cualquier slot (o sin slot) → `PlayTrainerCommand` con
+ *   `targets: []` (los targets reales los pedirá el modo de selección, fuera
+ *   de #309).
+ *
+ * Combinaciones inválidas devuelven `null` — el backend es la fuente de
+ * verdad y rechazará lo que igual logre colarse; este filtro es solo UX.
+ */
+export function buildHandCommand(
+  card: CardView,
+  slot: SlotId,
+):
+  | PlaceBasicCommand
+  | AttachEnergyCommand
+  | PlayTrainerCommand
+  | null {
+  const kind = card.kind.toUpperCase();
+
+  if (kind === 'POKEMON_BASICO' && isPlayerBench(slot)) {
+    return new PlaceBasicCommand(card.id);
+  }
+
+  if (kind.startsWith('ENERGIA') && isPlayerOwnPokemonSlot(slot)) {
+    const position = slotToBoardPosition(slot);
+    if (position === null) return null;
+    return new AttachEnergyCommand(card.id, position);
+  }
+
+  if (kind.startsWith('ENTRENADOR')) {
+    return new PlayTrainerCommand(card.id, []);
+  }
+
+  return null;
+}
+
+function isPlayerBench(slot: SlotId): boolean {
+  return slot.startsWith('player-bench-');
+}
+
+function isPlayerOwnPokemonSlot(slot: SlotId): boolean {
+  return slot === 'player-active' || isPlayerBench(slot);
+}
+
+function slotToBoardPosition(slot: SlotId): BoardPosition | null {
+  if (slot === 'player-active') {
+    return { slot: 'ACTIVE', benchIndex: 0 };
+  }
+  if (isPlayerBench(slot)) {
+    const index = Number.parseInt(slot.slice('player-bench-'.length), 10);
+    if (Number.isNaN(index)) return null;
+    return { slot: 'BENCH', benchIndex: index };
+  }
+  return null;
 }

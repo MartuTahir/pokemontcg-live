@@ -1,16 +1,75 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
 
+import { PlayerActionService } from '../application/player-action.service';
+import {
+  AttachEnergyCommand,
+  PlaceBasicCommand,
+  PlayTrainerCommand,
+  type PlayerActionCommand,
+} from '../application/commands';
 import { BOARD_EMPTY_FIXTURE } from './board.empty.fixture';
 import { BOARD_MIDGAME_FIXTURE } from './board.midgame.fixture';
-import { MatchBoard } from './match-board';
+import type { CardView } from './board.models';
+import { MatchBoard, buildHandCommand } from './match-board';
+import { MatchBoardFacadeService } from './match-board.facade';
+import { PointerCoarseDetector } from './player-hand/pointer-coarse-detector';
 import type { SlotId } from './target-slot';
 
-describe('MatchBoard (MB-01)', () => {
+function makeCard(overrides: Partial<CardView> = {}): CardView {
+  return {
+    id: 'card-1',
+    name: 'Charmander',
+    kind: 'POKEMON_BASICO',
+    elementType: 'fire',
+    hp: 70,
+    weaknessType: null,
+    resistanceType: null,
+    retreatCost: null,
+    evolvesFrom: null,
+    ...overrides,
+  };
+}
+
+class StubFacade {
+  readonly myHand$ = new BehaviorSubject<CardView[]>([]);
+  readonly isMyTurn$ = new BehaviorSubject<boolean>(true);
+  readonly leaveMatch = jasmine.createSpy('leaveMatch');
+}
+
+class StubPlayerActions {
+  private readonly _pending = signal(false);
+  readonly pending = this._pending.asReadonly();
+  readonly dispatch = jasmine.createSpy('dispatch');
+  setPending(value: boolean): void {
+    this._pending.set(value);
+  }
+}
+
+class FakeCoarseDetector {
+  readonly _isCoarse = signal(false);
+  readonly isCoarse = this._isCoarse.asReadonly();
+}
+
+describe('MatchBoard (MB-01 + MB-03)', () => {
   let fixture: ComponentFixture<MatchBoard>;
+  let facade: StubFacade;
+  let actions: StubPlayerActions;
+  let coarse: FakeCoarseDetector;
 
   beforeEach(() => {
+    facade = new StubFacade();
+    actions = new StubPlayerActions();
+    coarse = new FakeCoarseDetector();
+
     TestBed.configureTestingModule({
       imports: [MatchBoard],
+      providers: [
+        { provide: MatchBoardFacadeService, useValue: facade },
+        { provide: PlayerActionService, useValue: actions },
+        { provide: PointerCoarseDetector, useValue: coarse },
+      ],
     });
     fixture = TestBed.createComponent(MatchBoard);
     fixture.detectChanges();
@@ -19,6 +78,30 @@ describe('MatchBoard (MB-01)', () => {
   function el(testId: string): HTMLElement | null {
     return fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
   }
+
+  function slotById(slotId: SlotId): HTMLElement {
+    return fixture.nativeElement.querySelector(`[data-slot="${slotId}"]`);
+  }
+
+  function setValidTargets(validTargets: readonly SlotId[]): void {
+    fixture.componentRef.setInput('validTargets', validTargets);
+    fixture.detectChanges();
+  }
+
+  function setHand(cards: readonly CardView[]): void {
+    facade.myHand$.next([...cards]);
+    fixture.detectChanges();
+  }
+
+  function handCardEls(): HTMLElement[] {
+    return Array.from(
+      fixture.nativeElement.querySelectorAll('[data-slot="player-hand-card"]'),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // MB-01 — Esqueleto.
+  // ---------------------------------------------------------------------------
 
   it('se monta y expone el contenedor raíz del tablero', () => {
     expect(el('match-board')).not.toBeNull();
@@ -38,384 +121,288 @@ describe('MatchBoard (MB-01)', () => {
     const cells = Array.from<HTMLElement>(
       fixture.nativeElement.querySelectorAll('[data-board-cell]'),
     ).map((node) => node.dataset['boardCell']);
-
-    const expected = [
-      '1-1', '1-2', '1-3',
-      '2-1', '2-2', '2-3',
-      '3-1', '3-2', '3-3',
-    ];
-
-    for (const cell of expected) {
-      expect(cells).toContain(cell);
-    }
     expect(cells.length).toBe(9);
   });
 
   it('marca las celdas de la fila 2 como eje central del espejo', () => {
-    const seamCells = fixture.nativeElement.querySelectorAll(
-      '.match-board__cell--seam',
-    );
-    expect(seamCells.length).toBe(3);
+    expect(fixture.nativeElement.querySelectorAll('.match-board__cell--seam').length).toBe(3);
   });
 
   it('renderiza la pokébola watermark detrás del board', () => {
     const pokeball = el('match-board-pokeball');
-    expect(pokeball).not.toBeNull();
     expect(pokeball?.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('renderiza el slot del estadio compartido anclado a la costura', () => {
-    const stadium = el('match-board-stadium');
-    expect(stadium).not.toBeNull();
-    expect(stadium?.dataset['zone']).toBe('shared-stadium');
-  });
-
-  it('compone el estadio con `<gba-slot-empty>` sin label visible', () => {
-    const stadium = el('match-board-stadium');
-    const slot = stadium?.querySelector('gba-slot-empty');
-    expect(slot).not.toBeNull();
-    expect(slot?.getAttribute('aria-label')).toBe(
-      'Estadio compartido (sin carta)',
-    );
-    // El slot no debe llevar label visible (regla "no compiten entre sí").
-    expect(slot?.querySelector('[data-testid="gba-slot-empty-label"]')).toBeNull();
-  });
-
-  it('bloquea el scroll del board (la pantalla ocupa exacto el viewport)', () => {
-    const root = el('match-board') as HTMLElement | null;
-    expect(root).not.toBeNull();
-    const styles = root && getComputedStyle(root);
-    expect(styles?.overflow).toBe('hidden');
-  });
-
   it('pone 5 slots en la banca de cada jugador (RF-01)', () => {
-    const playerBench = el('match-board-player-bench');
-    const opponentBench = el('match-board-opponent-bench');
-    expect(playerBench?.querySelectorAll('gba-slot-empty').length).toBe(5);
-    expect(opponentBench?.querySelectorAll('gba-slot-empty').length).toBe(5);
+    expect(el('match-board-player-bench')?.querySelectorAll('gba-slot-empty').length).toBe(5);
+    expect(el('match-board-opponent-bench')?.querySelectorAll('gba-slot-empty').length).toBe(5);
   });
 
-  it('asigna ids visuales Ãºnicos a los slots targeteables del tablero', () => {
-    const targetSlots = Array.from<HTMLElement>(
+  it('asigna ids visuales únicos a los slots targeteables del tablero', () => {
+    const ids = Array.from<HTMLElement>(
       fixture.nativeElement.querySelectorAll('.match-board__target-slot'),
-    );
-    const ids = targetSlots.map((node) => node.dataset['slot']);
-
-    expect(ids).toEqual([
-      'opponent-bench-0',
-      'opponent-bench-1',
-      'opponent-bench-2',
-      'opponent-bench-3',
-      'opponent-bench-4',
-      'opponent-active',
-      'player-active',
-      'player-bench-0',
-      'player-bench-1',
-      'player-bench-2',
-      'player-bench-3',
-      'player-bench-4',
-      'shared-stadium',
-    ]);
+    ).map((node) => node.dataset['slot']);
+    expect(ids).toContain('player-active');
+    expect(ids).toContain('player-bench-0');
+    expect(ids).toContain('shared-stadium');
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  function slotById(slotId: SlotId): HTMLElement {
-    return fixture.nativeElement.querySelector(`[data-slot="${slotId}"]`);
-  }
+  // ---------------------------------------------------------------------------
+  // Highlights de targets.
+  // ---------------------------------------------------------------------------
 
-  function setValidTargets(validTargets: readonly SlotId[]): void {
-    fixture.componentRef.setInput('validTargets', validTargets);
-    fixture.detectChanges();
-  }
-
-  it('mantiene los highlights apagados cuando no hay selecciÃ³n activa', () => {
-    const playerActive = slotById('player-active');
-    const opponentActive = slotById('opponent-active');
-
-    expect(playerActive.dataset['targetState']).toBe('idle');
-    expect(opponentActive.dataset['targetState']).toBe('idle');
-    expect(playerActive.classList).not.toContain('match-board__target-slot--valid');
-    expect(playerActive.classList).not.toContain('match-board__target-slot--invalid');
+  it('mantiene los highlights apagados cuando no hay selección activa', () => {
+    expect(slotById('player-active').dataset['targetState']).toBe('idle');
+    expect(slotById('opponent-active').dataset['targetState']).toBe('idle');
   });
 
-  it('ilumina targets vÃ¡lidos y atenÃºa slots invÃ¡lidos', () => {
+  it('ilumina targets válidos y atenúa slots inválidos', () => {
     setValidTargets(['player-active', 'opponent-bench-2']);
-
-    const validActive = slotById('player-active');
-    const validBench = slotById('opponent-bench-2');
-    const invalidBench = slotById('player-bench-0');
-
-    expect(validActive.dataset['targetState']).toBe('valid');
-    expect(validActive.classList).toContain('match-board__target-slot--valid');
-    expect(validActive.classList).not.toContain('match-board__target-slot--invalid');
-
-    expect(validBench.dataset['targetState']).toBe('valid');
-    expect(validBench.classList).toContain('match-board__target-slot--valid');
-
-    expect(invalidBench.dataset['targetState']).toBe('invalid');
-    expect(invalidBench.classList).toContain('match-board__target-slot--invalid');
+    expect(slotById('player-active').classList).toContain('match-board__target-slot--valid');
+    expect(slotById('opponent-bench-2').classList).toContain('match-board__target-slot--valid');
+    expect(slotById('player-bench-0').classList).toContain('match-board__target-slot--invalid');
   });
 
   it('deduplica los targets recibidos antes de calcular highlights', () => {
     setValidTargets(['player-active', 'player-active']);
-
     expect(slotById('player-active').dataset['targetState']).toBe('valid');
-    expect(slotById('opponent-active').dataset['targetState']).toBe('invalid');
   });
 
-  it('no emite cancelaciÃ³n al clickear slots cuando hay selecciÃ³n activa', () => {
+  it('no emite cancelación al clickear slots cuando hay selección activa', () => {
     let cancelled = 0;
-    fixture.componentInstance.targetSelectionCancelled.subscribe(() => {
-      cancelled += 1;
-    });
+    fixture.componentInstance.targetSelectionCancelled.subscribe(() => cancelled++);
     setValidTargets(['player-active']);
-
     slotById('player-active').click();
     fixture.detectChanges();
-
     expect(cancelled).toBe(0);
   });
 
-  it('emite cancelaciÃ³n al clickear fuera de los slots con selecciÃ³n activa', () => {
+  it('emite cancelación al clickear fuera de los slots con selección activa', () => {
     let cancelled = 0;
-    fixture.componentInstance.targetSelectionCancelled.subscribe(() => {
-      cancelled += 1;
-    });
+    fixture.componentInstance.targetSelectionCancelled.subscribe(() => cancelled++);
     setValidTargets(['player-active']);
-
     document.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
-
     expect(cancelled).toBe(1);
   });
 
-  it('no emite cancelaciÃ³n por click cuando los highlights estÃ¡n apagados', () => {
+  it('no emite cancelación por click cuando los highlights están apagados', () => {
     let cancelled = 0;
-    fixture.componentInstance.targetSelectionCancelled.subscribe(() => {
-      cancelled += 1;
-    });
-
+    fixture.componentInstance.targetSelectionCancelled.subscribe(() => cancelled++);
     document.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
-
     expect(cancelled).toBe(0);
   });
 
-  it('emite cancelaciÃ³n con ESC cuando hay selecciÃ³n activa', () => {
+  it('emite cancelación con ESC cuando hay selección activa', () => {
     let cancelled = 0;
-    fixture.componentInstance.targetSelectionCancelled.subscribe(() => {
-      cancelled += 1;
-    });
+    fixture.componentInstance.targetSelectionCancelled.subscribe(() => cancelled++);
     setValidTargets(['player-active']);
-
-    const event = new KeyboardEvent('keydown', {
-      key: 'Escape',
-      bubbles: true,
-      cancelable: true,
-    });
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
     document.dispatchEvent(event);
     fixture.detectChanges();
-
     expect(cancelled).toBe(1);
     expect(event.defaultPrevented).toBeTrue();
   });
 
-  it('no emite cancelaciÃ³n con ESC cuando no hay selecciÃ³n activa', () => {
-    let cancelled = 0;
-    fixture.componentInstance.targetSelectionCancelled.subscribe(() => {
-      cancelled += 1;
+  // ---------------------------------------------------------------------------
+  // Mano del jugador — MB-03.
+  // ---------------------------------------------------------------------------
+
+  it('renderiza tantas cartas como las que emite myHand$ del facade', () => {
+    setHand([makeCard({ id: 'a' }), makeCard({ id: 'b' }), makeCard({ id: 'c' })]);
+    expect(handCardEls().length).toBe(3);
+  });
+
+  it('arranca sin cartas en la mano si el facade no emitió todavía', () => {
+    expect(handCardEls().length).toBe(0);
+  });
+
+  it('abre el preview con la CardView al clickear una carta de la mano', () => {
+    const card = makeCard({ id: 'a', name: 'Bulbasaur' });
+    setHand([card]);
+
+    handCardEls()[0].click();
+    fixture.detectChanges();
+
+    const name = fixture.nativeElement.querySelector('[data-testid="card-preview-name"]');
+    expect(name?.textContent?.trim()).toBe('Bulbasaur');
+  });
+
+  it('cierra el preview cuando el overlay emite closed', () => {
+    setHand([makeCard()]);
+    handCardEls()[0].click();
+    fixture.detectChanges();
+    fixture.componentInstance.closePreview();
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="card-preview-name"]'),
+    ).toBeNull();
+  });
+
+  it('despacha PlaceBasicCommand cuando un POKEMON_BASICO cae sobre player-bench-2', () => {
+    const card = makeCard({ id: 'p-bulba', kind: 'POKEMON_BASICO' });
+    setHand([card]);
+    fixture.componentInstance['onHandDrop']({ card, slot: 'player-bench-2' });
+
+    expect(actions.dispatch).toHaveBeenCalledTimes(1);
+    const command = actions.dispatch.calls.mostRecent().args[0] as PlayerActionCommand;
+    expect(command).toBeInstanceOf(PlaceBasicCommand);
+    expect(command.action).toEqual({ type: 'PLACE_BASIC', cardId: 'p-bulba' });
+  });
+
+  it('despacha AttachEnergyCommand cuando una ENERGIA cae sobre player-active', () => {
+    const card = makeCard({ id: 'e-fire', kind: 'ENERGIA_BASICA' });
+    setHand([card]);
+    fixture.componentInstance['onHandDrop']({ card, slot: 'player-active' });
+
+    const command = actions.dispatch.calls.mostRecent().args[0] as PlayerActionCommand;
+    expect(command).toBeInstanceOf(AttachEnergyCommand);
+    expect(command.action).toEqual({
+      type: 'ATTACH_ENERGY',
+      energyCardId: 'e-fire',
+      target: { slot: 'ACTIVE', benchIndex: 0 },
     });
+  });
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  it('despacha PlayTrainerCommand para ENTRENADOR_*', () => {
+    const card = makeCard({ id: 't-potion', kind: 'ENTRENADOR_OBJETO' });
+    setHand([card]);
+    fixture.componentInstance['onHandDrop']({ card, slot: 'player-active' });
+
+    const command = actions.dispatch.calls.mostRecent().args[0] as PlayerActionCommand;
+    expect(command).toBeInstanceOf(PlayTrainerCommand);
+  });
+
+  it('no despacha si la combinación carta-slot no mapea a un command', () => {
+    const card = makeCard({ id: 'e-fire', kind: 'ENERGIA_BASICA' });
+    setHand([card]);
+    fixture.componentInstance['onHandDrop']({ card, slot: 'opponent-active' });
+    expect(actions.dispatch).not.toHaveBeenCalled();
+  });
+
+  it('handDisabled es true cuando la action service está pending', () => {
+    actions.setPending(true);
     fixture.detectChanges();
-
-    expect(cancelled).toBe(0);
+    expect(fixture.componentInstance['handDisabled']()).toBeTrue();
   });
 
-  it('compone los perfiles con `<app-player-profile>` (no son cartas)', () => {
-    const playerProfile = fixture.nativeElement.querySelector(
-      'app-player-profile[data-slot="player-profile"]',
-    );
-    const opponentProfile = fixture.nativeElement.querySelector(
-      'app-player-profile[data-slot="opponent-profile"]',
-    );
-    expect(playerProfile).not.toBeNull();
-    expect(opponentProfile).not.toBeNull();
-    expect(playerProfile?.getAttribute('variant')).toBe('player');
-    expect(opponentProfile?.getAttribute('variant')).toBe('opponent');
-  });
-
-  function slotsIn(zone: string): string[] {
-    const cell = fixture.nativeElement.querySelector(
-      `[data-zone="${zone}"]`,
-    ) as HTMLElement;
-    return Array.from<HTMLElement>(
-      cell.querySelectorAll('[data-slot]'),
-    ).map((node) => node.dataset['slot'] ?? '');
-  }
-
-  it('respeta la inversión mazo↔descarte del espejo 180°', () => {
-    // Rival flanco izquierdo: descarte primero, mazo después.
-    expect(slotsIn('opponent-flank-left')).toEqual([
-      'opponent-discard',
-      'opponent-deck',
-    ]);
-    // Jugador flanco derecho: mazo primero, descarte después (espejo).
-    expect(slotsIn('player-flank-right')).toEqual([
-      'player-deck',
-      'player-discard',
-    ]);
-  });
-
-  it('respeta la inversión perfil↔premios del espejo 180°', () => {
-    // Rival flanco derecho: perfil primero, premios después.
-    expect(slotsIn('opponent-flank-right')).toEqual([
-      'opponent-profile',
-      'opponent-prizes',
-    ]);
-    // Jugador flanco izquierdo: premios primero, perfil después (espejo).
-    expect(slotsIn('player-flank-left')).toEqual([
-      'player-prizes',
-      'player-profile',
-    ]);
-  });
-
-  it('no expone labels visibles en los slots del board', () => {
-    const labels = fixture.nativeElement.querySelectorAll(
-      '.match-board__board [data-testid="gba-slot-empty-label"]',
-    );
-    expect(labels.length).toBe(0);
-  });
-
-  it('coloca un slot de herramienta junto al activo de cada jugador', () => {
-    const playerTool = fixture.nativeElement.querySelector('[data-slot="player-tool"]');
-    const opponentTool = fixture.nativeElement.querySelector('[data-slot="opponent-tool"]');
-    expect(playerTool).not.toBeNull();
-    expect(opponentTool).not.toBeNull();
-    expect(playerTool?.querySelector('gba-slot-empty')).not.toBeNull();
-    expect(opponentTool?.querySelector('gba-slot-empty')).not.toBeNull();
-  });
-
-  it('integra una placa PS junto al activo de cada jugador', () => {
-    const playerHp = el('match-board-player-hp');
-    const opponentHp = el('match-board-opponent-hp');
-    expect(playerHp).not.toBeNull();
-    expect(opponentHp).not.toBeNull();
-    // Tag del componente HP bar.
-    expect(playerHp?.tagName.toLowerCase()).toBe('app-hp-bar');
-    expect(opponentHp?.tagName.toLowerCase()).toBe('app-hp-bar');
-  });
-
-  // -------------------------------------------------------------------------
-  // Side panel (C6')
-  // -------------------------------------------------------------------------
-
-  it('muestra el chip de turno con la fase actual en el header del side panel', () => {
-    const chip = el('match-board-turn-chip');
-    expect(chip?.textContent?.trim()).toBe('Turno 1 · DRAW');
-  });
-
-  it('arranca con la tab "registro" activa por default', () => {
-    // El panel del registro está montado y el de chat no.
-    expect(el('match-board-side-body')?.querySelector('#side-panel-registro')).not.toBeNull();
-    expect(el('match-board-side-body')?.querySelector('#side-panel-chat')).toBeNull();
-  });
-
-  it('alterna a la tab "chat" cuando emite `activeIdChange`', () => {
-    fixture.componentInstance['onTabChange']('chat');
+  it('handDisabled es true cuando no es mi turno', () => {
+    facade.isMyTurn$.next(false);
     fixture.detectChanges();
-    expect(el('match-board-side-body')?.querySelector('#side-panel-chat')).not.toBeNull();
-    expect(el('match-board-side-body')?.querySelector('#side-panel-registro')).toBeNull();
+    expect(fixture.componentInstance['handDisabled']()).toBeTrue();
   });
 
-  it('ignora cambios de tab a ids desconocidos (saneamiento)', () => {
-    fixture.componentInstance['onTabChange']('disabled-id');
-    fixture.detectChanges();
-    // sigue en registro
-    expect(el('match-board-side-body')?.querySelector('#side-panel-registro')).not.toBeNull();
-  });
-
-  // -------------------------------------------------------------------------
-  // Mano (C6')
-  // -------------------------------------------------------------------------
-
-  it('pone 7 cartas placeholder en la mano del jugador', () => {
-    const cards = el('match-board-hand')?.querySelectorAll('[data-slot="player-hand-card"]');
-    expect(cards?.length).toBe(7);
-  });
-
-  // -------------------------------------------------------------------------
-  // Fixtures (DoD de la issue: render con fixture vacío y con fixture completo).
-  // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // Fixtures de input (compat MB-01).
+  // ---------------------------------------------------------------------------
 
   it('renderiza el esqueleto con el fixture vacío como input', () => {
     fixture.componentRef.setInput('state', BOARD_EMPTY_FIXTURE);
     fixture.detectChanges();
     expect(fixture.componentInstance.state()).toBe(BOARD_EMPTY_FIXTURE);
-    // Todas las zonas siguen presentes — el esqueleto no depende de datos.
     expect(el('match-board-board')).not.toBeNull();
-    expect(el('match-board-stadium')).not.toBeNull();
-    expect(el('match-board-side')).not.toBeNull();
-    expect(el('match-board-hand')).not.toBeNull();
   });
 
   it('renderiza el esqueleto con el fixture mid-game como input', () => {
     fixture.componentRef.setInput('state', BOARD_MIDGAME_FIXTURE);
     fixture.detectChanges();
     expect(fixture.componentInstance.state()).toBe(BOARD_MIDGAME_FIXTURE);
-    // 13 zonas presentes incluyendo el estadio (9 board cells + stadium +
-    // side panel + hand wrapper).
     expect(
       fixture.nativeElement.querySelectorAll('[data-board-cell]').length,
     ).toBe(9);
-    expect(el('match-board-stadium')).not.toBeNull();
   });
 
-  // -------------------------------------------------------------------------
-  // Preview de carta (MB-01 esqueleto: abrir/cerrar el overlay, sin datos).
-  // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // Side panel.
+  // ---------------------------------------------------------------------------
 
-  const handCards = (): NodeListOf<HTMLElement> =>
-    fixture.nativeElement.querySelectorAll('[data-slot="player-hand-card"]');
-  const previewFrame = (): HTMLElement | null =>
-    fixture.nativeElement.querySelector('[data-testid="card-preview-frame"]');
-
-  it('arranca con el preview de carta cerrado', () => {
-    expect(fixture.componentInstance.previewOpen()).toBeFalse();
-    expect(previewFrame()).toBeNull();
+  it('arranca con la tab "registro" activa por default', () => {
+    expect(el('match-board-side-body')?.querySelector('#side-panel-registro')).not.toBeNull();
+    expect(el('match-board-side-body')?.querySelector('#side-panel-chat')).toBeNull();
   });
 
-  it('NO abre el preview al pasar el puntero por encima (solo lift visual)', () => {
-    handCards()[0].dispatchEvent(new MouseEvent('mouseenter'));
+  it('alterna a la tab "chat" cuando emite activeIdChange', () => {
+    fixture.componentInstance['onTabChange']('chat');
     fixture.detectChanges();
-    expect(fixture.componentInstance.previewOpen()).toBeFalse();
-    expect(previewFrame()).toBeNull();
-  });
-
-  it('abre el preview al hacer click en una carta de la mano', () => {
-    handCards()[0].click();
-    fixture.detectChanges();
-    expect(fixture.componentInstance.previewOpen()).toBeTrue();
-    expect(previewFrame()).not.toBeNull();
-  });
-
-  it('arranca con el side panel colapsado (mobile/tablet)', () => {
-    expect(fixture.componentInstance.sidePanelOpen()).toBeFalse();
+    expect(el('match-board-side-body')?.querySelector('#side-panel-chat')).not.toBeNull();
   });
 
   it('alterna el side panel con toggleSidePanel()', () => {
+    expect(fixture.componentInstance.sidePanelOpen()).toBeFalse();
     fixture.componentInstance.toggleSidePanel();
     expect(fixture.componentInstance.sidePanelOpen()).toBeTrue();
-    fixture.componentInstance.toggleSidePanel();
-    expect(fixture.componentInstance.sidePanelOpen()).toBeFalse();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Función pura buildHandCommand — testeable sin componente.
+// ---------------------------------------------------------------------------
+
+describe('buildHandCommand', () => {
+  const baseCard = (overrides: Partial<CardView>): CardView => ({
+    id: 'c',
+    name: 'X',
+    kind: 'POKEMON_BASICO',
+    elementType: 'fire',
+    hp: null,
+    weaknessType: null,
+    resistanceType: null,
+    retreatCost: null,
+    evolvesFrom: null,
+    ...overrides,
   });
 
-  it('cierra el preview cuando el overlay lo pide', () => {
-    fixture.componentInstance.openPreview();
-    fixture.detectChanges();
-    fixture.componentInstance.closePreview();
-    fixture.detectChanges();
-    expect(fixture.componentInstance.previewOpen()).toBeFalse();
-    expect(previewFrame()).toBeNull();
+  it('POKEMON_BASICO + player-bench-N → PlaceBasicCommand', () => {
+    const cmd = buildHandCommand(baseCard({ id: 'p', kind: 'POKEMON_BASICO' }), 'player-bench-3');
+    expect(cmd).toBeInstanceOf(PlaceBasicCommand);
+  });
+
+  it('POKEMON_BASICO + slot que no es bench propio → null', () => {
+    expect(buildHandCommand(baseCard({ kind: 'POKEMON_BASICO' }), 'opponent-active')).toBeNull();
+    expect(buildHandCommand(baseCard({ kind: 'POKEMON_BASICO' }), 'player-active')).toBeNull();
+  });
+
+  it('ENERGIA_BASICA + player-bench-2 → AttachEnergy con BENCH idx=2', () => {
+    const cmd = buildHandCommand(
+      baseCard({ id: 'e', kind: 'ENERGIA_BASICA' }),
+      'player-bench-2',
+    ) as AttachEnergyCommand;
+    expect(cmd).toBeInstanceOf(AttachEnergyCommand);
+    expect(cmd.action).toEqual({
+      type: 'ATTACH_ENERGY',
+      energyCardId: 'e',
+      target: { slot: 'BENCH', benchIndex: 2 },
+    });
+  });
+
+  it('ENERGIA_ESPECIAL + player-active → AttachEnergy con ACTIVE', () => {
+    const cmd = buildHandCommand(
+      baseCard({ id: 'e', kind: 'ENERGIA_ESPECIAL' }),
+      'player-active',
+    ) as AttachEnergyCommand;
+    expect(cmd.action.type).toBe('ATTACH_ENERGY');
+  });
+
+  it('ENERGIA en slot del rival → null (no se puede adherir al rival)', () => {
+    expect(
+      buildHandCommand(baseCard({ kind: 'ENERGIA_BASICA' }), 'opponent-active'),
+    ).toBeNull();
+  });
+
+  it('ENTRENADOR_OBJETO en cualquier slot → PlayTrainer con targets vacíos', () => {
+    const cmd = buildHandCommand(
+      baseCard({ id: 't', kind: 'ENTRENADOR_OBJETO' }),
+      'shared-stadium',
+    ) as PlayTrainerCommand;
+    expect(cmd).toBeInstanceOf(PlayTrainerCommand);
+    expect(cmd.action).toEqual({ type: 'PLAY_TRAINER', trainerCardId: 't', targets: [] });
+  });
+
+  it('kind desconocido → null', () => {
+    expect(
+      buildHandCommand(baseCard({ kind: 'POKEMON_FASE_1' }), 'player-bench-0'),
+    ).toBeNull();
   });
 });

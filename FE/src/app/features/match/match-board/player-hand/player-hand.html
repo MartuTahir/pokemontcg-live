@@ -1,0 +1,30 @@
+<div
+  class="player-hand__row"
+  cdkDropList
+  cdkDropListSortingDisabled
+  [cdkDropListDisabled]="disabled()"
+  data-testid="player-hand-row"
+  (cdkDropListDropped)="onDrop($event)"
+>
+  @for (card of hand(); track card.id) {
+    <div
+      class="player-hand__card-wrap"
+      cdkDrag
+      [cdkDragData]="card"
+      [cdkDragDisabled]="disabled()"
+      data-slot="player-hand-card"
+      [attr.data-card-id]="card.id"
+      tabindex="0"
+      role="button"
+      [attr.aria-label]="'Carta ' + card.name + ' en tu mano'"
+      [attr.aria-pressed]="isSelected(card)"
+      (click)="onCardTapped(card)"
+      (keydown.enter)="onCardTapped(card)"
+      (keydown.space)="onCardTapped(card)"
+    >
+      <app-hand-card [card]="card" [selected]="isSelected(card)" />
+      <app-hand-card *cdkDragPreview class="player-hand__drag-preview" [card]="card" />
+      <div *cdkDragPlaceholder class="player-hand__drag-placeholder" aria-hidden="true"></div>
+    </div>
+  }
+</div>
