@@ -176,6 +176,9 @@ export class DeckBuilderOverlay {
   }
 
   protected addCard(card: Card): void {
+    if (this.total() >= this.deckSize) {
+      return;
+    }
     // Tope duro RF-04: clava el conteo en 4 copias por nombre (la Energía
     // Básica no tiene límite). Sin esto el draft dejaba pasar a la 5ª y recién
     // la marcaba como violación; ahora el tap de más directamente no agrega.
