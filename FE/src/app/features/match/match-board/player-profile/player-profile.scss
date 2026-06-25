@@ -73,6 +73,14 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
 }
 
+.player-profile__hand-count {
+  font-family: var(--font-pixel);
+  font-size: var(--font-xs);
+  color: var(--ink-faint);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
 // Mobile: apila verticalmente para entrar en el flanco angosto (~64-78px).
 @media (max-width: 639.98px) {
   :host {

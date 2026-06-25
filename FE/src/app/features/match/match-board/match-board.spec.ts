@@ -1,9 +1,31 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { BehaviorSubject, of } from 'rxjs';
 
+import type { TurnPhaseName } from '../domain/match-state';
 import { BOARD_EMPTY_FIXTURE } from './board.empty.fixture';
 import { BOARD_MIDGAME_FIXTURE } from './board.midgame.fixture';
 import { MatchBoard } from './match-board';
+import { MatchBoardFacadeService } from './match-board.facade';
 import type { SlotId } from './target-slot';
+
+const NULL_FACADE: Partial<MatchBoardFacadeService> = {
+  myActivePokemon$: of(null),
+  opponentActivePokemon$: of(null),
+  myPrizesTaken$: of(0),
+  opponentPrizesTaken$: of(0),
+  opponentHandCount$: of(0),
+  currentTurn$: of(null),
+  isMyTurn$: of(false),
+  matchStatus$: of('WAITING'),
+  isMatchFinished$: of(false),
+  matchOutcome$: of(null),
+  matchEndReason$: of(null),
+  actionLog$: of([]),
+  myHand$: of([]),
+  myBench$: of([]),
+  myPrizeCount$: of(0),
+  leaveMatch: jasmine.createSpy('leaveMatch'),
+};
 
 describe('MatchBoard (MB-01)', () => {
   let fixture: ComponentFixture<MatchBoard>;
@@ -11,6 +33,7 @@ describe('MatchBoard (MB-01)', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [MatchBoard],
+      providers: [{ provide: MatchBoardFacadeService, useValue: NULL_FACADE }],
     });
     fixture = TestBed.createComponent(MatchBoard);
     fixture.detectChanges();
@@ -310,9 +333,9 @@ describe('MatchBoard (MB-01)', () => {
   // Side panel (C6')
   // -------------------------------------------------------------------------
 
-  it('muestra el chip de turno con la fase actual en el header del side panel', () => {
+  it('muestra "—" en el chip de turno antes del primer frame del WS', () => {
     const chip = el('match-board-turn-chip');
-    expect(chip?.textContent?.trim()).toBe('Turno 1 · DRAW');
+    expect(chip?.textContent?.trim()).toBe('—');
   });
 
   it('arranca con la tab "registro" activa por default', () => {
@@ -417,5 +440,131 @@ describe('MatchBoard (MB-01)', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.previewOpen()).toBeFalse();
     expect(previewFrame()).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// MB-02 — Stream WS en vivo (mock de MatchBoardFacadeService)
+// ---------------------------------------------------------------------------
+
+describe('MatchBoard (MB-02) — stream WS reactivo', () => {
+  let fixture: ComponentFixture<MatchBoard>;
+
+  function el(testId: string): HTMLElement | null {
+    return fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
+  }
+
+  function setup(overrides: Partial<MatchBoardFacadeService> = {}): void {
+    TestBed.configureTestingModule({
+      imports: [MatchBoard],
+      providers: [
+        { provide: MatchBoardFacadeService, useValue: { ...NULL_FACADE, ...overrides } },
+      ],
+    });
+    fixture = TestBed.createComponent(MatchBoard);
+    fixture.detectChanges();
+  }
+
+  it('muestra "—" en el chip de turno antes del primer frame del WS', () => {
+    setup();
+    expect(el('match-board-turn-chip')?.textContent?.trim()).toBe('—');
+  });
+
+  it('muestra turno y fase cuando llega el primer frame del WS', () => {
+    setup({ currentTurn$: of({ turnNumber: 5, phase: 'MAIN' as TurnPhaseName }) });
+    expect(el('match-board-turn-chip')?.textContent?.trim()).toBe('Turno 5 · MAIN');
+  });
+
+  it('refleja cambios de turno en tiempo real sin full-refresh (AC #2)', () => {
+    const turn$ = new BehaviorSubject<{ turnNumber: number; phase: TurnPhaseName } | null>(
+      { turnNumber: 1, phase: 'DRAW' },
+    );
+    setup({ currentTurn$: turn$.asObservable() });
+    expect(el('match-board-turn-chip')?.textContent?.trim()).toBe('Turno 1 · DRAW');
+
+    turn$.next({ turnNumber: 2, phase: 'MAIN' });
+    fixture.detectChanges();
+    expect(el('match-board-turn-chip')?.textContent?.trim()).toBe('Turno 2 · MAIN');
+  });
+
+  it('alimenta los premios del jugador desde myPrizesTaken$', () => {
+    setup({ myPrizesTaken$: of(3) });
+    const prizes = fixture.nativeElement.querySelector(
+      'app-player-profile[data-slot="player-profile"] [data-testid="player-profile-prizes"]',
+    ) as HTMLElement;
+    expect(prizes.querySelectorAll('.player-profile__pip--taken').length).toBe(3);
+  });
+
+  it('alimenta los premios del rival desde opponentPrizesTaken$', () => {
+    setup({ opponentPrizesTaken$: of(1) });
+    const prizes = fixture.nativeElement.querySelector(
+      'app-player-profile[data-slot="opponent-profile"] [data-testid="player-profile-prizes"]',
+    ) as HTMLElement;
+    expect(prizes.querySelectorAll('.player-profile__pip--taken').length).toBe(1);
+  });
+
+  it('muestra el conteo de mano del rival desde opponentHandCount$ (AC #3)', () => {
+    setup({ opponentHandCount$: of(4) });
+    const badge = fixture.nativeElement.querySelector(
+      'app-player-profile[data-slot="opponent-profile"] [data-testid="player-profile-hand-count"]',
+    );
+    expect(badge?.textContent?.trim()).toBe('MANO: 4');
+  });
+
+  it('actualiza el conteo de mano del rival reactivamente', () => {
+    const handCount$ = new BehaviorSubject<number>(4);
+    setup({ opponentHandCount$: handCount$.asObservable() });
+
+    handCount$.next(2);
+    fixture.detectChanges();
+
+    const badge = fixture.nativeElement.querySelector(
+      'app-player-profile[data-slot="opponent-profile"] [data-testid="player-profile-hand-count"]',
+    );
+    expect(badge?.textContent?.trim()).toBe('MANO: 2');
+  });
+
+  it('isMyTurn es false antes del primer frame', () => {
+    setup();
+    expect(fixture.componentInstance['isMyTurn']()).toBeFalse();
+  });
+
+  it('isMyTurn es true cuando el facade lo indica', () => {
+    setup({ isMyTurn$: of(true) });
+    expect(fixture.componentInstance['isMyTurn']()).toBeTrue();
+  });
+
+  it('alimenta la HP del jugador activo desde myActivePokemon$', () => {
+    setup({
+      myActivePokemon$: of({
+        card: { id: 'c1', name: 'Charmander', kind: 'pokemon', elementType: 'fire',
+                hp: 70, weaknessType: null, resistanceType: null, retreatCost: null, evolvesFrom: null },
+        currentHp: 50, maxHp: 70, damage: 20,
+        attachedEnergies: [], energyCount: 0, attachedTool: null,
+        conditions: [], enteredPlayThisTurn: false,
+      }),
+    });
+    expect(fixture.componentInstance['playerHpCurrent']()).toBe(50);
+    expect(fixture.componentInstance['playerHpMax']()).toBe(70);
+  });
+
+  it('alimenta la HP del rival activo desde opponentActivePokemon$', () => {
+    setup({
+      opponentActivePokemon$: of({
+        card: { id: 'c2', name: 'Squirtle', kind: 'pokemon', elementType: 'water',
+                hp: 70, weaknessType: null, resistanceType: null, retreatCost: null, evolvesFrom: null },
+        currentHp: 70, maxHp: 70, damage: 0,
+        attachedEnergies: [], energyCount: 0, attachedTool: null,
+        conditions: [], enteredPlayThisTurn: false,
+      }),
+    });
+    expect(fixture.componentInstance['opponentHpCurrent']()).toBe(70);
+    expect(fixture.componentInstance['opponentHpMax']()).toBe(70);
+  });
+
+  it('HP vuelve a 0 cuando no hay Pokémon activo (null)', () => {
+    setup({ myActivePokemon$: of(null), opponentActivePokemon$: of(null) });
+    expect(fixture.componentInstance['playerHpCurrent']()).toBe(0);
+    expect(fixture.componentInstance['opponentHpCurrent']()).toBe(0);
   });
 });

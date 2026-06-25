@@ -9,6 +9,14 @@
     {{ username() }}
   </span>
 
+  @if (handCount() !== null) {
+    <span
+      class="player-profile__hand-count"
+      data-testid="player-profile-hand-count"
+      [attr.aria-label]="'Cartas en mano del rival: ' + handCount()"
+    >MANO: {{ handCount() }}</span>
+  }
+
   <ul
     class="player-profile__prizes"
     data-testid="player-profile-prizes"

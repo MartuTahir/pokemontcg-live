@@ -3,10 +3,12 @@ import {
   Component,
   HostListener,
   computed,
+  inject,
   input,
   output,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
@@ -14,6 +16,7 @@ import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-emp
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import type { MatchState } from '../domain/match-state';
 import { CardPreview } from './card-preview/card-preview';
+import { MatchBoardFacadeService } from './match-board.facade';
 import { MatchHpBar } from './hp-bar/hp-bar';
 import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
 import { MatchPlayerProfile } from './player-profile/player-profile';
@@ -57,10 +60,6 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MatchBoard {
-  // TODO(MB-02): revisar si `MatchState | null` sigue siendo el contrato
-  // correcto al enchufar el stream real, o si conviene un discriminated
-  // union ({ status: 'loading' | 'ready', state?: MatchState }) para
-  // distinguir "esperando primer frame" de "match terminado".
   readonly state = input<MatchState | null>(null);
 
   readonly validTargets = input<readonly SlotId[]>([]);
@@ -137,21 +136,26 @@ export class MatchBoard {
     return target instanceof Element && target.closest('.match-board__target-slot') !== null;
   }
 
-  // TODO(MB-02): consumir username + prizes desde `state()` cuando el
-  // stream esté enchufado. Por ahora los dos perfiles muestran datos
-  // demo para que MB-01 pueda validar el layout visualmente.
+  private readonly facade = inject(MatchBoardFacadeService);
+
+  // TODO(#328): reemplazar por myUsername$/opponentUsername$ del facade
+  // cuando el BE incluya los nombres en MatchStateDto.
   protected readonly playerUsername = 'Tú';
   protected readonly opponentUsername = 'Rival';
-  protected readonly playerPrizesTaken = 0;
-  protected readonly opponentPrizesTaken = 0;
 
-  // TODO(MB-02): leer current/max desde `state.you.active.card.hp` y los
-  // damage counters cuando aterricen los datos reales. Por ahora valores
-  // demo para validar visualmente la integración de la placa PS.
-  protected readonly playerHpCurrent = 70;
-  protected readonly playerHpMax = 70;
-  protected readonly opponentHpCurrent = 90;
-  protected readonly opponentHpMax = 90;
+  private readonly myActive = toSignal(this.facade.myActivePokemon$, { initialValue: null });
+  private readonly opponentActive = toSignal(this.facade.opponentActivePokemon$, { initialValue: null });
+  private readonly currentTurnData = toSignal(this.facade.currentTurn$, { initialValue: null });
+
+  protected readonly isMyTurn = toSignal(this.facade.isMyTurn$, { initialValue: false });
+  protected readonly playerPrizesTaken = toSignal(this.facade.myPrizesTaken$, { initialValue: 0 });
+  protected readonly opponentPrizesTaken = toSignal(this.facade.opponentPrizesTaken$, { initialValue: 0 });
+  protected readonly opponentHandCount = toSignal(this.facade.opponentHandCount$, { initialValue: 0 });
+
+  protected readonly playerHpCurrent = computed(() => this.myActive()?.currentHp ?? 0);
+  protected readonly playerHpMax = computed(() => this.myActive()?.maxHp ?? 0);
+  protected readonly opponentHpCurrent = computed(() => this.opponentActive()?.currentHp ?? 0);
+  protected readonly opponentHpMax = computed(() => this.opponentActive()?.maxHp ?? 0);
 
   // ---------------------------------------------------------------------------
   // Side panel — tabs Registro/Chat. La pestaña activa la maneja MB-01 con un
@@ -170,10 +174,10 @@ export class MatchBoard {
     }
   }
 
-  // TODO(MB-07): leer turno + fase desde `state.currentTurn` cuando el stream
-  // esté enchufado, y habilitar el botón Finalizar Turno cuando sea el turno
-  // del jugador y la fase lo permita. Por ahora valores demo + disabled.
-  protected readonly turnLabel = 'Turno 1 · DRAW';
+  protected readonly turnLabel = computed(() => {
+    const turn = this.currentTurnData();
+    return turn ? `Turno ${turn.turnNumber} · ${turn.phase}` : '—';
+  });
 
   // ---------------------------------------------------------------------------
   // Mano del jugador — fila de cartas placeholder en MB-01. El render real con
