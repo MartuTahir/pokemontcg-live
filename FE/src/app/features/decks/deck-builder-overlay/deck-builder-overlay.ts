@@ -25,6 +25,7 @@ import { GbaModal } from '../../../shared/ui-gba/gba-modal/gba-modal';
 import { GbaTabs } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import { AddCardCommand, RemoveCardCommand, UndoRedoStack } from '../domain/deck-commands';
 import {
+  canAddCopy,
   DECK_SIZE,
   overLimitNames,
   toDeckLines,
@@ -175,10 +176,21 @@ export class DeckBuilderOverlay {
   }
 
   protected addCard(card: Card): void {
+    // Tope duro RF-04: clava el conteo en 4 copias por nombre (la Energía
+    // Básica no tiene límite). Sin esto el draft dejaba pasar a la 5ª y recién
+    // la marcaba como violación; ahora el tap de más directamente no agrega.
+    if (!canAddCopy(this.lines(), card)) {
+      return;
+    }
     this.stack.execute(new AddCardCommand(this._draft, card));
     this.syncUndoRedo();
     this.serverViolations.set([]);
     this.saved.set(false);
+  }
+
+  /** `true` si `card` ya llegó al tope de 4 copias por nombre (Energía Básica nunca). */
+  protected atCopyLimit(card: Card): boolean {
+    return !canAddCopy(this.lines(), card);
   }
 
   protected removeCard(card: Card): void {

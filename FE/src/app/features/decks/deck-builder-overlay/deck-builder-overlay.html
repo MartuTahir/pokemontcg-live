@@ -103,7 +103,12 @@
                     <div class="deck-builder-overlay__line-qty">
                       <gba-button [attr.aria-label]="'Quitar una copia de ' + line.card.name" (pressed)="removeCard(line.card)">−</gba-button>
                       <span>{{ line.quantity }}</span>
-                      <gba-button [attr.aria-label]="'Agregar una copia de ' + line.card.name" (pressed)="addCard(line.card)">+</gba-button>
+                      <gba-button
+                        [attr.aria-label]="'Agregar una copia de ' + line.card.name"
+                        [disabled]="atCopyLimit(line.card)"
+                        hint="Máximo 4 copias por carta (la Energía Básica no tiene límite)"
+                        (pressed)="addCard(line.card)"
+                      >+</gba-button>
                     </div>
                   </div>
                 }

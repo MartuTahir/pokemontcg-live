@@ -124,6 +124,22 @@ describe('DeckBuilderOverlay', () => {
     expect(component.canRedo()).toBeTrue();
   });
 
+  it('no deja pasar de 4 copias por carta: se clava en 4', () => {
+    for (let i = 0; i < 6; i++) component.addCard(STUB_CARD);
+    fixture.detectChanges();
+
+    const line = component.lines().find((l) => l.card.id === STUB_CARD.id);
+    expect(line?.quantity).toBe(4);
+  });
+
+  it('la Energía Básica no tiene tope de copias', () => {
+    for (let i = 0; i < 6; i++) component.addCard(ENERGY_CARD);
+    fixture.detectChanges();
+
+    const line = component.lines().find((l) => l.card.id === ENERGY_CARD.id);
+    expect(line?.quantity).toBe(6);
+  });
+
   it('muestra el panel de violaciones cuando el mazo es inválido', () => {
     component.addCard(STUB_CARD);
     component.selectTab('deck');

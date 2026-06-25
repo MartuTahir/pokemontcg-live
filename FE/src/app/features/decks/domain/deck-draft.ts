@@ -50,6 +50,26 @@ export function overLimitNames(lines: readonly DraftLine[]): ReadonlySet<string>
   return over;
 }
 
+/** Copias de una carta en el draft contadas por NOMBRE (RF-04 cuenta por nombre). */
+export function copiesOfName(lines: readonly DraftLine[], name: string): number {
+  return lines
+    .filter((line) => line.card.name === name)
+    .reduce((sum, line) => sum + line.quantity, 0);
+}
+
+/**
+ * ¿Se puede agregar otra copia de `card`? Tope duro de RF-04: 4 copias por
+ * nombre. La Energía Básica está exenta (sin límite). El builder lo usa para
+ * clavar el conteo en 4 (no dejar agregar la 5ª), en vez de solo reportarlo
+ * después de pasarse.
+ */
+export function canAddCopy(lines: readonly DraftLine[], card: Card): boolean {
+  if (card.type === BASIC_ENERGY) {
+    return true;
+  }
+  return copiesOfName(lines, card.name) < MAX_COPIES;
+}
+
 /**
  * Local mirror of the RF-04 deck-legality rules, producing the same rule ids
  * the backend reports (`DECK_RULES`) with actionable messages (RNF-06): each

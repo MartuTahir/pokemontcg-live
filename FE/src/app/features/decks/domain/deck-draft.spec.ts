@@ -1,6 +1,7 @@
 import type { Card } from '../../../shared/models/card.model';
 import {
   basicPokemonCount,
+  canAddCopy,
   overLimitNames,
   totalCards,
   validateDraft,
@@ -64,5 +65,24 @@ describe('deck-draft (RF-04 local mirror)', () => {
 
     expect(basicPokemonCount(lines)).toBe(0);
     expect(validateDraft(lines).some((v) => v.rule === 'MIN_ONE_BASIC')).toBeTrue();
+  });
+
+  describe('canAddCopy (tope duro RF-04: clava en 4)', () => {
+    it('permite agregar mientras hay menos de 4 copias por nombre', () => {
+      expect(canAddCopy([line(PIKACHU, 3)], PIKACHU)).toBeTrue();
+    });
+
+    it('bloquea la 5ª copia: con 4 ya no deja agregar', () => {
+      expect(canAddCopy([line(CHARIZARD_EX, 4)], CHARIZARD_EX)).toBeFalse();
+    });
+
+    it('cuenta por nombre, no por id (mismo nombre en distintas líneas suma)', () => {
+      const pikachuAlt = card('xy1-99', 'Pikachu', 'POKEMON_BASICO');
+      expect(canAddCopy([line(PIKACHU, 2), line(pikachuAlt, 2)], pikachuAlt)).toBeFalse();
+    });
+
+    it('la Energía Básica no tiene tope', () => {
+      expect(canAddCopy([line(FIRE_ENERGY, 10)], FIRE_ENERGY)).toBeTrue();
+    });
   });
 });
