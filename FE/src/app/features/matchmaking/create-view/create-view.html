@@ -88,7 +88,7 @@
   <app-deck-inspector
     [deckId]="inspectingId()!"
     (selectDeck)="onInspectorSelect($event)"
-    (editDeck)="onDeckBuilder()"
+    (editDeck)="onDeckBuilder($event)"
     (back)="onInspectorBack()"
   />
 }

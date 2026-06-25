@@ -143,9 +143,9 @@ export class MatchmakingOverlay {
    * Cerramos matchmaking y abrimos el deck builder vía el bridge — el shell
    * hace el swap visual automáticamente.
    */
-  protected onCreateOpenBuilder(): void {
+  protected onCreateOpenBuilder(deckId: number | null): void {
     this.bridge.closeMatchmaking();
-    this.bridge.openDeckBuilder();
+    this.bridge.openDeckBuilder(deckId);
   }
 
   /**
