@@ -22,5 +22,11 @@ public enum ErrorCode {
     RULE_VIOLATION,
 
     /** The incoming payload could not be deserialized into a known action shape. */
-    MALFORMED_PAYLOAD
+    MALFORMED_PAYLOAD,
+
+    /** The chat message was empty after trimming whitespace. */
+    CHAT_EMPTY_MESSAGE,
+
+    /** The chat message exceeded the allowed size. */
+    CHAT_MESSAGE_TOO_LONG
 }

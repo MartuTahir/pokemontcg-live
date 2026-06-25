@@ -8,10 +8,12 @@ import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.LogEntryDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchCreatedResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchChatMessageDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.OpenMatchResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.SurrenderResponseDto;
 import ar.edu.utn.frc.tup.piii.mappers.DeckMapper;
+import ar.edu.utn.frc.tup.piii.services.MatchChatService;
 import ar.edu.utn.frc.tup.piii.services.MatchService;
 import ar.edu.utn.frc.tup.piii.services.MatchStateService;
 import ar.edu.utn.frc.tup.piii.services.exceptions.CannotJoinOwnMatchException;
@@ -53,6 +55,7 @@ public class MatchController implements MatchApi {
 
     private final MatchService matchService;
     private final MatchStateService matchStateService;
+    private final MatchChatService matchChatService;
     private final CurrentUserProvider currentUserProvider;
     private final DeckMapper deckMapper;
 
@@ -87,6 +90,12 @@ public class MatchController implements MatchApi {
     public List<LogEntryDto> getMatchLog(
             @PathVariable Long id, @RequestParam(required = false) Integer fromTurn) {
         return matchStateService.getLog(id, currentUserProvider.currentUserId(), fromTurn);
+    }
+
+    @Override
+    @GetMapping("/{id}/chat")
+    public List<MatchChatMessageDto> getMatchChat(@PathVariable Long id) {
+        return matchChatService.getHistory(id, currentUserProvider.currentUserId());
     }
 
     @Override
