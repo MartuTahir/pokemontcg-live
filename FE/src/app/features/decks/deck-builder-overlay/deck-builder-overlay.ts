@@ -188,9 +188,17 @@ export class DeckBuilderOverlay {
     this.saved.set(false);
   }
 
-  /** `true` si `card` ya llegó al tope de 4 copias por nombre (Energía Básica nunca). */
+  /** `true` si no se puede agregar otra copia de `card` (por los 60 o por las 4 copias). */
   protected atCopyLimit(card: Card): boolean {
     return !canAddCopy(this.lines(), card);
+  }
+
+  /** Hint del botón "+": explica el motivo real del bloqueo (60 cartas vs 4 copias). */
+  protected addHint(card: Card): string {
+    if (this.total() >= this.deckSize) {
+      return `El mazo ya tiene ${this.deckSize} cartas: quitá alguna para agregar otra.`;
+    }
+    return 'Máximo 4 copias por carta (la Energía Básica no tiene límite).';
   }
 
   protected removeCard(card: Card): void {

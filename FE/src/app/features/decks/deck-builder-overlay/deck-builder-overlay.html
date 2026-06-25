@@ -106,7 +106,7 @@
                       <gba-button
                         [attr.aria-label]="'Agregar una copia de ' + line.card.name"
                         [disabled]="atCopyLimit(line.card)"
-                        hint="Máximo 4 copias por carta (la Energía Básica no tiene límite)"
+                        [hint]="addHint(line.card)"
                         (pressed)="addCard(line.card)"
                       >+</gba-button>
                     </div>
