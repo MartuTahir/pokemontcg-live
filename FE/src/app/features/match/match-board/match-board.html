@@ -73,6 +73,14 @@
           (keydown.space)="onSlotTapped(opponentActiveSlotId, $event)"
         >
           <gba-slot-empty ariaLabel="Pokémon activo del rival" />
+          <div
+            class="match-board__status-stack"
+            data-testid="match-board-opponent-statuses"
+          >
+            @for (condition of opponentActiveConditions(); track condition) {
+              <gba-status-badge [condition]="condition" />
+            }
+          </div>
         </div>
         <app-hp-bar
           class="match-board__hp"
@@ -148,6 +156,14 @@
           (keydown.space)="onSlotTapped(playerActiveSlotId, $event)"
         >
           <gba-slot-empty ariaLabel="Tu Pokémon activo" />
+          <div
+            class="match-board__status-stack"
+            data-testid="match-board-player-statuses"
+          >
+            @for (condition of playerActiveConditions(); track condition) {
+              <gba-status-badge [condition]="condition" />
+            }
+          </div>
         </div>
         <div class="match-board__slot match-board__slot--tool" data-slot="player-tool">
           <gba-slot-empty ariaLabel="Tu herramienta" />

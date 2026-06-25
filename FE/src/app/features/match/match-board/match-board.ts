@@ -21,6 +21,7 @@ import type { BoardPosition } from '../domain/player-action';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
+import { GbaStatusBadge } from '../../../shared/ui-gba/gba-status-badge/gba-status-badge';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import type { MatchState } from '../domain/match-state';
 import type { CardView } from './board.models';
@@ -61,6 +62,7 @@ import {
     GbaBox,
     GbaButton,
     GbaSlotEmpty,
+    GbaStatusBadge,
     GbaTabs,
     MatchHpBar,
     MatchPlayerProfile,
@@ -257,6 +259,8 @@ export class MatchBoard {
   protected readonly playerHpMax = computed(() => this.myActive()?.maxHp ?? 0);
   protected readonly opponentHpCurrent = computed(() => this.opponentActive()?.currentHp ?? 0);
   protected readonly opponentHpMax = computed(() => this.opponentActive()?.maxHp ?? 0);
+  protected readonly playerActiveConditions = computed(() => this.myActive()?.conditions ?? []);
+  protected readonly opponentActiveConditions = computed(() => this.opponentActive()?.conditions ?? []);
 
   // ---------------------------------------------------------------------------
   // Side panel — tabs Registro/Chat.

@@ -362,6 +362,19 @@
   aspect-ratio: 5 / 7;
 }
 
+.match-board__status-stack {
+  position: absolute;
+  top: var(--space-1);
+  left: var(--space-1);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  width: calc(100% - (2 * var(--space-1)));
+  pointer-events: none;
+}
+
 // ---------------------------------------------------------------------------
 // Wrapper de la carta activa — sirve de ancla para el slot de herramienta
 // y la placa PS (ambos `position: absolute`, no alteran la grilla).
@@ -557,6 +570,13 @@
   // Slots comprimidos para que la banca de 5 quepa en el centro angosto.
   .match-board__slot--active {
     width: clamp(56px, 15vw, 76px);
+  }
+
+  .match-board__status-stack {
+    top: 2px;
+    left: 2px;
+    gap: 2px;
+    width: calc(100% - 4px);
   }
 
   .match-board__slot--bench {

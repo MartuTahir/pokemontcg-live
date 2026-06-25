@@ -1,0 +1,63 @@
+:host {
+  --gba-status-badge-color: var(--ink-medium);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  width: max-content;
+  max-width: 100%;
+  min-height: 20px;
+  padding: 2px var(--space-1);
+  box-sizing: border-box;
+  background: var(--box-bg-top);
+  color: var(--box-ink);
+  border: 2px solid var(--gba-status-badge-color);
+  border-radius: var(--radius-chip);
+  box-shadow:
+    0 2px 0 var(--box-border),
+    inset 0 0 0 1px var(--box-inner-border);
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+:host(.gba-status-badge--dormido) {
+  --gba-status-badge-color: var(--status-dormido);
+}
+
+:host(.gba-status-badge--quemado) {
+  --gba-status-badge-color: var(--status-quemado);
+}
+
+:host(.gba-status-badge--confundido) {
+  --gba-status-badge-color: var(--status-confundido);
+}
+
+:host(.gba-status-badge--paralizado) {
+  --gba-status-badge-color: var(--status-paralizado);
+}
+
+:host(.gba-status-badge--envenenado) {
+  --gba-status-badge-color: var(--status-envenenado);
+}
+
+.gba-status-badge__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  background: var(--gba-status-badge-color);
+  color: var(--box-bg-top);
+  border-radius: 50%;
+  font-size: 8px;
+  line-height: 1;
+}
+
+.gba-status-badge__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
