@@ -16,7 +16,9 @@ import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-emp
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import type { MatchState } from '../domain/match-state';
 import { MatchActionPanel } from './action-panel/action-panel';
+import type { TargetOption } from './board.models';
 import { CardPreview } from './card-preview/card-preview';
+import { MatchTargetSelectionModal } from './target-selection-modal/target-selection-modal';
 import { MatchBoardFacadeService } from './match-board.facade';
 import { MatchHpBar } from './hp-bar/hp-bar';
 import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
@@ -56,6 +58,7 @@ import {
     CardPreview,
     MatchEndOverlay,
     MatchActionPanel,
+    MatchTargetSelectionModal,
   ],
   templateUrl: './match-board.html',
   styleUrl: './match-board.scss',
@@ -208,5 +211,21 @@ export class MatchBoard {
 
   toggleSidePanel(): void {
     this.sidePanelOpen.update((open) => !open);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Target selection modal (MB-10) — signals placeholder. MB-06 los llenará
+  // con la carta Entrenador activa y la lista de targets válidos del backend.
+  // ---------------------------------------------------------------------------
+  readonly targetModalOpen = signal(false);
+  readonly targetModalCardName = signal('');
+  readonly targetModalTargets = signal<TargetOption[]>([]);
+
+  onTargetSelected(): void {
+    this.targetModalOpen.set(false);
+  }
+
+  onTargetModalCancelled(): void {
+    this.targetModalOpen.set(false);
   }
 }
