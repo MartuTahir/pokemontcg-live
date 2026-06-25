@@ -1,4 +1,7 @@
-<!-- MB-12: Reconnection banner — placeholder, real template added in T3 -->
+<!-- MB-12: Reconnection banner (#317).
+     Uses gba-modal [chromeless] + gba-box — same pattern as match-end-overlay (MB-11).
+     gba-modal backdrop blocks pointer-events to match-board (REQ-3).
+     role="status" for non-terminal, role="alert" for terminal DISCONNECTED (REQ-8). -->
 <gba-modal [chromeless]="true" [open]="visible()" label="Estado de conexión">
   <gba-box variant="box">
     <div
