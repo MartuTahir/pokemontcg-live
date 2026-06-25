@@ -46,6 +46,12 @@ describe('WebSocketService', () => {
     service = TestBed.inject(TestWebSocketService);
   });
 
+  afterEach(() => {
+    // Guard against a test failing before jasmine.clock().uninstall() runs,
+    // which would leak the fake clock and break subsequent tests.
+    jasmine.clock().uninstall();
+  });
+
   it('connect(): pasa a CONNECTING, manda el Bearer y activa el cliente', () => {
     service.connect();
 
@@ -203,5 +209,100 @@ describe('WebSocketService', () => {
       destination: '/app/match/1/action',
       body: JSON.stringify({ type: 'END_TURN' }),
     });
+  });
+
+  // --- T1: attempt signal + terminal guard (MB-12 / #317) ---
+  // Cast to `any` so TypeScript compiles during RED phase (attempt not yet added).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const svc = (): any => service;
+
+  it('attempt() starts at 0 on construction', () => {
+    expect(svc().attempt()).toBe(0);
+  });
+
+  it('attempt() increments after each handleClose that triggers scheduleReconnect', () => {
+    jasmine.clock().install();
+    service.connect();
+
+    latestConfig().onWebSocketClose!({} as never); // attempt → 1
+    jasmine.clock().tick(1000);
+    expect(svc().attempt()).toBe(1);
+
+    latestConfig().onWebSocketClose!({} as never); // attempt → 2
+    jasmine.clock().tick(2000);
+    expect(svc().attempt()).toBe(2);
+
+    latestConfig().onWebSocketClose!({} as never); // attempt → 3
+    jasmine.clock().tick(4000);
+    expect(svc().attempt()).toBe(3);
+
+    jasmine.clock().uninstall();
+  });
+
+  it('attempt() resets to 0 in handleConnect', () => {
+    jasmine.clock().install();
+    service.connect();
+
+    latestConfig().onWebSocketClose!({} as never);
+    jasmine.clock().tick(1000);
+    expect(svc().attempt()).toBe(1);
+
+    latestConfig().onConnect!({} as never); // successful reconnect → reset
+    expect(svc().attempt()).toBe(0);
+
+    jasmine.clock().uninstall();
+  });
+
+  it('attempt() resets to 0 in disconnect()', () => {
+    jasmine.clock().install();
+    service.connect();
+
+    latestConfig().onWebSocketClose!({} as never);
+    jasmine.clock().tick(1000);
+    expect(svc().attempt()).toBe(1);
+
+    service.disconnect();
+    expect(svc().attempt()).toBe(0);
+
+    jasmine.clock().uninstall();
+  });
+
+  it('after MAX_RECONNECT_ATTEMPTS failures, status should be DISCONNECTED (not RECONNECTING) and no more reconnects should be scheduled', () => {
+    jasmine.clock().install();
+    service.connect();
+
+    // Drive 5 close/tick cycles to exhaust the attempts (delays: 1s, 2s, 4s, 8s, 16s)
+    const delays = [1000, 2000, 4000, 8000, 16000];
+    for (const delay of delays) {
+      latestConfig().onWebSocketClose!({} as never);
+      jasmine.clock().tick(delay);
+    }
+
+    // After 5 attempts the guard fires: status MUST become DISCONNECTED
+    expect(svc().attempt()).toBe(5);
+    latestConfig().onWebSocketClose!({} as never); // 6th close — guard must block scheduling
+    expect(service.status()).toBe('DISCONNECTED');
+
+    // No new client should be scheduled — ticking well past max delay has no effect
+    const clientCountBefore = clients.length;
+    jasmine.clock().tick(31_000); // past BACKOFF_MAX_MS (30s)
+    expect(clients.length).toBe(clientCountBefore);
+
+    jasmine.clock().uninstall();
+  });
+
+  it('disconnect() cancels any pending reconnect timeout (no ghost reconnect)', () => {
+    jasmine.clock().install();
+    service.connect();
+
+    latestConfig().onWebSocketClose!({} as never); // schedule a reconnect at 1s
+    const clientCountBeforeDisconnect = clients.length;
+
+    service.disconnect(); // must cancel the pending timeout
+
+    jasmine.clock().tick(5000); // well past the 1s timeout
+    expect(clients.length).toBe(clientCountBeforeDisconnect); // no ghost reconnect
+
+    jasmine.clock().uninstall();
   });
 });
