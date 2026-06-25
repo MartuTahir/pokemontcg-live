@@ -41,7 +41,10 @@
     >
       <div class="match-board__bench" data-testid="match-board-opponent-bench">
         @for (i of benchSlots; track i) {
-          <div class="match-board__slot match-board__slot--bench" data-slot="opponent-bench">
+          <div
+            class="match-board__slot match-board__slot--bench"
+            [attr.data-slot]="opponentBenchSlotId(i)"
+          >
             <gba-slot-empty ariaLabel="Banca del rival" />
           </div>
         }
@@ -50,7 +53,10 @@
         <div class="match-board__slot match-board__slot--tool" data-slot="opponent-tool">
           <gba-slot-empty ariaLabel="Herramienta del rival" />
         </div>
-        <div class="match-board__slot match-board__slot--active" data-slot="opponent-active">
+        <div
+          class="match-board__slot match-board__slot--active"
+          [attr.data-slot]="opponentActiveSlotId"
+        >
           <gba-slot-empty ariaLabel="Pokémon activo del rival" />
         </div>
         <app-hp-bar
@@ -113,7 +119,10 @@
           [current]="playerHpCurrent"
           [max]="playerHpMax"
         />
-        <div class="match-board__slot match-board__slot--active" data-slot="player-active">
+        <div
+          class="match-board__slot match-board__slot--active"
+          [attr.data-slot]="playerActiveSlotId"
+        >
           <gba-slot-empty ariaLabel="Tu Pokémon activo" />
         </div>
         <div class="match-board__slot match-board__slot--tool" data-slot="player-tool">
@@ -122,7 +131,10 @@
       </div>
       <div class="match-board__bench" data-testid="match-board-player-bench">
         @for (i of benchSlots; track i) {
-          <div class="match-board__slot match-board__slot--bench" data-slot="player-bench">
+          <div
+            class="match-board__slot match-board__slot--bench"
+            [attr.data-slot]="playerBenchSlotId(i)"
+          >
             <gba-slot-empty ariaLabel="Tu banca" />
           </div>
         }

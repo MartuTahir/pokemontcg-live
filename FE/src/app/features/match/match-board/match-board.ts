@@ -9,6 +9,12 @@ import { CardPreview } from './card-preview/card-preview';
 import { MatchHpBar } from './hp-bar/hp-bar';
 import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
 import { MatchPlayerProfile } from './player-profile/player-profile';
+import {
+  activeSlotId,
+  benchSlotId,
+  BOARD_BENCH_INDEXES,
+  type BoardBenchIndex,
+} from './target-slot';
 
 /**
  * MB-01 — Layout estático del tablero (adelanto Ventana A, mocks).
@@ -45,7 +51,18 @@ export class MatchBoard {
   readonly state = input<MatchState | null>(null);
 
   /** Índices fijos de la Banca (RF-01: hasta 5 slots por jugador). */
-  protected readonly benchSlots = [0, 1, 2, 3, 4] as const;
+  protected readonly benchSlots = BOARD_BENCH_INDEXES;
+
+  protected readonly playerActiveSlotId = activeSlotId('player');
+  protected readonly opponentActiveSlotId = activeSlotId('opponent');
+
+  protected playerBenchSlotId(index: BoardBenchIndex): string {
+    return benchSlotId('player', index);
+  }
+
+  protected opponentBenchSlotId(index: BoardBenchIndex): string {
+    return benchSlotId('opponent', index);
+  }
 
   // TODO(MB-02): consumir username + prizes desde `state()` cuando el
   // stream esté enchufado. Por ahora los dos perfiles muestran datos
