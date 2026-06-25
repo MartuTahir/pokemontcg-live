@@ -39,6 +39,59 @@
                 aria-label="Buscar carta por nombre"
                 data-testid="search"
               />
+              <div
+                class="deck-builder-overlay__chips deck-builder-overlay__chips--types"
+                role="group"
+                aria-label="Filtrar por tipo de energía"
+              >
+                @for (type of elementTypes; track type) {
+                  <gba-chip
+                    [selected]="selectedTypes().has(type)"
+                    (toggled)="toggleType(type, $event)"
+                  >
+                    <gba-energy-icon [type]="type" size="md" />
+                  </gba-chip>
+                }
+              </div>
+              <div class="deck-builder-overlay__filters-row">
+                <div
+                  class="deck-builder-overlay__chips deck-builder-overlay__chips--compact"
+                  role="group"
+                  aria-label="Filtrar por categoría"
+                >
+                  @for (cat of categories; track cat.id) {
+                    <gba-chip
+                      [selected]="selectedCategory() === cat.id"
+                      accent="var(--accent-blue)"
+                      (toggled)="toggleCategory(cat.id)"
+                    >
+                      {{ cat.label }}
+                    </gba-chip>
+                  }
+                </div>
+                <div class="deck-builder-overlay__tools">
+                  @if (hasActiveFilters()) {
+                    <button
+                      type="button"
+                      class="deck-builder-overlay__tool"
+                      (click)="clearFilters()"
+                      data-testid="clear-filters"
+                    >
+                      Limpiar
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="deck-builder-overlay__tool deck-builder-overlay__sort"
+                    [class.deck-builder-overlay__tool--active]="sortMode() !== 'num'"
+                    [attr.aria-label]="sortMode() === 'asc' ? 'Orden A-Z' : 'Orden Z-A'"
+                    (click)="toggleSort()"
+                    data-testid="sort"
+                  >
+                    A-Z <span aria-hidden="true">{{ sortMode() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </div>
+              </div>
             </div>
 
             @if (rows().length === 0) {

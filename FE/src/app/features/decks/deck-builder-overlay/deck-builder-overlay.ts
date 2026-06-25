@@ -17,10 +17,12 @@ import { CardService } from '../../../core/services/card.service';
 import { DeckService } from '../../../core/services/deck.service';
 import { GameBridge } from '../../../core/services/game-bridge';
 import { CardCell } from '../../../shared/components/card-cell/card-cell';
-import type { Card } from '../../../shared/models/card.model';
+import { type Card, ELEMENT_TYPES, type ElementType } from '../../../shared/models/card.model';
 import { DeckInvalidError, type DeckViolation } from '../../../shared/models/deck.model';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
+import { GbaChip } from '../../../shared/ui-gba/gba-chip/gba-chip';
+import { GbaEnergyIcon } from '../../../shared/ui-gba/gba-energy-icon/gba-energy-icon';
 import { GbaModal } from '../../../shared/ui-gba/gba-modal/gba-modal';
 import { AddCardCommand, RemoveCardCommand, UndoRedoStack } from '../domain/deck-commands';
 import {
@@ -40,9 +42,11 @@ const PAGE_SIZE = 100;
 const COLS = 3;
 const ROW_HEIGHT_PX = 200;
 
+type Category = 'POKEMON' | 'ENTRENADOR' | 'ENERGIA';
+
 @Component({
   selector: 'app-deck-builder-overlay',
-  imports: [ScrollingModule, CardCell, GbaBox, GbaButton, GbaModal],
+  imports: [ScrollingModule, CardCell, GbaBox, GbaButton, GbaChip, GbaEnergyIcon, GbaModal],
   templateUrl: './deck-builder-overlay.html',
   styleUrl: './deck-builder-overlay.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,8 +68,17 @@ export class DeckBuilderOverlay {
   protected readonly error = signal(false);
   private readonly allCards = signal<readonly Card[]>([]);
 
-  // búsqueda
+  // filtros (misma lógica que PokedexStorageTab)
+  protected readonly elementTypes = ELEMENT_TYPES;
+  protected readonly categories: readonly { id: Category; label: string }[] = [
+    { id: 'POKEMON', label: 'Pokémon' },
+    { id: 'ENTRENADOR', label: 'Entrenador' },
+    { id: 'ENERGIA', label: 'Energía' },
+  ];
   protected readonly query = signal('');
+  protected readonly selectedTypes = signal<ReadonlySet<ElementType>>(new Set());
+  protected readonly selectedCategory = signal<Category | null>(null);
+  protected readonly sortMode = signal<'num' | 'asc' | 'desc'>('num');
 
   // draft
   protected readonly deckId = signal<number | null>(null);
@@ -112,12 +125,28 @@ export class DeckBuilderOverlay {
   // confirmación al cerrar con cambios sin guardar
   protected readonly confirmingClose = signal(false);
 
-  // virtual scroll
+  protected readonly hasActiveFilters = computed(
+    () =>
+      this.query().trim().length > 0 ||
+      this.selectedTypes().size > 0 ||
+      this.selectedCategory() !== null,
+  );
+
+  // virtual scroll — misma lógica de filtrado que PokedexStorageTab
   protected readonly filtered = computed(() => {
     const q = this.query().trim().toLowerCase();
-    return this.allCards().filter(
-      (card) => q === '' || card.name.toLowerCase().includes(q),
-    );
+    const types = this.selectedTypes();
+    const cat = this.selectedCategory();
+    const list = this.allCards().filter((card) => {
+      if (q && !card.name.toLowerCase().includes(q)) return false;
+      if (types.size > 0 && (!card.elementType || !types.has(card.elementType))) return false;
+      if (cat && !card.type.startsWith(cat)) return false;
+      return true;
+    });
+    const mode = this.sortMode();
+    if (mode === 'num') return list;
+    const sorted = [...list].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    return mode === 'asc' ? sorted : sorted.reverse();
   });
 
   protected readonly rows = computed(() => {
@@ -140,6 +169,29 @@ export class DeckBuilderOverlay {
         this.loadDeck(id);
       }
     });
+  }
+
+  protected toggleType(type: ElementType, selected: boolean): void {
+    this.selectedTypes.update((set) => {
+      const next = new Set(set);
+      if (selected) next.add(type);
+      else next.delete(type);
+      return next;
+    });
+  }
+
+  protected toggleCategory(cat: Category): void {
+    this.selectedCategory.update((curr) => (curr === cat ? null : cat));
+  }
+
+  protected toggleSort(): void {
+    this.sortMode.update((mode) => (mode === 'asc' ? 'desc' : 'asc'));
+  }
+
+  protected clearFilters(): void {
+    this.query.set('');
+    this.selectedTypes.set(new Set());
+    this.selectedCategory.set(null);
   }
 
   @HostListener('document:keydown.control.z', ['$event'])
