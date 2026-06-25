@@ -102,6 +102,7 @@ class CardRegistryTest {
             assertThat(card.getWeaknessType()).isEqualTo(ElementType.FIRE);
             assertThat(card.getResistanceType()).isEqualTo(ElementType.WATER);
             assertThat(card.getRetreatCost()).isEqualTo(2);
+            assertThat(card.getImageUrl()).isEqualTo("https://images.pokemontcg.io/xy1/1.png");
         }
     }
 
@@ -190,6 +191,7 @@ class CardRegistryTest {
                 .weaknessType(ElementType.FIRE)
                 .resistanceType(ElementType.WATER)
                 .retreatCost(2)
+                .imageUrl("https://images.pokemontcg.io/xy1/1.png")
                 .attacksJson(attacksJson(new PokemonTcgAttackDto(
                         "Vine Whip", List.of("Grass", "Colorless"), 2, "30+", "Flip a coin.")))
                 .setCode("xy1")
