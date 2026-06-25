@@ -14,6 +14,7 @@ import {
   benchSlotId,
   BOARD_BENCH_INDEXES,
   type BoardBenchIndex,
+  type BenchSlotId,
   normalizeSlotIds,
   type SlotId,
   type TargetSlotState,
@@ -74,11 +75,11 @@ export class MatchBoard {
   protected readonly playerActiveSlotId = activeSlotId('player');
   protected readonly opponentActiveSlotId = activeSlotId('opponent');
 
-  protected playerBenchSlotId(index: BoardBenchIndex): string {
+  protected playerBenchSlotId(index: BoardBenchIndex): BenchSlotId {
     return benchSlotId('player', index);
   }
 
-  protected opponentBenchSlotId(index: BoardBenchIndex): string {
+  protected opponentBenchSlotId(index: BoardBenchIndex): BenchSlotId {
     return benchSlotId('opponent', index);
   }
 
@@ -88,6 +89,14 @@ export class MatchBoard {
       this.targetHighlightsActive(),
       this.validTargetSet(),
     );
+  }
+
+  protected isValidTarget(slotId: SlotId): boolean {
+    return this.targetState(slotId) === 'valid';
+  }
+
+  protected isInvalidTarget(slotId: SlotId): boolean {
+    return this.targetState(slotId) === 'invalid';
   }
 
   // TODO(MB-02): consumir username + prizes desde `state()` cuando el
