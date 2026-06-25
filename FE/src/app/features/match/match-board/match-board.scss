@@ -194,43 +194,17 @@
 }
 
 // ---------------------------------------------------------------------------
-// Mano del jugador — fila horizontal de cartas placeholder solapadas (fan).
-// El render real con datos y drag&drop aterriza en MB-03. El hover lift es
-// puramente visual en MB-01 (sin acción al click).
+// Mano del jugador — wrapper en grid-area 2/1. El render de las cartas, el
+// fan y el drag&drop viven en <app-player-hand> (MB-03). Acá solo dejamos el
+// posicionamiento del wrapper (overflow visible para que el fan no se recorte).
 // ---------------------------------------------------------------------------
 
 .match-board__hand {
   grid-area: 2 / 1;
   display: flex;
-  // Las cartas se anclan al TOP del wrapper de la mano (que vive en la
-  // fila inferior del root grid). Como la altura del wrapper es chica
-  // (clamp 36-56) y la carta es mucho más alta, su mitad inferior queda
-  // fuera del viewport y se ve recortada por el borde de la pantalla.
   align-items: flex-start;
   justify-content: center;
-  gap: 0;
   overflow: visible;
-}
-
-.match-board__hand-card {
-  width: clamp(70px, 9vw, 110px);
-  aspect-ratio: 5 / 7;
-  // Solapado horizontal — el negative margin solapa cada carta con la anterior.
-  margin-left: clamp(-44px, -5vw, -28px);
-  transition: transform 180ms ease-out, z-index 0s;
-  cursor: pointer;
-
-  &:first-child {
-    margin-left: 0;
-  }
-
-  // Hover/foco: lift sutil "como si fueras a tirarla". NO abre el preview —
-  // el preview ampliado se abre con click/Enter (decisión MB-01).
-  &:hover,
-  &:focus-visible {
-    transform: translateY(-22%) scale(1.06);
-    z-index: 10;
-  }
 }
 
 .match-board__cell {
@@ -633,13 +607,6 @@
 
   .match-board__slot--tool {
     width: clamp(34px, 9vw, 48px);
-  }
-
-  // Mano: cartas con ancho táctil mínimo (≥44px) y menos solape para que se
-  // distingan; ancladas para verse completas en su franja.
-  .match-board__hand-card {
-    width: clamp(44px, 14vw, 64px);
-    margin-left: clamp(-22px, -5vw, -14px);
   }
 
   // Pokébola simplificada: en mobile se centra detrás del estadio (eje), no
