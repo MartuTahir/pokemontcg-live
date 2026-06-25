@@ -1,0 +1,38 @@
+<!-- MB-11: se auto-activa cuando el facade reporta FINISHED. El overlay es
+     modal (no dismissable a un tablero muerto): ESC, click fuera y el botón
+     hacen lo mismo → cortar el match y volver al overworld. -->
+<gba-modal
+  [open]="(finished$ | async) ?? false"
+  [chromeless]="true"
+  label="Fin de la partida"
+  (closed)="leaveToOverworld()"
+>
+  @if (outcome$ | async; as outcome) {
+    <section
+      class="match-end"
+      [class.match-end--win]="outcome === 'WIN'"
+      [class.match-end--lose]="outcome === 'LOSE'"
+      [class.match-end--tie]="outcome === 'TIE'"
+      data-testid="match-end"
+    >
+      <gba-box variant="box">
+        <div class="match-end__content">
+          <p class="match-end__eyebrow">Fin de la partida</p>
+          <h2 class="match-end__title" data-testid="match-end-title">{{ title(outcome) }}</h2>
+          <p class="match-end__subtitle" data-testid="match-end-subtitle">{{ subtitle(outcome) }}</p>
+
+          @if (reasonText((reason$ | async) ?? null, outcome); as reason) {
+            <p class="match-end__reason" data-testid="match-end-reason">{{ reason }}</p>
+          }
+
+          <gba-button
+            variant="primary"
+            class="match-end__cta"
+            (pressed)="leaveToOverworld()"
+            data-testid="match-end-leave"
+          >VOLVER AL MUNDO</gba-button>
+        </div>
+      </gba-box>
+    </section>
+  }
+</gba-modal>

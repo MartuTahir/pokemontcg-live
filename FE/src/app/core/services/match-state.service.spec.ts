@@ -81,6 +81,7 @@ describe('MatchStateService', () => {
     sharedStadium: null,
     log: [],
     winner: null,
+    endReason: null,
   });
 
   it('connect(): abre el transport y se suscribe a los 3 destinos', () => {

@@ -90,4 +90,5 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
     },
   ],
   winner: null,
+  endReason: null,
 };

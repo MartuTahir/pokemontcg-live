@@ -56,6 +56,7 @@ describe('match domain — shape tests', () => {
       sharedStadium: null,
       log: [],
       winner: null,
+      endReason: null,
     };
 
     expect(sample.matchId).toBe(42);

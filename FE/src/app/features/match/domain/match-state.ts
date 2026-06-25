@@ -14,6 +14,12 @@ export type PlayerSlot = 'ONE' | 'TWO';
 /** Ganador al cerrar la partida (RF-01f). */
 export type MatchWinner = 1 | 2 | 'TIE' | null;
 
+/**
+ * Por qué terminó la partida (RF-01f) — espejo del enum `MatchEndReason` del BE,
+ * serializado por nombre. `null` mientras la partida sigue en juego.
+ */
+export type MatchEndReason = 'PRIZES' | 'KNOCKOUT' | 'DECK_OUT' | 'SURRENDER' | null;
+
 /** Estado de alto nivel del match (engine `MatchStatus` enum). */
 export type MatchStatusName = 'WAITING' | 'SETUP' | 'ACTIVE' | 'FINISHED';
 
@@ -110,4 +116,6 @@ export interface MatchState {
   readonly sharedStadium: MatchCardInPlay | null;
   readonly log: MatchLogEntry[];
   readonly winner: MatchWinner;
+  /** Razón de cierre (RF-01f), o `null` mientras la partida sigue en juego. */
+  readonly endReason: MatchEndReason;
 }

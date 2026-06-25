@@ -41,15 +41,17 @@ public class MatchStateDtoMapper {
      * @param state       engine state, or {@code null} if the match has no snapshot yet
      * @param perspective the requesting player's slot
      * @param winner      {@code 1}/{@code 2}/{@code "TIE"}/{@code null} (already resolved)
+     * @param endReason   the {@code MatchEndReason} name, or {@code null} while running
      * @param log         chronological log entries
      */
     public MatchStateDto toMatchStateDto(Long matchId, MatchStatus status, GameState state,
-            Player perspective, Object winner, List<LogEntryDto> log) {
+            Player perspective, Object winner, String endReason, List<LogEntryDto> log) {
         MatchStateDto.MatchStateDtoBuilder dto = MatchStateDto.builder()
                 .matchId(matchId)
                 .state(status.name())
                 .youSlot(slotNumber(perspective))
                 .winner(winner)
+                .endReason(endReason)
                 .log(log);
 
         if (state == null) {

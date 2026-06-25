@@ -42,4 +42,12 @@ public class MatchStateDto {
      * {@code Object} to honour the {@code 1 | 2 | "TIE" | null} contract.
      */
     private Object winner;
+
+    /**
+     * Why the match ended — the {@link ar.edu.utn.frc.tup.piii.entities.match.MatchEndReason}
+     * name ({@code "PRIZES"}, {@code "KNOCKOUT"}, {@code "DECK_OUT"} or
+     * {@code "SURRENDER"}), or {@code null} while the match is still running. Lets
+     * the client narrate the end of the match (MB-11) without a second request.
+     */
+    private String endReason;
 }
