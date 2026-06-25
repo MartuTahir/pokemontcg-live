@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.mappers;
 
+import ar.edu.utn.frc.tup.piii.dtos.matches.AttackDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CardInPlayDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CurrentTurnDto;
@@ -9,6 +10,7 @@ import ar.edu.utn.frc.tup.piii.dtos.matches.OpponentViewDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.PlayerViewDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.PrizesDto;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
@@ -156,7 +158,31 @@ public class MatchStateDtoMapper {
                 .retreatCost(card.getRetreatCost())
                 .evolvesFrom(card.getEvolvesFrom())
                 .imageUrl(card.getImageUrl())
+                .attacks(toAttackDtos(card.getAttacks()))
                 .build();
+    }
+
+    private List<AttackDto> toAttackDtos(List<Attack> attacks) {
+        if (attacks == null || attacks.isEmpty()) {
+            return List.of();
+        }
+        return attacks.stream().map(this::toAttackDto).toList();
+    }
+
+    private AttackDto toAttackDto(Attack attack) {
+        return AttackDto.builder()
+                .name(attack.getName())
+                .baseDamage(attack.getBaseDamage())
+                .energyCost(toEnergyCostNames(attack))
+                .effectText(attack.getEffectText())
+                .build();
+    }
+
+    private List<String> toEnergyCostNames(Attack attack) {
+        if (attack.getEnergyCost() == null || attack.getEnergyCost().isEmpty()) {
+            return List.of();
+        }
+        return attack.getEnergyCost().stream().map(Enum::name).toList();
     }
 
     private PrizesDto toPrizes(int remaining) {

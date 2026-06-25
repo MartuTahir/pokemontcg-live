@@ -57,6 +57,7 @@ function makeCard(overrides: Partial<CardView> = {}): CardView {
     retreatCost: null,
     evolvesFrom: null,
     imageUrl: 'https://images.pokemontcg.io/xy1/card-1_hires.png',
+    attacks: [],
     ...overrides,
   };
 }
@@ -473,6 +474,7 @@ describe('MatchBoard (MB-02) — stream WS reactivo', () => {
         retreatCost: null,
         evolvesFrom: null,
         imageUrl: '',
+        attacks: [],
       },
       currentHp: 70,
       maxHp: 70,
@@ -583,6 +585,7 @@ describe('buildHandCommand', () => {
     retreatCost: null,
     evolvesFrom: null,
     imageUrl: '',
+    attacks: [],
     ...overrides,
   });
 
