@@ -207,9 +207,90 @@
     padding: calc(var(--space-2) / 2) var(--space-1);
   }
 
+  // Wrapper para las celdas del catálogo: contiene la carta + el overlay de botones.
+  &__card-wrap {
+    position: relative;
+    display: flex;
+    min-width: 0;
+
+    &:hover .deck-builder-overlay__card-overlay,
+    &:focus-within .deck-builder-overlay__card-overlay {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
   &__cell {
     display: flex;
     min-width: 0;
+    width: 100%;
+  }
+
+  // Overlay +/− visible solo en hover/focus de la celda.
+  &__card-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+    border-radius: 0 0 var(--radius-btn) var(--radius-btn);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+  }
+
+  &__qty-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    font-family: var(--font-pixel);
+    font-size: var(--font-sm);
+    color: var(--box-ink);
+    background: var(--box-bg-top);
+    border: 2px solid var(--box-border);
+    border-radius: var(--radius-btn);
+    cursor: pointer;
+    box-shadow: 0 1px 0 var(--shadow-hard);
+
+    &:hover:not(:disabled) {
+      border-color: var(--accent-red);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    &--add:not(:disabled) {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: var(--box-bg-top);
+    }
+  }
+
+  // Vista de detalle de carta (reemplaza el grid cuando hay foco).
+  &__card-detail {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: var(--space-3);
+    overflow-y: auto;
+    align-items: center;
+  }
+
+  &__card-detail-actions {
+    display: flex;
+    gap: var(--space-2);
+    justify-content: center;
+    flex-shrink: 0;
+    padding-bottom: var(--space-2);
   }
 
   // --- Panel de mazo ---

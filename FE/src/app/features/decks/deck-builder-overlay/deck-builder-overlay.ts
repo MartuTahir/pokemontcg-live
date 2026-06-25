@@ -17,6 +17,7 @@ import { CardService } from '../../../core/services/card.service';
 import { DeckService } from '../../../core/services/deck.service';
 import { GameBridge } from '../../../core/services/game-bridge';
 import { CardCell } from '../../../shared/components/card-cell/card-cell';
+import { CardDetail } from '../../../shared/components/card-detail/card-detail';
 import { type Card, ELEMENT_TYPES, type ElementType } from '../../../shared/models/card.model';
 import { DeckInvalidError, type DeckViolation } from '../../../shared/models/deck.model';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
@@ -46,7 +47,7 @@ type Category = 'POKEMON' | 'ENTRENADOR' | 'ENERGIA';
 
 @Component({
   selector: 'app-deck-builder-overlay',
-  imports: [ScrollingModule, CardCell, GbaBox, GbaButton, GbaChip, GbaEnergyIcon, GbaModal],
+  imports: [ScrollingModule, CardCell, CardDetail, GbaBox, GbaButton, GbaChip, GbaEnergyIcon, GbaModal],
   templateUrl: './deck-builder-overlay.html',
   styleUrl: './deck-builder-overlay.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -125,6 +126,9 @@ export class DeckBuilderOverlay {
   // confirmación al cerrar con cambios sin guardar
   protected readonly confirmingClose = signal(false);
 
+  // carta enfocada para previsualización (click → detalle, no agrega directo)
+  protected readonly focusedCard = signal<Card | null>(null);
+
   protected readonly hasActiveFilters = computed(
     () =>
       this.query().trim().length > 0 ||
@@ -169,6 +173,14 @@ export class DeckBuilderOverlay {
         this.loadDeck(id);
       }
     });
+  }
+
+  protected focusCard(card: Card): void {
+    this.focusedCard.set(card);
+  }
+
+  protected clearFocus(): void {
+    this.focusedCard.set(null);
   }
 
   protected toggleType(type: ElementType, selected: boolean): void {

@@ -94,7 +94,21 @@
               </div>
             </div>
 
-            @if (rows().length === 0) {
+            @if (focusedCard(); as card) {
+              <div class="deck-builder-overlay__card-detail" data-testid="card-detail">
+                <app-card-detail [card]="card" />
+                <div class="deck-builder-overlay__card-detail-actions">
+                  <gba-button (pressed)="clearFocus()" data-testid="detail-back">← Volver</gba-button>
+                  <gba-button
+                    variant="primary"
+                    [disabled]="atCopyLimit(card) || atDeckLimit()"
+                    hint="Máximo 4 copias (Energía Básica sin límite) · Mazo lleno en 60"
+                    (pressed)="addCard(card)"
+                    data-testid="detail-add"
+                  >+ Agregar</gba-button>
+                </div>
+              </div>
+            } @else if (rows().length === 0) {
               <p class="deck-builder-overlay__status" data-testid="empty">
                 No hay cartas que coincidan con esa búsqueda.
               </p>
@@ -110,12 +124,30 @@
                   [style.height.px]="rowHeight"
                 >
                   @for (card of row; track card.id) {
-                    <app-card-cell
-                      class="deck-builder-overlay__cell"
-                      [card]="card"
-                      [quantity]="quantities().get(card.id)"
-                      (pressed)="addCard($event)"
-                    />
+                    <div class="deck-builder-overlay__card-wrap">
+                      <app-card-cell
+                        class="deck-builder-overlay__cell"
+                        [card]="card"
+                        [quantity]="quantities().get(card.id)"
+                        (pressed)="focusCard($event)"
+                      />
+                      <div class="deck-builder-overlay__card-overlay" aria-hidden="true">
+                        <button
+                          type="button"
+                          class="deck-builder-overlay__qty-btn"
+                          [disabled]="(quantities().get(card.id) ?? 0) === 0"
+                          (click)="$event.stopPropagation(); removeCard(card)"
+                          tabindex="-1"
+                        >−</button>
+                        <button
+                          type="button"
+                          class="deck-builder-overlay__qty-btn deck-builder-overlay__qty-btn--add"
+                          [disabled]="atCopyLimit(card) || atDeckLimit()"
+                          (click)="$event.stopPropagation(); addCard(card)"
+                          tabindex="-1"
+                        >+</button>
+                      </div>
+                    </div>
                   }
                 </div>
               </cdk-virtual-scroll-viewport>
