@@ -2,12 +2,14 @@ package ar.edu.utn.frc.tup.piii.mappers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.AttackDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.LogEntryDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
@@ -32,11 +34,26 @@ class MatchStateDtoMapperTest {
     private final MatchStateDtoMapper mapper = new MatchStateDtoMapper();
 
     private Card card(String id) {
+        return card(id, null);
+    }
+
+    private Card card(String id, List<Attack> attacks) {
         return Card.builder()
                 .id(id)
                 .name("Card " + id)
                 .type(CardType.POKEMON_BASICO)
                 .imageUrl("https://images.pokemontcg.io/xy1/" + id + ".png")
+                .attacks(attacks)
+                .build();
+    }
+
+    private Attack attack(String name, Integer baseDamage,
+            List<ElementType> energyCost, String effectText) {
+        return Attack.builder()
+                .name(name)
+                .baseDamage(baseDamage)
+                .energyCost(energyCost)
+                .effectText(effectText)
                 .build();
     }
 
@@ -109,6 +126,49 @@ class MatchStateDtoMapperTest {
         assertThat(dto.getYou().getHand()).extracting(CardDto::getId)
                 .containsExactly("xy1-o1", "xy1-o2", "xy1-o3");
         assertThat(dto.getOpponent().getHandCount()).isEqualTo(2);
+    }
+
+    @Test
+    void mapsCardAttacksIntoTheMatchWire() {
+        Card attacker = card("xy1-attack", List.of(
+                attack("Razor Leaf", 30, List.of(ElementType.GRASS, ElementType.COLORLESS), null),
+                attack("Poison Powder", null, List.of(ElementType.GRASS),
+                        "The Defending Pokemon is now Poisoned.")));
+        PlayerState one = PlayerState.builder()
+                .activePokemon(CardInPlay.builder().card(attacker).build())
+                .hand(new ArrayList<>(List.of(attacker)))
+                .build();
+        PlayerState two = PlayerState.builder()
+                .activePokemon(CardInPlay.builder().card(card("xy1-defender")).build())
+                .build();
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(Player.ONE, one);
+        players.put(Player.TWO, two);
+        GameState state = GameState.builder()
+                .matchState(MatchState.ACTIVE)
+                .currentPhase(TurnPhase.ATTACK)
+                .currentPlayer(Player.ONE)
+                .startingPlayer(Player.ONE)
+                .turnNumber(1)
+                .players(players)
+                .build();
+
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.ONE, null, null, List.of());
+
+        assertThat(dto.getYou().getActive().getCard().getAttacks())
+                .extracting(AttackDto::getName)
+                .containsExactly("Razor Leaf", "Poison Powder");
+        assertThat(dto.getYou().getActive().getCard().getAttacks().get(0).getBaseDamage()).isEqualTo(30);
+        assertThat(dto.getYou().getActive().getCard().getAttacks().get(0).getEnergyCost())
+                .containsExactly("GRASS", "COLORLESS");
+        assertThat(dto.getYou().getActive().getCard().getAttacks().get(0).getEffectText()).isNull();
+        assertThat(dto.getYou().getActive().getCard().getAttacks().get(1).getBaseDamage()).isNull();
+        assertThat(dto.getYou().getActive().getCard().getAttacks().get(1).getEnergyCost())
+                .containsExactly("GRASS");
+        assertThat(dto.getYou().getActive().getCard().getAttacks().get(1).getEffectText())
+                .isEqualTo("The Defending Pokemon is now Poisoned.");
+        assertThat(dto.getYou().getHand().get(0).getAttacks()).hasSize(2);
     }
 
     @Test
