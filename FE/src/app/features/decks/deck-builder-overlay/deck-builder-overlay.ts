@@ -96,6 +96,9 @@ export class DeckBuilderOverlay {
   protected readonly canAddCardFn = (card: Card): boolean => !this.atCopyLimit(card);
 
   constructor() {
+    this.bridge.setDeckBuilderCloseOverride(() => this.onCloseRequest());
+    this.destroyRef.onDestroy(() => this.bridge.setDeckBuilderCloseOverride(null));
+
     effect(() => {
       const id = this.bridge.deckBuilderId();
       if (id !== null && id !== untracked(this.deckId)) {

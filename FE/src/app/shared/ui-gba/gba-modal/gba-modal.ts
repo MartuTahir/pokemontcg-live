@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 import { GbaBox } from '../gba-box/gba-box';
 import { GbaButton } from '../gba-button/gba-button';
@@ -28,17 +28,6 @@ export class GbaModal {
    */
   readonly chromeless = input(false);
   readonly closed = output<void>();
-
-  @HostListener('document:keydown.escape', ['$event'])
-  onEscape(event: KeyboardEvent): void {
-    if (this.open()) {
-      // stopPropagation prevents the event from reaching the window-level
-      // KeyboardInputStrategy, which would otherwise trigger the shell's
-      // ESC handler and open settings after the modal closes.
-      event.stopPropagation();
-      this.close();
-    }
-  }
 
   close(): void {
     this.closed.emit();
