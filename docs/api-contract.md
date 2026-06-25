@@ -157,6 +157,36 @@ interface OpponentView {
   discardPile: Card[];
   prizes: { taken: number; remaining: number };
 }
+
+interface CardInPlay {
+  card: Card;
+  damageCounters: number;
+  attachedEnergies: Card[];
+  attachedTool: Card | null;
+  conditions: StatusCondition[];
+  enteredPlayThisTurn: boolean;
+}
+
+interface Card {
+  id: string;
+  name: string;
+  type: string;
+  elementType: string | null;
+  hp: number | null;
+  weaknessType: string | null;
+  resistanceType: string | null;
+  retreatCost: number | null;
+  evolvesFrom: string | null;
+  imageUrl: string;
+  attacks: Attack[];
+}
+
+interface Attack {
+  name: string;
+  baseDamage: number | null;
+  energyCost: string[];
+  effectText: string | null;
+}
 ```
 
 ---

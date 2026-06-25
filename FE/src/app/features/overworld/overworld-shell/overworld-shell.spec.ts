@@ -86,6 +86,24 @@ describe('OverworldShell', () => {
       ).toBeTruthy();
     });
 
+    it('mantiene el shell sin overflow para evitar barras alrededor del canvas', () => {
+      const shell = fixture.debugElement.query(By.css('[data-testid="overworld-shell"]'))
+        .nativeElement as HTMLElement;
+      const styles = getComputedStyle(shell);
+
+      expect(styles.overflow).toBe('hidden');
+    });
+
+    it('la ruedita de ajustes conserva target táctil >= 44px', () => {
+      const gear = fixture.debugElement.query(By.css('[data-testid="settings-gear"]'))
+        .nativeElement as HTMLButtonElement;
+      const styles = getComputedStyle(gear);
+
+      expect(parseFloat(styles.minWidth)).toBeGreaterThanOrEqual(44);
+      expect(parseFloat(styles.minHeight)).toBeGreaterThanOrEqual(44);
+      expect(styles.touchAction).toBe('manipulation');
+    });
+
     it('NO renderiza TouchControls', () => {
       expect(
         fixture.debugElement.query(By.css('[data-testid="touch-controls-stub"]')),
@@ -100,6 +118,15 @@ describe('OverworldShell', () => {
       expect(
         fixture.debugElement.query(By.css('[data-testid="touch-controls-stub"]')),
       ).toBeTruthy();
+    });
+
+    it('oculta TouchControls cuando un overlay bloquea el input', () => {
+      bridge.openPokedex();
+      fixture.detectChanges();
+
+      const shell = fixture.debugElement.query(By.css('[data-testid="overworld-shell"]'))
+        .nativeElement as HTMLElement;
+      expect(shell.classList).toContain('has-overlay');
     });
   });
 

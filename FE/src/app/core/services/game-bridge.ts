@@ -223,6 +223,22 @@ export class GameBridge {
     localStorage.setItem(this.gymKey(), 'true');
   }
 
+  /**
+   * Re-reads the persisted onboarding flags for the *current* user.
+   *
+   * This service is a root singleton, so its in-memory signals are seeded once
+   * at construction. When the authenticated user changes through a soft (no
+   * page reload) navigation — login, register/auto-login or logout — the signals
+   * would otherwise keep the *previous* user's progress. {@link AuthService}
+   * calls this on every session change so the onboarding state always matches
+   * the active user: a brand-new account has no persisted flags and resets to
+   * step 1, while a returning account resumes where it left off.
+   */
+  syncOnboardingForCurrentUser(): void {
+    this._pokedexUnlocked.set(this.readUnlocked());
+    this._gymVisited.set(this.readGymVisited());
+  }
+
   /** Reads the persisted flag for the current user on construction. */
   private readUnlocked(): boolean {
     return localStorage.getItem(this.storageKey()) === 'true';

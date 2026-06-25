@@ -121,6 +121,41 @@ describe('GameBridge', () => {
     expect(localStorage.getItem('pkm_pokedex_unlocked:anon')).toBeNull();
   });
 
+  describe('syncOnboardingForCurrentUser (per-user reset/resume)', () => {
+    /** Builds a JWT whose `sub` claim is `id` (only the payload matters here). */
+    const tokenFor = (id: string) => `h.${btoa(JSON.stringify({ sub: id }))}.s`;
+
+    it('resets onboarding for a brand-new user and resumes for a returning one', () => {
+      // User 1 finished step 1 (Pokédex unlocked) in a past session.
+      localStorage.setItem(TOKEN_KEY, tokenFor('1'));
+      localStorage.setItem('pkm_pokedex_unlocked:1', 'true');
+      const b = bridge();
+      expect(b.pokedexUnlocked()).toBeTrue(); // user 1 resumes their progress
+
+      // Switch to a brand-new user 2 with no persisted progress. Without a
+      // refresh the singleton would keep user 1's unlocked flag (the bug).
+      localStorage.setItem(TOKEN_KEY, tokenFor('2'));
+      b.syncOnboardingForCurrentUser();
+      expect(b.pokedexUnlocked()).toBeFalse(); // onboarding reset for the new user
+
+      // Back to user 1: their saved progress is restored.
+      localStorage.setItem(TOKEN_KEY, tokenFor('1'));
+      b.syncOnboardingForCurrentUser();
+      expect(b.pokedexUnlocked()).toBeTrue();
+    });
+
+    it('refreshes the gym-visited flag for the current user too', () => {
+      localStorage.setItem(TOKEN_KEY, tokenFor('1'));
+      localStorage.setItem('pkm_gym_visited:1', 'true');
+      const b = bridge();
+      expect(b.gymVisited()).toBeTrue();
+
+      localStorage.setItem(TOKEN_KEY, tokenFor('2'));
+      b.syncOnboardingForCurrentUser();
+      expect(b.gymVisited()).toBeFalse();
+    });
+  });
+
   describe('requestClose (FD-04 / #228)', () => {
     it('returns false when nothing is open', () => {
       expect(bridge().requestClose()).toBeFalse();

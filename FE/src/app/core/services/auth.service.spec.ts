@@ -7,6 +7,7 @@ import {
 
 import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
+import { GameBridge } from './game-bridge';
 import { TokenStorageService } from './token-storage.service';
 
 const LOGIN_URL = `${environment.apiBaseUrl}/api/v1/auth/login`;
@@ -92,5 +93,58 @@ describe('AuthService', () => {
     expect(service.isAuthenticated()).toBeFalse();
     expect(service.token()).toBeNull();
     expect(localStorage.getItem('pkm_auth_token')).toBeNull();
+  });
+
+  describe('refreshes per-user onboarding on every session change', () => {
+    it('after login', () => {
+      const service = setup();
+      const sync = spyOn(
+        TestBed.inject(GameBridge),
+        'syncOnboardingForCurrentUser',
+      );
+
+      service.login({ username: 'ash', password: 'pikachu123' }).subscribe();
+      http.expectOne(LOGIN_URL).flush({ token: 'jwt-abc' });
+
+      expect(sync).toHaveBeenCalledTimes(1);
+    });
+
+    it('after register (auto-login)', () => {
+      const service = setup();
+      const sync = spyOn(
+        TestBed.inject(GameBridge),
+        'syncOnboardingForCurrentUser',
+      );
+
+      service.register({ username: 'misty', password: 'staryu123' }).subscribe();
+      http.expectOne(REGISTER_URL).flush({ token: 'jwt-xyz' });
+
+      expect(sync).toHaveBeenCalledTimes(1);
+    });
+
+    it('after logout', () => {
+      const service = setup();
+      const sync = spyOn(
+        TestBed.inject(GameBridge),
+        'syncOnboardingForCurrentUser',
+      );
+
+      service.logout();
+
+      expect(sync).toHaveBeenCalledTimes(1);
+    });
+
+    it('not when the response carries no token (session never opened)', () => {
+      const service = setup();
+      const sync = spyOn(
+        TestBed.inject(GameBridge),
+        'syncOnboardingForCurrentUser',
+      );
+
+      service.login({ username: 'ash', password: 'bad' }).subscribe();
+      http.expectOne(LOGIN_URL).flush({ tokenType: 'Bearer' });
+
+      expect(sync).not.toHaveBeenCalled();
+    });
   });
 });

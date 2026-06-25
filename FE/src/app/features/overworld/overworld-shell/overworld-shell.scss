@@ -2,7 +2,14 @@
 // FIT se centra solo con letterbox; overflow hidden evita cualquier scroll.
 :host {
   display: block;
+  width: 100%;
+  min-width: 0;
+  height: 100vh;
   height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
 }
 
 // Transición al entrar al juego (p.ej. desde el login): el mundo emerge con un
@@ -27,24 +34,32 @@
 
 .overworld-shell {
   position: relative;
+  isolation: isolate;
   width: 100%;
+  min-width: 0;
   height: 100%;
+  min-height: 0;
+  max-width: 100vw;
+  max-height: 100dvh;
   // Anchor para el position: fixed/absolute de la ruedita, TouchControls,
   // overlays y diálogo.
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 // Ruedita de ajustes (FRLG box redondo) en la esquina superior derecha.
 .overworld-shell__gear {
   position: absolute;
-  top: var(--space-4);
-  right: var(--space-4);
+  top: max(var(--space-4), env(safe-area-inset-top));
+  right: max(var(--space-4), env(safe-area-inset-right));
   z-index: 3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--space-12);
-  height: var(--space-12);
+  width: clamp(44px, 9vmin, var(--space-12));
+  height: clamp(44px, 9vmin, var(--space-12));
+  min-width: 44px;
+  min-height: 44px;
   font-size: var(--font-lg);
   line-height: 1;
   color: var(--box-ink);
@@ -53,6 +68,7 @@
   border-radius: var(--radius-chip);
   box-shadow: 0 3px 0 var(--box-shadow-hard);
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .overworld-shell__gear:hover {
@@ -70,4 +86,11 @@
 // del KeyboardInputStrategy, pero para el lado touch).
 .overworld-shell.has-overlay app-touch-controls {
   display: none;
+}
+
+@media (max-width: 479.98px), (max-height: 479.98px) {
+  .overworld-shell__gear {
+    top: max(var(--space-3), env(safe-area-inset-top));
+    right: max(var(--space-3), env(safe-area-inset-right));
+  }
 }

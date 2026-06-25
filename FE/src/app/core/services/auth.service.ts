@@ -4,6 +4,7 @@ import { Observable, tap } from 'rxjs';
 
 import { AuthResponse, LoginRequest, RegisterRequest } from '../api/generated';
 import { environment } from '../../../environments/environment';
+import { GameBridge } from './game-bridge';
 import { TokenStorageService } from './token-storage.service';
 
 /**
@@ -18,6 +19,7 @@ import { TokenStorageService } from './token-storage.service';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly storage = inject(TokenStorageService);
+  private readonly onboarding = inject(GameBridge);
   private readonly baseUrl = `${environment.apiBaseUrl}/api/v1/auth`;
 
   /** Raw JWT, hydrated from storage so the session survives a reload. */
@@ -46,6 +48,9 @@ export class AuthService {
   logout(): void {
     this.storage.clear();
     this._token.set(null);
+    // The session changed: refresh per-user onboarding so the next account
+    // starts from its own progress instead of inheriting this one's (#bug).
+    this.onboarding.syncOnboardingForCurrentUser();
   }
 
   /** Persists the issued token and flips the session to authenticated. */
@@ -53,6 +58,9 @@ export class AuthService {
     if (!res.token) return;
     this.storage.save(res.token);
     this._token.set(res.token);
+    // New session (login or register/auto-login): re-read the onboarding flags
+    // for THIS user. A fresh account resets to step 1; a returning one resumes.
+    this.onboarding.syncOnboardingForCurrentUser();
   }
 }
 
