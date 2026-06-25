@@ -1,4 +1,3 @@
-import { ScrollingModule } from '@angular/cdk/scrolling';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,19 +10,14 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, expand, reduce } from 'rxjs';
 
-import { CardService } from '../../../core/services/card.service';
 import { DeckService } from '../../../core/services/deck.service';
 import { GameBridge } from '../../../core/services/game-bridge';
-import { CardCell } from '../../../shared/components/card-cell/card-cell';
-import { CardDetail } from '../../../shared/components/card-detail/card-detail';
-import { type Card, ELEMENT_TYPES, type ElementType } from '../../../shared/models/card.model';
+import { CardCatalog } from '../../../shared/components/card-catalog/card-catalog';
+import { type Card } from '../../../shared/models/card.model';
 import { DeckInvalidError, type DeckViolation } from '../../../shared/models/deck.model';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
-import { GbaChip } from '../../../shared/ui-gba/gba-chip/gba-chip';
-import { GbaEnergyIcon } from '../../../shared/ui-gba/gba-energy-icon/gba-energy-icon';
 import { GbaModal } from '../../../shared/ui-gba/gba-modal/gba-modal';
 import { AddCardCommand, RemoveCardCommand, UndoRedoStack } from '../domain/deck-commands';
 import {
@@ -36,31 +30,15 @@ import {
   type DraftLine,
 } from '../domain/deck-draft';
 
-const SET = 'xy1';
-const PAGE_SIZE = 100;
-
-function cardNumber(card: { cardNumber?: string; id: string }): number {
-  const raw = card.cardNumber ?? card.id.split('-').pop();
-  return Number(raw) || 0;
-}
-// Catálogo en grilla de 2 columnas dentro del panel izquierdo (~67% del modal).
-// Con 2 cols en ~344px (pre-scale), cada carta tiene ~148px de ancho → arte 207px →
-// ROW_HEIGHT_PX 255 es el mismo orden que el builder original a ancho completo.
-const COLS = 3;
-const ROW_HEIGHT_PX = 204;
-
-type Category = 'POKEMON' | 'ENTRENADOR' | 'ENERGIA';
-
 @Component({
   selector: 'app-deck-builder-overlay',
-  imports: [ScrollingModule, CardCell, CardDetail, GbaBox, GbaButton, GbaChip, GbaEnergyIcon, GbaModal],
+  imports: [CardCatalog, GbaBox, GbaButton, GbaModal],
   templateUrl: './deck-builder-overlay.html',
   styleUrl: './deck-builder-overlay.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeckBuilderOverlay {
   private readonly bridge = inject(GameBridge);
-  private readonly cardService = inject(CardService);
   private readonly deckService = inject(DeckService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -68,24 +46,6 @@ export class DeckBuilderOverlay {
 
   protected readonly _draft = signal<ReadonlyMap<string, DraftLine>>(new Map());
   protected readonly deckSize = DECK_SIZE;
-  protected readonly rowHeight = ROW_HEIGHT_PX;
-
-  // catálogo
-  protected readonly loading = signal(true);
-  protected readonly error = signal(false);
-  private readonly allCards = signal<readonly Card[]>([]);
-
-  // filtros (misma lógica que PokedexStorageTab)
-  protected readonly elementTypes = ELEMENT_TYPES;
-  protected readonly categories: readonly { id: Category; label: string }[] = [
-    { id: 'POKEMON', label: 'Pokémon' },
-    { id: 'ENTRENADOR', label: 'Entrenador' },
-    { id: 'ENERGIA', label: 'Energía' },
-  ];
-  protected readonly query = signal('');
-  protected readonly selectedTypes = signal<ReadonlySet<ElementType>>(new Set());
-  protected readonly selectedCategory = signal<Category | null>(null);
-  protected readonly sortMode = signal<'num' | 'asc' | 'desc'>('num');
 
   // draft
   protected readonly deckId = signal<number | null>(null);
@@ -132,47 +92,10 @@ export class DeckBuilderOverlay {
   // confirmación al cerrar con cambios sin guardar
   protected readonly confirmingClose = signal(false);
 
-  // carta enfocada para previsualización (click → detalle, no agrega directo)
-  protected readonly focusedCard = signal<Card | null>(null);
-
-  protected readonly hasActiveFilters = computed(
-    () =>
-      this.query().trim().length > 0 ||
-      this.selectedTypes().size > 0 ||
-      this.selectedCategory() !== null,
-  );
-
-  // virtual scroll — misma lógica de filtrado que PokedexStorageTab
-  protected readonly filtered = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    const types = this.selectedTypes();
-    const cat = this.selectedCategory();
-    const list = this.allCards().filter((card) => {
-      if (q && !card.name.toLowerCase().includes(q)) return false;
-      if (types.size > 0 && (!card.elementType || !types.has(card.elementType))) return false;
-      if (cat && !card.type.startsWith(cat)) return false;
-      return true;
-    });
-    const mode = this.sortMode();
-    if (mode === 'num') return list;
-    const sorted = [...list].sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    return mode === 'asc' ? sorted : sorted.reverse();
-  });
-
-  protected readonly rows = computed(() => {
-    const list = this.filtered();
-    const out: Card[][] = [];
-    for (let i = 0; i < list.length; i += COLS) {
-      out.push(list.slice(i, i + COLS));
-    }
-    return out;
-  });
-
-  protected readonly trackRow = (index: number): number => index;
+  // Passed to CardCatalog as `canAddCard` input.
+  protected readonly canAddCardFn = (card: Card): boolean => !this.atCopyLimit(card);
 
   constructor() {
-    this.loadCatalog();
-
     effect(() => {
       const id = this.bridge.deckBuilderId();
       if (id !== null && id !== untracked(this.deckId)) {
@@ -181,60 +104,9 @@ export class DeckBuilderOverlay {
     });
   }
 
-  protected focusCard(card: Card): void {
-    this.focusedCard.set(card);
-  }
-
-  protected clearFocus(): void {
-    this.focusedCard.set(null);
-  }
-
-  protected toggleType(type: ElementType, selected: boolean): void {
-    this.selectedTypes.update((set) => {
-      const next = new Set(set);
-      if (selected) next.add(type);
-      else next.delete(type);
-      return next;
-    });
-  }
-
-  protected toggleCategory(cat: Category): void {
-    this.selectedCategory.update((curr) => (curr === cat ? null : cat));
-  }
-
-  protected toggleSort(): void {
-    this.sortMode.update((mode) => {
-      if (mode === 'num') return 'asc';
-      if (mode === 'asc') return 'desc';
-      return 'num';
-    });
-  }
-
-  protected clearFilters(): void {
-    this.query.set('');
-    this.selectedTypes.set(new Set());
-    this.selectedCategory.set(null);
-  }
-
-  @HostListener('document:keydown.control.z', ['$event'])
-  onUndoKey(event: Event): void {
-    event.preventDefault();
-    this.undo();
-  }
-
-  @HostListener('document:keydown.control.y', ['$event'])
-  onRedoKey(event: Event): void {
-    event.preventDefault();
-    this.redo();
-  }
-
   protected addCard(card: Card): void {
-    if (this.total() >= this.deckSize) {
-      return;
-    }
-    if (!canAddCopy(this.lines(), card)) {
-      return;
-    }
+    if (this.total() >= this.deckSize) return;
+    if (!canAddCopy(this.lines(), card)) return;
     this.stack.execute(new AddCardCommand(this._draft, card));
     this.syncUndoRedo();
     this.serverViolations.set([]);
@@ -324,6 +196,18 @@ export class DeckBuilderOverlay {
     });
   }
 
+  @HostListener('document:keydown.control.z', ['$event'])
+  onUndoKey(event: Event): void {
+    event.preventDefault();
+    this.undo();
+  }
+
+  @HostListener('document:keydown.control.y', ['$event'])
+  onRedoKey(event: Event): void {
+    event.preventDefault();
+    this.redo();
+  }
+
   private confirmWithServer(id: number): void {
     this.deckService
       .validate(id)
@@ -351,39 +235,12 @@ export class DeckBuilderOverlay {
           this.syncUndoRedo();
           this.serverViolations.set([]);
         },
-        error: () => this.error.set(true),
+        error: () => undefined,
       });
   }
 
   private syncUndoRedo(): void {
     this.canUndo.set(this.stack.canUndo);
     this.canRedo.set(this.stack.canRedo);
-  }
-
-  private loadCatalog(): void {
-    this.loading.set(true);
-    this.error.set(false);
-
-    this.cardService
-      .searchCards({ set: SET, page: 1, size: PAGE_SIZE })
-      .pipe(
-        expand((res) =>
-          res.size > 0 && res.page * res.size < res.total
-            ? this.cardService.searchCards({ set: SET, page: res.page + 1, size: PAGE_SIZE })
-            : EMPTY,
-        ),
-        reduce((acc, res) => acc.concat(res.content), [] as Card[]),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (cards) => {
-          this.allCards.set([...cards].sort((a, b) => cardNumber(a) - cardNumber(b)));
-          this.loading.set(false);
-        },
-        error: () => {
-          this.error.set(true);
-          this.loading.set(false);
-        },
-      });
   }
 }
