@@ -31,6 +31,7 @@ import { MatchHpBar } from './hp-bar/hp-bar';
 import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
 import { MatchPlayerProfile } from './player-profile/player-profile';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
+import { PrizesZone } from './prizes-zone/prizes-zone';
 import {
   activeSlotId,
   benchSlotId,
@@ -69,6 +70,7 @@ import {
     CardPreview,
     MatchEndOverlay,
     PlayerHand,
+    PrizesZone,
   ],
   templateUrl: './match-board.html',
   styleUrl: './match-board.scss',
@@ -254,6 +256,10 @@ export class MatchBoard {
   protected readonly playerPrizesTaken = toSignal(this.facade.myPrizesTaken$, { initialValue: 0 });
   protected readonly opponentPrizesTaken = toSignal(this.facade.opponentPrizesTaken$, { initialValue: 0 });
   protected readonly opponentHandCount = toSignal(this.facade.opponentHandCount$, { initialValue: 0 });
+
+  // MB-09 (#310) — premios restantes (face-down) de cada jugador.
+  protected readonly playerPrizeCount = toSignal(this.facade.myPrizeCount$, { initialValue: 6 });
+  protected readonly opponentPrizeCount = toSignal(this.facade.opponentPrizeCount$, { initialValue: 6 });
 
   protected readonly playerHpCurrent = computed(() => this.myActive()?.currentHp ?? 0);
   protected readonly playerHpMax = computed(() => this.myActive()?.maxHp ?? 0);

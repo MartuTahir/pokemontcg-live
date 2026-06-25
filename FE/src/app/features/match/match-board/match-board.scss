@@ -355,6 +355,14 @@
   aspect-ratio: 5 / 7;
 }
 
+// MB-09 (#310) — zona de premios: 3 columnas × 2 filas. El aspect-ratio lo
+// aplica internamente `<app-prizes-zone>` por slot, así que acá solo
+// reservamos el ancho equivalente a una pila × 1.6 y el alto crece libre.
+.match-board__slot--prizes {
+  width: clamp(95px, 13vw, 160px);
+  flex: 0 0 auto;
+}
+
 .match-board__slot--active {
   // min(vw, vh) → el slot escala por la dimensión más corta del viewport,
   // así no desborda la celda central cuando el browser está poco alto.
@@ -623,6 +631,10 @@
 
   .match-board__slot--pile {
     width: clamp(40px, 11vw, 58px);
+  }
+
+  .match-board__slot--prizes {
+    width: clamp(60px, 16vw, 92px);
   }
 
   .match-board__slot--tool {

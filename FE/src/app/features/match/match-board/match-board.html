@@ -103,8 +103,13 @@
         [prizesTaken]="opponentPrizesTaken()"
         [handCount]="opponentHandCount()"
       />
-      <div class="match-board__slot match-board__slot--pile" data-slot="opponent-prizes">
-        <gba-slot-empty ariaLabel="Premios del rival" />
+      <div class="match-board__slot match-board__slot--prizes" data-slot="opponent-prizes">
+        <app-prizes-zone
+          data-testid="match-board-opponent-prizes"
+          [remaining]="opponentPrizeCount()"
+          ariaLabel="Premios del rival"
+          [mirror]="true"
+        />
       </div>
     </div>
 
@@ -119,8 +124,12 @@
       data-board-cell="3-1"
       data-zone="player-flank-left"
     >
-      <div class="match-board__slot match-board__slot--pile" data-slot="player-prizes">
-        <gba-slot-empty ariaLabel="Tus premios" />
+      <div class="match-board__slot match-board__slot--prizes" data-slot="player-prizes">
+        <app-prizes-zone
+          data-testid="match-board-player-prizes"
+          [remaining]="playerPrizeCount()"
+          ariaLabel="Tus premios"
+        />
       </div>
       <app-player-profile
         data-slot="player-profile"
