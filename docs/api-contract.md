@@ -137,6 +137,7 @@ interface MatchStateDTO {
   sharedStadium: CardInPlay | null;
   log: LogEntry[];
   winner: 1 | 2 | "TIE" | null;
+  endReason: "PRIZES" | "KNOCKOUT" | "DECK_OUT" | "SURRENDER" | null; // ← por qué terminó; null mientras sigue en juego
 }
 
 interface PlayerView {

@@ -102,7 +102,8 @@ public class MatchStateServiceImpl implements MatchStateService {
                 .map(stateMapper::toLogEntryDto)
                 .toList();
         return stateMapper.toMatchStateDto(
-                matchId, match.getStatus(), state, perspective, winnerSlot(players, match.getWinner()), log);
+                matchId, match.getStatus(), state, perspective,
+                winnerSlot(players, match.getWinner()), endReasonName(match), log);
     }
 
     @Override
@@ -214,6 +215,11 @@ public class MatchStateServiceImpl implements MatchStateService {
                 .map(player -> (Object) Integer.valueOf(slotNumber(player.getSlot())))
                 .findFirst()
                 .orElse(null);
+    }
+
+    /** Persisted end reason as its enum name, or {@code null} while the match runs. */
+    private String endReasonName(MatchEntity match) {
+        return match.getEndReason() == null ? null : match.getEndReason().name();
     }
 
     private Player toPlayer(PlayerSlot slot) {
