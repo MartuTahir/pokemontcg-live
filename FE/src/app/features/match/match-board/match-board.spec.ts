@@ -41,14 +41,10 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   matchOutcome$: of(null),
   matchEndReason$: of(null),
   actionLog$: of([]),
-  myHand$: of([]),
-  myBench$: of([]),
-  myPrizeCount$: of(0),
   myUsername$: of('Tú'),
   opponentUsername$: of('Rival'),
-  leaveMatch: jasmine.createSpy('leaveMatch'),
   currentTurn$: of(null),
-  leaveMatch: () => undefined,
+  leaveMatch: jasmine.createSpy('leaveMatch'),
 };
 
 function makeCard(overrides: Partial<CardView> = {}): CardView {
@@ -88,6 +84,8 @@ class StubFacade {
   readonly matchEndReason$ = of(null);
   readonly actionLog$ = of([]);
   readonly myBench$ = of([]);
+  readonly myUsername$ = of('Tú');
+  readonly opponentUsername$ = of('Rival');
   readonly leaveMatch = jasmine.createSpy('leaveMatch');
 }
 
@@ -577,6 +575,22 @@ describe('MatchBoard (MB-02) — stream WS reactivo', () => {
     expect(el('match-board-player-statuses')?.querySelectorAll('gba-status-badge').length)
       .toBe(0);
   });
+
+  it('muestra el username del jugador desde myUsername$ (#328)', () => {
+    setup({ myUsername$: of('Ash') });
+    const name = fixture.nativeElement.querySelector(
+      'app-player-profile[data-slot="player-profile"] [data-testid="player-profile-name"]',
+    );
+    expect(name?.textContent?.trim()).toBe('Ash');
+  });
+
+  it('muestra el username del rival desde opponentUsername$ (#328)', () => {
+    setup({ opponentUsername$: of('Gary') });
+    const name = fixture.nativeElement.querySelector(
+      'app-player-profile[data-slot="opponent-profile"] [data-testid="player-profile-name"]',
+    );
+    expect(name?.textContent?.trim()).toBe('Gary');
+  });
 });
 
 describe('buildHandCommand', () => {
@@ -651,21 +665,5 @@ describe('buildHandCommand', () => {
     expect(
       buildHandCommand(baseCard({ kind: 'POKEMON_FASE_1' }), 'player-bench-0'),
     ).toBeNull();
-  });
-
-  it('muestra el username del jugador desde myUsername$ (#328)', () => {
-    setup({ myUsername$: of('Ash') });
-    const name = fixture.nativeElement.querySelector(
-      'app-player-profile[data-slot="player-profile"] [data-testid="player-profile-name"]',
-    );
-    expect(name?.textContent?.trim()).toBe('Ash');
-  });
-
-  it('muestra el username del rival desde opponentUsername$ (#328)', () => {
-    setup({ opponentUsername$: of('Gary') });
-    const name = fixture.nativeElement.querySelector(
-      'app-player-profile[data-slot="opponent-profile"] [data-testid="player-profile-name"]',
-    );
-    expect(name?.textContent?.trim()).toBe('Gary');
   });
 });
