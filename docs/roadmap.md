@@ -644,7 +644,7 @@ F2 + F4 done
 | ⏳ | MB-05 Panel de acciones contextual | Juli |
 | ⏳ | MB-06 Envío de `PlayerAction` por WS + manejo de `ACTION_REJECTED` (Command) | Jero |
 | ⏳ | MB-07 Log de acciones + toasts | Mateo Pelado |
-| ⏳ | MB-08 Condiciones especiales (badges/rotación) | Juan |
+| ✅ | [#316](https://github.com/2026-P3-BE/tpi-pokemon-2w2-04/issues/316) MB-08 Condiciones especiales (badges/rotación) | Juan |
 | ⏳ | MB-09 Premios face-down + reveal | Marti |
 | ⏳ | MB-10 Modal de selección de target (Entrenadores) | Juli |
 | ⏳ | MB-11 Pantalla de fin de partida | Tronco |
