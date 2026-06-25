@@ -6,6 +6,7 @@ import { CardCatalog } from '../../../../shared/components/card-catalog/card-cat
   selector: 'app-pokedex-storage-tab',
   imports: [CardCatalog],
   template: '<app-card-catalog />',
+  styleUrl: './storage-tab.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PokedexStorageTab {}

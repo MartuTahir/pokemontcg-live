@@ -7,7 +7,7 @@
 // Ensancha este modal específico sin modificar el tamaño default del sistema.
 // La variable es consumida por .gba-modal__box vía var(--gba-modal-max-width, …).
 gba-modal {
-  --gba-modal-max-width: min(660px, calc((100vw - var(--space-8)) / 1.5));
+  --gba-modal-max-width: min(760px, calc((100vw - var(--space-8)) / 1.5));
 }
 
 .deck-builder-overlay {
