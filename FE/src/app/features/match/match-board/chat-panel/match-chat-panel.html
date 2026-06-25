@@ -1,0 +1,80 @@
+<div class="match-board__chat" role="tabpanel" aria-labelledby="chat">
+  <header class="match-board__chat-header">
+    <div class="match-board__chat-heading">
+      <p class="match-board__panel-kicker">Chat de partida</p>
+      <p class="match-board__chat-subtitle">
+        Solo los dos jugadores ven esta conversación.
+      </p>
+    </div>
+    <span
+      class="match-board__chat-status"
+      [class.match-board__chat-status--error]="chatError() !== null"
+      [class.match-board__chat-status--loading]="chatLoading()"
+      data-testid="match-board-chat-status"
+    >
+      @if (chatLoading()) {
+        Cargando
+      } @else if (chatError() !== null) {
+        Error
+      } @else {
+        En línea
+      }
+    </span>
+  </header>
+
+  <div class="match-board__chat-log" data-testid="match-board-chat-log">
+    @if (chatMessages().length === 0) {
+      <div class="match-board__chat-empty">
+        <p class="match-board__chat-empty-title">Todavía no hay mensajes.</p>
+        <p class="match-board__chat-empty-copy">
+          Escribí el primero para abrir la conversación de la partida.
+        </p>
+      </div>
+    } @else {
+      @for (message of chatMessages(); track message.seq) {
+        <article
+          class="match-board__chat-message"
+          [class.match-board__chat-message--own]="isOwnChatMessage(message.senderUsername)"
+        >
+          <gba-avatar class="match-board__chat-avatar" [username]="message.senderUsername" />
+          <div class="match-board__chat-bubble">
+            <div class="match-board__chat-meta">
+              <span class="match-board__chat-name">{{ message.senderUsername }}</span>
+              <span class="match-board__chat-time">{{ formatChatTime(message.sentAt) }}</span>
+            </div>
+            <p class="match-board__chat-text">{{ message.text }}</p>
+          </div>
+        </article>
+      }
+    }
+  </div>
+
+  <div class="match-board__chat-composer">
+    <textarea
+      class="match-board__chat-input"
+      rows="3"
+      maxlength="280"
+      [value]="chatDraft()"
+      (input)="onChatDraftInput($event)"
+      (keydown)="onChatKeydown($event)"
+      placeholder="Escribí un mensaje..."
+      aria-label="Escribir mensaje en el chat"
+      data-testid="match-board-chat-input"
+    ></textarea>
+
+    <div class="match-board__chat-actions">
+      <p class="match-board__chat-error" data-testid="match-board-chat-error">
+        @if (chatError() !== null) {
+          {{ chatError() }}
+        }
+      </p>
+      <gba-button
+        variant="primary"
+        [disabled]="!chatCanSend()"
+        (pressed)="sendChat()"
+      >
+        Enviar
+      </gba-button>
+    </div>
+  </div>
+</div>

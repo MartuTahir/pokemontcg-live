@@ -25,6 +25,7 @@ import { GbaStatusBadge } from '../../../shared/ui-gba/gba-status-badge/gba-stat
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import type { MatchState } from '../domain/match-state';
 import { MatchActionPanel } from './action-panel/action-panel';
+import { MatchChatPanel } from './chat-panel/match-chat-panel';
 import type { CardView } from './board.models';
 import { CardPreview } from './card-preview/card-preview';
 import { MatchBoardFacadeService } from './match-board.facade';
@@ -71,6 +72,7 @@ import {
     CardPreview,
     MatchEndOverlay,
     MatchActionPanel,
+    MatchChatPanel,
     PlayerHand,
     PrizesZone,
   ],
