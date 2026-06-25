@@ -155,6 +155,7 @@ public class MatchStateDtoMapper {
                 .resistanceType(name(card.getResistanceType()))
                 .retreatCost(card.getRetreatCost())
                 .evolvesFrom(card.getEvolvesFrom())
+                .imageUrl(card.getImageUrl())
                 .build();
     }
 

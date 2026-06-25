@@ -24,4 +24,5 @@ public class CardDto {
     private String resistanceType;
     private Integer retreatCost;
     private String evolvesFrom;
+    private String imageUrl;
 }
