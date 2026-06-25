@@ -253,4 +253,8 @@
   <!-- Preview ampliado de carta. Esqueleto MB-01: el overlay y su mecánica de
        abrir/cerrar; el render de la MatchCard real lo enchufa MB-03. -->
   <app-card-preview [open]="previewOpen()" (closed)="closePreview()" />
+
+  <!-- MB-11 (#308): pantalla de fin de partida. Se auto-activa cuando el facade
+       reporta FINISHED; "Volver al overworld" corta el WS y navega. -->
+  <app-match-end-overlay />
 </main>

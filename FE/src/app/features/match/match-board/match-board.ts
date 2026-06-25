@@ -7,6 +7,7 @@ import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-ta
 import type { MatchState } from '../domain/match-state';
 import { CardPreview } from './card-preview/card-preview';
 import { MatchHpBar } from './hp-bar/hp-bar';
+import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
 import { MatchPlayerProfile } from './player-profile/player-profile';
 
 /**
@@ -22,7 +23,16 @@ import { MatchPlayerProfile } from './player-profile/player-profile';
  */
 @Component({
   selector: 'app-match-board',
-  imports: [GbaBox, GbaButton, GbaSlotEmpty, GbaTabs, MatchHpBar, MatchPlayerProfile, CardPreview],
+  imports: [
+    GbaBox,
+    GbaButton,
+    GbaSlotEmpty,
+    GbaTabs,
+    MatchHpBar,
+    MatchPlayerProfile,
+    CardPreview,
+    MatchEndOverlay,
+  ],
   templateUrl: './match-board.html',
   styleUrl: './match-board.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

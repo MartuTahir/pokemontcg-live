@@ -9,6 +9,7 @@ import type { MatchCardInPlay, MatchState } from '../domain/match-state';
 import { BOARD_MIDGAME_FIXTURE } from './board.midgame.fixture';
 import {
   MatchBoardFacadeService,
+  resolveOutcome,
   toCardView,
   toLogEntry,
   toSlotView,
@@ -18,6 +19,7 @@ describe('MatchBoardFacadeService (MB-07)', () => {
   let stateSig: WritableSignal<MatchState | null>;
   let errors$: Subject<ActionRejected>;
   let toastSpy: jasmine.SpyObj<GbaToastService>;
+  let disconnectSpy: jasmine.Spy;
   let facade: MatchBoardFacadeService;
   let appRef: ApplicationRef;
 
@@ -25,13 +27,14 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     stateSig = signal<MatchState | null>(null);
     errors$ = new Subject<ActionRejected>();
     toastSpy = jasmine.createSpyObj<GbaToastService>('GbaToastService', ['show']);
+    disconnectSpy = jasmine.createSpy('disconnect');
 
     TestBed.configureTestingModule({
       providers: [
         MatchBoardFacadeService,
         {
           provide: MatchStateService,
-          useValue: { state: stateSig, errors$: errors$.asObservable() },
+          useValue: { state: stateSig, errors$: errors$.asObservable(), disconnect: disconnectSpy },
         },
         { provide: GbaToastService, useValue: toastSpy },
       ],
@@ -152,6 +155,67 @@ describe('MatchBoardFacadeService (MB-07)', () => {
       expect(toLogEntry(entry)).toEqual(
         jasmine.objectContaining({ seq: entry.seq, eventType: entry.eventType }),
       );
+    });
+  });
+
+  describe('fin de partida (MB-11)', () => {
+    it('isMatchFinished$ es true solo en estado FINISHED', () => {
+      expect(latest(facade.isMatchFinished$)).toBeFalse(); // state null → fallback
+      stateSig.set({ ...BOARD_MIDGAME_FIXTURE, state: 'ACTIVE' });
+      expect(latest(facade.isMatchFinished$)).toBeFalse();
+      stateSig.set({ ...BOARD_MIDGAME_FIXTURE, state: 'FINISHED', winner: 1, youSlot: 1 });
+      expect(latest(facade.isMatchFinished$)).toBeTrue();
+    });
+
+    it('matchOutcome$ resuelve el resultado desde la perspectiva (youSlot)', () => {
+      stateSig.set({ ...BOARD_MIDGAME_FIXTURE, state: 'FINISHED', winner: 1, youSlot: 1 });
+      expect(latest(facade.matchOutcome$)).toBe('WIN');
+
+      stateSig.set({ ...BOARD_MIDGAME_FIXTURE, state: 'FINISHED', winner: 1, youSlot: 2 });
+      expect(latest(facade.matchOutcome$)).toBe('LOSE');
+
+      stateSig.set({ ...BOARD_MIDGAME_FIXTURE, state: 'FINISHED', winner: 'TIE', youSlot: 1 });
+      expect(latest(facade.matchOutcome$)).toBe('TIE');
+    });
+
+    it('matchOutcome$ es null mientras no haya ganador', () => {
+      stateSig.set({ ...BOARD_MIDGAME_FIXTURE, winner: null });
+      expect(latest(facade.matchOutcome$)).toBeNull();
+    });
+
+    it('matchEndReason$ expone la razón de cierre del frame', () => {
+      expect(latest(facade.matchEndReason$)).toBeNull(); // state null → fallback
+      stateSig.set({
+        ...BOARD_MIDGAME_FIXTURE,
+        state: 'FINISHED',
+        winner: 2,
+        youSlot: 1,
+        endReason: 'KNOCKOUT',
+      });
+      expect(latest(facade.matchEndReason$)).toBe('KNOCKOUT');
+    });
+
+    it('leaveMatch() delega en MatchStateService.disconnect()', () => {
+      facade.leaveMatch();
+      expect(disconnectSpy).toHaveBeenCalledTimes(1);
+    });
+
+    describe('resolveOutcome (función pura, perspectiva del viewer)', () => {
+      it('null mientras no hay ganador', () => {
+        expect(resolveOutcome(null, 1)).toBeNull();
+      });
+
+      it('TIE devuelve TIE independientemente del slot', () => {
+        expect(resolveOutcome('TIE', 1)).toBe('TIE');
+        expect(resolveOutcome('TIE', 2)).toBe('TIE');
+      });
+
+      it('WIN cuando el ganador coincide con youSlot; LOSE si no', () => {
+        expect(resolveOutcome(1, 1)).toBe('WIN');
+        expect(resolveOutcome(2, 2)).toBe('WIN');
+        expect(resolveOutcome(1, 2)).toBe('LOSE');
+        expect(resolveOutcome(2, 1)).toBe('LOSE');
+      });
     });
   });
 });

@@ -8,10 +8,18 @@ import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.serv
 import type {
   MatchCard,
   MatchCardInPlay,
+  MatchEndReason,
   MatchLogEntry,
   MatchState,
+  MatchWinner,
 } from '../domain/match-state';
-import type { ActionLogEntry, CardView, MatchStatus, PokemonSlotView } from './board.models';
+import type {
+  ActionLogEntry,
+  CardView,
+  MatchOutcome,
+  MatchStatus,
+  PokemonSlotView,
+} from './board.models';
 
 /**
  * MB-07 — Facade del tablero. Capa de abstracción (GoF Facade) entre el
@@ -65,6 +73,22 @@ export class MatchBoardFacadeService {
   );
   readonly matchStatus$: Observable<MatchStatus> = this.select<MatchStatus>((s) => s.state, 'WAITING');
 
+  /** `true` una vez que la partida cerró (`FINISHED`). MB-11 gatea el overlay con esto. */
+  readonly isMatchFinished$: Observable<boolean> = this.select((s) => s.state === 'FINISHED', false);
+
+  /**
+   * Resultado desde la perspectiva del jugador autenticado (`WIN`/`LOSE`/`TIE`),
+   * o `null` mientras no haya ganador. Resuelve `winner` contra `youSlot` acá para
+   * que el overlay de fin (MB-11) no toque `MatchState` crudo.
+   */
+  readonly matchOutcome$: Observable<MatchOutcome | null> = this.select(
+    (s) => resolveOutcome(s.winner, s.youSlot),
+    null,
+  );
+
+  /** Razón de cierre (`PRIZES`/`KNOCKOUT`/`DECK_OUT`/`SURRENDER`) o `null` si sigue en juego. */
+  readonly matchEndReason$: Observable<MatchEndReason> = this.select((s) => s.endReason, null);
+
   readonly actionLog$: Observable<ActionLogEntry[]> = this.select((s) => s.log.map(toLogEntry), []);
 
   constructor() {
@@ -72,6 +96,15 @@ export class MatchBoardFacadeService {
     this.matchState.errors$
       .pipe(takeUntilDestroyed())
       .subscribe((rejection) => this.toasts.show(rejection.reason, 'error'));
+  }
+
+  /**
+   * Cierra la partida activa: corta las suscripciones del WebSocket y resetea el
+   * estado del tablero. Lo usa MB-11 al "Volver al overworld"; la navegación
+   * queda en el componente (es responsabilidad de routing, no del facade).
+   */
+  leaveMatch(): void {
+    this.matchState.disconnect();
   }
 
   /**
@@ -131,6 +164,21 @@ export function toLogEntry(entry: MatchLogEntry): ActionLogEntry {
     payload: entry.payload,
     createdAt: entry.createdAt,
   };
+}
+
+/**
+ * Resuelve el resultado del match desde la perspectiva del viewer (`youSlot`):
+ * `null` si todavía no hay ganador, `TIE` en empate, y `WIN`/`LOSE` comparando
+ * el slot ganador contra el propio. Pura y testeable sin Angular.
+ */
+export function resolveOutcome(winner: MatchWinner, youSlot: 1 | 2): MatchOutcome | null {
+  if (winner === null) {
+    return null;
+  }
+  if (winner === 'TIE') {
+    return 'TIE';
+  }
+  return winner === youSlot ? 'WIN' : 'LOSE';
 }
 
 /** Igualdad estructural barata para `distinctUntilChanged` (frames pequeños). */

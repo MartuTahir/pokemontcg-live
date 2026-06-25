@@ -38,4 +38,5 @@ export const BOARD_EMPTY_FIXTURE: MatchState = {
   sharedStadium: null,
   log: [],
   winner: null,
+  endReason: null,
 };

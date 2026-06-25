@@ -15,6 +15,13 @@ import type { MatchStatusName } from '../domain/match-state';
  */
 export type MatchStatus = MatchStatusName;
 
+/**
+ * Resultado de la partida desde la perspectiva del jugador autenticado (MB-11):
+ * el facade resuelve `winner` contra `youSlot` para que la pantalla de fin no
+ * tenga que recordar el slot propio ni tocar `MatchState` crudo.
+ */
+export type MatchOutcome = 'WIN' | 'LOSE' | 'TIE';
+
 /** Carta lista para render: todo lo que la UI necesita, sin acceder al wire. */
 export interface CardView {
   readonly id: string;
