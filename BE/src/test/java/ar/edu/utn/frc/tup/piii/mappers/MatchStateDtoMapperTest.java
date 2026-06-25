@@ -155,7 +155,7 @@ class MatchStateDtoMapperTest {
                 .build();
 
         MatchStateDto dto = mapper.toMatchStateDto(
-                10L, MatchStatus.ACTIVE, state, Player.ONE, null, null, List.of());
+                10L, MatchStatus.ACTIVE, state, Player.ONE, null, null, null, null, List.of());
 
         assertThat(dto.getYou().getActive().getCard().getAttacks())
                 .extracting(AttackDto::getName)
@@ -175,7 +175,7 @@ class MatchStateDtoMapperTest {
     @Test
     void mapsCardsWithoutAttacksAsEmptyLists() {
         MatchStateDto dto = mapper.toMatchStateDto(
-                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, null, null, List.of());
+                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, null, null, null, null, List.of());
 
         assertThat(dto.getYou().getActive().getCard().getAttacks()).isEmpty();
         assertThat(dto.getYou().getHand()).extracting(CardDto::getAttacks)
