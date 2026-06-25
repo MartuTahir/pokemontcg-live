@@ -34,6 +34,8 @@ export class MatchPlayerProfile {
   readonly avatarSrc = input<string | null>(null);
   /** Total de premios ganados (de 0 a 6). MB-02 alimenta esto vía MatchState. */
   readonly prizesTaken = input<number>(0);
+  /** Cantidad de cartas en mano del rival. `null` para el perfil del jugador propio. */
+  readonly handCount = input<number | null>(null);
 
   /** Array de 6 pips para `@for`: cada posición se rellena si `i < prizesTaken`. */
   protected readonly prizePips = computed(() =>

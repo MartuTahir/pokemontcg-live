@@ -11,6 +11,7 @@ import type {
   MatchEndReason,
   MatchLogEntry,
   MatchState,
+  TurnPhaseName,
   MatchWinner,
 } from '../domain/match-state';
 import type {
@@ -90,6 +91,21 @@ export class MatchBoardFacadeService {
   readonly matchEndReason$: Observable<MatchEndReason> = this.select((s) => s.endReason, null);
 
   readonly actionLog$: Observable<ActionLogEntry[]> = this.select((s) => s.log.map(toLogEntry), []);
+
+  /** Premios tomados por el jugador (de 0 a 6). MB-02 alimenta `PlayerProfile`. */
+  readonly myPrizesTaken$: Observable<number> = this.select((s) => s.you.prizes.taken, 0);
+
+  /** Premios tomados por el rival (de 0 a 6). MB-02 alimenta `PlayerProfile`. */
+  readonly opponentPrizesTaken$: Observable<number> = this.select((s) => s.opponent.prizes.taken, 0);
+
+  /**
+   * Turno actual con número y fase. `null` antes del primer frame del WS.
+   * MB-02 lo usa para armar el chip "Turno N · FASE" del side panel.
+   */
+  readonly currentTurn$: Observable<{ turnNumber: number; phase: TurnPhaseName } | null> = this.select(
+    (s) => ({ turnNumber: s.currentTurn.turnNumber, phase: s.currentTurn.phase }),
+    null,
+  );
 
   constructor() {
     // Entregable 2: cada rechazo del backend dispara un toast de error.

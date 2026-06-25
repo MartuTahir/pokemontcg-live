@@ -77,8 +77,8 @@
         <app-hp-bar
           class="match-board__hp"
           data-testid="match-board-opponent-hp"
-          [current]="opponentHpCurrent"
-          [max]="opponentHpMax"
+          [current]="opponentHpCurrent()"
+          [max]="opponentHpMax()"
         />
       </div>
     </div>
@@ -92,7 +92,8 @@
         data-slot="opponent-profile"
         [username]="opponentUsername"
         variant="opponent"
-        [prizesTaken]="opponentPrizesTaken"
+        [prizesTaken]="opponentPrizesTaken()"
+        [handCount]="opponentHandCount()"
       />
       <div class="match-board__slot match-board__slot--pile" data-slot="opponent-prizes">
         <gba-slot-empty ariaLabel="Premios del rival" />
@@ -117,7 +118,7 @@
         data-slot="player-profile"
         [username]="playerUsername"
         variant="player"
-        [prizesTaken]="playerPrizesTaken"
+        [prizesTaken]="playerPrizesTaken()"
       />
     </div>
 
@@ -130,8 +131,8 @@
         <app-hp-bar
           class="match-board__hp"
           data-testid="match-board-player-hp"
-          [current]="playerHpCurrent"
-          [max]="playerHpMax"
+          [current]="playerHpCurrent()"
+          [max]="playerHpMax()"
         />
         <div
           class="match-board__slot match-board__slot--active match-board__target-slot"
@@ -239,11 +240,11 @@
         <span
           class="match-board__turn-chip"
           data-testid="match-board-turn-chip"
-        >{{ turnLabel }}</span>
+        >{{ turnLabel() }}</span>
         <gba-button
           variant="primary"
-          [disabled]="true"
-          hint="Esperando datos del combate"
+          [disabled]="!isMyTurn()"
+          [hint]="isMyTurn() ? '' : 'Esperando tu turno'"
         >Finalizar</gba-button>
       </header>
 

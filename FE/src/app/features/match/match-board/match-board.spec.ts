@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 
 import { PlayerActionService } from '../application/player-action.service';
 import {
@@ -11,11 +11,12 @@ import {
 } from '../application/commands';
 import { BOARD_EMPTY_FIXTURE } from './board.empty.fixture';
 import { BOARD_MIDGAME_FIXTURE } from './board.midgame.fixture';
-import type { CardView } from './board.models';
+import type { CardView, PokemonSlotView } from './board.models';
 import { MatchBoard, buildHandCommand } from './match-board';
 import { MatchBoardFacadeService } from './match-board.facade';
 import { PointerCoarseDetector } from './player-hand/pointer-coarse-detector';
 import type { SlotId } from './target-slot';
+import type { TurnPhaseName } from '../domain/match-state';
 
 function makeCard(overrides: Partial<CardView> = {}): CardView {
   return {
@@ -35,6 +36,22 @@ function makeCard(overrides: Partial<CardView> = {}): CardView {
 class StubFacade {
   readonly myHand$ = new BehaviorSubject<CardView[]>([]);
   readonly isMyTurn$ = new BehaviorSubject<boolean>(true);
+  readonly myActivePokemon$ = new BehaviorSubject<PokemonSlotView | null>(null);
+  readonly opponentActivePokemon$ = new BehaviorSubject<PokemonSlotView | null>(null);
+  readonly myPrizesTaken$ = new BehaviorSubject<number>(0);
+  readonly opponentPrizesTaken$ = new BehaviorSubject<number>(0);
+  readonly opponentHandCount$ = new BehaviorSubject<number>(0);
+  readonly currentTurn$ = new BehaviorSubject<{
+    turnNumber: number;
+    phase: TurnPhaseName;
+  } | null>(null);
+  readonly matchStatus$ = of('WAITING' as const);
+  readonly isMatchFinished$ = of(false);
+  readonly matchOutcome$ = of(null);
+  readonly matchEndReason$ = of(null);
+  readonly actionLog$ = of([]);
+  readonly myBench$ = of([]);
+  readonly myPrizeCount$ = of(0);
   readonly leaveMatch = jasmine.createSpy('leaveMatch');
 }
 
@@ -52,7 +69,7 @@ class FakeCoarseDetector {
   readonly isCoarse = this._isCoarse.asReadonly();
 }
 
-describe('MatchBoard (MB-01 + MB-03)', () => {
+describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
   let fixture: ComponentFixture<MatchBoard>;
   let facade: StubFacade;
   let actions: StubPlayerActions;
@@ -204,6 +221,21 @@ describe('MatchBoard (MB-01 + MB-03)', () => {
     fixture.detectChanges();
     expect(cancelled).toBe(1);
     expect(event.defaultPrevented).toBeTrue();
+  });
+
+  // ---------------------------------------------------------------------------
+  // MB-02 — Datos del facade (turno, HP, premios).
+  // ---------------------------------------------------------------------------
+
+  it('muestra "—" en el chip de turno antes del primer frame del WS', () => {
+    const chip = el('match-board-turn-chip');
+    expect(chip?.textContent?.trim()).toBe('—');
+  });
+
+  it('muestra "Turno N · FASE" cuando el facade emite currentTurn', () => {
+    facade.currentTurn$.next({ turnNumber: 3, phase: 'MAIN' });
+    fixture.detectChanges();
+    expect(el('match-board-turn-chip')?.textContent?.trim()).toBe('Turno 3 · MAIN');
   });
 
   // ---------------------------------------------------------------------------

@@ -25,8 +25,8 @@ import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-ta
 import type { MatchState } from '../domain/match-state';
 import type { CardView } from './board.models';
 import { CardPreview } from './card-preview/card-preview';
-import { MatchHpBar } from './hp-bar/hp-bar';
 import { MatchBoardFacadeService } from './match-board.facade';
+import { MatchHpBar } from './hp-bar/hp-bar';
 import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
 import { MatchPlayerProfile } from './player-profile/player-profile';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
@@ -43,14 +43,14 @@ import {
 } from './target-slot';
 
 /**
- * MB-03 — Tablero del match con la mano del jugador conectada al facade y a
- * los commands del engine.
+ * MB-02 + MB-03 — Tablero conectado al stream del WebSocket.
  *
  * Render visual de un `MatchState` ya filtrado por perspectiva por el
- * `MatchStateService` (#217). Esta pieza no toca WebSocket — el dispatch de
- * acciones lo encapsula `PlayerActionService` (#315) y los streams vienen
- * del `MatchBoardFacadeService` (#307). El tablero solo:
+ * `MatchStateService` (#217). Esta pieza no toca WebSocket — los streams
+ * vienen del `MatchBoardFacadeService` (#307) y el dispatch de acciones
+ * lo encapsula `PlayerActionService` (#315). El tablero:
  *  - Pinta zonas (RF-01) siguiendo el north-star.
+ *  - Lee HP / premios / turno / mano desde el facade.
  *  - Renderiza la mano y traduce drop/tap → command.
  */
 @Component({
@@ -236,20 +236,27 @@ export class MatchBoard {
     this.actions.dispatch(command);
   }
 
-  // TODO(MB-04): consumir username + prizes desde `state()` cuando MB-04
-  // enchufe perfiles reales. Por ahora los dos perfiles muestran datos demo
-  // para validar el layout visualmente.
+  // ---------------------------------------------------------------------------
+  // Datos de perfil / HP / turno desde el facade (MB-02 #329).
+  // ---------------------------------------------------------------------------
+
+  // TODO(#328): reemplazar por myUsername$/opponentUsername$ del facade
+  // cuando el BE incluya los nombres en MatchStateDto.
   protected readonly playerUsername = 'Tú';
   protected readonly opponentUsername = 'Rival';
-  protected readonly playerPrizesTaken = 0;
-  protected readonly opponentPrizesTaken = 0;
 
-  // TODO(MB-04): leer current/max desde `state.you.active.card.hp` y los
-  // damage counters cuando aterricen los datos reales.
-  protected readonly playerHpCurrent = 70;
-  protected readonly playerHpMax = 70;
-  protected readonly opponentHpCurrent = 90;
-  protected readonly opponentHpMax = 90;
+  private readonly myActive = toSignal(this.facade.myActivePokemon$, { initialValue: null });
+  private readonly opponentActive = toSignal(this.facade.opponentActivePokemon$, { initialValue: null });
+  private readonly currentTurnData = toSignal(this.facade.currentTurn$, { initialValue: null });
+
+  protected readonly playerPrizesTaken = toSignal(this.facade.myPrizesTaken$, { initialValue: 0 });
+  protected readonly opponentPrizesTaken = toSignal(this.facade.opponentPrizesTaken$, { initialValue: 0 });
+  protected readonly opponentHandCount = toSignal(this.facade.opponentHandCount$, { initialValue: 0 });
+
+  protected readonly playerHpCurrent = computed(() => this.myActive()?.currentHp ?? 0);
+  protected readonly playerHpMax = computed(() => this.myActive()?.maxHp ?? 0);
+  protected readonly opponentHpCurrent = computed(() => this.opponentActive()?.currentHp ?? 0);
+  protected readonly opponentHpMax = computed(() => this.opponentActive()?.maxHp ?? 0);
 
   // ---------------------------------------------------------------------------
   // Side panel — tabs Registro/Chat.
@@ -266,9 +273,10 @@ export class MatchBoard {
     }
   }
 
-  // TODO(MB-07): leer turno + fase desde `state.currentTurn` cuando el stream
-  // esté enchufado.
-  protected readonly turnLabel = 'Turno 1 · DRAW';
+  protected readonly turnLabel = computed(() => {
+    const turn = this.currentTurnData();
+    return turn ? `Turno ${turn.turnNumber} · ${turn.phase}` : '—';
+  });
 
   closePreview(): void {
     this.previewCard.set(null);
