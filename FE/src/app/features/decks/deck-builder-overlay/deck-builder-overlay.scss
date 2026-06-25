@@ -1,36 +1,22 @@
-// FD-20 — Cero HEX literales: todo color vía var(--token) del design system.
-// Estructura espejada de pokedex-overlay.scss (tabs afuera + panel box).
+// FD-20 / #281 — Cero HEX literales: todo color vía var(--token) del design system.
 
 :host {
   display: contents;
 }
 
 .deck-builder-overlay {
-  // Tabs por encima del panel; el panel sube 2px para fundir su borde
-  // superior con la pestaña activa (mismo truco que pokédex/matchmaking).
-  &__tabs {
-    display: block;
-    position: relative;
-    z-index: 1;
-    --gba-tabs-estante: transparent;
-  }
-
+  // Panel principal: contenedor de toda la UI del builder.
   &__panel {
     display: flex;
     flex-direction: column;
     position: relative;
-    margin-top: -2px;
-    // Altura FIJA para que las pestañas Catálogo y Mi mazo tengan siempre el
-    // mismo tamaño al alternar (no se estira ni encoge según el contenido).
-    height: 52vh;
-    min-height: 280px;
+    height: 56vh;
+    min-height: 300px;
     font-family: var(--font-sans);
     color: var(--box-ink);
   }
 
-  // × fusionado al surface del panel. Mismo margen al borde (var(--space-4))
-  // que el padding del box, así sobra lo mismo entre el × y el borde derecho/
-  // superior que entre la barra de búsqueda y el borde izquierdo/superior.
+  // × anclado al surface del panel.
   &__close {
     position: absolute;
     top: var(--space-4);
@@ -61,31 +47,73 @@
     justify-content: center;
   }
 
-  // --- Catálogo ---
-  // Sin padding lateral propio: el viewport ocupa de borde a borde del box
-  // (respetando solo el padding del box a izquierda/arriba). El × no estorba
-  // porque solo la barra de búsqueda (arriba) le deja lugar.
-  &__catalog {
+  // --- Layout split: catálogo | mazo ---
+  // Por defecto apilado (mobile); en pantallas anchas, lado a lado.
+  &__layout {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
+    gap: var(--space-3);
+
+    @media (min-width: 520px) {
+      flex-direction: row;
+    }
+  }
+
+  // Panel izquierdo (catálogo) — 3 fracciones vs 2 del derecho.
+  &__pane-catalog {
+    display: flex;
+    flex-direction: column;
+    flex: 3;
+    min-height: 0;
     gap: var(--space-2);
+
+    @media (max-width: 519px) {
+      flex: none;
+      height: 50%;
+    }
+  }
+
+  // Panel derecho (mazo en construcción).
+  &__pane-draft {
+    display: flex;
+    flex-direction: column;
+    flex: 2;
+    min-height: 0;
+    gap: var(--space-2);
+    border-left: none;
+    padding-left: 0;
+
+    @media (min-width: 520px) {
+      border-left: 1px solid var(--separator);
+      padding-left: var(--space-3);
+    }
+
+    @media (max-width: 519px) {
+      flex: none;
+      height: 50%;
+    }
+  }
+
+  // --- Catálogo ---
+  &__catalog-filters {
+    // Reserva espacio para el × (44px) en la misma fila del search.
+    padding-right: calc(44px + var(--space-2));
+    flex-shrink: 0;
   }
 
   &__search {
-    // Mismo alto que el × (44px) y 2px de aire hasta él, para que queden
-    // alineados arriba y el × no tape la barra al pasar el cursor.
-    align-self: flex-start;
-    width: calc(100% - 44px - 2px);
+    width: 100%;
     background: var(--box-bg-top);
     border: 2px solid var(--box-border);
     border-radius: var(--radius-btn);
     color: var(--box-ink);
     font-family: var(--font-sans);
     font-size: 12px;
-    min-height: 44px;
+    min-height: 30px;
     padding: 0 var(--space-2);
+    box-sizing: border-box;
 
     &::placeholder {
       color: var(--ink-faint);
@@ -104,21 +132,13 @@
     border-radius: var(--radius-box);
   }
 
-  // 3 columnas que ocupan todo el ancho del viewport (sin columna vacía a la
-  // derecha). El padding horizontal es mínimo (var(--space-1)) para que las
-  // cartas casi toquen el borde/scroll; el alto de fila lo fija el componente
-  // (rowHeight) para que la carta entre completa sin espacio sobrante.
   &__row {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     grid-auto-rows: 1fr;
-    column-gap: var(--space-3);
+    column-gap: var(--space-2);
     box-sizing: border-box;
-    // Padding vertical de 1/4 del gap de columnas a cada lado → entre dos filas
-    // quedan 6px de separación (la mitad del gap horizontal de 12px) y la
-    // primera fila tiene un respiro mínimo contra el borde del viewport. Las
-    // celdas se estiran al alto restante, así no se superponen.
-    padding: calc(var(--space-3) / 4) var(--space-1);
+    padding: calc(var(--space-2) / 2) var(--space-1);
   }
 
   &__cell {
@@ -126,21 +146,12 @@
     min-width: 0;
   }
 
-  // --- Mazo en construcción ---
-  &__draft {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-    gap: var(--space-2);
-  }
-
+  // --- Panel de mazo ---
   &__draft-head {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    // Deja libre el × (44px) + 2px de aire, igual que la barra de búsqueda.
-    padding-right: 46px;
+    flex-shrink: 0;
   }
 
   &__name {
@@ -227,6 +238,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+    flex-shrink: 0;
   }
 
   &__violation {
@@ -242,6 +254,7 @@
     color: var(--color-success);
     text-align: center;
     margin: 0;
+    flex-shrink: 0;
   }
 
   &__status {

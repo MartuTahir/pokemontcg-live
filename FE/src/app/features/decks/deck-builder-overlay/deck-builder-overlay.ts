@@ -22,7 +22,6 @@ import { DeckInvalidError, type DeckViolation } from '../../../shared/models/dec
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaModal } from '../../../shared/ui-gba/gba-modal/gba-modal';
-import { GbaTabs } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import { AddCardCommand, RemoveCardCommand, UndoRedoStack } from '../domain/deck-commands';
 import {
   canAddCopy,
@@ -36,22 +35,14 @@ import {
 
 const SET = 'xy1';
 const PAGE_SIZE = 100;
-// Catálogo en grilla de 3 columnas. El alto de cada fila se calcula según el
-// ancho real del viewport (updateRowHeight) para que la carta entre completa
-// (proporción 5:7, sin recorte) y no sobre espacio entre la última fila y la
-// barra de scroll, en cualquier tamaño de ventana.
-// 3 columnas con alto de fila FIJO (mismo patrón que la pókedex storage tab):
-// las celdas se estiran para llenar la fila, así todas las cartas miden igual y
-// nunca se superponen. 260px = alto de una carta a 3 columnas en el modal de
-// 560px (arte 5:7 + nombre + paddings) con margen + 6px de separación entre
-// filas. El modal está topeado en 560px, así que la carta nunca supera este
-// alto y no hay superposición en ninguna pantalla.
+// Catálogo en grilla de 3 columnas dentro del panel izquierdo (~55% del modal).
+// ROW_HEIGHT_PX calibrado para ese ancho menor: art 5:7 + nombre + padding.
 const COLS = 3;
-const ROW_HEIGHT_PX = 260;
+const ROW_HEIGHT_PX = 200;
 
 @Component({
   selector: 'app-deck-builder-overlay',
-  imports: [ScrollingModule, CardCell, GbaBox, GbaButton, GbaModal, GbaTabs],
+  imports: [ScrollingModule, CardCell, GbaBox, GbaButton, GbaModal],
   templateUrl: './deck-builder-overlay.html',
   styleUrl: './deck-builder-overlay.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,7 +64,7 @@ export class DeckBuilderOverlay {
   protected readonly error = signal(false);
   private readonly allCards = signal<readonly Card[]>([]);
 
-  // filtro de búsqueda
+  // búsqueda
   protected readonly query = signal('');
 
   // draft
@@ -121,21 +112,7 @@ export class DeckBuilderOverlay {
   // confirmación al cerrar con cambios sin guardar
   protected readonly confirmingClose = signal(false);
 
-  // pestañas (mismo patrón que pokedex-overlay)
-  protected readonly activeTab = signal<'catalog' | 'deck'>('catalog');
-
-  protected readonly tabs = computed(() => [
-    { id: 'catalog', label: 'Catálogo' },
-    { id: 'deck', label: `Mi mazo · ${this.total()}/${this.deckSize}` },
-  ]);
-
-  protected selectTab(id: string): void {
-    if (id === 'catalog' || id === 'deck') {
-      this.activeTab.set(id);
-    }
-  }
-
-  // virtual scroll — misma técnica que Pokédex storage tab (FD-19)
+  // virtual scroll
   protected readonly filtered = computed(() => {
     const q = this.query().trim().toLowerCase();
     return this.allCards().filter(
@@ -181,9 +158,6 @@ export class DeckBuilderOverlay {
     if (this.total() >= this.deckSize) {
       return;
     }
-    // Tope duro RF-04: clava el conteo en 4 copias por nombre (la Energía
-    // Básica no tiene límite). Sin esto el draft dejaba pasar a la 5ª y recién
-    // la marcaba como violación; ahora el tap de más directamente no agrega.
     if (!canAddCopy(this.lines(), card)) {
       return;
     }
@@ -193,9 +167,12 @@ export class DeckBuilderOverlay {
     this.saved.set(false);
   }
 
-  /** `true` si `card` ya llegó al tope de 4 copias por nombre (Energía Básica nunca). */
   protected atCopyLimit(card: Card): boolean {
     return !canAddCopy(this.lines(), card);
+  }
+
+  protected atDeckLimit(): boolean {
+    return this.total() >= this.deckSize;
   }
 
   protected removeCard(card: Card): void {
@@ -283,7 +260,6 @@ export class DeckBuilderOverlay {
       });
   }
 
-  /** Hydrates the draft from an existing deck before updating it. */
   private loadDeck(id: number): void {
     this.deckService
       .get(id)
@@ -300,7 +276,6 @@ export class DeckBuilderOverlay {
           this.stack.reset();
           this.syncUndoRedo();
           this.serverViolations.set([]);
-          this.activeTab.set('deck');
         },
         error: () => this.error.set(true),
       });
