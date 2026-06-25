@@ -8,12 +8,13 @@
 
 /**
  * Match lifecycle status. Mirrors the backend `MatchStatus` enum
- * (WAITING -> SETUP -> IN_PROGRESS -> FINISHED).
+ * (WAITING -> SETUP -> ACTIVE -> FINISHED). El setup se auto-ejecuta en el join
+ * (#319), así que en la práctica el match salta de WAITING directo a ACTIVE.
  */
 export const MATCH_STATUSES = [
   'WAITING',
   'SETUP',
-  'IN_PROGRESS',
+  'ACTIVE',
   'FINISHED',
 ] as const;
 

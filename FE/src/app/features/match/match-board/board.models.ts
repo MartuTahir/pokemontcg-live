@@ -9,9 +9,9 @@ import type { MatchStatusName } from '../domain/match-state';
 
 /**
  * Estado de alto nivel de la partida que el tablero consume. Alias del
- * `MatchStatusName` del dominio (`WAITING | SETUP | ACTIVE | FINISHED`) — NO
- * confundir con el `MatchStatus` de `shared/models/match.model.ts`, que es el
- * contrato del lobby (usa `IN_PROGRESS`).
+ * `MatchStatusName` del dominio (`WAITING | SETUP | ACTIVE | FINISHED`). El
+ * `MatchStatus` de `shared/models/match.model.ts` es el contrato del lobby:
+ * mismo set de estados, pero solo `id` + `status` (sin tablero).
  */
 export type MatchStatus = MatchStatusName;
 

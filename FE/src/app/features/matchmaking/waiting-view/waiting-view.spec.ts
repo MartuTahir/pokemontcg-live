@@ -76,6 +76,21 @@ describe('WaitingView (FD-21)', () => {
     expect(spyEvent).toHaveBeenCalledOnceWith(42);
   }));
 
+  it('emite setupReady cuando el state salta directo a ACTIVE (auto-setup #319)', fakeAsync(() => {
+    const state$ = new Subject<MatchState>();
+    const spy = mockMatches([], state$);
+    mount(spy, 42);
+
+    const spyEvent = jasmine.createSpy('setupReady');
+    fixture.componentInstance.setupReady.subscribe(spyEvent);
+
+    tick();
+    state$.next({ id: 42, status: 'ACTIVE' });
+    fixture.detectChanges();
+
+    expect(spyEvent).toHaveBeenCalledOnceWith(42);
+  }));
+
   it('no emite setupReady mientras el state es WAITING', fakeAsync(() => {
     const state$ = new Subject<MatchState>();
     const spy = mockMatches([], state$);

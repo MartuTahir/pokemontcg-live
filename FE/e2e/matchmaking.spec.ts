@@ -44,7 +44,8 @@ test.describe('Matchmaking (FD-21)', () => {
       await p2.page.getByTestId('create-confirm').getByRole('button').click();
 
       // P1, mientras tanto, debe navegar al tablero cuando el polling detecta
-      // que la mesa pasó a SETUP.
+      // que la mesa dejó de estar WAITING (con el auto-setup de #319 salta
+      // directo a ACTIVE, sin un SETUP observable).
       await expect(p1.page).toHaveURL(/\/match\/\d+$/, { timeout: 15_000 });
     } finally {
       await p1.context.close();
