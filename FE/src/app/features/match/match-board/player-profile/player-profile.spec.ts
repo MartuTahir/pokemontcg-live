@@ -65,4 +65,37 @@ describe('MatchPlayerProfile (MB-01)', () => {
       'Premios ganados: 3 de 6',
     );
   });
+
+  it('no muestra el contador de mano cuando handCount es null (jugador propio)', () => {
+    mountWith('Ash', 'player');
+    expect(el('player-profile-hand-count')).toBeNull();
+  });
+
+  it('muestra el contador de mano del rival cuando handCount no es null', () => {
+    TestBed.configureTestingModule({ imports: [MatchPlayerProfile] });
+    fixture = TestBed.createComponent(MatchPlayerProfile);
+    fixture.componentRef.setInput('username', 'Misty');
+    fixture.componentRef.setInput('variant', 'opponent');
+    fixture.componentRef.setInput('handCount', 4);
+    fixture.detectChanges();
+
+    const badge = el('player-profile-hand-count');
+    expect(badge).not.toBeNull();
+    expect(badge?.textContent?.trim()).toBe('MANO: 4');
+    expect(badge?.getAttribute('aria-label')).toBe('Cartas en mano del rival: 4');
+  });
+
+  it('actualiza el contador de mano reactivamente', () => {
+    TestBed.configureTestingModule({ imports: [MatchPlayerProfile] });
+    fixture = TestBed.createComponent(MatchPlayerProfile);
+    fixture.componentRef.setInput('username', 'Misty');
+    fixture.componentRef.setInput('variant', 'opponent');
+    fixture.componentRef.setInput('handCount', 4);
+    fixture.detectChanges();
+
+    fixture.componentRef.setInput('handCount', 2);
+    fixture.detectChanges();
+
+    expect(el('player-profile-hand-count')?.textContent?.trim()).toBe('MANO: 2');
+  });
 });
