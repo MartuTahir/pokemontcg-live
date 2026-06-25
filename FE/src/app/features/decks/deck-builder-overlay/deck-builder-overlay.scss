@@ -46,42 +46,41 @@
   }
 
   // --- Layout split: catálogo | mazo ---
-  // Altura explícita aquí porque gba-box (:host display:block) impide
-  // que flex:1 en un hijo herede altura del panel.
+  // CSS Grid con minmax(0, Nfr) garantiza proporciones 2:1 ignorando
+  // el min-content de CDK viewport y los botones del mazo, que rompían
+  // el ratio cuando se usaba flexbox puro (flex:2/flex:1).
   &__layout {
-    display: flex;
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     gap: var(--space-3);
     height: 50vh;
     min-height: 280px;
 
     @media (max-width: 519px) {
-      flex-direction: column;
+      grid-template-columns: 1fr;
+      grid-template-rows: 55% 45%;
       height: 65vh;
       min-height: 400px;
     }
   }
 
-  // Panel izquierdo (catálogo) — 2/3 del ancho; el mazo ocupa 1/3.
+  // Panel izquierdo (catálogo) — ocupa el track 2fr.
   &__pane-catalog {
     display: flex;
     flex-direction: column;
-    flex: 2;
+    min-width: 0;
     min-height: 0;
+    overflow: hidden;
     gap: var(--space-2);
-
-    @media (max-width: 519px) {
-      flex: none;
-      height: 55%;
-    }
   }
 
-  // Panel derecho (mazo en construcción) — columna angosta de 1/3.
+  // Panel derecho (mazo en construcción) — ocupa el track 1fr.
   &__pane-draft {
     display: flex;
     flex-direction: column;
-    flex: 1;
+    min-width: 0;
     min-height: 0;
+    overflow: hidden;
     gap: var(--space-2);
     border-left: none;
     padding-left: 0;
@@ -89,11 +88,6 @@
     @media (min-width: 520px) {
       border-left: 1px solid var(--separator);
       padding-left: var(--space-3);
-    }
-
-    @media (max-width: 519px) {
-      flex: none;
-      height: 45%;
     }
   }
 
