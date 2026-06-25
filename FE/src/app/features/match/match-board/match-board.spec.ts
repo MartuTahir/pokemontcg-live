@@ -28,11 +28,12 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   myHand$: of([]),
   myActivePokemon$: of(null),
   myBench$: of([]),
-  myPrizeCount$: of(0),
+  myPrizeCount$: of(6),
   myPrizesTaken$: of(0),
   opponentActivePokemon$: of(null),
   opponentBench$: of([]),
   opponentHandCount$: of(0),
+  opponentPrizeCount$: of(6),
   opponentPrizesTaken$: of(0),
   isMyTurn$: of(false),
   matchStatus$: of('WAITING'),
@@ -68,6 +69,8 @@ class StubFacade {
   readonly myPrizesTaken$ = new BehaviorSubject<number>(0);
   readonly opponentPrizesTaken$ = new BehaviorSubject<number>(0);
   readonly opponentHandCount$ = new BehaviorSubject<number>(0);
+  readonly myPrizeCount$ = new BehaviorSubject<number>(6);
+  readonly opponentPrizeCount$ = new BehaviorSubject<number>(6);
   readonly currentTurn$ = new BehaviorSubject<{
     turnNumber: number;
     phase: TurnPhaseName;
@@ -78,7 +81,6 @@ class StubFacade {
   readonly matchEndReason$ = of(null);
   readonly actionLog$ = of([]);
   readonly myBench$ = of([]);
-  readonly myPrizeCount$ = of(0);
   readonly leaveMatch = jasmine.createSpy('leaveMatch');
 }
 
@@ -413,6 +415,26 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     expect(fixture.componentInstance.sidePanelOpen()).toBeFalse();
     fixture.componentInstance.toggleSidePanel();
     expect(fixture.componentInstance.sidePanelOpen()).toBeTrue();
+  });
+
+  // ---------------------------------------------------------------------------
+  // Zona de premios (MB-09 #310)
+  // ---------------------------------------------------------------------------
+
+  it('renderiza la zona de premios del jugador con el remaining del facade', () => {
+    facade.myPrizeCount$.next(4);
+    fixture.detectChanges();
+    const zone = el('match-board-player-prizes');
+    expect(zone).not.toBeNull();
+    expect(zone?.dataset['remaining']).toBe('4');
+  });
+
+  it('renderiza la zona de premios del rival con el remaining del facade', () => {
+    facade.opponentPrizeCount$.next(2);
+    fixture.detectChanges();
+    const zone = el('match-board-opponent-prizes');
+    expect(zone).not.toBeNull();
+    expect(zone?.dataset['remaining']).toBe('2');
   });
 });
 

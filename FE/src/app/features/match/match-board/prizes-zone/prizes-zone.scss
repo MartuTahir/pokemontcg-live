@@ -1,0 +1,128 @@
+// MB-09 — Zona de premios face-down (6 slots) con reveal animado al ganar
+// uno. Usa solo tokens del DS GBA — cero hex literales.
+
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.prizes-zone__grid {
+  display: grid;
+  // 3 columnas × 2 filas — entra cómodo en el flanco del board.
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: var(--space-1);
+  width: 100%;
+  height: 100%;
+}
+
+// El espejo del rival invierte el orden visual: el primer slot tomado queda
+// más cerca del centro del tablero para que ambos jugadores vean su propio
+// "primer premio" en la misma posición relativa.
+.prizes-zone__grid--mirror {
+  direction: rtl;
+}
+
+.prizes-zone__slot {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  border-radius: var(--radius-btn);
+  // Container 3D para que el flip de las dos caras se vea natural.
+  perspective: 600px;
+  transform-style: preserve-3d;
+  overflow: visible;
+}
+
+.prizes-zone__face {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-btn);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;
+  transition: transform 320ms ease-out, opacity 200ms ease-out;
+  box-sizing: border-box;
+}
+
+// Cara boca abajo: degradado azul GBA con un "pip" central que evoca un
+// dorso de carta sin necesitar sprite.
+.prizes-zone__face--back {
+  background: linear-gradient(
+    180deg,
+    var(--board-card-back-top),
+    var(--board-card-back-bottom)
+  );
+  border: 2px solid var(--box-border);
+  box-shadow:
+    inset 0 0 0 1px var(--box-inner-border),
+    0 2px 0 var(--box-shadow-hard);
+}
+
+// Cara vacía (premio reclamado): marco sutil + check dorado para confirmar.
+.prizes-zone__face--empty {
+  background: transparent;
+  border: 2px dashed var(--ink-faint);
+  opacity: 0;
+  transform: rotateY(180deg);
+}
+
+.prizes-zone__pip {
+  display: block;
+  width: 38%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--prize-pip-gold);
+  border: 2px solid var(--box-border);
+  box-shadow: inset 0 -2px 0 var(--box-shadow-hard);
+}
+
+.prizes-zone__check {
+  font-family: var(--font-pixel);
+  font-size: clamp(14px, 2.2vw, 22px);
+  color: var(--accent-gold);
+  text-shadow: 0 1px 0 var(--box-shadow-hard);
+}
+
+// --- Estados ---------------------------------------------------------------
+
+// Premio reclamado: la cara back desaparece, la empty aparece.
+.prizes-zone__slot--taken .prizes-zone__face--back {
+  opacity: 0;
+  transform: rotateY(-180deg);
+}
+
+.prizes-zone__slot--taken .prizes-zone__face--empty {
+  opacity: 1;
+  transform: rotateY(0);
+}
+
+// Mientras dura el flip damos un pulso dorado al borde para que se note.
+.prizes-zone__slot--flipping {
+  animation: prizes-zone-pulse 480ms ease-out;
+}
+
+@keyframes prizes-zone-pulse {
+  0% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  50% {
+    transform: scale(1.08);
+    filter: drop-shadow(0 0 8px var(--accent-gold));
+  }
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prizes-zone__face,
+  .prizes-zone__slot--flipping {
+    transition: none;
+    animation: none;
+  }
+}

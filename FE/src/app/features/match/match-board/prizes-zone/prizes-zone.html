@@ -1,0 +1,21 @@
+<div class="prizes-zone__grid" [class.prizes-zone__grid--mirror]="mirror()">
+  @for (i of slots; track i) {
+    <div
+      class="prizes-zone__slot"
+      role="listitem"
+      [class.prizes-zone__slot--face-down]="isFaceDown(i)"
+      [class.prizes-zone__slot--taken]="isTaken(i)"
+      [class.prizes-zone__slot--flipping]="isFlipping(i)"
+      [attr.data-prize-index]="i"
+      [attr.data-state]="isFaceDown(i) ? 'face-down' : 'taken'"
+      [attr.aria-label]="isFaceDown(i) ? 'Premio sin reclamar' : 'Premio ya reclamado'"
+    >
+      <div class="prizes-zone__face prizes-zone__face--back" aria-hidden="true">
+        <span class="prizes-zone__pip"></span>
+      </div>
+      <div class="prizes-zone__face prizes-zone__face--empty" aria-hidden="true">
+        <span class="prizes-zone__check">✓</span>
+      </div>
+    </div>
+  }
+</div>

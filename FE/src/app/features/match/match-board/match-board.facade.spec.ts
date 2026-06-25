@@ -71,6 +71,7 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     expect(latest(facade.actionLog$)).toEqual([]);
     expect(latest(facade.myPrizesTaken$)).toBe(0);
     expect(latest(facade.opponentPrizesTaken$)).toBe(0);
+    expect(latest(facade.opponentPrizeCount$)).toBe(0);
     expect(latest(facade.currentTurn$)).toBeNull();
   });
 
@@ -91,6 +92,7 @@ describe('MatchBoardFacadeService (MB-07)', () => {
 
     expect(latest(facade.myBench$).length).toBe(2);
     expect(latest(facade.myPrizeCount$)).toBe(4);
+    expect(latest(facade.opponentPrizeCount$)).toBe(5);
     expect(latest(facade.opponentActivePokemon$)!.card.name).toBe('Squirtle');
     expect(latest(facade.opponentBench$).length).toBe(1);
     expect(latest(facade.opponentHandCount$)).toBe(4);

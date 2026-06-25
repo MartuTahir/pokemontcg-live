@@ -57,6 +57,10 @@ export class MatchBoardFacadeService {
     [],
   );
   readonly myPrizeCount$: Observable<number> = this.select((s) => s.you.prizes.remaining, 0);
+  readonly opponentPrizeCount$: Observable<number> = this.select(
+    (s) => s.opponent.prizes.remaining,
+    0,
+  );
 
   readonly opponentActivePokemon$: Observable<PokemonSlotView | null> = this.select(
     (s) => toSlotView(s.opponent.active),
