@@ -183,7 +183,6 @@ export class DeckBuilderOverlay {
         this.syncUndoRedo();
         if (id !== null) {
           this.bridge.closeDeckBuilder();
-          this.bridge.openPokedex('decks');
           return;
         }
         this.confirmWithServer(detail.id);

@@ -25,6 +25,9 @@ export interface DialogPayload {
 /** How the matchmaking overlay (FD-21) should open. */
 export type MatchmakingMode = 'browse' | 'create';
 
+/** Overlay that should reopen when the deck builder closes. */
+export type DeckBuilderReturnTo = 'matchmaking' | 'pokedex' | null;
+
 /** Pokédex section selected when the overlay opens. */
 export type PokedexTab = 'profile' | 'storage' | 'decks';
 
@@ -70,6 +73,10 @@ export class GameBridge {
 
   /** Deck being edited by the builder; null means create a new deck. */
   private readonly _deckBuilderId = signal<number | null>(null);
+
+  /** Overlay to reopen when the deck builder closes (null = return to overworld). */
+  private readonly _deckBuilderReturnTo = signal<DeckBuilderReturnTo>(null);
+  readonly deckBuilderReturnTo = this._deckBuilderReturnTo.asReadonly();
   readonly deckBuilderId = this._deckBuilderId.asReadonly();
 
   /** Whether the in-game settings menu (gear / ESC) is open. */
@@ -131,8 +138,9 @@ export class GameBridge {
   }
 
   /** Nurse NPC: ask the UI to open the deck builder. */
-  openDeckBuilder(deckId: number | null = null): void {
+  openDeckBuilder(deckId: number | null = null, returnTo: DeckBuilderReturnTo = null): void {
     this._deckBuilderId.set(deckId);
+    this._deckBuilderReturnTo.set(returnTo);
     this._deckBuilderOpen.set(true);
   }
 
@@ -158,10 +166,17 @@ export class GameBridge {
     this._matchmaking.set(null);
   }
 
-  /** UI closed the deck builder overlay. */
+  /** UI closed the deck builder overlay. Reopens the return-to overlay if set. */
   closeDeckBuilder(): void {
+    const returnTo = this._deckBuilderReturnTo();
     this._deckBuilderOpen.set(false);
     this._deckBuilderId.set(null);
+    this._deckBuilderReturnTo.set(null);
+    if (returnTo === 'matchmaking') {
+      this.openMatchmaking('create');
+    } else if (returnTo === 'pokedex') {
+      this.openPokedex('decks');
+    }
   }
 
   /** Registers a handler called by `requestClose()` instead of `closeDeckBuilder()`. */
