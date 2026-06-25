@@ -307,6 +307,72 @@
   flex: 0 0 auto;
 }
 
+.match-board__target-slot {
+  position: relative;
+  border-radius: var(--radius-btn);
+  transition:
+    opacity 160ms ease-out,
+    filter 160ms ease-out,
+    transform 160ms ease-out;
+}
+
+.match-board__target-slot::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-1));
+  z-index: 4;
+  border: 2px solid transparent;
+  border-radius: var(--radius-box);
+  box-shadow: none;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 160ms ease-out,
+    border-color 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+
+.match-board__target-slot--valid {
+  z-index: 5;
+}
+
+.match-board__target-slot--valid::after {
+  border-color: var(--accent-gold);
+  box-shadow:
+    0 0 0 2px var(--box-bg-top),
+    0 0 0 4px var(--accent-yellow),
+    0 0 18px var(--accent-gold),
+    inset 0 0 0 1px var(--box-inner-border);
+  opacity: 1;
+  animation: match-board-target-pulse 960ms ease-in-out infinite alternate;
+}
+
+.match-board__target-slot--invalid {
+  opacity: 0.42;
+  filter: grayscale(0.45) saturate(0.65);
+}
+
+@keyframes match-board-target-pulse {
+  from {
+    transform: scale(0.98);
+  }
+
+  to {
+    transform: scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match-board__target-slot,
+  .match-board__target-slot::after {
+    transition: none;
+  }
+
+  .match-board__target-slot--valid::after {
+    animation: none;
+  }
+}
+
 .match-board__slot--pile {
   // Tamaño calculado para que dos pilas (mazo + descarte) quepan
   // side-by-side en el flanco horizontal con gap. ~10% más grande que

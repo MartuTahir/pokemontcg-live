@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  computed,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
@@ -9,6 +17,17 @@ import { CardPreview } from './card-preview/card-preview';
 import { MatchHpBar } from './hp-bar/hp-bar';
 import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
 import { MatchPlayerProfile } from './player-profile/player-profile';
+import {
+  activeSlotId,
+  benchSlotId,
+  BOARD_BENCH_INDEXES,
+  type BoardBenchIndex,
+  type BenchSlotId,
+  normalizeSlotIds,
+  type SlotId,
+  type TargetSlotState,
+  targetSlotState,
+} from './target-slot';
 
 /**
  * MB-01 — Layout estático del tablero (adelanto Ventana A, mocks).
@@ -44,8 +63,79 @@ export class MatchBoard {
   // distinguir "esperando primer frame" de "match terminado".
   readonly state = input<MatchState | null>(null);
 
+  readonly validTargets = input<readonly SlotId[]>([]);
+
+  readonly targetSelectionCancelled = output<void>();
+
+  protected readonly normalizedValidTargets = computed(() =>
+    normalizeSlotIds(this.validTargets()),
+  );
+
+  protected readonly targetHighlightsActive = computed(
+    () => this.normalizedValidTargets().length > 0,
+  );
+
+  protected readonly validTargetSet = computed(
+    () => new Set<SlotId>(this.normalizedValidTargets()),
+  );
+
   /** Índices fijos de la Banca (RF-01: hasta 5 slots por jugador). */
-  protected readonly benchSlots = [0, 1, 2, 3, 4] as const;
+  protected readonly benchSlots = BOARD_BENCH_INDEXES;
+
+  protected readonly playerActiveSlotId = activeSlotId('player');
+  protected readonly opponentActiveSlotId = activeSlotId('opponent');
+
+  protected playerBenchSlotId(index: BoardBenchIndex): BenchSlotId {
+    return benchSlotId('player', index);
+  }
+
+  protected opponentBenchSlotId(index: BoardBenchIndex): BenchSlotId {
+    return benchSlotId('opponent', index);
+  }
+
+  protected targetState(slotId: SlotId): TargetSlotState {
+    return targetSlotState(
+      slotId,
+      this.targetHighlightsActive(),
+      this.validTargetSet(),
+    );
+  }
+
+  protected isValidTarget(slotId: SlotId): boolean {
+    return this.targetState(slotId) === 'valid';
+  }
+
+  protected isInvalidTarget(slotId: SlotId): boolean {
+    return this.targetState(slotId) === 'invalid';
+  }
+
+  @HostListener('document:keydown.escape', ['$event'])
+  protected onTargetSelectionEscape(event: Event): void {
+    if (!this.targetHighlightsActive() || !(event instanceof KeyboardEvent)) {
+      return;
+    }
+
+    event.preventDefault();
+    this.cancelTargetSelection();
+  }
+
+  @HostListener('document:click', ['$event'])
+  protected onTargetSelectionClick(event: MouseEvent): void {
+    if (!this.targetHighlightsActive() || this.isTargetSlotClick(event)) {
+      return;
+    }
+
+    this.cancelTargetSelection();
+  }
+
+  private cancelTargetSelection(): void {
+    this.targetSelectionCancelled.emit();
+  }
+
+  private isTargetSlotClick(event: MouseEvent): boolean {
+    const target = event.target;
+    return target instanceof Element && target.closest('.match-board__target-slot') !== null;
+  }
 
   // TODO(MB-02): consumir username + prizes desde `state()` cuando el
   // stream esté enchufado. Por ahora los dos perfiles muestran datos

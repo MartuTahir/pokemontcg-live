@@ -41,7 +41,13 @@
     >
       <div class="match-board__bench" data-testid="match-board-opponent-bench">
         @for (i of benchSlots; track i) {
-          <div class="match-board__slot match-board__slot--bench" data-slot="opponent-bench">
+          <div
+            class="match-board__slot match-board__slot--bench match-board__target-slot"
+            [attr.data-slot]="opponentBenchSlotId(i)"
+            [attr.data-target-state]="targetState(opponentBenchSlotId(i))"
+            [class.match-board__target-slot--valid]="isValidTarget(opponentBenchSlotId(i))"
+            [class.match-board__target-slot--invalid]="isInvalidTarget(opponentBenchSlotId(i))"
+          >
             <gba-slot-empty ariaLabel="Banca del rival" />
           </div>
         }
@@ -50,7 +56,13 @@
         <div class="match-board__slot match-board__slot--tool" data-slot="opponent-tool">
           <gba-slot-empty ariaLabel="Herramienta del rival" />
         </div>
-        <div class="match-board__slot match-board__slot--active" data-slot="opponent-active">
+        <div
+          class="match-board__slot match-board__slot--active match-board__target-slot"
+          [attr.data-slot]="opponentActiveSlotId"
+          [attr.data-target-state]="targetState(opponentActiveSlotId)"
+          [class.match-board__target-slot--valid]="isValidTarget(opponentActiveSlotId)"
+          [class.match-board__target-slot--invalid]="isInvalidTarget(opponentActiveSlotId)"
+        >
           <gba-slot-empty ariaLabel="Pokémon activo del rival" />
         </div>
         <app-hp-bar
@@ -113,7 +125,13 @@
           [current]="playerHpCurrent"
           [max]="playerHpMax"
         />
-        <div class="match-board__slot match-board__slot--active" data-slot="player-active">
+        <div
+          class="match-board__slot match-board__slot--active match-board__target-slot"
+          [attr.data-slot]="playerActiveSlotId"
+          [attr.data-target-state]="targetState(playerActiveSlotId)"
+          [class.match-board__target-slot--valid]="isValidTarget(playerActiveSlotId)"
+          [class.match-board__target-slot--invalid]="isInvalidTarget(playerActiveSlotId)"
+        >
           <gba-slot-empty ariaLabel="Tu Pokémon activo" />
         </div>
         <div class="match-board__slot match-board__slot--tool" data-slot="player-tool">
@@ -122,7 +140,13 @@
       </div>
       <div class="match-board__bench" data-testid="match-board-player-bench">
         @for (i of benchSlots; track i) {
-          <div class="match-board__slot match-board__slot--bench" data-slot="player-bench">
+          <div
+            class="match-board__slot match-board__slot--bench match-board__target-slot"
+            [attr.data-slot]="playerBenchSlotId(i)"
+            [attr.data-target-state]="targetState(playerBenchSlotId(i))"
+            [class.match-board__target-slot--valid]="isValidTarget(playerBenchSlotId(i))"
+            [class.match-board__target-slot--invalid]="isInvalidTarget(playerBenchSlotId(i))"
+          >
             <gba-slot-empty ariaLabel="Tu banca" />
           </div>
         }
@@ -144,9 +168,13 @@
     </div>
 
     <div
-      class="match-board__stadium-slot"
+      class="match-board__stadium-slot match-board__target-slot"
       data-testid="match-board-stadium"
       data-zone="shared-stadium"
+      data-slot="shared-stadium"
+      [attr.data-target-state]="targetState('shared-stadium')"
+      [class.match-board__target-slot--valid]="isValidTarget('shared-stadium')"
+      [class.match-board__target-slot--invalid]="isInvalidTarget('shared-stadium')"
     >
       <gba-slot-empty ariaLabel="Estadio compartido (sin carta)" />
     </div>

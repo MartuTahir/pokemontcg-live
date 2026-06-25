@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BOARD_EMPTY_FIXTURE } from './board.empty.fixture';
 import { BOARD_MIDGAME_FIXTURE } from './board.midgame.fixture';
 import { MatchBoard } from './match-board';
+import type { SlotId } from './target-slot';
 
 describe('MatchBoard (MB-01)', () => {
   let fixture: ComponentFixture<MatchBoard>;
@@ -92,6 +93,143 @@ describe('MatchBoard (MB-01)', () => {
     const opponentBench = el('match-board-opponent-bench');
     expect(playerBench?.querySelectorAll('gba-slot-empty').length).toBe(5);
     expect(opponentBench?.querySelectorAll('gba-slot-empty').length).toBe(5);
+  });
+
+  it('asigna ids visuales Ãºnicos a los slots targeteables del tablero', () => {
+    const targetSlots = Array.from<HTMLElement>(
+      fixture.nativeElement.querySelectorAll('.match-board__target-slot'),
+    );
+    const ids = targetSlots.map((node) => node.dataset['slot']);
+
+    expect(ids).toEqual([
+      'opponent-bench-0',
+      'opponent-bench-1',
+      'opponent-bench-2',
+      'opponent-bench-3',
+      'opponent-bench-4',
+      'opponent-active',
+      'player-active',
+      'player-bench-0',
+      'player-bench-1',
+      'player-bench-2',
+      'player-bench-3',
+      'player-bench-4',
+      'shared-stadium',
+    ]);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  function slotById(slotId: SlotId): HTMLElement {
+    return fixture.nativeElement.querySelector(`[data-slot="${slotId}"]`);
+  }
+
+  function setValidTargets(validTargets: readonly SlotId[]): void {
+    fixture.componentRef.setInput('validTargets', validTargets);
+    fixture.detectChanges();
+  }
+
+  it('mantiene los highlights apagados cuando no hay selecciÃ³n activa', () => {
+    const playerActive = slotById('player-active');
+    const opponentActive = slotById('opponent-active');
+
+    expect(playerActive.dataset['targetState']).toBe('idle');
+    expect(opponentActive.dataset['targetState']).toBe('idle');
+    expect(playerActive.classList).not.toContain('match-board__target-slot--valid');
+    expect(playerActive.classList).not.toContain('match-board__target-slot--invalid');
+  });
+
+  it('ilumina targets vÃ¡lidos y atenÃºa slots invÃ¡lidos', () => {
+    setValidTargets(['player-active', 'opponent-bench-2']);
+
+    const validActive = slotById('player-active');
+    const validBench = slotById('opponent-bench-2');
+    const invalidBench = slotById('player-bench-0');
+
+    expect(validActive.dataset['targetState']).toBe('valid');
+    expect(validActive.classList).toContain('match-board__target-slot--valid');
+    expect(validActive.classList).not.toContain('match-board__target-slot--invalid');
+
+    expect(validBench.dataset['targetState']).toBe('valid');
+    expect(validBench.classList).toContain('match-board__target-slot--valid');
+
+    expect(invalidBench.dataset['targetState']).toBe('invalid');
+    expect(invalidBench.classList).toContain('match-board__target-slot--invalid');
+  });
+
+  it('deduplica los targets recibidos antes de calcular highlights', () => {
+    setValidTargets(['player-active', 'player-active']);
+
+    expect(slotById('player-active').dataset['targetState']).toBe('valid');
+    expect(slotById('opponent-active').dataset['targetState']).toBe('invalid');
+  });
+
+  it('no emite cancelaciÃ³n al clickear slots cuando hay selecciÃ³n activa', () => {
+    let cancelled = 0;
+    fixture.componentInstance.targetSelectionCancelled.subscribe(() => {
+      cancelled += 1;
+    });
+    setValidTargets(['player-active']);
+
+    slotById('player-active').click();
+    fixture.detectChanges();
+
+    expect(cancelled).toBe(0);
+  });
+
+  it('emite cancelaciÃ³n al clickear fuera de los slots con selecciÃ³n activa', () => {
+    let cancelled = 0;
+    fixture.componentInstance.targetSelectionCancelled.subscribe(() => {
+      cancelled += 1;
+    });
+    setValidTargets(['player-active']);
+
+    document.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(cancelled).toBe(1);
+  });
+
+  it('no emite cancelaciÃ³n por click cuando los highlights estÃ¡n apagados', () => {
+    let cancelled = 0;
+    fixture.componentInstance.targetSelectionCancelled.subscribe(() => {
+      cancelled += 1;
+    });
+
+    document.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(cancelled).toBe(0);
+  });
+
+  it('emite cancelaciÃ³n con ESC cuando hay selecciÃ³n activa', () => {
+    let cancelled = 0;
+    fixture.componentInstance.targetSelectionCancelled.subscribe(() => {
+      cancelled += 1;
+    });
+    setValidTargets(['player-active']);
+
+    const event = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(event);
+    fixture.detectChanges();
+
+    expect(cancelled).toBe(1);
+    expect(event.defaultPrevented).toBeTrue();
+  });
+
+  it('no emite cancelaciÃ³n con ESC cuando no hay selecciÃ³n activa', () => {
+    let cancelled = 0;
+    fixture.componentInstance.targetSelectionCancelled.subscribe(() => {
+      cancelled += 1;
+    });
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+
+    expect(cancelled).toBe(0);
   });
 
   it('compone los perfiles con `<app-player-profile>` (no son cartas)', () => {
