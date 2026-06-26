@@ -139,8 +139,10 @@ export class ActivePokemonCard {
     return null;
   }
 
-  protected toggleExpand(event: Event): void {
-    event.stopPropagation();
+  // NO frenamos la propagación: el slot del tablero ya escucha el tap para
+  // colocar/jugar cartas (`onSlotTapped`). Si lo cortáramos, romperíamos esa
+  // mecánica. Solo togglear la lista de ataques; el evento sigue su curso.
+  protected toggleExpand(): void {
     this.attacksExpanded.update((expanded) => !expanded);
   }
 

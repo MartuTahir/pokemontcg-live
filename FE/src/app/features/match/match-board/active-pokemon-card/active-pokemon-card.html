@@ -4,9 +4,9 @@
     role="button"
     tabindex="0"
     [attr.aria-expanded]="attacksExpanded()"
-    (click)="toggleExpand($event)"
-    (keydown.enter)="toggleExpand($event)"
-    (keydown.space)="toggleExpand($event)"
+    (click)="toggleExpand()"
+    (keydown.enter)="toggleExpand()"
+    (keydown.space)="toggleExpand()"
   >
     <app-pokemon-slot [slot]="slot()" [ariaLabel]="ariaLabel()" />
   </div>
