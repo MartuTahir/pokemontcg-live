@@ -63,6 +63,12 @@ export interface MulliganBonusDrawnEvent extends BaseMatchEvent<'MULLIGAN_BONUS_
   readonly cardsDrawn: number;
 }
 
+export interface MulliganDeclaredEvent extends BaseMatchEvent<'MULLIGAN_DECLARED'> {
+  readonly player: PlayerSlot;
+  /** Card ids that were revealed when the mulligan was declared (#395). */
+  readonly revealedHand: string[];
+}
+
 export type MatchFinishedEvent = BaseMatchEvent<'MATCH_FINISHED'>;
 
 /** Unión discriminada de todos los eventos posibles. */
@@ -73,6 +79,7 @@ export type MatchEvent =
   | KnockoutEvent
   | PrizeTakenEvent
   | MulliganBonusDrawnEvent
+  | MulliganDeclaredEvent
   | MatchFinishedEvent;
 
 /** Type guard runtime — útil para descartar eventos con `type` desconocido. */
