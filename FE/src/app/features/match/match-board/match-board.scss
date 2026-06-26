@@ -10,11 +10,10 @@
   inset: 0;
   display: grid;
   grid-template-columns: 1fr clamp(260px, 24vw, 320px);
-  // Mano más comprimida: las cartas sobresalen desde el borde inferior
-  // del viewport y solo se ve su parte superior; el board ocupa el resto.
   grid-template-rows: 1fr auto clamp(36px, 6vh, 56px);
-  gap: var(--space-6);
-  padding: var(--space-6);
+  column-gap: var(--space-6);
+  row-gap: var(--space-2);
+  padding: var(--space-2) var(--space-6) calc(5vh - var(--space-2));
   // Marco del mismo tono oscuro que la base del campo interior, así el
   // board se siente "incrustado" en una pantalla CRT del mismo material.
   background: var(--board-field-bottom);
@@ -202,6 +201,7 @@
 .match-board__actions {
   grid-column: 1 / -1;
   grid-row: 2;
+  margin-top: var(--space-4);
 }
 
 .match-board__hand {
@@ -210,6 +210,7 @@
   align-items: flex-start;
   justify-content: center;
   overflow: visible;
+  transform: translateY(-55%);
 }
 
 .match-board__cell {
