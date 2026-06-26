@@ -90,6 +90,15 @@ export class MatchBoardFacadeService {
     null,
   );
 
+  readonly myDiscardPile$: Observable<CardView[]> = this.select(
+    (s) => s.you.discardPile.map(toCardView),
+    [],
+  );
+  readonly opponentDiscardPile$: Observable<CardView[]> = this.select(
+    (s) => s.opponent.discardPile.map(toCardView),
+    [],
+  );
+
   readonly isMyTurn$: Observable<boolean> = this.select(
     (s) => s.currentTurn.player === s.youSlot,
     false,

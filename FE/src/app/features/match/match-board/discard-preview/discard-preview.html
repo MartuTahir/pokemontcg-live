@@ -1,0 +1,27 @@
+<gba-modal [open]="open()" [label]="title()" (closed)="onClose()">
+  <div
+    class="discard-preview__frame"
+    data-testid="discard-preview-frame"
+  >
+    @if (orderedPile().length === 0) {
+      <p class="discard-preview__empty" data-testid="discard-preview-empty">
+        El descarte está vacío.
+      </p>
+    } @else {
+      <div
+        class="discard-preview__grid"
+        role="list"
+        data-testid="discard-preview-grid"
+        [style.--discard-preview-cols]="gridColumns()"
+      >
+        @for (card of orderedPile(); track card.id) {
+          <app-hand-card
+            class="discard-preview__cell"
+            role="listitem"
+            [card]="card"
+          />
+        }
+      </div>
+    }
+  </div>
+</gba-modal>

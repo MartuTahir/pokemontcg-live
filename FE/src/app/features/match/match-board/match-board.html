@@ -24,15 +24,13 @@
       data-zone="opponent-flank-left"
     >
       <div class="match-board__slot match-board__slot--pile" data-slot="opponent-discard">
-        @if (opponentDiscardTop(); as card) {
-          <app-hand-card
-            class="match-board__pile-card"
-            data-testid="match-board-opponent-discard-top"
-            [card]="card"
-          />
-        } @else {
-          <gba-slot-empty ariaLabel="Descarte del rival" />
-        }
+        <app-discard-pile
+          data-testid="match-board-opponent-discard"
+          [topCard]="opponentDiscardTop()"
+          [count]="opponentDiscardPile().length"
+          ariaLabel="Descarte del rival"
+          (pressed)="onOpponentDiscardPressed()"
+        />
       </div>
       <div class="match-board__slot match-board__slot--pile" data-slot="opponent-deck">
         @if (opponentDeckCount() > 0) {
@@ -283,15 +281,13 @@
         }
       </div>
       <div class="match-board__slot match-board__slot--pile" data-slot="player-discard">
-        @if (visiblePlayerDiscardTop(); as card) {
-          <app-hand-card
-            class="match-board__pile-card"
-            data-testid="match-board-player-discard-top"
-            [card]="card"
-          />
-        } @else {
-          <gba-slot-empty ariaLabel="Tu descarte" />
-        }
+        <app-discard-pile
+          data-testid="match-board-player-discard"
+          [topCard]="visiblePlayerDiscardTop()"
+          [count]="visiblePlayerDiscardCount()"
+          ariaLabel="Tu descarte"
+          (pressed)="onPlayerDiscardPressed()"
+        />
       </div>
     </div>
 
@@ -441,6 +437,13 @@
     [targets]="targetModalTargets()"
     (targetSelected)="onTargetSelected($event)"
     (cancelled)="onTargetModalCancelled()"
+  />
+
+  <app-discard-preview
+    [open]="discardPreviewOpen()"
+    [pile]="activeDiscardPile()"
+    [ownerLabel]="activeDiscardOwnerLabel()"
+    (closed)="onDiscardPreviewClosed()"
   />
 
   <!-- MB-11 (#308): pantalla de fin de partida. Se auto-activa cuando el facade

@@ -41,6 +41,8 @@ import { MatchActionPanel } from './action-panel/action-panel';
 import { MatchChatPanel } from './chat-panel/match-chat-panel';
 import type { CardView, PokemonSlotView, TargetOption } from './board.models';
 import { CardPreview } from './card-preview/card-preview';
+import { DiscardPile } from './discard-pile/discard-pile';
+import { DiscardPreview } from './discard-preview/discard-preview';
 import { MatchTargetSelectionModal } from './target-selection-modal/target-selection-modal';
 import { MatchBoardFacadeService } from './match-board.facade';
 import { PokemonSlot } from './pokemon-slot/pokemon-slot';
@@ -94,6 +96,8 @@ import {
     MatchPlayerProfile,
     HandCard,
     CardPreview,
+    DiscardPile,
+    DiscardPreview,
     MatchEndOverlay,
     SetupCoinFlip,
     SetupChooseStarter,
@@ -164,6 +168,26 @@ export class MatchBoard {
   protected readonly previewCard = signal<CardView | null>(null);
 
   protected readonly previewOpen = computed(() => this.previewCard() !== null);
+
+  /** Pila de descarte abierta en el preview (`null` = cerrado). */
+  private readonly _openDiscard = signal<'player' | 'opponent' | null>(null);
+  protected readonly openDiscard = this._openDiscard.asReadonly();
+
+  protected readonly discardPreviewOpen = computed(() => this._openDiscard() !== null);
+
+  protected readonly activeDiscardPile = computed<CardView[]>(() => {
+    const which = this._openDiscard();
+    if (which === 'player') return this.playerDiscardPile();
+    if (which === 'opponent') return this.opponentDiscardPile();
+    return [];
+  });
+
+  protected readonly activeDiscardOwnerLabel = computed<string>(() => {
+    const which = this._openDiscard();
+    if (which === 'player') return this.playerUsername();
+    if (which === 'opponent') return this.opponentUsername();
+    return '';
+  });
 
   private readonly playerHandRef = viewChild<PlayerHand>(PlayerHand);
 
@@ -398,6 +422,18 @@ export class MatchBoard {
     this.dispatchFromCard(event.card, event.slot);
   }
 
+  protected onPlayerDiscardPressed(): void {
+    this._openDiscard.set('player');
+  }
+
+  protected onOpponentDiscardPressed(): void {
+    this._openDiscard.set('opponent');
+  }
+
+  protected onDiscardPreviewClosed(): void {
+    this._openDiscard.set(null);
+  }
+
   protected onSlotTapped(slot: SlotId, event: Event): void {
     if (this._retreatBenchTargets().length > 0 && this.validTargetSet().has(slot)) {
       event.stopPropagation();
@@ -469,6 +505,8 @@ export class MatchBoard {
   protected readonly opponentHandCount = toSignal(this.facade.opponentHandCount$, { initialValue: 0 });
   protected readonly playerDiscardTop = toSignal(this.facade.myDiscardTop$, { initialValue: null });
   protected readonly opponentDiscardTop = toSignal(this.facade.opponentDiscardTop$, { initialValue: null });
+  protected readonly playerDiscardPile = toSignal(this.facade.myDiscardPile$, { initialValue: [] as CardView[] });
+  protected readonly opponentDiscardPile = toSignal(this.facade.opponentDiscardPile$, { initialValue: [] as CardView[] });
 
   protected readonly playerPrizeCount = toSignal(this.facade.myPrizeCount$, { initialValue: 6 });
   protected readonly opponentPrizeCount = toSignal(this.facade.opponentPrizeCount$, { initialValue: 6 });
@@ -518,6 +556,22 @@ export class MatchBoard {
       return this.previousPlayerDiscardTop();
     }
     return top;
+  });
+
+  /**
+   * Mientras dura la pausa visual #387 (la carta jugada se muestra sobre el
+   * tablero antes de "caer" al descarte), el BE ya incrementó la pila pero
+   * visualmente el top sigue siendo la carta previa. Restamos 1 al contador
+   * para que el badge no se adelante a la animación.
+   */
+  protected readonly visiblePlayerDiscardCount = computed(() => {
+    const real = this.playerDiscardPile().length;
+    const top = this.playerDiscardTop();
+    const played = this.playedTrainerCard();
+    if (top !== null && played !== null && top.id === played.id) {
+      return Math.max(0, real - 1);
+    }
+    return real;
   });
 
   protected onTabChange(id: string): void {
