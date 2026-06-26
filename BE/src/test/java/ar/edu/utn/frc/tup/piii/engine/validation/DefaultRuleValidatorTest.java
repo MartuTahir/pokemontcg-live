@@ -90,9 +90,23 @@ class DefaultRuleValidatorTest {
         }
 
         @Test
-        @DisplayName("RF-01b — atacar fuera de la fase ATTACK (en MAIN) → inválida")
-        void attackOutsideAttackPhase_isInvalid() {
+        @DisplayName("#391 — atacar en MAIN ya es válido: el engine auto-avanza a ATTACK")
+        void attackInMainPhase_isValid() {
+            // Turno 3, jugador en turno con activo sano. Tras #391, MAIN ya no rechaza:
+            // declarar un ataque desde MAIN es la entrada player-driven a la fase ATTACK.
             GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    healthyActive());
+
+            ValidationResult result = validator.validate(state, new AttackAction(Player.ONE, sampleAttack()));
+
+            assertThat(result.valid()).isTrue();
+            assertThat(result.errorMessage()).isNull();
+        }
+
+        @Test
+        @DisplayName("#391 — atacar fuera de MAIN/ATTACK (e.g. BETWEEN_TURNS) sigue siendo inválido")
+        void attackOutsideMainOrAttackPhase_isInvalid() {
+            GameState state = gameWithActive(TurnPhase.BETWEEN_TURNS, Player.ONE, Player.ONE, 3,
                     healthyActive());
 
             ValidationResult result = validator.validate(state, new AttackAction(Player.ONE, sampleAttack()));
