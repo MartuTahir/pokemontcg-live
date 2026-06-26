@@ -135,6 +135,11 @@ export class MatchBoardFacadeService {
     false,
   );
 
+  readonly mulliganBonusAvailable$: Observable<number | null> = this.select(
+    (s) => s.mulliganBonusAvailable ?? null,
+    null,
+  );
+
   readonly actionLog$: Observable<ActionLogEntry[]> = this.select((s) => s.log.map(toLogEntry), []);
 
   /** Estadio compartido en juego, o `null` si no hay ninguno. MB-04b (#335). */

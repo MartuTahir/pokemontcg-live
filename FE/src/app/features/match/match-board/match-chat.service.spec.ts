@@ -71,6 +71,7 @@ describe('MatchChatService', () => {
       setupPhase: null,
       coinFlipChooserSlot: null,
       coinFlipWinnerSlot: null,
+      mulliganBonusAvailable: null,
       yourSetupConfirmed: false,
     });
     http = jasmine.createSpyObj<HttpClient>('HttpClient', ['get']);
