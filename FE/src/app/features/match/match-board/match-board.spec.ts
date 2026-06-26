@@ -52,6 +52,8 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   opponentBench$: of([]),
   opponentHandCount$: of(0),
   opponentDiscardTop$: of(null),
+  myDiscardPile$: of([]),
+  opponentDiscardPile$: of([]),
   opponentPrizeCount$: of(6),
   opponentDeckCount$: of(0),
   opponentPrizesTaken$: of(0),
@@ -117,6 +119,8 @@ class StubFacade {
   readonly opponentPrizesTaken$ = new BehaviorSubject<number>(0);
   readonly opponentHandCount$ = new BehaviorSubject<number>(0);
   readonly opponentDiscardTop$ = new BehaviorSubject<CardView | null>(null);
+  readonly myDiscardPile$ = new BehaviorSubject<CardView[]>([]);
+  readonly opponentDiscardPile$ = new BehaviorSubject<CardView[]>([]);
   readonly myPrizeCount$ = new BehaviorSubject<number>(6);
   readonly opponentPrizeCount$ = new BehaviorSubject<number>(6);
   readonly myDeckCount$ = new BehaviorSubject<number>(0);
@@ -531,14 +535,14 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     fixture.componentInstance['onHandDrop']({ card, slot: 'player-tool' });
     fixture.detectChanges();
 
-    expect(el('match-board-player-discard-top')).not.toBeNull();
+    expect(el('discard-pile-top')).not.toBeNull();
     expect(
       fixture.nativeElement.querySelector('[data-slot="player-discard"]')?.textContent,
     ).toContain('Carta vieja');
 
     tick(PLAYED_TRAINER_VISIBLE_MS);
     fixture.detectChanges();
-    expect(el('match-board-player-discard-top')).not.toBeNull();
+    expect(el('discard-pile-top')).not.toBeNull();
     expect(
       fixture.nativeElement.querySelector('[data-slot="player-discard"]')?.textContent,
     ).toContain('Pocion');
@@ -565,7 +569,7 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
 
     expect(handCardEls().length).toBe(1);
     expect(handCardEls()[0].textContent).toContain('Pocion');
-    expect(el('match-board-player-discard-top')).toBeNull();
+    expect(el('discard-pile-top')).toBeNull();
   }));
 
   it('abre el modal de target para un Entrenador que requiere selección', () => {
