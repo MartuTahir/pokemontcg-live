@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
 import {
-  ELEMENT_TYPES,
   type ElementType,
+  normalizeElementType,
 } from '../../../../../shared/models/card.model';
 import { GbaEnergyIcon } from '../../../../../shared/ui-gba/gba-energy-icon/gba-energy-icon';
 import type { CardView } from '../../board.models';
@@ -56,13 +56,9 @@ export class HandCard {
   }
 }
 
-const VALID_ELEMENT_TYPES = new Set<string>(ELEMENT_TYPES);
-
-/** Acepta `MatchCard.elementType: string` (case insensible) y cae a `COLORLESS`. */
-export function normalizeElementType(raw: string): ElementType {
-  const upper = raw.toUpperCase();
-  return (VALID_ELEMENT_TYPES.has(upper) ? upper : 'COLORLESS') as ElementType;
-}
+// `normalizeElementType` se movió a card.model.ts (su hogar, junto a ElementType).
+// Se reexporta acá para no romper a los consumidores que la importaban de este módulo.
+export { normalizeElementType };
 
 /**
  * Mapea `CardView.kind` (mirror del `CardType` del engine) a una etiqueta corta
