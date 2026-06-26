@@ -40,9 +40,6 @@ interface ComponentUnderTest {
   lines(): DraftLine[];
   canUndo(): boolean;
   canRedo(): boolean;
-  activeTab(): 'catalog' | 'deck';
-  selectTab(id: string): void;
-  tabs(): { id: string; label: string }[];
   _draft: { set(v: ReadonlyMap<string, DraftLine>): void };
   name: { set(v: string): void };
 }
@@ -77,32 +74,23 @@ describe('DeckBuilderOverlay', () => {
     fixture.detectChanges();
   });
 
-  // TODO(#281-follow-up): el refactor de deck-builder pasó de tabs a split-view.
-  // La API `selectTab/activeTab/tabs` ya no existe — estos 4 specs necesitan
-  // reescritura por quien hizo el refactor (el botón Guardar y el contador
-  // siguen existiendo, pero su UI cambió).
-  xit('el botón Guardar está deshabilitado con el mazo vacío', () => {
-    component.selectTab('deck');
+  it('el botón Guardar está deshabilitado con el mazo vacío', () => {
     fixture.detectChanges();
     const saveBtn = fixture.debugElement.query(By.css('[data-testid="save"]'));
     expect(saveBtn.componentInstance.disabled()).toBeTrue();
   });
 
-  xit('arranca en la pestaña Catálogo', () => {
-    expect(component.activeTab()).toBe('catalog');
+  it('muestra el catálogo y el panel de mazo simultáneamente (layout split)', () => {
+    expect(fixture.nativeElement.querySelector('[aria-label="Catálogo de cartas"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[aria-label="Mazo en construcción"]')).toBeTruthy();
   });
 
-  xit('la etiqueta de la pestaña del mazo muestra el contador N/60', () => {
+  it('el contador de cartas muestra N/60', () => {
     component.addCard(STUB_CARD);
     fixture.detectChanges();
-    const deckTab = component.tabs().find((t) => t.id === 'deck');
-    expect(deckTab?.label).toContain('1/60');
-  });
-
-  xit('selectTab cambia la pestaña activa a deck', () => {
-    component.selectTab('deck');
-    fixture.detectChanges();
-    expect(component.activeTab()).toBe('deck');
+    const counter = fixture.nativeElement.querySelector('[data-testid="counter"]');
+    expect(counter.textContent).toContain('1');
+    expect(counter.textContent).toContain('60');
   });
 
   it('undo después de agregar una carta deja el draft vacío', () => {
@@ -146,7 +134,6 @@ describe('DeckBuilderOverlay', () => {
 
   xit('muestra el panel de violaciones cuando el mazo es inválido', () => {
     component.addCard(STUB_CARD);
-    component.selectTab('deck');
     fixture.detectChanges();
     const violations = fixture.debugElement.query(By.css('[data-testid="violations"]'));
     expect(violations).toBeTruthy();
@@ -160,7 +147,6 @@ describe('DeckBuilderOverlay', () => {
     }
     component._draft.set(draft);
     component.name.set('Mi mazo');
-    component.selectTab('deck');
     fixture.detectChanges();
 
     const saveBtn = fixture.debugElement.query(By.css('[data-testid="save"]'));

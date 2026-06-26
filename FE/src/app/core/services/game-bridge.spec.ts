@@ -16,7 +16,10 @@ describe('GameBridge', () => {
     TestBed.configureTestingModule({});
   });
 
-  afterEach(() => localStorage.clear());
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
 
   it('starts with input enabled and nothing open', () => {
     const b = bridge();
@@ -195,6 +198,24 @@ describe('GameBridge', () => {
       localStorage.setItem(TOKEN_KEY, tokenFor('2'));
       b.syncOnboardingForCurrentUser();
       expect(b.gymVisited()).toBeFalse();
+    });
+  });
+
+  describe('match origin (#364)', () => {
+    it('returns null when no origin has been recorded', () => {
+      expect(bridge().consumeMatchOrigin()).toBeNull();
+    });
+
+    it('persists the recorded origin in sessionStorage', () => {
+      bridge().setMatchOrigin('gym');
+      expect(sessionStorage.getItem('pkm_match_origin')).toBe('gym');
+    });
+
+    it('consumeMatchOrigin returns the value once and clears it', () => {
+      const b = bridge();
+      b.setMatchOrigin('gym');
+      expect(b.consumeMatchOrigin()).toBe('gym');
+      expect(b.consumeMatchOrigin()).toBeNull();
     });
   });
 

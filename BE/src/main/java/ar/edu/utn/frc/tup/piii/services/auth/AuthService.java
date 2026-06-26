@@ -49,7 +49,7 @@ public class AuthService {
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .build();
         UserEntity saved = userRepository.save(user);
-        return buildResponse(saved.getId());
+        return buildResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -62,14 +62,19 @@ public class AuthService {
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw new InvalidCredentialsException();
         }
-        return buildResponse(user.getId());
+        return buildResponse(user);
     }
 
-    private AuthResponse buildResponse(Long userId) {
+    // The JWT sub claim carries the user id (see JwtService), not the username,
+    // so we surface the username in the auth response too. The FE persists it
+    // alongside the token to render trainer-card screens without an extra /me
+    // round-trip (#364).
+    private AuthResponse buildResponse(UserEntity user) {
         return AuthResponse.builder()
-                .token(jwtService.generateToken(userId))
+                .token(jwtService.generateToken(user.getId()))
                 .tokenType(BEARER)
                 .expiresInMinutes(expirationMinutes)
+                .username(user.getUsername())
                 .build();
     }
 }

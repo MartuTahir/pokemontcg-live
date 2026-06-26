@@ -156,6 +156,10 @@ export class MatchmakingOverlay {
    * el navigate, dejando al jugador en /overworld en vez de /match/{id}.
    */
   protected async onWaitingSetup(matchId: number): Promise<void> {
+    // Match opens from the Gym today (GYM_NPCS), so we record 'gym' as the
+    // origin. BootScene reads it on return to drop the player back inside
+    // the gym instead of dumping them on Pewter (#364).
+    this.bridge.setMatchOrigin('gym');
     await this.router.navigate(['/match', matchId]);
     this.bridge.closeMatchmaking();
   }

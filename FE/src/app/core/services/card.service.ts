@@ -77,6 +77,7 @@ export function toCard(dto: CardResponseDto): Card {
     resistanceType: dto.resistanceType as ElementType | undefined,
     retreatCost: dto.retreatCost,
     imageUrl: dto.imageUrl ?? '',
+    imageUrlEs: dto.imageUrlEs ?? undefined,
     setCode: dto.setCode ?? '',
     cardNumber: dto.cardNumber,
   };
@@ -88,5 +89,7 @@ function toAttack(dto: AttackResponseDto): Attack {
     cost: dto.cost ?? [],
     damage: dto.damage,
     text: dto.text,
+    nameEs: dto.nameEs ?? undefined,
+    textEs: dto.textEs ?? undefined,
   };
 }

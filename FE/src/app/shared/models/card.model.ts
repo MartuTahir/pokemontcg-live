@@ -52,6 +52,10 @@ export interface Attack {
   /** Raw printed damage, e.g. "30", "30+", "" for effect-only attacks. */
   damage?: string;
   text?: string;
+  /** Spanish attack name from TCGDex; null when unavailable. */
+  nameEs?: string;
+  /** Spanish effect text from TCGDex; null when unavailable. */
+  textEs?: string;
 }
 
 /** A card definition as served by the backend (immutable; not a runtime instance). */
@@ -70,6 +74,8 @@ export interface Card {
   resistanceType?: ElementType;
   retreatCost?: number;
   imageUrl: string;
+  /** Spanish image URL from TCGDex; null when cardNumber is absent. Falls back to imageUrl. */
+  imageUrlEs?: string;
   setCode: string;
   cardNumber?: string;
 }

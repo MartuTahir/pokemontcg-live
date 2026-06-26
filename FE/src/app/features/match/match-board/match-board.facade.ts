@@ -167,6 +167,7 @@ export function toCardView(card: MatchCard): CardView {
     retreatCost: card.retreatCost,
     evolvesFrom: card.evolvesFrom,
     imageUrl: card.imageUrl,
+    imageUrlEs: card.imageUrlEs,
     attacks: card.attacks.map(toAttackView),
   };
 }
