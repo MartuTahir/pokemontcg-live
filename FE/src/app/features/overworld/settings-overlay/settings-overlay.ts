@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../../core/services/auth.service';
@@ -19,6 +19,7 @@ import { ControlsPanel } from '../controls-panel/controls-panel';
 
 export type SettingsSection = 'main' | 'sound' | 'controls' | 'account';
 type SubmitState = 'idle' | 'loading' | 'success' | 'error409' | 'error';
+type PasswordSubmitState = 'idle' | 'loading' | 'success' | 'error401' | 'error';
 
 interface MenuItem {
   id: SettingsSection;
@@ -27,6 +28,12 @@ interface MenuItem {
 }
 
 const NO_SPACES = Validators.pattern(/^\S+$/);
+
+const passwordsMatchValidator: ValidatorFn = (group: AbstractControl) => {
+  const newPwd = group.get('newPassword')?.value as string;
+  const confirm = group.get('confirmPassword')?.value as string;
+  return newPwd === confirm ? null : { passwordsMismatch: true };
+};
 
 /**
  * In-game settings menu (the "ruedita") for the overworld.
@@ -54,7 +61,16 @@ export class SettingsOverlay {
   protected readonly activeSection = signal<SettingsSection>('main');
   protected readonly selectedIndex = signal(0);
   protected readonly submitState = signal<SubmitState>('idle');
+  protected readonly passwordSubmitState = signal<PasswordSubmitState>('idle');
   protected readonly expandedAccordion = signal<'username' | 'password' | null>(null);
+
+  protected readonly showCurrentPassword = signal(false);
+  protected readonly showNewPassword = signal(false);
+  protected readonly showConfirmPassword = signal(false);
+
+  protected toggleCurrentPassword(): void { this.showCurrentPassword.update((v) => !v); }
+  protected toggleNewPassword(): void { this.showNewPassword.update((v) => !v); }
+  protected toggleConfirmPassword(): void { this.showConfirmPassword.update((v) => !v); }
 
   protected readonly menuItems: MenuItem[] = [
     { id: 'sound', icon: '♪', label: 'Sonido' },
@@ -78,6 +94,19 @@ export class SettingsOverlay {
     return this.usernameForm.controls.newUsername;
   }
 
+  protected readonly passwordForm = this.fb.group(
+    {
+      currentPassword: ['', Validators.required],
+      newPassword: ['', [Validators.required, Validators.minLength(8), NO_SPACES]],
+      confirmPassword: ['', Validators.required],
+    },
+    { validators: passwordsMatchValidator },
+  );
+
+  protected get currentPasswordCtrl() { return this.passwordForm.controls.currentPassword; }
+  protected get newPasswordCtrl() { return this.passwordForm.controls.newPassword; }
+  protected get confirmPasswordCtrl() { return this.passwordForm.controls.confirmPassword; }
+
   @HostListener('keydown', ['$event'])
   protected onKeydown(e: KeyboardEvent): void {
     if (this.activeSection() !== 'main') return;
@@ -97,7 +126,12 @@ export class SettingsOverlay {
   protected toggleAccordion(panel: 'username' | 'password'): void {
     this.expandedAccordion.update((current) => (current === panel ? null : panel));
     this.submitState.set('idle');
+    this.passwordSubmitState.set('idle');
     this.usernameForm.reset();
+    this.passwordForm.reset();
+    this.showCurrentPassword.set(false);
+    this.showNewPassword.set(false);
+    this.showConfirmPassword.set(false);
   }
 
   protected navigateTo(section: SettingsSection): void {
@@ -117,6 +151,26 @@ export class SettingsOverlay {
     this.submitState.set('idle');
     this.expandedAccordion.set(null);
     this.usernameForm.reset();
+  }
+
+  protected submitPassword(): void {
+    if (this.passwordForm.invalid || this.passwordSubmitState() === 'loading') return;
+
+    this.passwordSubmitState.set('loading');
+    const { currentPassword, newPassword } = this.passwordForm.getRawValue();
+
+    this.userService.changePassword(currentPassword, newPassword).subscribe({
+      next: () => {
+        this.passwordSubmitState.set('success');
+        this.passwordForm.reset();
+        this.showCurrentPassword.set(false);
+        this.showNewPassword.set(false);
+        this.showConfirmPassword.set(false);
+      },
+      error: (err) => {
+        this.passwordSubmitState.set(err?.status === 401 ? 'error401' : 'error');
+      },
+    });
   }
 
   protected submitUsername(): void {

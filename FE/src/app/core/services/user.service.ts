@@ -13,6 +13,11 @@ export interface UserResponse {
   username: string;
 }
 
+export interface UpdatePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
 /**
  * Calls the users profile endpoints (`/api/v1/users/me`).
  * JWT is attached automatically by the auth interceptor.
@@ -26,5 +31,12 @@ export class UserService {
     return this.http.patch<UserResponse>(`${this.baseUrl}/me`, {
       username: newUsername,
     } satisfies UpdateUsernameRequest);
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.patch<void>(`${this.baseUrl}/me/password`, {
+      currentPassword,
+      newPassword,
+    } satisfies UpdatePasswordRequest);
   }
 }

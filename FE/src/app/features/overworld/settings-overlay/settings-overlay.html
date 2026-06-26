@@ -163,9 +163,109 @@
 
               @if (expandedAccordion() === 'password') {
                 <div class="settings-overlay__accordion-body" data-testid="accordion-password-body">
-                  <p class="settings-overlay__hint">
-                    Próximamente. La nueva contraseña deberá tener entre 8 y 20 caracteres, sin espacios.
-                  </p>
+                  <form
+                    [formGroup]="passwordForm"
+                    (ngSubmit)="submitPassword()"
+                    data-testid="password-form"
+                  >
+                    <!-- Contraseña actual -->
+                    <label class="settings-overlay__inline-label" for="currentPassword">
+                      Contraseña actual
+                    </label>
+                    <div class="settings-overlay__inline-row settings-overlay__inline-row--password">
+                      <input
+                        id="currentPassword"
+                        class="settings-overlay__input settings-overlay__input--inline"
+                        [type]="showCurrentPassword() ? 'text' : 'password'"
+                        formControlName="currentPassword"
+                        autocomplete="current-password"
+                        data-testid="current-password-input"
+                      />
+                      <button
+                        type="button"
+                        class="settings-overlay__eye-btn"
+                        (click)="toggleCurrentPassword()"
+                        [attr.aria-label]="showCurrentPassword() ? 'Ocultar contraseña actual' : 'Mostrar contraseña actual'"
+                        data-testid="toggle-current-password"
+                      >{{ showCurrentPassword() ? '🙈' : '👁' }}</button>
+                    </div>
+
+                    <!-- Nueva contraseña -->
+                    <label class="settings-overlay__inline-label" for="newPassword">
+                      Nueva contraseña
+                    </label>
+                    <div class="settings-overlay__inline-row settings-overlay__inline-row--password">
+                      <input
+                        id="newPassword"
+                        class="settings-overlay__input settings-overlay__input--inline"
+                        [type]="showNewPassword() ? 'text' : 'password'"
+                        formControlName="newPassword"
+                        autocomplete="new-password"
+                        placeholder="Mínimo 8 caracteres, sin espacios"
+                        data-testid="new-password-input"
+                      />
+                      <button
+                        type="button"
+                        class="settings-overlay__eye-btn"
+                        (click)="toggleNewPassword()"
+                        [attr.aria-label]="showNewPassword() ? 'Ocultar nueva contraseña' : 'Mostrar nueva contraseña'"
+                        data-testid="toggle-new-password"
+                      >{{ showNewPassword() ? '🙈' : '👁' }}</button>
+                    </div>
+                    @if (newPasswordCtrl.dirty && newPasswordCtrl.hasError('minlength')) {
+                      <p class="settings-overlay__field-error" role="alert">Mínimo 8 caracteres.</p>
+                    } @else if (newPasswordCtrl.dirty && newPasswordCtrl.hasError('pattern')) {
+                      <p class="settings-overlay__field-error" role="alert">Sin espacios, entrenador.</p>
+                    }
+
+                    <!-- Confirmar nueva contraseña -->
+                    <label class="settings-overlay__inline-label" for="confirmPassword">
+                      Confirmar nueva contraseña
+                    </label>
+                    <div class="settings-overlay__inline-row settings-overlay__inline-row--password">
+                      <input
+                        id="confirmPassword"
+                        class="settings-overlay__input settings-overlay__input--inline"
+                        [type]="showConfirmPassword() ? 'text' : 'password'"
+                        formControlName="confirmPassword"
+                        autocomplete="new-password"
+                        data-testid="confirm-password-input"
+                      />
+                      <button
+                        type="button"
+                        class="settings-overlay__eye-btn"
+                        (click)="toggleConfirmPassword()"
+                        [attr.aria-label]="showConfirmPassword() ? 'Ocultar confirmación' : 'Mostrar confirmación'"
+                        data-testid="toggle-confirm-password"
+                      >{{ showConfirmPassword() ? '🙈' : '👁' }}</button>
+                    </div>
+                    @if (confirmPasswordCtrl.dirty && passwordForm.hasError('passwordsMismatch')) {
+                      <p class="settings-overlay__field-error" role="alert">Las contraseñas nuevas no coinciden.</p>
+                    }
+
+                    <gba-button
+                      type="submit"
+                      variant="primary"
+                      class="settings-overlay__submit"
+                      [disabled]="passwordForm.invalid || passwordSubmitState() === 'loading'"
+                      [loading]="passwordSubmitState() === 'loading'"
+                      data-testid="password-submit"
+                    >Confirmar</gba-button>
+                  </form>
+
+                  @if (passwordSubmitState() === 'success') {
+                    <p class="settings-overlay__feedback settings-overlay__feedback--ok" role="status" data-testid="password-success">
+                      ¡Contraseña actualizada! Seguridad al máximo, entrenador.
+                    </p>
+                  } @else if (passwordSubmitState() === 'error401') {
+                    <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="password-error401">
+                      La contraseña actual no es correcta, entrenador.
+                    </p>
+                  } @else if (passwordSubmitState() === 'error') {
+                    <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="password-error">
+                      Algo salió mal. Intentá de nuevo.
+                    </p>
+                  }
                 </div>
               }
 
