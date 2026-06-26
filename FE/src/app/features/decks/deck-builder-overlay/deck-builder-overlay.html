@@ -1,4 +1,4 @@
-<gba-modal [open]="true" label="Constructor de mazo" [chromeless]="true" (closed)="onCloseRequest()">
+<gba-modal [open]="true" label="Constructor de mazo" (closed)="onCloseRequest()">
   @if (confirmingClose()) {
     <gba-box variant="modal" class="deck-builder-overlay__confirm">
       <p class="deck-builder-overlay__confirm-text">¿Salir sin guardar los cambios?</p>

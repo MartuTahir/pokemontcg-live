@@ -7,6 +7,7 @@
   height: 100vh;
   height: 100dvh;
   min-height: 100dvh;
+  background: #000;
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: none;
@@ -41,6 +42,7 @@
   min-height: 0;
   max-width: 100vw;
   max-height: 100dvh;
+  background: #000;
   // Anchor para el position: fixed/absolute de la ruedita, TouchControls,
   // overlays y diálogo.
   overflow: hidden;

@@ -5,6 +5,7 @@ import { distinctUntilChanged, map } from 'rxjs/operators';
 
 import { MatchStateService } from '../../../core/services/match-state.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
+import { isChatErrorCode } from '../domain/action-rejected';
 import type {
   MatchCard,
   MatchCardInPlay,
@@ -122,7 +123,12 @@ export class MatchBoardFacadeService {
     // Entregable 2: cada rechazo del backend dispara un toast de error.
     this.matchState.errors$
       .pipe(takeUntilDestroyed())
-      .subscribe((rejection) => this.toasts.show(rejection.reason, 'error'));
+      .subscribe((rejection) => {
+        if (isChatErrorCode(rejection.errorCode)) {
+          return;
+        }
+        this.toasts.show(rejection.reason, 'error');
+      });
   }
 
   /**

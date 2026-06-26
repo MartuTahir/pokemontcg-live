@@ -1,7 +1,8 @@
 <div class="action-panel" data-testid="action-panel">
   <gba-button
     variant="primary"
-    [disabled]="!isMyTurn()"
+    [disabled]="!isMyTurn() || pending()"
+    (pressed)="onEndTurnPressed()"
     data-testid="action-panel-end-turn"
   >Terminar turno</gba-button>
 
@@ -12,16 +13,14 @@
   >Rendirse</gba-button>
 </div>
 
-<gba-modal
+<gba-confirm
   [open]="surrenderDialogOpen()"
   label="Confirmación de rendición"
+  title="¿Abandonás el combate?"
+  body="Si te rendís, perdés la partida."
   (closed)="closeSurrenderDialog()"
 >
-  <h2 class="action-panel__modal-title" data-testid="action-panel-surrender-modal">
-    ¿Abandonás el combate?
-  </h2>
-  <p class="action-panel__modal-body">Si te rendís, perdés la partida.</p>
-  <div class="action-panel__modal-actions">
+  <ng-container actions>
     <gba-button
       variant="standard"
       (pressed)="closeSurrenderDialog()"
@@ -29,8 +28,8 @@
     >Cancelar</gba-button>
     <gba-button
       variant="primary"
-      (pressed)="closeSurrenderDialog()"
+      (pressed)="onSurrenderConfirmed()"
       data-testid="action-panel-surrender-confirm"
     >Rendirse</gba-button>
-  </div>
-</gba-modal>
+  </ng-container>
+</gba-confirm>

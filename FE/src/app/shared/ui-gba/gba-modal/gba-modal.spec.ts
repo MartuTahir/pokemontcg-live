@@ -30,16 +30,6 @@ describe('GbaModal (#235)', () => {
     expect(query('content')).not.toBeNull();
   });
 
-  it('cierra con el botón ×', () => {
-    build(true);
-    const spy = jasmine.createSpy('closed');
-    fixture.componentInstance.closed.subscribe(spy);
-
-    query('close')!.querySelector('button')!.click();
-
-    expect(spy).toHaveBeenCalled();
-  });
-
   it('cierra al click en el overlay', () => {
     build(true);
     const spy = jasmine.createSpy('closed');

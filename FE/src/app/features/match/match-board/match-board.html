@@ -234,6 +234,9 @@
   <app-action-panel
     class="match-board__actions"
     data-testid="match-board-actions"
+    [pending]="actionsPending()"
+    (endTurnRequested)="onEndTurnRequested()"
+    (surrenderConfirmed)="onSurrenderConfirmed()"
   />
 
   <!-- Toggle del panel — solo visible en tablet/mobile (CSS). En desktop el
@@ -273,11 +276,6 @@
           class="match-board__turn-chip"
           data-testid="match-board-turn-chip"
         >{{ turnLabel() }}</span>
-        <gba-button
-          variant="primary"
-          [disabled]="!isMyTurn()"
-          [hint]="isMyTurn() ? '' : 'Esperando tu turno'"
-        >Finalizar</gba-button>
       </header>
 
       <div class="match-board__side-body" data-testid="match-board-side-body">
@@ -293,16 +291,7 @@
             </p>
           </div>
         } @else {
-          <div
-            id="side-panel-chat"
-            class="match-board__panel-empty"
-            role="tabpanel"
-            aria-labelledby="chat"
-          >
-            <p class="match-board__panel-empty-text">
-              Vas a poder mandar mensajes a tu rival una vez que arranque.
-            </p>
-          </div>
+          <app-match-chat-panel id="side-panel-chat" />
         }
       </div>
     </gba-box>
