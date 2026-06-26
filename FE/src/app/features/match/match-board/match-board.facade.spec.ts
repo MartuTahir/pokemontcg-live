@@ -9,6 +9,7 @@ import type { MatchCardInPlay, MatchState } from '../domain/match-state';
 import { BOARD_MIDGAME_FIXTURE } from './board.midgame.fixture';
 import {
   MatchBoardFacadeService,
+  countersToHp,
   resolveOutcome,
   toCardView,
   toLogEntry,
@@ -94,8 +95,8 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     expect(active).not.toBeNull();
     expect(active!.card.name).toBe('Charmander');
     expect(active!.maxHp).toBe(70);
-    expect(active!.currentHp).toBe(50); // 70 PS - 20 de daño
-    expect(active!.damage).toBe(20);
+    expect(active!.currentHp).toBe(50); // 70 HP - 2 counters * 10 = 20 HP damage
+    expect(active!.damage).toBe(20); // 2 counters * 10
     expect(active!.energyCount).toBe(1);
 
     expect(latest(facade.myBench$).length).toBe(2);
@@ -203,6 +204,28 @@ describe('MatchBoardFacadeService (MB-07)', () => {
       expect(toLogEntry(entry)).toEqual(
         jasmine.objectContaining({ seq: entry.seq, eventType: entry.eventType }),
       );
+    });
+  });
+
+  describe('countersToHp (pure helper)', () => {
+    it('converts 0 counters to 0 HP', () => {
+      expect(countersToHp(0)).toBe(0);
+    });
+
+    it('converts 1 counter to 10 HP', () => {
+      expect(countersToHp(1)).toBe(10);
+    });
+
+    it('converts 3 counters to 30 HP (standard attack damage)', () => {
+      expect(countersToHp(3)).toBe(30);
+    });
+
+    it('converts 7 counters to 70 HP (full Charmander HP)', () => {
+      expect(countersToHp(7)).toBe(70);
+    });
+
+    it('converts large counter values correctly', () => {
+      expect(countersToHp(999)).toBe(9990);
     });
   });
 

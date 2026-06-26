@@ -275,18 +275,27 @@ function toAttackView(attack: MatchCard['attacks'][number]): AttackView {
   };
 }
 
+/**
+ * Converts backend damage counters to HP points.
+ * The backend places one counter per 10 HP of damage dealt (RF-01c/RF-01d),
+ * so the view layer must multiply before displaying or computing remaining HP.
+ */
+export function countersToHp(counters: number): number {
+  return counters * 10;
+}
+
 export function toSlotView(inPlay: MatchCardInPlay | null): PokemonSlotView | null {
   return inPlay ? toSlotViewNonNull(inPlay) : null;
 }
 
 function toSlotViewNonNull(inPlay: MatchCardInPlay): PokemonSlotView {
   const maxHp = inPlay.card.hp;
-  const currentHp = maxHp === null ? null : Math.max(0, maxHp - inPlay.damageCounters);
+  const currentHp = maxHp === null ? null : Math.max(0, maxHp - countersToHp(inPlay.damageCounters));
   return {
     card: toCardView(inPlay.card),
     maxHp,
     currentHp,
-    damage: inPlay.damageCounters,
+    damage: countersToHp(inPlay.damageCounters),
     attachedEnergies: inPlay.attachedEnergies.map(toCardView),
     energyCount: inPlay.attachedEnergies.length,
     attachedTool: inPlay.attachedTool ? toCardView(inPlay.attachedTool) : null,
