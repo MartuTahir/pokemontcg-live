@@ -6,7 +6,7 @@
   height: 100%;
   // FIT preserves the 4:3 aspect ratio; the leftover axis is letterboxed, so a
   // dark backdrop makes the bars read as intentional rather than a gap.
-  background: var(--board-field-bottom);
+  background: var(--box-ink);
   overflow: hidden;
 }
 
