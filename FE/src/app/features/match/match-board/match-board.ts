@@ -34,6 +34,7 @@ import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
 import { MatchPlayerProfile } from './player-profile/player-profile';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
 import { PrizesZone } from './prizes-zone/prizes-zone';
+import { MatchChatService } from './match-chat.service';
 import {
   activeSlotId,
   benchSlotId,
@@ -83,6 +84,7 @@ import {
 export class MatchBoard {
   private readonly facade = inject(MatchBoardFacadeService);
   private readonly actions = inject(PlayerActionService);
+  private readonly chat = inject(MatchChatService);
 
   readonly state = input<MatchState | null>(null);
 
