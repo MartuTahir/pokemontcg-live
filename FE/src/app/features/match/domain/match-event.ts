@@ -24,6 +24,7 @@ export const MATCH_EVENT_TYPES = [
   'SETUP_PLACEMENT_START',
   'MULLIGAN_DECLARED',
   'MATCH_SETUP_COMPLETED',
+  'SURRENDER',
 ] as const;
 
 export type MatchEventType = (typeof MATCH_EVENT_TYPES)[number];
