@@ -171,27 +171,50 @@ export class MatchBoard {
   /** Carta que se está arrastrando en este momento; `null` fuera del drag. */
   private readonly _draggingCard = signal<CardView | null>(null);
 
+  /** Carta sobre la que está el cursor (hover desktop); `null` si ninguna. */
+  private readonly _hoveredCard = signal<CardView | null>(null);
+
   protected onCardDragStarted(card: CardView): void {
     this._draggingCard.set(card);
+    this._hoveredCard.set(null);
   }
 
   protected onCardDragEnded(): void {
     this._draggingCard.set(null);
   }
 
+  protected onCardHovered(card: CardView): void {
+    this._hoveredCard.set(card);
+  }
+
+  protected onCardHoverEnded(): void {
+    this._hoveredCard.set(null);
+  }
+
   /**
-   * Durante drag usa los slots válidos según fase y tipo de carta. En
-   * PLACEMENT_PENDING solo POKEMON_BASICO puede arrastrarse (activo + banca).
-   * Fuera de drag usa el input externo (modo selección de target para ataques).
+   * Durante drag o hover muestra los slots válidos según fase y tipo de carta.
+   * El drag tiene prioridad sobre el hover. En PLACEMENT_PENDING solo
+   * POKEMON_BASICO puede ir al activo o banca. El hover además filtra por
+   * estado real del tablero para no resaltar slots donde la carta no puede
+   * aterrizar (p.ej. energía en banca vacía, básico en banca ocupada).
    */
   protected readonly normalizedValidTargets = computed(() => {
     const dragging = this._draggingCard();
-    if (dragging !== null) {
+    const hovered = this._hoveredCard();
+    const active = dragging ?? hovered;
+    if (active !== null) {
       if (this.isPlacementPending()) {
-        const k = dragging.kind.toUpperCase();
+        const k = active.kind.toUpperCase();
         return normalizeSlotIds(k === 'POKEMON_BASICO' ? [...PLAYER_POKEMON_SLOTS] : []);
       }
-      return normalizeSlotIds([...validSlotsForCard(dragging.kind)]);
+      const rawSlots = validSlotsForCard(active.kind);
+      const filtered = filterSlotsByBoardState(
+        active,
+        rawSlots,
+        this.myActive(),
+        this.myBench(),
+      );
+      return normalizeSlotIds([...filtered]);
     }
     return normalizeSlotIds(this.validTargets());
   });
@@ -522,6 +545,68 @@ function isItemTrainer(kind: string): boolean {
     kind === 'ENTRENADOR_PARTIDARIO' ||
     kind === 'ENTRENADOR_HERRAMIENTA'
   );
+}
+
+/**
+ * Filtra los slots válidos por estado real del tablero para el hover (no drag).
+ * Replica las reglas de juego visibles en el estado para no resaltar slots
+ * donde la carta seguramente NO puede aterrizar:
+ *
+ * - POKEMON_BASICO → banca vacía (o activo vacío durante colocación).
+ * - Evoluciones     → slot cuyo Pokémon en juego matchea `evolvesFrom` Y no
+ *                     entró este turno (`enteredPlayThisTurn === false`).
+ * - Energías        → cualquier slot con un Pokémon presente.
+ * - Entrenadores    → sus slots designados sin filtrado adicional (no hay
+ *                     suficiente info en el estado para refinar más).
+ */
+function filterSlotsByBoardState(
+  card: CardView,
+  slots: readonly SlotId[],
+  myActive: PokemonSlotView | null,
+  myBench: readonly (PokemonSlotView | null)[],
+): readonly SlotId[] {
+  const k = card.kind.toUpperCase();
+
+  if (isPokemonEvolution(k)) {
+    return slots.filter((slot) => {
+      const slotView = resolveSlotView(slot, myActive, myBench);
+      return (
+        slotView !== null &&
+        slotView.card.name === card.evolvesFrom &&
+        !slotView.enteredPlayThisTurn
+      );
+    });
+  }
+
+  if (k.startsWith('ENERGIA')) {
+    return slots.filter((slot) => resolveSlotView(slot, myActive, myBench) !== null);
+  }
+
+  if (k === 'POKEMON_BASICO') {
+    return slots.filter((slot) => {
+      if (slot === 'player-active') return myActive === null;
+      if (slot.startsWith('player-bench-')) {
+        const idx = Number.parseInt(slot.slice('player-bench-'.length), 10);
+        return !Number.isNaN(idx) && myBench[idx] == null;
+      }
+      return false;
+    });
+  }
+
+  return slots;
+}
+
+function resolveSlotView(
+  slot: SlotId,
+  myActive: PokemonSlotView | null,
+  myBench: readonly (PokemonSlotView | null)[],
+): PokemonSlotView | null {
+  if (slot === 'player-active') return myActive;
+  if (slot.startsWith('player-bench-')) {
+    const idx = Number.parseInt(slot.slice('player-bench-'.length), 10);
+    return Number.isNaN(idx) ? null : (myBench[idx] ?? null);
+  }
+  return null;
 }
 
 function isPlayerBench(slot: SlotId): boolean {
