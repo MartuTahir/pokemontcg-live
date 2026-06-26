@@ -77,6 +77,7 @@ export function toCard(dto: CardResponseDto): Card {
     resistanceType: dto.resistanceType as ElementType | undefined,
     retreatCost: dto.retreatCost,
     imageUrl: dto.imageUrl ?? '',
+    imageUrlEs: dto.imageUrlEs ?? undefined,
     setCode: dto.setCode ?? '',
     cardNumber: dto.cardNumber,
   };
