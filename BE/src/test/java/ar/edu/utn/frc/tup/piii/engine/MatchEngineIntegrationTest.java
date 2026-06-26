@@ -691,6 +691,115 @@ class MatchEngineIntegrationTest {
     }
 
     // ====================================================================
+    // Issue #391 — el engine debe permitir atacar desde MAIN
+    // ====================================================================
+
+    /**
+     * Regresión para #391. Los tests anteriores hardcodean {@code currentPhase=ATTACK}
+     * y por eso no exponen que en una partida real el turno arranca en MAIN y nada
+     * avanza la fase hasta ATTACK. Estos tests reproducen el shape real (fase MAIN
+     * post-{@code startTurn}) y verifican que el engine resuelve el ataque y que un
+     * rechazo del validator NO mute el estado.
+     */
+    @Nested
+    @DisplayName("#391 — el engine debe permitir atacar desde MAIN (auto-avance a ATTACK)")
+    class MainToAttackAutoAdvanceTest {
+
+        @Test
+        @DisplayName("#391 — AttackAction recibida en MAIN se valida y resuelve (no rechazada por fase)")
+        void play_should_allowAttack_when_currentPhaseIsMain_andNotFirstTurnOfStarter() {
+            CardInPlay p1Active = fireActive();
+            CardInPlay p2Active = waterActive();
+            GameState state = buildStateAtMain(p1Active, p2Active, waterBench(), 2);
+
+            AttackAction attackAction = new AttackAction(Player.ONE, fireAttack());
+
+            ValidationResult result = engine.play(state, attackAction);
+
+            assertThat(result.valid())
+                    .as("#391: AttackAction desde MAIN debe ser válido (engine auto-avanza la fase)")
+                    .isTrue();
+            assertThat(p2Active.getDamageCounters())
+                    .as("#391: el ataque se resolvió y aplicó daño al defensor")
+                    .isPositive();
+            assertThat(state.getCurrentPhase())
+                    .as("#391: tras el ataque la fase queda en ATTACK (auto-avance ejecutado)")
+                    .isEqualTo(TurnPhase.ATTACK);
+        }
+
+        @Test
+        @DisplayName("#391 — rechazo por RF-01b (primer turno del inicial) NO mueve la fase de MAIN")
+        void play_should_keepPhaseInMain_when_firstTurnRuleRejectsAttack() {
+            CardInPlay p1Active = fireActive();
+            CardInPlay p2Active = waterActive();
+            GameState state = buildStateAtMain(p1Active, p2Active, waterBench(), 1);
+
+            AttackAction attackAction = new AttackAction(Player.ONE, fireAttack());
+
+            ValidationResult result = engine.play(state, attackAction);
+
+            assertThat(result.valid())
+                    .as("RF-01b: el inicial no puede atacar en su turno 1, incluso desde MAIN")
+                    .isFalse();
+            assertThat(state.getCurrentPhase())
+                    .as("#391: si el validator rechaza, la fase NO debe auto-avanzar (estado intacto)")
+                    .isEqualTo(TurnPhase.MAIN);
+            assertThat(p2Active.getDamageCounters())
+                    .as("RF-01b: no hubo daño al defensor")
+                    .isZero();
+        }
+
+        /**
+         * Construye un {@link GameState} con la fase actual en MAIN — reproduciendo
+         * el shape real de un turno tras {@code engine.startTurn} (que avanza
+         * DRAW→MAIN y se detiene). {@code startingPlayer} fijo en {@link Player#ONE}
+         * para activar RF-01b cuando {@code turnNumber=1}.
+         */
+        private GameState buildStateAtMain(
+                CardInPlay p1Active,
+                CardInPlay p2Active,
+                CardInPlay p2BenchCard,
+                int turnNumber) {
+
+            List<CardInPlay> p2BenchList = new ArrayList<>();
+            if (p2BenchCard != null) {
+                p2BenchList.add(p2BenchCard);
+            }
+
+            PlayerState p1State = PlayerState.builder()
+                    .activePokemon(p1Active)
+                    .bench(new ArrayList<>())
+                    .prizeCards(prizesOf(INITIAL_PRIZES, "p1"))
+                    .hand(new ArrayList<>())
+                    .discardPile(new ArrayList<>())
+                    .deckPile(new ArrayDeque<>())
+                    .build();
+
+            PlayerState p2State = PlayerState.builder()
+                    .activePokemon(p2Active)
+                    .bench(p2BenchList)
+                    .prizeCards(prizesOf(INITIAL_PRIZES, "p2"))
+                    .hand(new ArrayList<>())
+                    .discardPile(new ArrayList<>())
+                    .deckPile(new ArrayDeque<>())
+                    .build();
+
+            Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+            players.put(Player.ONE, p1State);
+            players.put(Player.TWO, p2State);
+
+            return GameState.builder()
+                    .matchState(MatchState.ACTIVE)
+                    .currentPlayer(Player.ONE)
+                    .startingPlayer(Player.ONE)
+                    .turnNumber(turnNumber)
+                    .currentPhase(TurnPhase.MAIN)
+                    .players(players)
+                    .build();
+        }
+    }
+
+    // ====================================================================
     // Funcionalidades fuera de alcance — issue #66
     // ====================================================================
 
