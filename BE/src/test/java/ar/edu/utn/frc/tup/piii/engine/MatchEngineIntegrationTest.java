@@ -722,9 +722,9 @@ class MatchEngineIntegrationTest {
             assertThat(p2Active.getDamageCounters())
                     .as("#391: el ataque se resolvió y aplicó daño al defensor")
                     .isPositive();
-            assertThat(state.getCurrentPhase())
-                    .as("#391: tras el ataque la fase queda en ATTACK (auto-avance ejecutado)")
-                    .isEqualTo(TurnPhase.ATTACK);
+            // El end-state del turno (cierre automático + turno del rival) lo cubre
+            // #406 en AttackEndsTurnAutoTest. Acá solo nos importa el invariante de
+            // #391: validator + engine aceptan el ataque iniciado en MAIN.
         }
 
         @Test
@@ -782,6 +782,139 @@ class MatchEngineIntegrationTest {
                     .hand(new ArrayList<>())
                     .discardPile(new ArrayList<>())
                     .deckPile(new ArrayDeque<>())
+                    .build();
+
+            Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+            players.put(Player.ONE, p1State);
+            players.put(Player.TWO, p2State);
+
+            return GameState.builder()
+                    .matchState(MatchState.ACTIVE)
+                    .currentPlayer(Player.ONE)
+                    .startingPlayer(Player.ONE)
+                    .turnNumber(turnNumber)
+                    .currentPhase(TurnPhase.MAIN)
+                    .players(players)
+                    .build();
+        }
+    }
+
+    // ====================================================================
+    // Issue #406 — atacar termina el turno automáticamente
+    // ====================================================================
+
+    /**
+     * Regresión para #406. Atacar es la única vez por turno que el TCG real permite,
+     * y el turno se cierra automáticamente tras resolverlo. Antes de este fix el motor
+     * dejaba el estado en ATTACK y el jugador podía seguir mandando acciones hasta
+     * despachar un {@code EndTurnAction} explícito.
+     *
+     * <p>El gap de "qué pasa si el ataque deja al rival sin activo y con banca" lo
+     * cubre la issue #407 (selección de reemplazo de banca al caer el activo). En el
+     * scope de #406 solo aseguramos el cierre + arranque del próximo turno.</p>
+     */
+    @Nested
+    @DisplayName("#406 — atacar cierra el turno y arranca el del rival")
+    class AttackEndsTurnAutoTest {
+
+        @Test
+        @DisplayName("#406 — un ataque válido pasa el turno al rival en fase MAIN con turnNumber++")
+        void play_should_autoEndTurnAndStartOpponentTurn_when_attackResolves() {
+            // Turno 2 P1 en MAIN. Defensor robusto: sobrevive el golpe (no KO),
+            // así el flujo de cierre de turno no se cruza con el gap de #407.
+            CardInPlay p1Active = fireActive();
+            CardInPlay p2Active = sturdyDefender();
+            GameState state = buildStateAtMain(p1Active, p2Active, waterBench(), 2);
+
+            ValidationResult result = engine.play(state, new AttackAction(Player.ONE, fireAttack()));
+
+            assertThat(result.valid())
+                    .as("#406: el ataque fue válido")
+                    .isTrue();
+            assertThat(state.getCurrentPlayer())
+                    .as("#406: tras el ataque el turno pasó al rival")
+                    .isEqualTo(Player.TWO);
+            assertThat(state.getCurrentPhase())
+                    .as("#406: el rival arranca su turno en MAIN (post DRAW automático)")
+                    .isEqualTo(TurnPhase.MAIN);
+            assertThat(state.getTurnNumber())
+                    .as("#406: el contador de turno avanzó a 3")
+                    .isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("#406 — un ataque RECHAZADO no cierra el turno (estado intacto)")
+        void play_should_notEndTurn_when_attackIsRejected() {
+            // Primer turno del jugador inicial — RF-01b rechaza el ataque.
+            CardInPlay p1Active = fireActive();
+            CardInPlay p2Active = sturdyDefender();
+            GameState state = buildStateAtMain(p1Active, p2Active, waterBench(), 1);
+
+            ValidationResult result = engine.play(state, new AttackAction(Player.ONE, fireAttack()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(state.getCurrentPlayer())
+                    .as("#406: rechazo no debe pasar el turno")
+                    .isEqualTo(Player.ONE);
+            assertThat(state.getCurrentPhase())
+                    .as("#406: rechazo no debe avanzar la fase")
+                    .isEqualTo(TurnPhase.MAIN);
+            assertThat(state.getTurnNumber())
+                    .as("#406: rechazo no debe avanzar el contador de turno")
+                    .isEqualTo(1);
+        }
+
+        /**
+         * Pokémon defensor con HP alto y sin debilidad a Fuego — sobrevive el ataque
+         * de {@code fireAttack()} sin KO. Mantiene el test aislado del flujo de KO
+         * (que pertenece a #407).
+         */
+        private static CardInPlay sturdyDefender() {
+            Card card = Card.builder()
+                    .id("sturdy-001")
+                    .name("Sturdy Defender")
+                    .type(CardType.POKEMON_BASICO)
+                    .elementType(ElementType.PSYCHIC)
+                    .hp(100)
+                    .weaknessType(ElementType.DARKNESS)
+                    .resistanceType(null)
+                    .retreatCost(1)
+                    .attacks(List.of())
+                    .build();
+            return CardInPlay.builder()
+                    .card(card)
+                    .attachedEnergies(new ArrayList<>())
+                    .conditions(new ArrayList<>())
+                    .build();
+        }
+
+        private GameState buildStateAtMain(
+                CardInPlay p1Active,
+                CardInPlay p2Active,
+                CardInPlay p2BenchCard,
+                int turnNumber) {
+
+            List<CardInPlay> p2BenchList = new ArrayList<>();
+            if (p2BenchCard != null) {
+                p2BenchList.add(p2BenchCard);
+            }
+
+            PlayerState p1State = PlayerState.builder()
+                    .activePokemon(p1Active)
+                    .bench(new ArrayList<>())
+                    .prizeCards(prizesOf(INITIAL_PRIZES, "p1"))
+                    .hand(new ArrayList<>())
+                    .discardPile(new ArrayList<>())
+                    .deckPile(new ArrayDeque<>(List.of(prizeCard("deck-p1-0"))))
+                    .build();
+
+            PlayerState p2State = PlayerState.builder()
+                    .activePokemon(p2Active)
+                    .bench(p2BenchList)
+                    .prizeCards(prizesOf(INITIAL_PRIZES, "p2"))
+                    .hand(new ArrayList<>())
+                    .discardPile(new ArrayList<>())
+                    .deckPile(new ArrayDeque<>(List.of(prizeCard("deck-p2-0"))))
                     .build();
 
             Map<Player, PlayerState> players = new EnumMap<>(Player.class);
