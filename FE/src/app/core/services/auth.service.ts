@@ -57,6 +57,12 @@ export class AuthService {
     this.onboarding.syncOnboardingForCurrentUser();
   }
 
+  /** Updates the username in the session after a successful profile change. */
+  updateUsername(username: string): void {
+    this.storage.save(this._token() ?? '', username);
+    this._username.set(username);
+  }
+
   /** Persists the issued token and flips the session to authenticated. */
   private setSession(res: AuthResponse): void {
     if (!res.token) return;

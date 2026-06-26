@@ -64,7 +64,113 @@
           }
           @case ('account') {
             <h2 class="settings-overlay__subtitle">★ Cuenta</h2>
-            <p class="settings-overlay__hint">Cambiar usuario y contraseña — próximamente.</p>
+
+            <div class="settings-overlay__accordion">
+
+              <!-- Cambiar nombre de entrenador -->
+              <button
+                class="settings-overlay__accordion-header"
+                [class.settings-overlay__accordion-header--open]="expandedAccordion() === 'username'"
+                (click)="toggleAccordion('username')"
+                data-testid="accordion-username"
+                type="button"
+              >
+                <span>Cambiar nombre de entrenador</span>
+                <span class="settings-overlay__accordion-arrow" aria-hidden="true">
+                  {{ expandedAccordion() === 'username' ? '▼' : '▶' }}
+                </span>
+              </button>
+
+              @if (expandedAccordion() === 'username') {
+                <div class="settings-overlay__accordion-body" data-testid="accordion-username-body">
+                  <form
+                    [formGroup]="usernameForm"
+                    (ngSubmit)="submitUsername()"
+                    data-testid="username-form"
+                  >
+                    <label class="settings-overlay__inline-label" for="newUsername">
+                      Nuevo nombre de entrenador
+                    </label>
+                    <div class="settings-overlay__inline-row">
+                      <input
+                        id="newUsername"
+                        class="settings-overlay__input settings-overlay__input--inline"
+                        type="text"
+                        formControlName="newUsername"
+                        autocomplete="username"
+                        placeholder="3–20 sin espacios"
+                        data-testid="username-input"
+                      />
+                      <gba-button
+                        type="submit"
+                        variant="primary"
+                        [disabled]="usernameForm.invalid || submitState() === 'loading'"
+                        [loading]="submitState() === 'loading'"
+                        data-testid="username-submit"
+                      >Confirmar</gba-button>
+                    </div>
+
+                    @if (newUsernameCtrl.dirty) {
+                      @if (newUsernameCtrl.hasError('required')) {
+                        <p class="settings-overlay__field-error" role="alert">
+                          Ingresá un nombre para continuar.
+                        </p>
+                      } @else if (newUsernameCtrl.hasError('minlength')) {
+                        <p class="settings-overlay__field-error" role="alert">
+                          Mínimo 3 caracteres.
+                        </p>
+                      } @else if (newUsernameCtrl.hasError('maxlength')) {
+                        <p class="settings-overlay__field-error" role="alert">
+                          Máximo 20 caracteres.
+                        </p>
+                      } @else if (newUsernameCtrl.hasError('pattern')) {
+                        <p class="settings-overlay__field-error" role="alert">
+                          Sin espacios, entrenador.
+                        </p>
+                      }
+                    }
+                  </form>
+
+                  @if (submitState() === 'success') {
+                    <p class="settings-overlay__feedback settings-overlay__feedback--ok" role="status" data-testid="username-success">
+                      ¡Nombre actualizado! Bienvenido, {{ auth.username() }}.
+                    </p>
+                  } @else if (submitState() === 'error409') {
+                    <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="username-error409">
+                      Ese nombre ya está en uso, entrenador. Probá con otro.
+                    </p>
+                  } @else if (submitState() === 'error') {
+                    <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="username-error">
+                      Algo salió mal. Intentá de nuevo.
+                    </p>
+                  }
+                </div>
+              }
+
+              <!-- Cambiar contraseña -->
+              <button
+                class="settings-overlay__accordion-header"
+                [class.settings-overlay__accordion-header--open]="expandedAccordion() === 'password'"
+                (click)="toggleAccordion('password')"
+                data-testid="accordion-password"
+                type="button"
+              >
+                <span>Cambiar contraseña</span>
+                <span class="settings-overlay__accordion-arrow" aria-hidden="true">
+                  {{ expandedAccordion() === 'password' ? '▼' : '▶' }}
+                </span>
+              </button>
+
+              @if (expandedAccordion() === 'password') {
+                <div class="settings-overlay__accordion-body" data-testid="accordion-password-body">
+                  <p class="settings-overlay__hint">
+                    Próximamente. La nueva contraseña deberá tener entre 8 y 20 caracteres, sin espacios.
+                  </p>
+                </div>
+              }
+
+            </div>
+
             <gba-button
               variant="primary"
               class="settings-overlay__logout"

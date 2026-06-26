@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
@@ -15,18 +17,24 @@ describe('SettingsOverlay', () => {
   let sound: SoundService;
   let auth: AuthService;
   let router: Router;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [SettingsOverlay],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
 
     bridge = TestBed.inject(GameBridge);
     sound = TestBed.inject(SoundService);
     auth = TestBed.inject(AuthService);
     router = TestBed.inject(Router);
+    httpMock = TestBed.inject(HttpTestingController);
     bridge.openSettings();
 
     fixture = TestBed.createComponent(SettingsOverlay);
@@ -34,7 +42,10 @@ describe('SettingsOverlay', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => localStorage.clear());
+  afterEach(() => {
+    httpMock.verify();
+    localStorage.clear();
+  });
 
   // ── Menú principal ──────────────────────────────────────────────────────────
 
@@ -84,6 +95,7 @@ describe('SettingsOverlay', () => {
       .triggerEventHandler('click');
     fixture.detectChanges();
 
+    expect(fixture.debugElement.query(By.css('[data-testid="username-form"]'))).toBeTruthy();
     expect(fixture.debugElement.query(By.css('[data-testid="logout"]'))).toBeTruthy();
   });
 
@@ -171,5 +183,143 @@ describe('SettingsOverlay', () => {
 
     fixture.debugElement.query(By.css('[data-testid="close"]')).triggerEventHandler('pressed');
     expect(bridge.settingsOpen()).toBeFalse();
+  });
+
+  // ── Accordion en sección Cuenta ────────────────────────────────────────────
+
+  const goToAccount = (f: ComponentFixture<SettingsOverlay>) => {
+    f.debugElement
+      .query(By.css('[data-testid="menu-item-account"]'))
+      .triggerEventHandler('click');
+    f.detectChanges();
+  };
+
+  const openUsernameAccordion = (f: ComponentFixture<SettingsOverlay>) => {
+    goToAccount(f);
+    f.debugElement
+      .query(By.css('[data-testid="accordion-username"]'))
+      .triggerEventHandler('click');
+    f.detectChanges();
+  };
+
+  it('shows accordion headers but no form when entering Cuenta', () => {
+    goToAccount(fixture);
+    expect(fixture.debugElement.query(By.css('[data-testid="accordion-username"]'))).toBeTruthy();
+    expect(fixture.debugElement.query(By.css('[data-testid="accordion-password"]'))).toBeTruthy();
+    expect(fixture.debugElement.query(By.css('[data-testid="username-form"]'))).toBeNull();
+  });
+
+  it('expands username form when clicking the username accordion header', () => {
+    openUsernameAccordion(fixture);
+    expect(fixture.debugElement.query(By.css('[data-testid="username-form"]'))).toBeTruthy();
+    expect(fixture.debugElement.query(By.css('[data-testid="accordion-username-body"]'))).toBeTruthy();
+  });
+
+  it('collapses username form when clicking the header a second time', () => {
+    openUsernameAccordion(fixture);
+    fixture.debugElement
+      .query(By.css('[data-testid="accordion-username"]'))
+      .triggerEventHandler('click');
+    fixture.detectChanges();
+    expect(fixture.debugElement.query(By.css('[data-testid="username-form"]'))).toBeNull();
+  });
+
+  it('expands password note when clicking the password accordion header', () => {
+    goToAccount(fixture);
+    fixture.debugElement
+      .query(By.css('[data-testid="accordion-password"]'))
+      .triggerEventHandler('click');
+    fixture.detectChanges();
+    expect(fixture.debugElement.query(By.css('[data-testid="accordion-password-body"]'))).toBeTruthy();
+  });
+
+  // ── Formulario cambiar username ─────────────────────────────────────────────
+
+  it('disables the submit button when the input is empty', () => {
+    openUsernameAccordion(fixture);
+    const btn = fixture.debugElement.query(By.css('[data-testid="username-submit"]'));
+    expect(btn.componentInstance.disabled()).toBeTrue();
+  });
+
+  it('disables the submit button when the username is too short', () => {
+    openUsernameAccordion(fixture);
+    const input: HTMLInputElement = fixture.debugElement.query(
+      By.css('[data-testid="username-input"]'),
+    ).nativeElement;
+    input.value = 'ab';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const btn = fixture.debugElement.query(By.css('[data-testid="username-submit"]'));
+    expect(btn.componentInstance.disabled()).toBeTrue();
+  });
+
+  it('shows an inline error when the username has spaces and field is dirty', () => {
+    openUsernameAccordion(fixture);
+    const input: HTMLInputElement = fixture.debugElement.query(
+      By.css('[data-testid="username-input"]'),
+    ).nativeElement;
+    input.value = 'ash ketchum';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('blur'));
+    component['newUsernameCtrl'].markAsDirty();
+    fixture.detectChanges();
+    expect(fixture.debugElement.query(By.css('.settings-overlay__field-error'))).toBeTruthy();
+  });
+
+  it('calls PATCH /api/v1/users/me and shows success message', () => {
+    openUsernameAccordion(fixture);
+    const input: HTMLInputElement = fixture.debugElement.query(
+      By.css('[data-testid="username-input"]'),
+    ).nativeElement;
+    input.value = 'misty';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    fixture.debugElement.query(By.css('form')).triggerEventHandler('ngSubmit', null);
+
+    const req = httpMock.expectOne('http://localhost:8080/api/v1/users/me');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ username: 'misty' });
+    req.flush({ id: 1, username: 'misty' });
+    fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.css('[data-testid="username-success"]'))).toBeTruthy();
+    expect(auth.username()).toBe('misty');
+  });
+
+  it('shows conflict message on 409 response', () => {
+    openUsernameAccordion(fixture);
+    const input: HTMLInputElement = fixture.debugElement.query(
+      By.css('[data-testid="username-input"]'),
+    ).nativeElement;
+    input.value = 'brock';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    fixture.debugElement.query(By.css('form')).triggerEventHandler('ngSubmit', null);
+
+    const req = httpMock.expectOne('http://localhost:8080/api/v1/users/me');
+    req.flush({ message: 'Username taken' }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.css('[data-testid="username-error409"]'))).toBeTruthy();
+  });
+
+  it('shows generic error message on non-409 failure', () => {
+    openUsernameAccordion(fixture);
+    const input: HTMLInputElement = fixture.debugElement.query(
+      By.css('[data-testid="username-input"]'),
+    ).nativeElement;
+    input.value = 'gary';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    fixture.debugElement.query(By.css('form')).triggerEventHandler('ngSubmit', null);
+
+    const req = httpMock.expectOne('http://localhost:8080/api/v1/users/me');
+    req.flush({ message: 'Server error' }, { status: 500, statusText: 'Internal Server Error' });
+    fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.css('[data-testid="username-error"]'))).toBeTruthy();
   });
 });
