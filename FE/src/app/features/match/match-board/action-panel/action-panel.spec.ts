@@ -52,14 +52,14 @@ describe('MatchActionPanel (MB-05, #311)', () => {
 
   it('el modal de rendición está cerrado al inicio', () => {
     const fixture = setup(false);
-    expect(q(fixture, 'action-panel-surrender-modal')).toBeNull();
+    expect(q(fixture, 'gba-confirm-title')).toBeNull();
   });
 
   it('clickear "Rendirse" abre el modal de confirmación', () => {
     const fixture = setup(false);
     btn(fixture, 'action-panel-surrender')!.click();
     fixture.detectChanges();
-    expect(q(fixture, 'action-panel-surrender-modal')).not.toBeNull();
+    expect(q(fixture, 'gba-confirm-title')).not.toBeNull();
   });
 
   it('clickear "Cancelar" dentro del modal lo cierra', () => {
@@ -68,7 +68,7 @@ describe('MatchActionPanel (MB-05, #311)', () => {
     fixture.detectChanges();
     btn(fixture, 'action-panel-surrender-cancel')!.click();
     fixture.detectChanges();
-    expect(q(fixture, 'action-panel-surrender-modal')).toBeNull();
+    expect(q(fixture, 'gba-confirm-title')).toBeNull();
   });
 
   // #352 — outputs cableados al MatchBoard.
@@ -106,6 +106,6 @@ describe('MatchActionPanel (MB-05, #311)', () => {
     btn(fixture, 'action-panel-surrender-confirm')!.click();
     fixture.detectChanges();
     expect(emits).toBe(1);
-    expect(q(fixture, 'action-panel-surrender-modal')).toBeNull();
+    expect(q(fixture, 'gba-confirm-title')).toBeNull();
   });
 });

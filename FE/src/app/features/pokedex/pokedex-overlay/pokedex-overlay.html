@@ -1,4 +1,4 @@
-<gba-modal [open]="true" label="Pokédex" [chromeless]="true" (closed)="bridge.closePokedex()">
+<gba-modal [open]="true" label="Pokédex" (closed)="bridge.closePokedex()">
   @if (!bridge.pokedexUnlocked()) {
     <gba-box class="pokedex__panel pokedex__panel--solo" data-testid="gate">
       <gba-button
