@@ -341,6 +341,25 @@
   }
 }
 
+// Slot que recibe activamente la carta arrastrada: highlight más intenso que
+// los slots válidos normales. CDK agrega `cdk-drop-list-receiving` solo al
+// slot sobre el que está el puntero, no a todos los válidos.
+.match-board__target-slot--valid.cdk-drop-list-receiving {
+  z-index: 6;
+  transform: scale(1.06);
+}
+
+.match-board__target-slot--valid.cdk-drop-list-receiving::after {
+  border-color: var(--accent-yellow);
+  box-shadow:
+    0 0 0 3px var(--box-bg-top),
+    0 0 0 5px var(--accent-gold),
+    0 0 28px var(--accent-yellow),
+    inset 0 0 0 1px var(--box-inner-border);
+  opacity: 1;
+  animation: match-board-target-pulse 360ms ease-in-out infinite alternate;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .match-board__target-slot,
   .match-board__target-slot::after {
@@ -373,6 +392,19 @@
   // así no desborda la celda central cuando el browser está poco alto.
   width: clamp(74px, min(12vw, 14vh), 120px);
   aspect-ratio: 5 / 7;
+}
+
+// Zona activa del jugador: sobreescribe las CSS vars de gba-slot-empty para
+// que su propio borde se vea dorado (es el que el usuario realmente ve).
+// El borde exterior complementa cuando hay una carta pokémon adentro.
+.match-board__active-wrap--player .match-board__slot--active {
+  --gba-slot-empty-border-color: var(--accent-gold);
+  --gba-slot-empty-shadow:
+    0 0 0 2px var(--accent-gold),
+    inset 0 1px 2px rgba(0, 0, 0, 0.25),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.08);
+  border: 2px solid var(--accent-gold);
+  border-radius: var(--radius-btn);
 }
 
 .match-board__slot-card {
@@ -643,9 +675,21 @@
     width: clamp(44px, 12vw, 60px);
   }
 
-  // Banca: gap reducido para que 5 slots entren en la columna central estrecha.
+  // Banca: scroll horizontal en mobile para que los 5 slots sean accesibles
+  // sin comprimir el layout. justify-content: flex-start para que los slots
+  // no se estiren y el scroll funcione correctamente.
   .match-board__bench {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    justify-content: flex-start;
     gap: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
+
+  .match-board__slot--bench {
+    scroll-snap-align: start;
+    flex-shrink: 0;
   }
 
   // Pilas: columna vertical para que quepan en el flanco angosto (~72px).
