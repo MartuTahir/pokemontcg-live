@@ -85,7 +85,14 @@ public class DefaultGameEngine implements GameEngine {
                 if (state.getCurrentPhase() == TurnPhase.MAIN) {
                     turnManager.advancePhase(state);
                 }
-                yield attackProcessor.process(state, attack);
+                ValidationResult result = attackProcessor.process(state, attack);
+                if (result.valid()) {
+                    // #406 — atacar es la única vez por turno (RF-03), así que el
+                    // turno se cierra automáticamente tras un ataque válido. El gap
+                    // de "rival sin activo + con banca" lo cubre #407.
+                    endTurnAndStartNext(state);
+                }
+                yield result;
             }
             case PlayTrainerAction trainer -> playTrainer(state, trainer);
             case EndTurnAction endTurnAction -> resolveEndTurn(state);
@@ -128,11 +135,20 @@ public class DefaultGameEngine implements GameEngine {
     }
 
     private ValidationResult resolveEndTurn(GameState state) {
+        endTurnAndStartNext(state);
+        return ValidationResult.ok();
+    }
+
+    /**
+     * Cierra el turno actual y arranca el del rival cuando la partida sigue ACTIVA.
+     * Compartido entre {@code EndTurnAction} (jugador termina su turno explícito) y
+     * la rama de {@code AttackAction} de #406 (atacar cierra el turno automáticamente).
+     */
+    private void endTurnAndStartNext(GameState state) {
         endTurn(state);
         if (state.getMatchState() != MatchState.FINISHED) {
             startTurn(state);
         }
-        return ValidationResult.ok();
     }
 
     private ValidationResult placeBasic(GameState state, PlaceBasicAction action) {
