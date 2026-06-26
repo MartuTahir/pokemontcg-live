@@ -8,7 +8,7 @@
   <span class="card-cell__art">
     <img
       class="card-cell__image"
-      [src]="card().imageUrl"
+      [src]="card().imageUrlEs ?? card().imageUrl"
       [alt]="card().name"
       loading="lazy"
       data-testid="card-cell-img"
