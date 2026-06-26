@@ -74,8 +74,8 @@ public class MatchStateDtoMapper {
                 .yourSetupConfirmed(perspectiveState != null && perspectiveState.isSetupConfirmed())
                 .mulliganBonusAvailable(mulliganBonusAvailable(state, perspective))
                 .currentTurn(toCurrentTurn(state))
-                .you(toPlayerView(perspectiveState))
-                .opponent(toOpponentView(state.getPlayers().get(perspective.opponent())))
+                .you(toPlayerView(perspectiveState, state.getPendingPromotions().contains(perspective)))
+                .opponent(toOpponentView(state.getPlayers().get(perspective.opponent()), state.getPendingPromotions().contains(perspective.opponent())))
                 .sharedStadium(toSharedStadium(state.getSharedField()))
                 .build();
     }
@@ -98,7 +98,7 @@ public class MatchStateDtoMapper {
                 .build();
     }
 
-    private PlayerViewDto toPlayerView(PlayerState board) {
+    private PlayerViewDto toPlayerView(PlayerState board, boolean needsActiveReplacement) {
         if (board == null) {
             return emptyPlayerView();
         }
@@ -109,10 +109,11 @@ public class MatchStateDtoMapper {
                 .deckCount(board.getDeckPile().size())
                 .discardPile(toCardDtos(board.getDiscardPile()))
                 .prizes(toPrizes(board.getPrizeCards().size()))
+                .needsActiveReplacement(needsActiveReplacement)
                 .build();
     }
 
-    private OpponentViewDto toOpponentView(PlayerState board) {
+    private OpponentViewDto toOpponentView(PlayerState board, boolean needsActiveReplacement) {
         if (board == null) {
             return emptyOpponentView();
         }
@@ -123,6 +124,7 @@ public class MatchStateDtoMapper {
                 .deckCount(board.getDeckPile().size())
                 .discardPile(toCardDtos(board.getDiscardPile()))
                 .prizes(toPrizes(board.getPrizeCards().size()))
+                .needsActiveReplacement(needsActiveReplacement)
                 .build();
     }
 

@@ -71,6 +71,7 @@ describe('MatchStateService', () => {
       deckCount: 40,
       discardPile: [],
       prizes: { taken: 0, remaining: 6 },
+      needsActiveReplacement: false,
     },
     opponent: {
       active: null,
@@ -79,6 +80,7 @@ describe('MatchStateService', () => {
       deckCount: 40,
       discardPile: [],
       prizes: { taken: 0, remaining: 6 },
+      needsActiveReplacement: false,
     },
     sharedStadium: null,
     log: [],

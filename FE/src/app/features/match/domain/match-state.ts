@@ -88,6 +88,7 @@ export interface MatchPlayerView {
   readonly deckCount: number;
   readonly discardPile: MatchCard[];
   readonly prizes: MatchPrizes;
+  readonly needsActiveReplacement: boolean;
 }
 
 /** Vista del oponente: mano oculta, solo `handCount` (RF-05 / RNF-05). */
@@ -99,6 +100,7 @@ export interface MatchOpponentView {
   readonly deckCount: number;
   readonly discardPile: MatchCard[];
   readonly prizes: MatchPrizes;
+  readonly needsActiveReplacement: boolean;
 }
 
 /** Quién juega y en qué fase del turno (RF-01b). */

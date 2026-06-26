@@ -31,6 +31,7 @@ export const PLAYER_ACTION_TYPES = [
   'RETREAT',
   'ATTACK',
   'END_TURN',
+  'PROMOTE',
 ] as const;
 
 export type PlayerActionType = (typeof PLAYER_ACTION_TYPES)[number];
@@ -118,6 +119,10 @@ export interface AttackAction extends BasePlayerAction<'ATTACK'> {
 
 export type EndTurnAction = BasePlayerAction<'END_TURN'>;
 
+export interface PromoteAction extends BasePlayerAction<'PROMOTE'> {
+  readonly benchIndex: number;
+}
+
 /** Unión discriminada — type-safe contra el sealed del BE. */
 export type PlayerActionMessage =
   | ChooseSideAction
@@ -133,7 +138,8 @@ export type PlayerActionMessage =
   | UseAbilityAction
   | RetreatAction
   | AttackAction
-  | EndTurnAction;
+  | EndTurnAction
+  | PromoteAction;
 
 /** Type guard runtime — útil para descartar payloads con `type` desconocido. */
 export function isPlayerActionType(value: unknown): value is PlayerActionType {
