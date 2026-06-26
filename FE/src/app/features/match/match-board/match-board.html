@@ -295,6 +295,9 @@
       </div>
     </div>
 
+  </section>
+
+  <div class="match-board__stadium-overlay" aria-hidden="false">
     <div
       class="match-board__stadium-slot match-board__target-slot"
       cdkDropList
@@ -321,19 +324,10 @@
         <app-pokemon-slot [slot]="sharedStadium()" ariaLabel="Estadio compartido" />
       }
     </div>
-  </section>
-
-  <app-action-panel
-    class="match-board__actions"
-    data-testid="match-board-actions"
-    [pending]="actionsPending()"
-    (endTurnRequested)="onEndTurnRequested()"
-    (surrenderConfirmed)="onSurrenderConfirmed()"
-  />
+  </div>
 
   <!-- Toggle del panel — solo visible en tablet/mobile (CSS). En desktop el
        panel está siempre desplegado y este botón se oculta. -->
-  <!-- Toggle del panel — solo visible en tablet/mobile. -->
   <button
     type="button"
     class="match-board__side-toggle"
@@ -405,6 +399,14 @@
     </gba-box>
   </aside>
 
+  <app-action-panel
+    class="match-board__actions"
+    data-testid="match-board-actions"
+    [pending]="actionsPending()"
+    (endTurnRequested)="onEndTurnRequested()"
+    (surrenderConfirmed)="onSurrenderConfirmed()"
+  />
+
   <!-- MB-03: mano real conectada al facade. La pieza encapsula el cdkDropList
        de la fila + el modo tap-to-select. El <app-match-board> cablea los
        eventos a `PlayerActionService` vía `buildHandCommand`. -->
@@ -421,6 +423,8 @@
       (cardTappedOnSlot)="onHandTap($event)"
       (cardDragStarted)="onCardDragStarted($event)"
       (cardDragEnded)="onCardDragEnded()"
+      (cardHovered)="onCardHovered($event)"
+      (cardHoverEnded)="onCardHoverEnded()"
     />
   </section>
 

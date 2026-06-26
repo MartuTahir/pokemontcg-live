@@ -28,11 +28,8 @@
 .hand-card__image {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
-  // El aspect ratio del wrapper de la mano (5/7) coincide con el de las
-  // cartas XY1, así que `cover` no recorta nada significativo y evita
-  // bandas blancas en los bordes.
   display: block;
   pointer-events: none;
 }

@@ -260,10 +260,29 @@ class DefaultGameEngineTest {
         verifyNoInteractions(damageCalculator, trainerEffectExecutor, turnManager);
     }
 
+    @Test
+    void evolveAction_swapsCardClearsConditionsAndMarksEnteredThisTurn() {
+        Card weedle = Card.builder().id("weedle").name("Weedle").hp(40).build();
+        Card kakuna = Card.builder().id("kakuna").name("Kakuna").hp(80).evolvesFrom("Weedle").build();
+        CardInPlay active = inPlay(weedle);
+        active.getConditions().add(ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition.ENVENENADO);
+        GameState state = stateWith(active, inPlay(pokemon("def", 60)));
+        PlayerState ps = state.getPlayers().get(Player.ONE);
+        ps.getHand().add(kakuna);
+        EvolveAction action = new EvolveAction(Player.ONE, kakuna, BoardPosition.active());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(ps.getHand()).doesNotContain(kakuna);
+        assertThat(active.getCard()).isSameAs(kakuna);
+        assertThat(active.getConditions()).isEmpty();
+        assertThat(active.isEnteredPlayThisTurn()).isTrue();
+    }
+
     private static Stream<PlayerAction> unsupportedActions() {
-        Card card = Card.builder().id("c").name("c").build();
         return Stream.of(
-                new EvolveAction(Player.ONE, card, BoardPosition.active()),
                 new UseAbilityAction(Player.ONE, BoardPosition.active(), "ability-1"));
     }
 

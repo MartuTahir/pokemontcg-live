@@ -8,6 +8,12 @@
     [class.card-preview__frame--image]="showImage()"
     data-testid="card-preview-frame"
     [attr.aria-hidden]="card() ? null : 'true'"
+    role="button"
+    tabindex="0"
+    aria-label="Cerrar vista de la carta"
+    (click)="onClose()"
+    (keydown.enter)="onClose()"
+    (keydown.space)="onClose()"
   >
     @if (card(); as data) {
       @if (showImage()) {
@@ -40,5 +46,6 @@
         </footer>
       }
     }
+    <span class="card-preview__close-hint" aria-hidden="true">▼ cerrar</span>
   </div>
 </gba-modal>

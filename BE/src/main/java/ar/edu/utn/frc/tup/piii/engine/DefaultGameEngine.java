@@ -99,7 +99,7 @@ public class DefaultGameEngine implements GameEngine {
             case EndTurnAction endTurnAction -> resolveEndTurn(state);
             case PlaceBasicAction placeBasic -> placeBasic(state, placeBasic);
             case AttachEnergyAction attachEnergy -> attachEnergy(state, attachEnergy);
-            case EvolveAction evolve -> unsupported(evolve);
+            case EvolveAction evolveAction -> evolve(state, evolveAction);
             case UseAbilityAction useAbility -> unsupported(useAbility);
             case RetreatAction retreat -> resolveRetreat(state, retreat);
         };
@@ -163,6 +163,16 @@ public class DefaultGameEngine implements GameEngine {
                 .card(action.card())
                 .enteredPlayThisTurn(true)
                 .build());
+        return ValidationResult.ok();
+    }
+
+    private ValidationResult evolve(GameState state, EvolveAction action) {
+        PlayerState ps = state.getPlayers().get(action.actor());
+        ps.getHand().remove(action.evolutionCard());
+        CardInPlay target = resolveTargetSlot(ps, action.target());
+        target.setCard(action.evolutionCard());
+        target.getConditions().clear();
+        target.setEnteredPlayThisTurn(true);
         return ValidationResult.ok();
     }
 

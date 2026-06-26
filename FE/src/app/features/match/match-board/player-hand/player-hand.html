@@ -14,6 +14,8 @@
       [cdkDragDisabled]="disabled()"
       (cdkDragStarted)="onDragStarted(card)"
       (cdkDragEnded)="onDragEnded()"
+      (mouseenter)="onCardHovered(card)"
+      (mouseleave)="onCardHoverEnded()"
       data-slot="player-hand-card"
       [attr.data-card-id]="card.id"
       tabindex="0"
@@ -25,7 +27,9 @@
       (keydown.space)="onCardTapped(card)"
     >
       <app-hand-card [card]="card" [selected]="isSelected(card)" />
-      <app-hand-card *cdkDragPreview class="player-hand__drag-preview" [card]="card" />
+      <ng-template cdkDragPreview [matchSize]="true">
+        <app-hand-card class="player-hand__drag-preview" [card]="card" />
+      </ng-template>
       <div *cdkDragPlaceholder class="player-hand__drag-placeholder" aria-hidden="true"></div>
     </div>
   }

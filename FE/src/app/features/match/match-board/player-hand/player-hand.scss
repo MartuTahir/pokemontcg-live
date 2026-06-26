@@ -44,12 +44,16 @@
 }
 
 .player-hand__drag-placeholder {
-  width: 100%;
-  height: 100%;
+  // Absolute para no empujar el contenido del slot destino (banca/activo)
+  // cuando CDK mueve el placeholder al drop list. El slot tiene position:relative
+  // via .match-board__target-slot, así que inset:0 lo cubre sin deformar nada.
+  position: absolute;
+  inset: 0;
   background: transparent;
   border: 2px dashed var(--ink-medium);
   border-radius: var(--radius-btn);
   opacity: 0.4;
+  pointer-events: none;
 }
 
 // Mobile: cartas más anchas, menos solapadas, target táctil mínimo ≥44px.
