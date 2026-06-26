@@ -49,9 +49,17 @@
     (closed)="cancelDelete()"
     data-testid="delete-confirm"
   >
-    @if (!deleteSuccess()) {
-      <ng-container actions>
-        @if (!deleteError() && !deleteSuccess()) {
+    <ng-container actions>
+      @if (deleteSuccess()) {
+        <gba-button
+          variant="primary"
+          (pressed)="cancelDelete()"
+          data-testid="delete-confirm-cancel"
+        >
+          OK
+        </gba-button>
+      } @else {
+        @if (!deleteError()) {
           <gba-button
             variant="danger"
             [loading]="deleteLoading()"
@@ -62,10 +70,10 @@
           </gba-button>
         }
         <gba-button (pressed)="cancelDelete()" data-testid="delete-confirm-cancel">
-          {{ deleteError() ? 'CERRAR' : (deleteSuccess() ? 'OK' : 'CANCELAR') }}
+          {{ deleteError() ? 'CERRAR' : 'CANCELAR' }}
         </gba-button>
-      </ng-container>
-    }
+      }
+    </ng-container>
   </gba-confirm>
 } @else {
   <div class="decks">

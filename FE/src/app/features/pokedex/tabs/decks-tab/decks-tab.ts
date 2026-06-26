@@ -6,7 +6,6 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { timer } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { DeckService } from '../../../../core/services/deck.service';
@@ -130,9 +129,6 @@ export class PokedexDecksTab {
             .list()
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({ next: (decks) => this.list.set(decks) });
-          timer(1500)
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe(() => this.closeDeleteModal());
         },
         error: (err: HttpErrorResponse) => {
           this.deleteLoading.set(false);

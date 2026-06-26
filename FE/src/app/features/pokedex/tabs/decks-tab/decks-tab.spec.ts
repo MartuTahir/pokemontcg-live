@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
 import { DeckService } from '../../../../core/services/deck.service';
@@ -115,7 +115,7 @@ describe('PokedexDecksTab (#238)', () => {
     expect(el('delete-confirm-cancel')).not.toBeNull();
   });
 
-  it('confirmar eliminar llama al servicio, muestra éxito y vuelve a la lista tras el timer', fakeAsync(() => {
+  it('confirmar eliminar llama al servicio, muestra éxito con botón OK y vuelve a la lista al presionarlo', () => {
     configure([{ id: 2, name: 'Agua Fría', cardCount: 40 }]);
     build();
 
@@ -127,15 +127,17 @@ describe('PokedexDecksTab (#238)', () => {
     fixture.detectChanges();
 
     expect(deckServiceSpy.delete).toHaveBeenCalledOnceWith(2);
-    // Success state: modal still open, actions hidden, title changed.
+    // Success state: ELIMINAR hidden, OK button visible, modal still open.
     expect(el('delete-confirm-ok')).toBeNull();
+    expect(el('delete-confirm-cancel')).not.toBeNull();
     expect(el('delete-confirm')).not.toBeNull();
 
-    tick(1500);
+    // Player presses OK → modal closes and returns to deck list.
+    el('delete-confirm-cancel')!.querySelector('button')!.click();
     fixture.detectChanges();
 
     expect(el('deck-detail')).toBeNull();
-  }));
+  });
 
   it('cancelar eliminar cierra el modal sin llamar al servicio', () => {
     configure([{ id: 3, name: 'Roca Dura', cardCount: 20 }]);
