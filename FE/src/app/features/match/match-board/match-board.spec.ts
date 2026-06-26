@@ -340,6 +340,34 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     expect(cancelled).toBe(0);
   });
 
+  it('drag de carta de evolución resalta el slot cuyo pokemon coincide y atenúa los demás', () => {
+    const bulbasaur = makePokemonSlot({ card: makeCard({ name: 'Bulbasaur' }), enteredPlayThisTurn: false });
+    facade.myActivePokemon$.next(bulbasaur);
+    const ivysaur = makeCard({ kind: 'POKEMON_FASE_1', evolvesFrom: 'Bulbasaur' });
+    fixture.detectChanges();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (fixture.componentInstance as any).onCardDragStarted(ivysaur);
+    fixture.detectChanges();
+
+    expect(slotById('player-active').dataset['targetState']).toBe('valid');
+    expect(slotById('player-bench-0').dataset['targetState']).toBe('invalid');
+  });
+
+  it('drag de carta de evolución es case-insensitive al comparar nombres', () => {
+    const weedle = makePokemonSlot({ card: makeCard({ name: 'weedle' }), enteredPlayThisTurn: false });
+    facade.myActivePokemon$.next(weedle);
+    const kakuna = makeCard({ kind: 'POKEMON_FASE_1', evolvesFrom: 'WEEDLE' });
+    fixture.detectChanges();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (fixture.componentInstance as any).onCardDragStarted(kakuna);
+    fixture.detectChanges();
+
+    expect(slotById('player-active').dataset['targetState']).toBe('valid');
+    expect(slotById('player-bench-0').dataset['targetState']).toBe('invalid');
+  });
+
   it('emite cancelación con ESC cuando hay selección activa', () => {
     let cancelled = 0;
     fixture.componentInstance.targetSelectionCancelled.subscribe(() => cancelled++);
