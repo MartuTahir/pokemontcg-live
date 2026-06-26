@@ -6,6 +6,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.ChooseStarterQuestionEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipQuestionEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MulliganBonusDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
@@ -51,6 +52,12 @@ public class MatchEventMessageMapper {
             return message
                     .player(wire(prize.taker()))
                     .prizesRemaining(prize.prizesRemaining())
+                    .build();
+        }
+        if (event instanceof MulliganBonusDrawnEvent bonus) {
+            return message
+                    .player(wire(bonus.player()))
+                    .cardsDrawn(bonus.cardsDrawn())
                     .build();
         }
         return message.build();

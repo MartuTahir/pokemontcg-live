@@ -24,6 +24,7 @@ public record MatchEventMessage(
         String player,
         Integer defenderDamage,
         Integer attackerSelfDamage,
+        Integer cardsDrawn,
         Integer prizesRemaining,
         String knockedOutCardId,
         String knockedOutCardName,

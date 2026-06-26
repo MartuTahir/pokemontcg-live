@@ -15,6 +15,12 @@ public enum SetupPhase {
     CHOOSE_STARTER_PENDING,
 
     /**
+     * Opening hands were dealt and at least one player declared mulligan; waiting
+     * for eligible opponents to choose how many bonus cards to draw.
+     */
+    MULLIGAN_BONUS_PENDING,
+
+    /**
      * Cards and prizes dealt; both players must place at least one Basic Pokémon
      * as their Active before the match can begin (30 s timeout).
      */

@@ -9,6 +9,7 @@ public enum MatchEventType {
     /** Asks a specific player to choose HEADS or TAILS (15 s timeout). */
     COIN_FLIP_QUESTION,
     MULLIGAN_DECLARED,
+    MULLIGAN_BONUS_DRAWN,
     COIN_FLIP_RESOLVED,
     /** Asks the coin-flip winner to decide who takes the first turn (15 s timeout). */
     CHOOSE_STARTER_QUESTION,

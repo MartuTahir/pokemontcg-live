@@ -26,6 +26,7 @@ import java.util.List;
         @JsonSubTypes.Type(value = PlayerActionMessage.PlaceActiveSetup.class, name = "PLACE_ACTIVE_SETUP"),
         @JsonSubTypes.Type(value = PlayerActionMessage.PlaceBenchSetup.class, name = "PLACE_BENCH_SETUP"),
         @JsonSubTypes.Type(value = PlayerActionMessage.ConfirmPlacement.class, name = "CONFIRM_PLACEMENT"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.MulliganBonus.class, name = "MULLIGAN_BONUS"),
         // In-game actions
         @JsonSubTypes.Type(value = PlayerActionMessage.PlaceBasic.class, name = "PLACE_BASIC"),
         @JsonSubTypes.Type(value = PlayerActionMessage.Evolve.class, name = "EVOLVE"),
@@ -42,6 +43,7 @@ public sealed interface PlayerActionMessage
                 PlayerActionMessage.PlaceActiveSetup,
                 PlayerActionMessage.PlaceBenchSetup,
                 PlayerActionMessage.ConfirmPlacement,
+                PlayerActionMessage.MulliganBonus,
                 PlayerActionMessage.PlaceBasic,
                 PlayerActionMessage.Evolve,
                 PlayerActionMessage.AttachEnergy,
@@ -138,5 +140,13 @@ public sealed interface PlayerActionMessage
      */
     record ConfirmPlacement() implements PlayerActionMessage {
         @Override public String typeName() { return "CONFIRM_PLACEMENT"; }
+    }
+
+    /**
+     * {@code {"type":"MULLIGAN_BONUS","cardsToDraw":1}}.
+     * Chooses how many optional bonus cards to draw after an opponent mulligan.
+     */
+    record MulliganBonus(int cardsToDraw) implements PlayerActionMessage {
+        @Override public String typeName() { return "MULLIGAN_BONUS"; }
     }
 }

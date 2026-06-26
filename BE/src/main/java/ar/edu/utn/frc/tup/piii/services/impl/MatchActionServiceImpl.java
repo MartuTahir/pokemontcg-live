@@ -119,7 +119,8 @@ public class MatchActionServiceImpl implements MatchActionService {
                 || message instanceof PlayerActionMessage.ChooseStarter
                 || message instanceof PlayerActionMessage.PlaceActiveSetup
                 || message instanceof PlayerActionMessage.PlaceBenchSetup
-                || message instanceof PlayerActionMessage.ConfirmPlacement;
+                || message instanceof PlayerActionMessage.ConfirmPlacement
+                || message instanceof PlayerActionMessage.MulliganBonus;
     }
 
     private static ActionExecutionResult reject(ErrorCode code, String reason, String actionType) {
