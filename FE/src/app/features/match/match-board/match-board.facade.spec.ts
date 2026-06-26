@@ -75,6 +75,7 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     expect(latest(facade.currentTurn$)).toBeNull();
     expect(latest(facade.myUsername$)).toBe('Tú');
     expect(latest(facade.opponentUsername$)).toBe('Rival');
+    expect(latest(facade.sharedStadium$)).toBeNull();
   });
 
   it('mapea el frame midgame a los view-models del tablero', () => {
@@ -108,6 +109,7 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     });
     expect(latest(facade.myUsername$)).toBe(BOARD_MIDGAME_FIXTURE.yourUsername);
     expect(latest(facade.opponentUsername$)).toBe(BOARD_MIDGAME_FIXTURE.opponentUsername);
+    expect(latest(facade.sharedStadium$)!.card.name).toBe('Centro Pokémon');
   });
 
   it('isMyTurn$ compara currentTurn.player con youSlot', () => {
