@@ -5,6 +5,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { GbaCardBack } from '../../../../shared/ui-gba/gba-card-back/gba-card-back';
 
 const TOTAL_PRIZES = 6;
 const FLIP_DURATION_MS = 480;
@@ -24,7 +25,7 @@ const FLIP_DURATION_MS = 480;
 @Component({
   selector: 'app-prizes-zone',
   standalone: true,
-  imports: [],
+  imports: [GbaCardBack],
   templateUrl: './prizes-zone.html',
   styleUrl: './prizes-zone.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

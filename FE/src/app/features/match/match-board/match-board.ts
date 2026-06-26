@@ -29,6 +29,7 @@ import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.serv
 import type { BoardPosition, TargetRef } from '../domain/player-action';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
+import { GbaCardBack } from '../../../shared/ui-gba/gba-card-back/gba-card-back';
 import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
 import { GbaStatusBadge } from '../../../shared/ui-gba/gba-status-badge/gba-status-badge';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
@@ -82,6 +83,7 @@ import {
     CdkDropList,
     GbaBox,
     GbaButton,
+    GbaCardBack,
     GbaSlotEmpty,
     GbaStatusBadge,
     GbaTabs,
@@ -385,6 +387,8 @@ export class MatchBoard {
 
   protected readonly playerPrizeCount = toSignal(this.facade.myPrizeCount$, { initialValue: 6 });
   protected readonly opponentPrizeCount = toSignal(this.facade.opponentPrizeCount$, { initialValue: 6 });
+  protected readonly playerDeckCount = toSignal(this.facade.myDeckCount$, { initialValue: 0 });
+  protected readonly opponentDeckCount = toSignal(this.facade.opponentDeckCount$, { initialValue: 0 });
 
   protected readonly playerHpCurrent = computed(() => this.myActive()?.currentHp ?? 0);
   protected readonly playerHpMax = computed(() => this.myActive()?.maxHp ?? 0);

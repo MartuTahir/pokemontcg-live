@@ -46,12 +46,14 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   myActivePokemon$: of(null),
   myBench$: of([]),
   myPrizeCount$: of(0),
+  myDeckCount$: of(0),
   myPrizesTaken$: of(0),
   opponentActivePokemon$: of(null),
   opponentBench$: of([]),
   opponentHandCount$: of(0),
   opponentDiscardTop$: of(null),
   opponentPrizeCount$: of(6),
+  opponentDeckCount$: of(0),
   opponentPrizesTaken$: of(0),
   isMyTurn$: of(false),
   matchStatus$: of('WAITING'),
@@ -115,6 +117,8 @@ class StubFacade {
   readonly opponentDiscardTop$ = new BehaviorSubject<CardView | null>(null);
   readonly myPrizeCount$ = new BehaviorSubject<number>(6);
   readonly opponentPrizeCount$ = new BehaviorSubject<number>(6);
+  readonly myDeckCount$ = new BehaviorSubject<number>(0);
+  readonly opponentDeckCount$ = new BehaviorSubject<number>(0);
   readonly currentTurn$ = new BehaviorSubject<{
     turnNumber: number;
     phase: TurnPhaseName;
