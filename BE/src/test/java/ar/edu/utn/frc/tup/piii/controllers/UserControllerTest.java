@@ -11,6 +11,7 @@ import ar.edu.utn.frc.tup.piii.dtos.users.UpdateUsernameRequest;
 import ar.edu.utn.frc.tup.piii.dtos.users.UserResponse;
 import ar.edu.utn.frc.tup.piii.entities.UserEntity;
 import ar.edu.utn.frc.tup.piii.services.UserService;
+import ar.edu.utn.frc.tup.piii.services.exceptions.InvalidCurrentPasswordException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.UsernameAlreadyTakenException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -31,11 +32,20 @@ class UserControllerTest {
     @MockBean private UserService userService;
     @MockBean private CurrentUserProvider currentUserProvider;
 
+    private static final String VALID_PASSWORD = "miContrasena123";
+
     private static final UserEntity USER = UserEntity.builder()
             .id(1L).username("misty").passwordHash("hash").build();
 
     private static final UserResponse OK_RESPONSE = UserResponse.builder()
             .id(1L).username("ash_ketchum").build();
+
+    private static UpdateUsernameRequest usernameRequest(String username, String currentPassword) {
+        return UpdateUsernameRequest.builder()
+                .username(username)
+                .currentPassword(currentPassword)
+                .build();
+    }
 
     @Test
     void patchMe_returns200WithUpdatedUser_whenUsernameIsFree() throws Exception {
@@ -44,7 +54,7 @@ class UserControllerTest {
                 .thenReturn(OK_RESPONSE);
 
         String body = objectMapper.writeValueAsString(
-                new UpdateUsernameRequest("ash_ketchum"));
+                usernameRequest("ash_ketchum", VALID_PASSWORD));
 
         mockMvc.perform(patch("/api/v1/users/me")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -61,7 +71,7 @@ class UserControllerTest {
                 .thenThrow(new UsernameAlreadyTakenException("ash_ketchum"));
 
         String body = objectMapper.writeValueAsString(
-                new UpdateUsernameRequest("ash_ketchum"));
+                usernameRequest("ash_ketchum", VALID_PASSWORD));
 
         mockMvc.perform(patch("/api/v1/users/me")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -73,9 +83,37 @@ class UserControllerTest {
     }
 
     @Test
+    void patchMe_returns400_whenCurrentPasswordIsWrong() throws Exception {
+        when(currentUserProvider.currentUser()).thenReturn(USER);
+        when(userService.updateUsername(any(UserEntity.class), any(UpdateUsernameRequest.class)))
+                .thenThrow(new InvalidCurrentPasswordException());
+
+        String body = objectMapper.writeValueAsString(
+                usernameRequest("ash_ketchum", "wrongPassword"));
+
+        mockMvc.perform(patch("/api/v1/users/me")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void patchMe_returns400_whenCurrentPasswordIsBlank() throws Exception {
+        String body = objectMapper.writeValueAsString(
+                usernameRequest("ash_ketchum", ""));
+
+        mockMvc.perform(patch("/api/v1/users/me")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
     void patchMe_returns400_whenUsernameIsBlank() throws Exception {
         String body = objectMapper.writeValueAsString(
-                new UpdateUsernameRequest(""));
+                usernameRequest("", VALID_PASSWORD));
 
         mockMvc.perform(patch("/api/v1/users/me")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -87,7 +125,7 @@ class UserControllerTest {
     @Test
     void patchMe_returns400_whenUsernameTooShort() throws Exception {
         String body = objectMapper.writeValueAsString(
-                new UpdateUsernameRequest("ab"));
+                usernameRequest("ab", VALID_PASSWORD));
 
         mockMvc.perform(patch("/api/v1/users/me")
                         .contentType(MediaType.APPLICATION_JSON)

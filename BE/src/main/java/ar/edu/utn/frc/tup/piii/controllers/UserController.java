@@ -41,8 +41,8 @@ public class UserController {
       @ApiResponses({                                                                                                                                                      
               @ApiResponse(responseCode = "200", description = "Username actualizado",                                                                                     
                       content = @Content(schema = @Schema(implementation = UserResponse.class))),                                                                          
-              @ApiResponse(responseCode = "400", description = "Validación fallida",                                                                                       
-                      content = @Content(schema = @Schema(implementation = ErrorApi.class))),                                                                              
+              @ApiResponse(responseCode = "400", description = "Validación fallida o contraseña actual incorrecta",
+                      content = @Content(schema = @Schema(implementation = ErrorApi.class))),                                                                         
               @ApiResponse(responseCode = "409", description = "Username ya en uso",                                                                                       
                       content = @Content(schema = @Schema(implementation = ErrorApi.class)))                                                                               
       })                                                                                                                                                                   
