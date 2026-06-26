@@ -35,7 +35,8 @@ import java.util.List;
         @JsonSubTypes.Type(value = PlayerActionMessage.UseAbility.class, name = "USE_ABILITY"),
         @JsonSubTypes.Type(value = PlayerActionMessage.Retreat.class, name = "RETREAT"),
         @JsonSubTypes.Type(value = PlayerActionMessage.Attack.class, name = "ATTACK"),
-        @JsonSubTypes.Type(value = PlayerActionMessage.EndTurn.class, name = "END_TURN")
+        @JsonSubTypes.Type(value = PlayerActionMessage.EndTurn.class, name = "END_TURN"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.Promote.class, name = "PROMOTE")
 })
 public sealed interface PlayerActionMessage
         permits PlayerActionMessage.ChooseSide,
@@ -51,7 +52,8 @@ public sealed interface PlayerActionMessage
                 PlayerActionMessage.UseAbility,
                 PlayerActionMessage.Retreat,
                 PlayerActionMessage.Attack,
-                PlayerActionMessage.EndTurn {
+                PlayerActionMessage.EndTurn,
+                PlayerActionMessage.Promote {
 
     /** Stable short name of the variant — handy for logging and the rejected payload. */
     String typeName();
@@ -97,6 +99,14 @@ public sealed interface PlayerActionMessage
     /** {@code {"type":"END_TURN"}} — the only payload-less action. */
     record EndTurn() implements PlayerActionMessage {
         @Override public String typeName() { return "END_TURN"; }
+    }
+
+    /**
+     * {@code {"type":"PROMOTE","benchIndex":n}} — promueve un Pokémon de la banca
+     * al puesto activo tras un KO (fase AWAIT_REPLACEMENT, #407).
+     */
+    record Promote(int benchIndex) implements PlayerActionMessage {
+        @Override public String typeName() { return "PROMOTE"; }
     }
 
     // ---- Setup actions (RF-01a interactive, #349) ------------------------------

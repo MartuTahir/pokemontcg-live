@@ -22,6 +22,7 @@ import ar.edu.utn.frc.tup.piii.entities.match.MatchStatus;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -255,6 +256,48 @@ class MatchStateDtoMapperTest {
                 .containsExactly("xy1-bench2");
         // Estadio compartido: público.
         assertThat(dto.getSharedStadium().getCard().getId()).isEqualTo("xy1-stadium");
+    }
+
+    @Test
+    void needsActiveReplacementTrueForPerspectiveWithPendingPromotion() {
+        GameState state = activeState();
+        state.setPendingPromotions(EnumSet.of(Player.ONE));
+
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.ONE, "player", "opponent", null, null, List.of());
+
+        assertThat(dto.getYou().isNeedsActiveReplacement()).isTrue();
+        assertThat(dto.getOpponent().isNeedsActiveReplacement()).isFalse();
+    }
+
+    @Test
+    void needsActiveReplacementFalseWhenNoPendingPromotions() {
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, "player", "opponent", null, null, List.of());
+
+        assertThat(dto.getYou().isNeedsActiveReplacement()).isFalse();
+        assertThat(dto.getOpponent().isNeedsActiveReplacement()).isFalse();
+    }
+
+    @Test
+    void needsActiveReplacementTrueForPerspectiveWithPendingPromotion() {
+        GameState state = activeState();
+        state.setPendingPromotions(EnumSet.of(Player.ONE));
+
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.ONE, "player", "opponent", null, null, List.of());
+
+        assertThat(dto.getYou().isNeedsActiveReplacement()).isTrue();
+        assertThat(dto.getOpponent().isNeedsActiveReplacement()).isFalse();
+    }
+
+    @Test
+    void needsActiveReplacementFalseWhenNoPendingPromotions() {
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, "player", "opponent", null, null, List.of());
+
+        assertThat(dto.getYou().isNeedsActiveReplacement()).isFalse();
+        assertThat(dto.getOpponent().isNeedsActiveReplacement()).isFalse();
     }
 
     @Test

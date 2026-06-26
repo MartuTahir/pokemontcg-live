@@ -11,6 +11,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayerAction;
+import ar.edu.utn.frc.tup.piii.engine.action.PromoteAction;
 import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
@@ -72,6 +73,7 @@ public class MatchActionMessageMapper {
             case PlayerActionMessage.Attack m ->
                     new AttackAction(actor, resolveAttack(actor, state, m.attackName()),
                             toTargetRefs(m.selectedTargets()));
+            case PlayerActionMessage.Promote m -> new PromoteAction(actor, m.benchIndex());
             // Setup actions are intercepted in MatchActionServiceImpl before reaching here.
             case PlayerActionMessage.ChooseSide ignored ->
                     throw new MalformedActionException("CHOOSE_SIDE es una acción de setup.");

@@ -22,6 +22,7 @@ import { PlaceActiveSetupCommand } from '../application/commands/place-active-se
 import { PlaceBenchSetupCommand } from '../application/commands/place-bench-setup.command';
 import { PlaceBasicCommand } from '../application/commands/place-basic.command';
 import { PlayTrainerCommand } from '../application/commands/play-trainer.command';
+import { PromoteCommand } from '../application/commands/promote.command';
 import { RetreatCommand } from '../application/commands/retreat.command';
 import { PlayerActionService } from '../application/player-action.service';
 import { MatchService } from '../../../core/services/match.service';
@@ -138,6 +139,8 @@ export class MatchBoard {
     initialValue: [] as CardView[],
   });
   protected readonly isMyTurn = toSignal(this.facade.isMyTurn$, { initialValue: false });
+  protected readonly youNeedsReplacement = toSignal(this.facade.youNeedsReplacement$, { initialValue: false });
+  protected readonly opponentNeedsReplacement = toSignal(this.facade.opponentNeedsReplacement$, { initialValue: false });
   /** Estado de alto nivel de la partida; los ataques solo se ofrecen en ACTIVE. */
   protected readonly matchStatus = toSignal(this.facade.matchStatus$, {
     initialValue: 'WAITING' as MatchStatusName,
@@ -160,6 +163,7 @@ export class MatchBoard {
   /** `true` mientras hay una acción en vuelo, no es mi turno, O estamos en setup sin placement. */
   protected readonly handDisabled = computed(() => {
     if (this.actions.pending()) return true;
+    if (this.youNeedsReplacement() || this.opponentNeedsReplacement()) return true;
     if (this.isPlacementPending()) return false;
     return !this.isMyTurn();
   });
@@ -267,6 +271,12 @@ export class MatchBoard {
    * slots ocupados.
    */
   protected readonly normalizedValidTargets = computed(() => {
+    if (this.youNeedsReplacement()) {
+      const occupied = BOARD_BENCH_INDEXES
+        .filter((i) => this.myBench()[i] != null)
+        .map((i) => benchSlotId('player', i));
+      return normalizeSlotIds(occupied);
+    }
     const dragging = this._draggingCard();
     const hovered = this._hoveredCard();
     const active = dragging ?? hovered;
@@ -438,6 +448,14 @@ export class MatchBoard {
   }
 
   protected onSlotTapped(slot: SlotId, event: Event): void {
+    if (this.youNeedsReplacement()) {
+      if (!slot.startsWith('player-bench-')) return;
+      event.stopPropagation();
+      const index = Number.parseInt(slot.slice('player-bench-'.length), 10);
+      if (Number.isNaN(index) || this.myBench()[index] == null) return;
+      this.actions.dispatch(new PromoteCommand(index));
+      return;
+    }
     if (this._retreatBenchTargets().length > 0 && this.validTargetSet().has(slot)) {
       event.stopPropagation();
       const benchIndex = parseBenchIndex(slot);

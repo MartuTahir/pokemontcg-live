@@ -88,6 +88,7 @@ export interface MatchPlayerView {
   readonly deckCount: number;
   readonly discardPile: MatchCard[];
   readonly prizes: MatchPrizes;
+  readonly needsActiveReplacement: boolean;
   /** Whether the player has already retreated their Active this turn (RF-01b: 1 per turn). */
   readonly retreatedThisTurn: boolean;
 }
@@ -101,6 +102,7 @@ export interface MatchOpponentView {
   readonly deckCount: number;
   readonly discardPile: MatchCard[];
   readonly prizes: MatchPrizes;
+  readonly needsActiveReplacement: boolean;
 }
 
 /** Quién juega y en qué fase del turno (RF-01b). */

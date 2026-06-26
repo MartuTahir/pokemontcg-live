@@ -35,6 +35,7 @@ describe('player-action — shape tests', () => {
       'RETREAT',
       'ATTACK',
       'END_TURN',
+      'PROMOTE',
     ]);
 
     const types: PlayerActionType[] = [...PLAYER_ACTION_TYPES];

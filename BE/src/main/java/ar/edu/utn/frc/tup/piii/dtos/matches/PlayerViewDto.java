@@ -23,4 +23,5 @@ public class PlayerViewDto {
     private int deckCount;
     private List<CardDto> discardPile;
     private PrizesDto prizes;
+    private boolean needsActiveReplacement;
 }

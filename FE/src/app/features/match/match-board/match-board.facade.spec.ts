@@ -79,6 +79,8 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     expect(latest(facade.myUsername$)).toBe('Tú');
     expect(latest(facade.opponentUsername$)).toBe('Rival');
     expect(latest(facade.sharedStadium$)).toBeNull();
+    expect(latest(facade.youNeedsReplacement$)).toBeFalse();
+    expect(latest(facade.opponentNeedsReplacement$)).toBeFalse();
     expect(latest(facade.myRetreatedThisTurn$)).toBeFalse();
   });
 
@@ -120,6 +122,8 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     expect(latest(facade.myUsername$)).toBe(BOARD_MIDGAME_FIXTURE.yourUsername);
     expect(latest(facade.opponentUsername$)).toBe(BOARD_MIDGAME_FIXTURE.opponentUsername);
     expect(latest(facade.sharedStadium$)!.card.name).toBe('Centro Pokémon');
+    expect(latest(facade.youNeedsReplacement$)).toBeFalse();
+    expect(latest(facade.opponentNeedsReplacement$)).toBeFalse();
   });
 
   it('isMyTurn$ compara currentTurn.player con youSlot', () => {
@@ -128,6 +132,37 @@ describe('MatchBoardFacadeService (MB-07)', () => {
 
     stateSig.set({ ...BOARD_MIDGAME_FIXTURE, youSlot: 1 });
     expect(latest(facade.isMyTurn$)).toBeTrue();
+  });
+
+  it('isMyTurn$ es false durante AWAIT_REPLACEMENT aunque el currentTurn.player coincida', () => {
+    stateSig.set({
+      ...BOARD_MIDGAME_FIXTURE,
+      youSlot: 1,
+      currentTurn: { player: 1, phase: 'AWAIT_REPLACEMENT', turnNumber: 5 },
+    });
+    expect(latest(facade.isMyTurn$)).toBeFalse();
+  });
+
+  it('youNeedsReplacement$ refleja pendingPromotions del you', () => {
+    stateSig.set({
+      ...BOARD_MIDGAME_FIXTURE,
+      you: { ...BOARD_MIDGAME_FIXTURE.you, needsActiveReplacement: true },
+    });
+    expect(latest(facade.youNeedsReplacement$)).toBeTrue();
+
+    stateSig.set({
+      ...BOARD_MIDGAME_FIXTURE,
+      you: { ...BOARD_MIDGAME_FIXTURE.you, needsActiveReplacement: false },
+    });
+    expect(latest(facade.youNeedsReplacement$)).toBeFalse();
+  });
+
+  it('opponentNeedsReplacement$ refleja pendingPromotions del opponent', () => {
+    stateSig.set({
+      ...BOARD_MIDGAME_FIXTURE,
+      opponent: { ...BOARD_MIDGAME_FIXTURE.opponent, needsActiveReplacement: true },
+    });
+    expect(latest(facade.opponentNeedsReplacement$)).toBeTrue();
   });
 
   it('reenvía cada ACTION_REJECTED del WS como toast de error', () => {
