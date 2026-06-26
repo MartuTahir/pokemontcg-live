@@ -171,6 +171,17 @@ class DefaultRuleValidatorTest {
         }
 
         @Test
+        @DisplayName("Banca con espacio + Pok\u00e9mon-EX \u2192 v\u00e1lida porque cuenta como B\u00e1sico")
+        void benchHasSpaceAndCardIsPokemonEx_isValid() {
+            GameState state = gameWithBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, 2);
+
+            ValidationResult result = validator.validate(state,
+                    new PlaceBasicAction(Player.ONE, card("venusaur-ex", CardType.POKEMON_EX), 2));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
         @DisplayName("Banca llena (5 Pokémon) → inválida con mensaje accionable")
         void benchIsFull_isInvalid() {
             GameState state = gameWithBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, 5);

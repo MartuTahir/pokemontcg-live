@@ -26,7 +26,7 @@ import { PlayerActionService } from '../application/player-action.service';
 import { MatchService } from '../../../core/services/match.service';
 import { MatchStateService } from '../../../core/services/match-state.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
-import type { BoardPosition } from '../domain/player-action';
+import type { BoardPosition, TargetRef } from '../domain/player-action';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
@@ -37,8 +37,9 @@ import { ActivePokemonCard } from './active-pokemon-card/active-pokemon-card';
 import { MatchActionLog } from './match-action-log/match-action-log';
 import { MatchActionPanel } from './action-panel/action-panel';
 import { MatchChatPanel } from './chat-panel/match-chat-panel';
-import type { CardView, PokemonSlotView } from './board.models';
+import type { CardView, PokemonSlotView, TargetOption } from './board.models';
 import { CardPreview } from './card-preview/card-preview';
+import { MatchTargetSelectionModal } from './target-selection-modal/target-selection-modal';
 import { MatchBoardFacadeService } from './match-board.facade';
 import { PokemonSlot } from './pokemon-slot/pokemon-slot';
 import { MatchHpBar } from './hp-bar/hp-bar';
@@ -46,6 +47,7 @@ import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
 import { SetupCoinFlip } from './setup-coin-flip/setup-coin-flip';
 import { SetupChooseStarter } from './setup-choose-starter/setup-choose-starter';
 import { MatchPlayerProfile } from './player-profile/player-profile';
+import { HandCard } from './player-hand/hand-card/hand-card';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
 import { PrizesZone } from './prizes-zone/prizes-zone';
 import { MatchChatService } from './match-chat.service';
@@ -85,12 +87,14 @@ import {
     GbaTabs,
     MatchHpBar,
     MatchPlayerProfile,
+    HandCard,
     CardPreview,
     MatchEndOverlay,
     SetupCoinFlip,
     SetupChooseStarter,
     MatchActionLog,
     MatchActionPanel,
+    MatchTargetSelectionModal,
     MatchChatPanel,
     PlayerHand,
     PrizesZone,
@@ -157,6 +161,16 @@ export class MatchBoard {
   private readonly playerHandRef = viewChild<PlayerHand>(PlayerHand);
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.clearPlayedTrainerTimer());
+
+    this.matchState.errors$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((rejection) => {
+        if (rejection.actionType === 'PLAY_TRAINER') {
+          this.rollbackPlayedTrainerVisual();
+        }
+      });
+
     effect((onCleanup) => {
       if (!this.isPlacementPending()) return;
       this.setupSecondsLeft.set(30);
@@ -171,7 +185,7 @@ export class MatchBoard {
       if (!ref) return;
       const selectedId = ref.selectedCardId();
       if (selectedId === null) return;
-      const exists = this.myHand().some((c) => c.id === selectedId);
+      const exists = this.visibleMyHand().some((c) => c.id === selectedId);
       if (!exists) ref.clearSelection();
     });
   }
@@ -197,7 +211,7 @@ export class MatchBoard {
     if (dragging !== null) {
       if (this.isPlacementPending()) {
         const k = dragging.kind.toUpperCase();
-        return normalizeSlotIds(k === 'POKEMON_BASICO' ? [...PLAYER_POKEMON_SLOTS] : []);
+        return normalizeSlotIds(isBasicPokemonKind(k) ? [...PLAYER_POKEMON_SLOTS] : []);
       }
       return normalizeSlotIds([...validSlotsForCard(dragging.kind)]);
     }
@@ -245,8 +259,6 @@ export class MatchBoard {
   @HostListener('document:keydown.escape', ['$event'])
   protected onTargetSelectionEscape(event: Event): void {
     if (!(event instanceof KeyboardEvent)) return;
-    // ESC siempre limpia: cierra preview y deselecciona la mano. También
-    // emite la cancelación del modo target si estaba activa.
     let handled = false;
     if (this.previewOpen()) {
       this.previewCard.set(null);
@@ -312,10 +324,6 @@ export class MatchBoard {
     this.dispatchFromCard(event.card, event.slot);
   }
 
-  /**
-   * Tap sobre un slot (móvil). Si hay una carta seleccionada en la mano,
-   * delega a `PlayerHand.slotTapped` que decide si despacha o no.
-   */
   protected onSlotTapped(slot: SlotId, event: Event): void {
     const handRef = this.playerHandRef();
     if (!handRef) return;
@@ -330,10 +338,23 @@ export class MatchBoard {
    * comandos de juego normales.
    */
   private dispatchFromCard(card: CardView, slot: SlotId): void {
-    const command = this.isPlacementPending()
-      ? buildSetupCommand(card, slot)
-      : buildHandCommand(card, slot);
+    if (this.isPlacementPending()) {
+      const setupCommand = buildSetupCommand(card, slot);
+      if (setupCommand === null) return;
+      this.actions.dispatch(setupCommand);
+      return;
+    }
+
+    if (requiresTrainerTarget(card)) {
+      this.openTargetModal(card);
+      return;
+    }
+
+    const command = buildHandCommand(card, slot);
     if (command === null) return;
+    if (command instanceof PlayTrainerCommand) {
+      this.showPlayedTrainer(card, slot);
+    }
     this.actions.dispatch(command);
   }
 
@@ -353,13 +374,15 @@ export class MatchBoard {
   protected readonly myBench = toSignal(this.facade.myBench$, { initialValue: [] as (PokemonSlotView | null)[] });
   protected readonly opponentBench = toSignal(this.facade.opponentBench$, { initialValue: [] as (PokemonSlotView | null)[] });
   protected readonly sharedStadium = toSignal(this.facade.sharedStadium$, { initialValue: null });
+  protected readonly youSlot = toSignal(this.facade.youSlot$, { initialValue: 1 as 1 | 2 });
   private readonly currentTurnData = toSignal(this.facade.currentTurn$, { initialValue: null });
 
   protected readonly playerPrizesTaken = toSignal(this.facade.myPrizesTaken$, { initialValue: 0 });
   protected readonly opponentPrizesTaken = toSignal(this.facade.opponentPrizesTaken$, { initialValue: 0 });
   protected readonly opponentHandCount = toSignal(this.facade.opponentHandCount$, { initialValue: 0 });
+  protected readonly playerDiscardTop = toSignal(this.facade.myDiscardTop$, { initialValue: null });
+  protected readonly opponentDiscardTop = toSignal(this.facade.opponentDiscardTop$, { initialValue: null });
 
-  // MB-09 (#310) — premios restantes (face-down) de cada jugador.
   protected readonly playerPrizeCount = toSignal(this.facade.myPrizeCount$, { initialValue: 6 });
   protected readonly opponentPrizeCount = toSignal(this.facade.opponentPrizeCount$, { initialValue: 6 });
 
@@ -378,6 +401,35 @@ export class MatchBoard {
     { id: 'chat', label: 'Chat', controls: 'side-panel-chat' },
   ];
   protected readonly activeTab = signal<'registro' | 'chat'>('registro');
+
+  protected readonly playedTrainerCard = signal<CardView | null>(null);
+  protected readonly playedTrainerSlot = signal<SlotId | null>(null);
+  private readonly optimisticPlayerDiscardTop = signal<CardView | null>(null);
+  private readonly previousPlayerDiscardTop = signal<CardView | null>(null);
+  private readonly hiddenHandCardCounts = signal<Readonly<Record<string, number>>>({});
+  private playedTrainerClearHandle: ReturnType<typeof setTimeout> | null = null;
+
+  protected readonly visibleMyHand = computed(() => {
+    const hidden = { ...this.hiddenHandCardCounts() };
+    return this.myHand().filter((card) => {
+      const remaining = hidden[card.id] ?? 0;
+      if (remaining <= 0) return true;
+      hidden[card.id] = remaining - 1;
+      return false;
+    });
+  });
+
+  protected readonly visiblePlayerDiscardTop = computed(() => {
+    const optimistic = this.optimisticPlayerDiscardTop();
+    if (optimistic !== null) return optimistic;
+
+    const top = this.playerDiscardTop();
+    const played = this.playedTrainerCard();
+    if (top !== null && played !== null && top.id === played.id) {
+      return this.previousPlayerDiscardTop();
+    }
+    return top;
+  });
 
   protected onTabChange(id: string): void {
     if (id === 'registro' || id === 'chat') {
@@ -406,7 +458,102 @@ export class MatchBoard {
   }
 
   // ---------------------------------------------------------------------------
-  // Action panel â€” end turn (WS) y surrender (REST). #352.
+  // Target selection modal (MB-10) — arma targets visibles y confirma PLAY_TRAINER.
+  // ---------------------------------------------------------------------------
+  readonly targetModalOpen = signal(false);
+  readonly targetModalCardName = signal('');
+  readonly targetModalTargets = signal<TargetOption[]>([]);
+  private readonly pendingTargetTrainer = signal<CardView | null>(null);
+
+  private openTargetModal(card: CardView): void {
+    this.pendingTargetTrainer.set(card);
+    this.targetModalCardName.set(card.name);
+    this.targetModalTargets.set(buildTrainerTargetOptions({
+      card,
+      youSlot: this.youSlot(),
+      myActive: this.myActive(),
+      myBench: this.myBench(),
+    }));
+    this.previewCard.set(null);
+    this.playerHandRef()?.clearSelection();
+    this.targetModalOpen.set(true);
+  }
+
+  onTargetSelected(target: TargetRef): void {
+    const card = this.pendingTargetTrainer();
+    this.closeTargetModal();
+    if (card === null) return;
+    this.showPlayedTrainer(card, 'player-tool');
+    this.actions.dispatch(new PlayTrainerCommand(card.id, [target]));
+  }
+
+  onTargetModalCancelled(): void {
+    this.closeTargetModal();
+  }
+
+  private closeTargetModal(): void {
+    this.targetModalOpen.set(false);
+    this.targetModalCardName.set('');
+    this.targetModalTargets.set([]);
+    this.pendingTargetTrainer.set(null);
+  }
+
+  private showPlayedTrainer(card: CardView, slot: SlotId): void {
+    this.clearPlayedTrainerTimer();
+    this.hideHandCard(card.id);
+    this.previousPlayerDiscardTop.set(this.playerDiscardTop());
+    this.optimisticPlayerDiscardTop.set(null);
+    this.playedTrainerCard.set(card);
+    this.playedTrainerSlot.set(slot);
+    this.playedTrainerClearHandle = setTimeout(() => {
+      this.optimisticPlayerDiscardTop.set(card);
+      this.playedTrainerCard.set(null);
+      this.playedTrainerSlot.set(null);
+      this.playedTrainerClearHandle = null;
+    }, PLAYED_TRAINER_VISIBLE_MS);
+  }
+
+  private clearPlayedTrainerTimer(): void {
+    if (this.playedTrainerClearHandle !== null) {
+      clearTimeout(this.playedTrainerClearHandle);
+      this.playedTrainerClearHandle = null;
+    }
+  }
+
+  private rollbackPlayedTrainerVisual(): void {
+    const card = this.playedTrainerCard() ?? this.optimisticPlayerDiscardTop();
+    this.clearPlayedTrainerTimer();
+    this.playedTrainerCard.set(null);
+    this.playedTrainerSlot.set(null);
+    this.optimisticPlayerDiscardTop.set(null);
+    this.previousPlayerDiscardTop.set(null);
+    if (card !== null) {
+      this.restoreHandCard(card.id);
+    }
+  }
+
+  private hideHandCard(cardId: string): void {
+    this.hiddenHandCardCounts.update((counts) => ({
+      ...counts,
+      [cardId]: (counts[cardId] ?? 0) + 1,
+    }));
+  }
+
+  private restoreHandCard(cardId: string): void {
+    this.hiddenHandCardCounts.update((counts) => {
+      const next = { ...counts };
+      const remaining = (next[cardId] ?? 0) - 1;
+      if (remaining > 0) {
+        next[cardId] = remaining;
+      } else {
+        delete next[cardId];
+      }
+      return next;
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Action panel — end turn (WS) y surrender (REST). #352.
   // ---------------------------------------------------------------------------
 
   protected onEndTurnRequested(): void {
@@ -433,7 +580,7 @@ export function buildSetupCommand(
   card: CardView,
   slot: SlotId,
 ): PlaceActiveSetupCommand | PlaceBenchSetupCommand | null {
-  if (card.kind.toUpperCase() !== 'POKEMON_BASICO') return null;
+  if (!isBasicPokemonKind(card.kind)) return null;
   if (slot === 'player-active') return new PlaceActiveSetupCommand(card.id);
   if (isPlayerBench(slot)) {
     const index = Number.parseInt(slot.slice('player-bench-'.length), 10);
@@ -446,16 +593,6 @@ export function buildSetupCommand(
 /**
  * Traducción pura `(card, slot)` → `PlayerActionCommand`. Vive afuera de la
  * clase para poder testearla sin instanciar el componente.
- *
- * - `POKEMON_BASICO` + slot propio (activo o banca) → `PlaceBasicCommand`.
- *   El BE decide la posición exacta — el wire de PLACE_BASIC no la lleva.
- * - `ENERGIA_*` + slot propio (activo o banca) → `AttachEnergyCommand`.
- * - `ENTRENADOR*` + cualquier slot (o sin slot) → `PlayTrainerCommand` con
- *   `targets: []` (los targets reales los pedirá el modo de selección, fuera
- *   de #309).
- *
- * Combinaciones inválidas devuelven `null` — el backend es la fuente de
- * verdad y rechazará lo que igual logre colarse; este filtro es solo UX.
  */
 export function buildHandCommand(
   card: CardView,
@@ -468,7 +605,7 @@ export function buildHandCommand(
   | null {
   const kind = card.kind.toUpperCase();
 
-  if (kind === 'POKEMON_BASICO' && isPlayerBench(slot)) {
+  if (isBasicPokemonKind(kind) && isPlayerBench(slot)) {
     const index = Number.parseInt(slot.slice('player-bench-'.length), 10);
     if (Number.isNaN(index)) return null;
     return new PlaceBasicCommand(card.id, index);
@@ -497,13 +634,95 @@ export function buildHandCommand(
   return null;
 }
 
+export function requiresTrainerTarget(card: CardView): boolean {
+  const kind = card.kind.toUpperCase();
+  return kind === 'ENTRENADOR_HERRAMIENTA' || TARGETED_TRAINER_IDS.has(card.id);
+}
+
+interface TrainerTargetBuildInput {
+  readonly card: CardView;
+  readonly youSlot: 1 | 2;
+  readonly myActive: PokemonSlotView | null;
+  readonly myBench: readonly (PokemonSlotView | null)[];
+}
+
+export function buildTrainerTargetOptions(input: TrainerTargetBuildInput): TargetOption[] {
+  if (!requiresTrainerTarget(input.card)) return [];
+
+  const active = ownTargetOption({
+    card: input.card,
+    label: 'Tu activo',
+    youSlot: input.youSlot,
+    position: { slot: 'ACTIVE', benchIndex: 0 },
+    pokemon: input.myActive,
+  });
+
+  const bench = BOARD_BENCH_INDEXES.map((index) =>
+    ownTargetOption({
+      card: input.card,
+      label: `Tu banca ${index + 1}`,
+      youSlot: input.youSlot,
+      position: { slot: 'BENCH', benchIndex: index },
+      pokemon: input.myBench[index] ?? null,
+    }),
+  );
+
+  return [active, ...bench];
+}
+
+function ownTargetOption(input: {
+  readonly card: CardView;
+  readonly label: string;
+  readonly youSlot: 1 | 2;
+  readonly position: BoardPosition;
+  readonly pokemon: PokemonSlotView | null;
+}): TargetOption {
+  const ref: TargetRef = { ownerSlot: input.youSlot, position: input.position };
+  const pokemon = input.pokemon;
+
+  if (pokemon === null) {
+    return {
+      ref,
+      label: `${input.label} - vacio`,
+      valid: false,
+      invalidReason: 'No hay Pokemon en ese slot.',
+    };
+  }
+
+  const invalidReason = trainerTargetInvalidReason(input.card, pokemon);
+  return {
+    ref,
+    label: `${input.label} - ${pokemon.card.name}`,
+    valid: invalidReason === null,
+    invalidReason: invalidReason ?? undefined,
+  };
+}
+
+function trainerTargetInvalidReason(card: CardView, pokemon: PokemonSlotView): string | null {
+  const kind = card.kind.toUpperCase();
+
+  if (kind === 'ENTRENADOR_HERRAMIENTA' && pokemon.attachedTool !== null) {
+    return 'Ese Pokemon ya tiene una Herramienta.';
+  }
+
+  if (card.id === 'xy1-116' && pokemon.enteredPlayThisTurn) {
+    return 'Ese Pokemon entro en juego este turno.';
+  }
+
+  if (card.id === 'xy1-128' && pokemon.energyCount === 0) {
+    return 'Ese Pokemon no tiene Energia unida.';
+  }
+
+  return null;
+}
+
 /**
  * Slots válidos del tablero para una carta según su tipo. Usado para encender
  * los highlights de drop durante el drag y para validar onBoardSlotDrop.
  */
 export function validSlotsForCard(kind: string): readonly SlotId[] {
   const k = kind.toUpperCase();
-  if (k === 'POKEMON_BASICO' || isPokemonEvolution(k) || k.startsWith('ENERGIA')) {
+  if (isBasicPokemonKind(k) || isPokemonEvolution(k) || k.startsWith('ENERGIA')) {
     return PLAYER_POKEMON_SLOTS;
   }
   if (k === 'ENTRENADOR_ESTADIO') return ['shared-stadium'];
@@ -520,8 +739,17 @@ const PLAYER_POKEMON_SLOTS: readonly SlotId[] = [
   'player-bench-4',
 ];
 
+const TARGETED_TRAINER_IDS = new Set(['xy1-115', 'xy1-116', 'xy1-128']);
+
+export const PLAYED_TRAINER_VISIBLE_MS = 3000;
+
 function isPokemonEvolution(kind: string): boolean {
-  return kind === 'POKEMON_FASE_1' || kind === 'POKEMON_FASE_2' || kind === 'POKEMON_EX';
+  return kind === 'POKEMON_FASE_1' || kind === 'POKEMON_FASE_2';
+}
+
+function isBasicPokemonKind(kind: string): boolean {
+  const normalized = kind.toUpperCase();
+  return normalized === 'POKEMON_BASICO' || normalized === 'POKEMON_EX';
 }
 
 function isItemTrainer(kind: string): boolean {

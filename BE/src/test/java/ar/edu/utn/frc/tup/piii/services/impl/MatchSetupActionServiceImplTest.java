@@ -80,6 +80,10 @@ class MatchSetupActionServiceImplTest {
         return Card.builder().id(id).type(CardType.POKEMON_BASICO).build();
     }
 
+    private static Card pokemonEx(String id) {
+        return Card.builder().id(id).type(CardType.POKEMON_EX).build();
+    }
+
     private static Card nonBasic(String id) {
         return Card.builder().id(id).type(CardType.ENERGIA_BASICA).build();
     }
@@ -368,6 +372,28 @@ class MatchSetupActionServiceImplTest {
         assertThat(ps1.getActivePokemon()).isNotNull();
         assertThat(ps1.getActivePokemon().getCard().getId()).isEqualTo("p1-b1");
         assertThat(ps1.getHand()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("colocar Pokemon-EX como Activo -> cuenta como Basico")
+    void placeActive_pokemonEx_setsActive() {
+        Map<Player, PlayerState> ps = new EnumMap<>(Player.class);
+        ps.put(Player.ONE, psWithHand(pokemonEx("ex-0")));
+        ps.put(Player.TWO, psWithHand(basic("p2-b1")));
+        GameState state = GameState.builder()
+                .matchState(MatchState.SETUP)
+                .setupPhase(SetupPhase.PLACEMENT_PENDING)
+                .players(ps)
+                .build();
+        givenMatchSetup(state);
+
+        ActionExecutionResult result = service.handle(MATCH_ID, USER_ONE_ID,
+                new PlayerActionMessage.PlaceActiveSetup("ex-0"));
+
+        assertThat(result).isInstanceOf(ActionExecutionResult.Accepted.class);
+        assertThat(state.getPlayers().get(Player.ONE).getActivePokemon()).isNotNull();
+        assertThat(state.getPlayers().get(Player.ONE).getActivePokemon().getCard().getId())
+                .isEqualTo("ex-0");
     }
 
     @Test
@@ -747,6 +773,57 @@ class MatchSetupActionServiceImplTest {
         service.dealAndStartPlacement(MATCH_ID, state, Player.ONE);
 
         // P2 recibe 7 cartas + 1 bonus (por el mulligan de P1) = 8
+        assertThat(state.getPlayers().get(Player.TWO).getHand()).hasSize(8);
+    }
+
+    @Test
+    @DisplayName("dealAndStartPlacement con POKEMON_EX en mano inicial -> no declara mulligan")
+    void dealAndStartPlacement_pokemonExInOpeningHand_doesNotMulligan() {
+        Deque<Card> p1Deck = new ArrayDeque<>();
+        p1Deck.add(pokemonEx("ex-0"));
+        for (int i = 0; i < 19; i++) p1Deck.add(nonBasic("n-" + i));
+
+        Map<Player, PlayerState> ps = new EnumMap<>(Player.class);
+        ps.put(Player.ONE, PlayerState.builder().deckPile(p1Deck).build());
+        ps.put(Player.TWO, psWithDeck(2, 18));
+
+        GameState state = GameState.builder()
+                .matchState(MatchState.SETUP)
+                .setupPhase(SetupPhase.CHOOSE_STARTER_PENDING)
+                .players(ps)
+                .build();
+
+        service.dealAndStartPlacement(MATCH_ID, state, Player.ONE);
+
+        assertThat(state.getPlayers().get(Player.ONE).getHand())
+                .extracting(Card::getId)
+                .contains("ex-0");
+        assertThat(state.getPlayers().get(Player.TWO).getHand()).hasSize(7);
+    }
+
+    @Test
+    @DisplayName("dealAndStartPlacement redealea hasta encontrar POKEMON_EX")
+    void dealAndStartPlacement_mulliganUntilPokemonEx() {
+        Deque<Card> p1Deck = new ArrayDeque<>();
+        for (int i = 0; i < 7; i++) p1Deck.add(nonBasic("n-" + i));
+        p1Deck.add(pokemonEx("ex-0"));
+        for (int i = 0; i < 12; i++) p1Deck.add(nonBasic("m-" + i));
+
+        Map<Player, PlayerState> ps = new EnumMap<>(Player.class);
+        ps.put(Player.ONE, PlayerState.builder().deckPile(p1Deck).build());
+        ps.put(Player.TWO, psWithDeck(2, 18));
+
+        GameState state = GameState.builder()
+                .matchState(MatchState.SETUP)
+                .setupPhase(SetupPhase.CHOOSE_STARTER_PENDING)
+                .players(ps)
+                .build();
+
+        service.dealAndStartPlacement(MATCH_ID, state, Player.ONE);
+
+        assertThat(state.getPlayers().get(Player.ONE).getHand())
+                .extracting(Card::getId)
+                .contains("ex-0");
         assertThat(state.getPlayers().get(Player.TWO).getHand()).hasSize(8);
     }
 

@@ -19,7 +19,7 @@ final class PlaceBasicRuleValidator implements ActionRuleValidator<PlaceBasicAct
 
     @Override
     public ValidationResult validate(GameState state, PlaceBasicAction action) {
-        if (action.card() == null || action.card().getType() != CardType.POKEMON_BASICO) {
+        if (action.card() == null || !isBasicPokemon(action.card().getType())) {
             return ValidationResult.invalid("Solo podés colocar Pokémon Básicos en la Banca.");
         }
         int idx = action.benchIndex();
@@ -38,5 +38,9 @@ final class PlaceBasicRuleValidator implements ActionRuleValidator<PlaceBasicAct
             return ValidationResult.invalid("El slot " + idx + " de la Banca ya está ocupado.");
         }
         return ValidationResult.ok();
+    }
+
+    private static boolean isBasicPokemon(CardType type) {
+        return type == CardType.POKEMON_BASICO || type == CardType.POKEMON_EX;
     }
 }
