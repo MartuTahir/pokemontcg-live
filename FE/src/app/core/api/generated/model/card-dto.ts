@@ -21,6 +21,7 @@ export interface CardDto {
     retreatCost?: number;
     evolvesFrom?: string;
     imageUrl?: string;
+    imageUrlEs?: string;
     attacks?: Array<AttackDto>;
 }
 

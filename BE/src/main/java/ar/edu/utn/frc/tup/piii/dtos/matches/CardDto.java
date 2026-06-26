@@ -26,5 +26,6 @@ public class CardDto {
     private Integer retreatCost;
     private String evolvesFrom;
     private String imageUrl;
+    private String imageUrlEs;
     private List<AttackDto> attacks;
 }

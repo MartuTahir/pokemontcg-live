@@ -10,7 +10,7 @@
     }
   </header>
 
-  <img class="pokemon-card__image" [src]="c.imageUrl" [alt]="c.name" loading="lazy" />
+  <img class="pokemon-card__image" [src]="c.imageUrlEs ?? c.imageUrl" [alt]="c.name" loading="lazy" />
 
   <span class="pokemon-card__type">{{ typeLabel() }}</span>
 

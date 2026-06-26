@@ -163,9 +163,4 @@
 // Card detail view — scrollable content + pinned back button.
 .decks-detail--card {
   overflow-y: auto;
-
-  app-card-detail {
-    flex: 1;
-    min-height: 0;
-  }
 }

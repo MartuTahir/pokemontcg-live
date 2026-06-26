@@ -3,36 +3,50 @@ package ar.edu.utn.frc.tup.piii.dtos.cards;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /**
  * One attack on a Pokémon card as exposed by {@code GET /api/v1/cards}.
  *
- * <p>This is the public, FE-facing shape — deliberately decoupled from
- * {@link ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgAttackDto}
- * (the upstream pokemontcg.io model) so the HTTP contract stays stable if the
- * external API renames or reshapes its fields.</p>
+ * <p>Decoupled from the pokemontcg.io upstream DTO so the HTTP contract stays stable.
+ * {@code convertedEnergyCost} is intentionally dropped (the FE can derive it from
+ * {@code cost.size()}). {@code @JsonIgnoreProperties} lets the service deserialize the
+ * stored {@code attacks_json} blob (which still contains that field) without errors.</p>
  *
- * <p>{@code convertedEnergyCost} from the upstream payload is intentionally
- * dropped: it is just {@code cost.size()} and the FE can derive it. The
- * {@link JsonIgnoreProperties} annotation lets the service deserialize the
- * stored {@code attacks_json} blob (which still contains the field) without
- * blowing up.</p>
+ * <p>{@code nameEs} and {@code textEs} are populated from TCGDex Spanish data when
+ * available; {@code null} otherwise.</p>
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 @Schema(description = "An attack printed on a Pokémon card")
-public record AttackResponseDto(
-        @Schema(description = "Attack name", example = "Solar Beam")
-        String name,
+public class AttackResponseDto {
 
-        @Schema(description = "Energy cost as a list of energy type names",
-                example = "[\"Grass\",\"Grass\",\"Colorless\"]")
-        List<String> cost,
+    @Schema(description = "Attack name (English)", example = "Solar Beam")
+    private String name;
 
-        @Schema(description = "Damage expression as printed; may contain modifiers like '20+' or '10×'",
-                example = "80", nullable = true)
-        String damage,
+    @Schema(description = "Energy cost as a list of energy type names",
+            example = "[\"Grass\",\"Grass\",\"Colorless\"]")
+    private List<String> cost;
 
-        @Schema(description = "Effect text printed on the card; empty when the attack has no extra effect",
-                example = "This attack does 20 more damage if ...", nullable = true)
-        String text) {
+    @Schema(description = "Damage expression as printed; may contain modifiers like '20+' or '10×'",
+            example = "80", nullable = true)
+    private String damage;
+
+    @Schema(description = "Effect text printed on the card (English); empty when no extra effect",
+            example = "This attack does 20 more damage if ...", nullable = true)
+    private String text;
+
+    @Schema(description = "Attack name in Spanish (TCGDex); null when unavailable", nullable = true)
+    private String nameEs;
+
+    @Schema(description = "Effect text in Spanish (TCGDex); null when unavailable", nullable = true)
+    private String textEs;
 }

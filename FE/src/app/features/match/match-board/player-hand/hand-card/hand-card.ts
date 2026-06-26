@@ -42,11 +42,17 @@ export class HandCard {
   private readonly imageFailed = signal(false);
 
   protected readonly showImage = computed<boolean>(
-    () => !!this.card().imageUrl && !this.imageFailed(),
+    () => !!(this.card().imageUrlEs ?? this.card().imageUrl) && !this.imageFailed(),
   );
 
-  protected onImageError(): void {
-    this.imageFailed.set(true);
+  protected onImageError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    const fallback = this.card().imageUrl;
+    if (img.src !== fallback) {
+      img.src = fallback;
+    } else {
+      this.imageFailed.set(true);
+    }
   }
 }
 
