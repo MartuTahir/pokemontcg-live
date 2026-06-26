@@ -155,6 +155,14 @@ export class MatchBoard {
   constructor() {
     this.destroyRef.onDestroy(() => this.clearPlayedTrainerTimer());
 
+    this.matchState.errors$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((rejection) => {
+        if (rejection.actionType === 'PLAY_TRAINER') {
+          this.rollbackPlayedTrainerVisual();
+        }
+      });
+
     effect((onCleanup) => {
       if (!this.isPlacementPending()) return;
       this.setupSecondsLeft.set(30);
@@ -169,7 +177,7 @@ export class MatchBoard {
       if (!ref) return;
       const selectedId = ref.selectedCardId();
       if (selectedId === null) return;
-      const exists = this.myHand().some((c) => c.id === selectedId);
+      const exists = this.visibleMyHand().some((c) => c.id === selectedId);
       if (!exists) ref.clearSelection();
     });
   }
@@ -388,12 +396,30 @@ export class MatchBoard {
 
   protected readonly playedTrainerCard = signal<CardView | null>(null);
   protected readonly playedTrainerSlot = signal<SlotId | null>(null);
+  private readonly optimisticPlayerDiscardTop = signal<CardView | null>(null);
+  private readonly previousPlayerDiscardTop = signal<CardView | null>(null);
+  private readonly hiddenHandCardCounts = signal<Readonly<Record<string, number>>>({});
   private playedTrainerClearHandle: ReturnType<typeof setTimeout> | null = null;
 
+  protected readonly visibleMyHand = computed(() => {
+    const hidden = { ...this.hiddenHandCardCounts() };
+    return this.myHand().filter((card) => {
+      const remaining = hidden[card.id] ?? 0;
+      if (remaining <= 0) return true;
+      hidden[card.id] = remaining - 1;
+      return false;
+    });
+  });
+
   protected readonly visiblePlayerDiscardTop = computed(() => {
+    const optimistic = this.optimisticPlayerDiscardTop();
+    if (optimistic !== null) return optimistic;
+
     const top = this.playerDiscardTop();
     const played = this.playedTrainerCard();
-    if (top !== null && played !== null && top.id === played.id) return null;
+    if (top !== null && played !== null && top.id === played.id) {
+      return this.previousPlayerDiscardTop();
+    }
     return top;
   });
 
@@ -466,9 +492,13 @@ export class MatchBoard {
 
   private showPlayedTrainer(card: CardView, slot: SlotId): void {
     this.clearPlayedTrainerTimer();
+    this.hideHandCard(card.id);
+    this.previousPlayerDiscardTop.set(this.playerDiscardTop());
+    this.optimisticPlayerDiscardTop.set(null);
     this.playedTrainerCard.set(card);
     this.playedTrainerSlot.set(slot);
     this.playedTrainerClearHandle = setTimeout(() => {
+      this.optimisticPlayerDiscardTop.set(card);
       this.playedTrainerCard.set(null);
       this.playedTrainerSlot.set(null);
       this.playedTrainerClearHandle = null;
@@ -480,6 +510,38 @@ export class MatchBoard {
       clearTimeout(this.playedTrainerClearHandle);
       this.playedTrainerClearHandle = null;
     }
+  }
+
+  private rollbackPlayedTrainerVisual(): void {
+    const card = this.playedTrainerCard() ?? this.optimisticPlayerDiscardTop();
+    this.clearPlayedTrainerTimer();
+    this.playedTrainerCard.set(null);
+    this.playedTrainerSlot.set(null);
+    this.optimisticPlayerDiscardTop.set(null);
+    this.previousPlayerDiscardTop.set(null);
+    if (card !== null) {
+      this.restoreHandCard(card.id);
+    }
+  }
+
+  private hideHandCard(cardId: string): void {
+    this.hiddenHandCardCounts.update((counts) => ({
+      ...counts,
+      [cardId]: (counts[cardId] ?? 0) + 1,
+    }));
+  }
+
+  private restoreHandCard(cardId: string): void {
+    this.hiddenHandCardCounts.update((counts) => {
+      const next = { ...counts };
+      const remaining = (next[cardId] ?? 0) - 1;
+      if (remaining > 0) {
+        next[cardId] = remaining;
+      } else {
+        delete next[cardId];
+      }
+      return next;
+    });
   }
 
   // ---------------------------------------------------------------------------

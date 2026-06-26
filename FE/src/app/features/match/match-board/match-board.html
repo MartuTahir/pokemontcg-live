@@ -393,7 +393,7 @@
     data-testid="match-board-hand"
   >
     <app-player-hand
-      [hand]="myHand()"
+      [hand]="visibleMyHand()"
       [disabled]="handDisabled()"
       (cardSelected)="onHandCardSelected($event)"
       (cardDroppedOnSlot)="onHandDrop($event)"

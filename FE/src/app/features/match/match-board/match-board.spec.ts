@@ -5,6 +5,7 @@ import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { MatchService } from '../../../core/services/match.service';
 import { MatchStateService } from '../../../core/services/match-state.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
+import type { ActionRejected } from '../domain/action-rejected';
 import { PlayerActionService } from '../application/player-action.service';
 import {
   AttachEnergyCommand,
@@ -162,7 +163,7 @@ class StubMatchService {
 class StubMatchState {
   private readonly _activeMatchId = signal<number | null>(42);
   readonly activeMatchId = this._activeMatchId.asReadonly();
-  readonly errors$ = new Subject<never>();
+  readonly errors$ = new Subject<ActionRejected>();
   setActiveMatchId(id: number | null): void {
     this._activeMatchId.set(id);
   }
@@ -470,7 +471,72 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     expect(el('match-board-played-trainer-card')).toBeNull();
   }));
 
-  it('muestra el Entrenador en descarte recien cuando termina la pausa visual', fakeAsync(() => {
+  it('oculta de la mano visible la copia del Entrenador jugado', () => {
+    const potion = makeCard({
+      id: 't-potion',
+      name: 'Pocion',
+      kind: 'ENTRENADOR_OBJETO',
+      imageUrl: '',
+    });
+    const energy = makeCard({ id: 'e-fire', name: 'Energia', kind: 'ENERGIA_BASICA' });
+    setHand([potion, energy]);
+
+    fixture.componentInstance['onHandDrop']({ card: potion, slot: 'player-tool' });
+    fixture.detectChanges();
+
+    expect(handCardEls().length).toBe(1);
+    expect(handCardEls()[0].dataset['cardId']).toBe('e-fire');
+  });
+
+  it('oculta solo una copia si hay Entrenadores repetidos en mano', () => {
+    const potion = makeCard({
+      id: 't-potion',
+      name: 'Pocion',
+      kind: 'ENTRENADOR_OBJETO',
+      imageUrl: '',
+    });
+    setHand([potion, potion]);
+
+    fixture.componentInstance['onHandDrop']({ card: potion, slot: 'player-tool' });
+    fixture.detectChanges();
+
+    expect(handCardEls().length).toBe(1);
+    expect(handCardEls()[0].textContent).toContain('Pocion');
+  });
+
+  it('muestra el Entrenador arriba del descarte recien cuando termina la pausa visual', fakeAsync(() => {
+    const card = makeCard({
+      id: 't-potion',
+      name: 'Pocion',
+      kind: 'ENTRENADOR_OBJETO',
+      imageUrl: '',
+    });
+    const oldDiscard = makeCard({
+      id: 't-old',
+      name: 'Carta vieja',
+      kind: 'ENTRENADOR_OBJETO',
+      imageUrl: '',
+    });
+    facade.myDiscardTop$.next(oldDiscard);
+    setHand([card]);
+
+    fixture.componentInstance['onHandDrop']({ card, slot: 'player-tool' });
+    fixture.detectChanges();
+
+    expect(el('match-board-player-discard-top')).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-slot="player-discard"]')?.textContent,
+    ).toContain('Carta vieja');
+
+    tick(PLAYED_TRAINER_VISIBLE_MS);
+    fixture.detectChanges();
+    expect(el('match-board-player-discard-top')).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-slot="player-discard"]')?.textContent,
+    ).toContain('Pocion');
+  }));
+
+  it('restaura la mano y limpia el descarte optimista si el backend rechaza el Entrenador', fakeAsync(() => {
     const card = makeCard({
       id: 't-potion',
       name: 'Pocion',
@@ -480,17 +546,18 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     setHand([card]);
 
     fixture.componentInstance['onHandDrop']({ card, slot: 'player-tool' });
-    facade.myDiscardTop$.next(card);
-    fixture.detectChanges();
-
-    expect(el('match-board-player-discard-top')).toBeNull();
-
     tick(PLAYED_TRAINER_VISIBLE_MS);
+    matchState.errors$.next({
+      matchId: 42,
+      actionType: 'PLAY_TRAINER',
+      errorCode: 'RULE_VIOLATION',
+      reason: 'No podes jugar ese entrenador ahora.',
+    });
     fixture.detectChanges();
-    expect(el('match-board-player-discard-top')).not.toBeNull();
-    expect(
-      fixture.nativeElement.querySelector('[data-slot="player-discard"]')?.textContent,
-    ).toContain('Pocion');
+
+    expect(handCardEls().length).toBe(1);
+    expect(handCardEls()[0].textContent).toContain('Pocion');
+    expect(el('match-board-player-discard-top')).toBeNull();
   }));
 
   it('abre el modal de target para un Entrenador que requiere selección', () => {
