@@ -30,13 +30,15 @@ test.describe('Matchmaking (FD-21)', () => {
       // P1 termina en la sub-vista WAITING dentro del mismo overlay.
       await expect(p1.page.getByTestId('waiting-heartbeat')).toBeVisible();
 
-      // P2 entra al overlay y ve la mesa abierta por P1.
+      // P2 entra al overlay y ve la mesa abierta por P1. Filtramos el row por
+      // el username del creador en vez de adivinar el `data-testid`: el formato
+      // del testid es matchId-based y la BD del stack E2E acumula matches entre
+      // corridas, así que el `.first()` podía caer en un row de otro usuario.
       await p2.page.goto('/overworld/matchmaking');
-      const matchRow = p2.page.getByTestId(`browse-row-${p1.username}`).or(
-        p2.page.locator('[data-testid^="browse-row-"]').first(),
-      );
+      const matchRow = p2.page
+        .locator('li.browse-view__row')
+        .filter({ hasText: p1.username });
       await expect(matchRow).toBeVisible();
-      await expect(matchRow).toContainText(p1.username);
 
       // P2 elige unirse y confirma el mazo.
       await matchRow.locator('[data-testid^="browse-join-"]').click();
@@ -44,8 +46,9 @@ test.describe('Matchmaking (FD-21)', () => {
       await p2.page.getByTestId('create-confirm').getByRole('button').click();
 
       // P1, mientras tanto, debe navegar al tablero cuando el polling detecta
-      // que la mesa dejó de estar WAITING (con el auto-setup de #319 salta
-      // directo a ACTIVE, sin un SETUP observable).
+      // que la mesa dejó de estar WAITING (con el setup interactivo de #349
+      // queda en SETUP a la espera del coin flip; la nav igual se dispara al
+      // salir de WAITING).
       await expect(p1.page).toHaveURL(/\/match\/\d+$/, { timeout: 15_000 });
     } finally {
       await p1.context.close();
