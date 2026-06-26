@@ -1,4 +1,4 @@
-import { GameBridge } from '../../../../core/services/game-bridge';
+import { DialogPayload, GameBridge } from '../../../../core/services/game-bridge';
 import { Direction } from '../player/direction';
 
 import { NpcContext } from './npc-context';
@@ -66,26 +66,28 @@ export const PROFESOR_DIALOG = {
  * sign object's name. Tono de voz GBA (docs/design-system.md): voseo, cálido,
  * sin emojis.
  */
-const SIGN_EGGS: Record<string, { speaker: string; lines: string[] }> = {
+const SIGN_EGGS: Record<string, DialogPayload> = {
   cartel_spawn: {
     speaker: 'Cartel',
     lines: [
-      'Pikachu guarda electricidad en los cachetes.',
-      'Si te saluda y sentís un chispazo… bienvenido a la aventura.',
+      'Oh eres nuevo por aqui, un consejito...',
+      'NUNCA! PERO NUNCA, TOQUES LAS PPT DEL MAESTRO POKEMON!!',
     ],
   },
   cartel_caidos: {
     speaker: 'Cartel',
     lines: [
-      'Aviso: Bidoof aprende casi cualquier maniobra.',
-      'No lo subestimes por esa carita de "doof".',
+      'En este jardin estan las tumbas de aquellos guerreros que se le acabaron los tokens... QEPD.',
+      'El comando secreto para revivirlos es...',
+      'Ups! te has quedado sin tokens',
     ],
+    actions: [{ blockIndex: 1, label: 'REVIVIR' }],
   },
   cartel_museo: {
     speaker: 'Cartel del museo',
     lines: [
-      'En vitrina: una Aegislash, espada con espíritu propio.',
-      'Se mira, no se toca. Por las dudas.',
+      'Aqui esta la casa de el Maestro pokemon Hernan y el museo de sus patrones ',
+      'Pero esto ya lo deberias de saber...',
     ],
   },
 };

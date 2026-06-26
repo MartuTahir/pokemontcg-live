@@ -8,6 +8,13 @@ const UNLOCK_KEY_PREFIX = 'pkm_pokedex_unlocked';
 /** localStorage namespace for the per-user "reached the Gym" flag (onboarding). */
 const GYM_VISITED_KEY_PREFIX = 'pkm_gym_visited';
 
+/** Optional action rendered next to a specific dialog block. */
+export interface DialogAction {
+  /** Zero-based index in `DialogPayload.lines` where this action appears. */
+  blockIndex: number;
+  /** Button text shown to the player. */
+  label: string;
+}
 // Scene the player was at when they entered the current match. Read by BootScene
 // to drop them back where they came from on "VOLVER AL MUNDO" instead of always
 // at Pewter (#364). Lives in sessionStorage so a reload mid-match still respects
@@ -20,6 +27,8 @@ export interface DialogPayload {
   speaker: string;
   /** Ordered lines to show, one screen at a time. */
   lines: string[];
+  /** Optional per-block actions. If omitted, the dialog uses the default hint. */
+  actions?: readonly DialogAction[];
   /**
    * Optional callback the UI runs once the last block is dismissed (e.g. the
    * professor passes `() => bridge.unlockPokedex()`). The NPC owns the action;
