@@ -108,7 +108,10 @@ class MatchStateResubscribeIT extends AbstractIntegrationTest {
         Long matchId = persistActiveMatch(p1, p2);
         // El engine ya aplicó 2 acciones: turno 3, sigue siendo turno de P1.
         stateRegistry.put(matchId, liveState(Player.ONE, 3));
-        // Y dejaron rastro en el log: el reenvío NO debe arrastrarlo (#126 lo sirve).
+        // Y dejaron rastro en el log: la reconexión SÍ debe arrastrarlo para que el
+        // panel del registro (#387) tenga la historia desde el primer estado. El plan
+        // original era servirlo por REST aparte (#126) pero ese fetch nunca se cableó,
+        // así que el log viaja embebido en el resend (commit 52fa5ec).
         matchStateService.appendLog(matchId, 3, "TURN_STARTED", "{}");
 
         StompSession session = connectAs(p1);
@@ -121,8 +124,10 @@ class MatchStateResubscribeIT extends AbstractIntegrationTest {
         assertThat(state.getCurrentTurn().getPlayer()).isEqualTo(1);
         assertThat(state.getCurrentTurn().getTurnNumber()).isEqualTo(3);
         assertThat(state.getLog())
-                .as("la reconexión no reenvía el log entero, aunque exista")
-                .isNull();
+                .as("#387 — la reconexión reenvía el log para que el panel del registro arranque con la historia")
+                .isNotNull()
+                .extracting("eventType")
+                .containsExactly("TURN_STARTED");
         session.disconnect();
     }
 
