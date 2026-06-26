@@ -40,5 +40,4 @@ public class UserService {
           currentUser.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));                                                                                   
           userRepository.save(currentUser);                                                                                                                                
       }  
-    }
 }

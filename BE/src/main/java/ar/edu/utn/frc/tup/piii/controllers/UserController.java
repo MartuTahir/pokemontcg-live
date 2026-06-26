@@ -78,7 +78,4 @@ public class UserController {
                   .message(ex.getMessage())                                                                                                                                
                   .build());                                                                                                                                               
       }
-                .message(ex.getMessage())
-                .build());
-    }
 }
