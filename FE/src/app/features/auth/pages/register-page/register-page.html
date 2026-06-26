@@ -42,17 +42,13 @@
 
       <div class="register__field">
         <label class="register__label" for="register-password">Contraseña</label>
-        <input
-          class="register__input"
-          id="register-password"
-          type="password"
+        <gba-password-input
           formControlName="password"
+          inputId="register-password"
           autocomplete="new-password"
-          data-testid="password"
-          [class.register__input--invalid]="
-            form.controls.password.invalid && form.controls.password.touched
-          "
-          aria-describedby="register-password-error"
+          testId="password"
+          ariaDescribedBy="register-password-error"
+          [invalid]="form.controls.password.invalid && form.controls.password.touched"
         />
         @if (form.controls.password.invalid && form.controls.password.touched) {
           <p
@@ -72,19 +68,14 @@
 
       <div class="register__field">
         <label class="register__label" for="register-confirm">Repetí la contraseña</label>
-        <input
-          class="register__input"
-          id="register-confirm"
-          type="password"
+        <gba-password-input
           formControlName="confirmPassword"
+          inputId="register-confirm"
           autocomplete="new-password"
-          data-testid="confirm"
-          [class.register__input--invalid]="
-            (form.controls.confirmPassword.touched ||
-              form.controls.confirmPassword.dirty) &&
-            (form.controls.confirmPassword.invalid || form.hasError('passwordMismatch'))
-          "
-          aria-describedby="register-confirm-error"
+          testId="confirm"
+          ariaDescribedBy="register-confirm-error"
+          [invalid]="(form.controls.confirmPassword.touched || form.controls.confirmPassword.dirty) &&
+            (form.controls.confirmPassword.invalid || form.hasError('passwordMismatch'))"
         />
         @if (form.hasError('passwordMismatch') && form.controls.confirmPassword.touched) {
           <p
