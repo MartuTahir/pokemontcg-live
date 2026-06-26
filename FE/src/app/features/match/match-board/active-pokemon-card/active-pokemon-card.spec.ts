@@ -473,19 +473,6 @@ describe('ActivePokemonCard', () => {
     expect(component['canRetreat']()).toBeTrue();
   });
 
-  it('toggleEnergySelection agrega una energía al set si no supera el costo', () => {
-    setInputs({ slot: makeSlot({ attachedEnergies: [makeEnergy('colorless')] }) });
-    component['toggleEnergySelection']('energy-colorless-1');
-    expect(component['selectedEnergyIds']().has('energy-colorless-1')).toBeTrue();
-  });
-
-  it('toggleEnergySelection elimina la energía si ya estaba seleccionada', () => {
-    setInputs({ slot: makeSlot({ attachedEnergies: [makeEnergy('colorless')] }) });
-    component['toggleEnergySelection']('energy-colorless-1');
-    component['toggleEnergySelection']('energy-colorless-1');
-    expect(component['selectedEnergyIds']().has('energy-colorless-1')).toBeFalse();
-  });
-
   it('onRetreat() con costo 0 emite retreatBenchSelectRequested sin energías', () => {
     const emitted: string[][] = [];
     fixture.componentInstance.retreatBenchSelectRequested.subscribe((ids) => emitted.push(ids));
@@ -502,28 +489,26 @@ describe('ActivePokemonCard', () => {
     });
     component['onRetreat']();
     expect(emitted).toEqual([[]]);
-    expect(component['retreatMode']()).toBe('idle');
   });
 
-  it('onRetreat() con costo > 0 entra en modo selectEnergies', () => {
+  it('onRetreat() con costo > 0 emite las últimas N energías automáticamente', () => {
+    const emitted: string[][] = [];
+    fixture.componentInstance.retreatBenchSelectRequested.subscribe((ids) => emitted.push(ids));
+    const e1 = makeEnergy('fire');
+    const e2 = makeEnergy('colorless');
+    const slotWithEnergies: PokemonSlotView = {
+      ...makeSlot({ attachedEnergies: [e1, e2] }),
+      card: { ...makeSlot({}).card, retreatCost: 1 },
+    };
     setInputs({
-      slot: makeSlot({ attachedEnergies: [makeEnergy('colorless')] }),
+      slot: slotWithEnergies,
       isPlayerOwned: true,
       isMyTurn: true,
       retreatedThisTurn: false,
       bench: [makeSlot({})],
     });
     component['onRetreat']();
-    expect(component['retreatMode']()).toBe('selectEnergies');
-  });
-
-  it('onCancelRetreat() vuelve a idle y limpia la selección', () => {
-    setInputs({ slot: makeSlot({ attachedEnergies: [makeEnergy('colorless')] }) });
-    component['toggleEnergySelection']('energy-colorless-1');
-    component['retreatMode'].set('selectEnergies');
-    component['onCancelRetreat']();
-    expect(component['retreatMode']()).toBe('idle');
-    expect(component['selectedEnergyIds']().size).toBe(0);
+    expect(emitted).toEqual([[e2.id]]);
   });
 
   it('disabledRetreatReason() devuelve mensaje cuando ya retiró este turno', () => {

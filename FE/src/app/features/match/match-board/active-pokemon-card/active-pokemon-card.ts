@@ -83,17 +83,12 @@ export class ActivePokemonCard {
   readonly retreatBenchSelectRequested = output<string[]>();
 
   protected readonly attacksExpanded = signal(false);
-  protected readonly retreatMode = signal<'idle' | 'selectEnergies'>('idle');
-  protected readonly selectedEnergyIds = signal<Set<string>>(new Set());
 
   protected readonly attacks = computed<readonly AttackView[]>(
     () => this.slot()?.card.attacks ?? [],
   );
   protected readonly hasAttacks = computed(() => this.attacks().length > 0);
   protected readonly hasBench = computed(() => this.bench().some((s) => s !== null));
-  protected readonly energiesReady = computed(
-    () => this.selectedEnergyIds().size === (this.slot()?.card.retreatCost ?? 0),
-  );
 
   /** Tipos de las energías unidas (en mayúsculas) para evaluar costos. */
   protected readonly attachedTypes = computed<readonly string[]>(() =>
@@ -195,17 +190,6 @@ export class ActivePokemonCard {
     return null;
   }
 
-  protected toggleEnergySelection(energyId: string, event?: Event): void {
-    event?.stopPropagation();
-    const set = new Set(this.selectedEnergyIds());
-    if (set.has(energyId)) {
-      set.delete(energyId);
-    } else if (set.size < (this.slot()?.card.retreatCost ?? 0)) {
-      set.add(energyId);
-    }
-    this.selectedEnergyIds.set(set);
-  }
-
   protected onRetreat(event?: Event): void {
     event?.stopPropagation();
     if (!this.isPlayerOwned()) return;
@@ -216,25 +200,11 @@ export class ActivePokemonCard {
       return;
     }
 
-    if ((this.slot()?.card.retreatCost ?? 0) === 0) {
-      this.retreatBenchSelectRequested.emit([]);
-      return;
-    }
-
-    this.retreatMode.set('selectEnergies');
-  }
-
-  protected onConfirmEnergies(event?: Event): void {
-    event?.stopPropagation();
-    this.retreatBenchSelectRequested.emit([...this.selectedEnergyIds()]);
-    this.selectedEnergyIds.set(new Set());
-    this.retreatMode.set('idle');
-  }
-
-  protected onCancelRetreat(event?: Event): void {
-    event?.stopPropagation();
-    this.selectedEnergyIds.set(new Set());
-    this.retreatMode.set('idle');
+    const cost = this.slot()?.card.retreatCost ?? 0;
+    const energyIds = (this.slot()?.attachedEnergies ?? [])
+      .slice(-cost)
+      .map((e) => e.id);
+    this.retreatBenchSelectRequested.emit(energyIds);
   }
 
   protected onAttack(row: AttackRow, event?: Event): void {

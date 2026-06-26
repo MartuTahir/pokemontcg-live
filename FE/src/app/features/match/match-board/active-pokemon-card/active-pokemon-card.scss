@@ -95,52 +95,6 @@
   cursor: not-allowed;
 }
 
-.active-card__energy-select {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: 100%;
-}
-
-.active-card__energy-select-hint {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: var(--font-sm);
-  color: var(--box-ink);
-}
-
-.active-card__energy-chips {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.active-card__energy-chip {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-1);
-  background: var(--surface-raised);
-  border: 2px solid transparent;
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  transition: border-color 0.1s ease;
-
-  &--selected {
-    border-color: var(--accent-gold);
-    background: var(--surface-sunken);
-  }
-
-  &:hover {
-    border-color: var(--accent-gold);
-  }
-}
-
-.active-card__energy-actions {
-  display: flex;
-  gap: var(--space-2);
-  justify-content: flex-end;
-}
 
 // Tablet/desktop — float the popover beside the slot.
 @media (min-width: 640px) {
