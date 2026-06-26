@@ -36,6 +36,7 @@
           class="match-board__chat-message"
           [class.match-board__chat-message--own]="isOwnChatMessage(message.senderUsername)"
         >
+          <gba-avatar class="match-board__chat-avatar" [username]="message.senderUsername" />
           <div class="match-board__chat-bubble">
             <p class="match-board__chat-text">{{ message.text }}</p>
           </div>

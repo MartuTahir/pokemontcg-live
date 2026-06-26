@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
+import { GbaAvatar } from '../../../../shared/ui-gba/gba-avatar/gba-avatar';
 import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
 import { MatchChatService } from '../match-chat.service';
 
 @Component({
   selector: 'app-match-chat-panel',
-  imports: [GbaButton],
+  imports: [GbaAvatar, GbaButton],
   templateUrl: './match-chat-panel.html',
   styleUrl: './match-chat-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
