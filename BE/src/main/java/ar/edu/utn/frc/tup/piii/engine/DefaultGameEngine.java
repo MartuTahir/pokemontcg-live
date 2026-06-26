@@ -21,6 +21,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.engine.turn.TurnManager;
 import ar.edu.utn.frc.tup.piii.engine.validation.RuleValidator;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
@@ -77,7 +78,15 @@ public class DefaultGameEngine implements GameEngine {
             return validation;
         }
         return switch (action) {
-            case AttackAction attack -> attackProcessor.process(state, attack);
+            case AttackAction attack -> {
+                // #391 — declarar un ataque desde MAIN entra a la fase de ATTACK.
+                // El validator ya autorizó tanto MAIN como ATTACK; acá materializamos
+                // la transición para que el estado refleje "estoy atacando".
+                if (state.getCurrentPhase() == TurnPhase.MAIN) {
+                    turnManager.advancePhase(state);
+                }
+                yield attackProcessor.process(state, attack);
+            }
             case PlayTrainerAction trainer -> playTrainer(state, trainer);
             case EndTurnAction endTurnAction -> resolveEndTurn(state);
             case PlaceBasicAction placeBasic -> placeBasic(state, placeBasic);

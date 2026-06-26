@@ -51,6 +51,10 @@ export class MatchBoardFacadeService {
     (s) => s.you.hand.map(toCardView),
     [],
   );
+  readonly myDiscardTop$: Observable<CardView | null> = this.select(
+    (s) => toDiscardTop(s.you.discardPile),
+    null,
+  );
   readonly myActivePokemon$: Observable<PokemonSlotView | null> = this.select(
     (s) => toSlotView(s.you.active),
     null,
@@ -64,6 +68,8 @@ export class MatchBoardFacadeService {
     (s) => s.opponent.prizes.remaining,
     0,
   );
+  readonly myDeckCount$: Observable<number> = this.select((s) => s.you.deckCount, 0);
+  readonly opponentDeckCount$: Observable<number> = this.select((s) => s.opponent.deckCount, 0);
 
   readonly opponentActivePokemon$: Observable<PokemonSlotView | null> = this.select(
     (s) => toSlotView(s.opponent.active),
@@ -74,6 +80,10 @@ export class MatchBoardFacadeService {
     [],
   );
   readonly opponentHandCount$: Observable<number> = this.select((s) => s.opponent.handCount, 0);
+  readonly opponentDiscardTop$: Observable<CardView | null> = this.select(
+    (s) => toDiscardTop(s.opponent.discardPile),
+    null,
+  );
 
   readonly isMyTurn$: Observable<boolean> = this.select(
     (s) => s.currentTurn.player === s.youSlot,
@@ -197,16 +207,29 @@ export function toCardView(card: MatchCard): CardView {
     id: card.id,
     name: card.name,
     kind: card.type,
-    elementType: card.elementType,
+    elementType: card.elementType ?? '',
     hp: card.hp,
     weaknessType: card.weaknessType,
     resistanceType: card.resistanceType,
     retreatCost: card.retreatCost,
     evolvesFrom: card.evolvesFrom,
-    imageUrl: card.imageUrl,
+    imageUrl: card.imageUrl || deriveImageUrl(card.id),
     imageUrlEs: card.imageUrlEs,
-    attacks: card.attacks.map(toAttackView),
+    attacks: card.attacks?.map(toAttackView) ?? [],
   };
+}
+
+function toDiscardTop(discardPile: readonly MatchCard[]): CardView | null {
+  const top = discardPile.at(-1);
+  return top ? toCardView(top) : null;
+}
+
+function deriveImageUrl(id: string): string {
+  const dashIndex = id.lastIndexOf('-');
+  if (dashIndex === -1) return '';
+  const set = id.slice(0, dashIndex);
+  const number = id.slice(dashIndex + 1);
+  return `https://images.pokemontcg.io/${set}/${number}.png`;
 }
 
 function toAttackView(attack: MatchCard['attacks'][number]): AttackView {

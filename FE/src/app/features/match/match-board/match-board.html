@@ -24,10 +24,22 @@
       data-zone="opponent-flank-left"
     >
       <div class="match-board__slot match-board__slot--pile" data-slot="opponent-discard">
-        <gba-slot-empty ariaLabel="Descarte del rival" />
+        @if (opponentDiscardTop(); as card) {
+          <app-hand-card
+            class="match-board__pile-card"
+            data-testid="match-board-opponent-discard-top"
+            [card]="card"
+          />
+        } @else {
+          <gba-slot-empty ariaLabel="Descarte del rival" />
+        }
       </div>
       <div class="match-board__slot match-board__slot--pile" data-slot="opponent-deck">
-        <gba-slot-empty ariaLabel="Mazo del rival" />
+        @if (opponentDeckCount() > 0) {
+          <gba-card-back data-testid="match-board-opponent-deck-back" />
+        } @else {
+          <gba-slot-empty ariaLabel="Mazo del rival" />
+        }
       </div>
     </div>
 
@@ -203,7 +215,15 @@
           (keydown.enter)="onSlotTapped('player-tool', $event)"
           (keydown.space)="onSlotTapped('player-tool', $event)"
         >
-          <gba-slot-empty ariaLabel="Tu herramienta" />
+          @if (playedTrainerSlot() === 'player-tool' && playedTrainerCard(); as card) {
+            <app-hand-card
+              class="match-board__played-card"
+              data-testid="match-board-played-trainer-card"
+              [card]="card"
+            />
+          } @else {
+            <gba-slot-empty ariaLabel="Tu herramienta" />
+          }
         </div>
       </div>
       @if (isPlacementPending() && setupActiveCardPlaced()) {
@@ -253,10 +273,22 @@
       data-zone="player-flank-right"
     >
       <div class="match-board__slot match-board__slot--pile" data-slot="player-deck">
-        <gba-slot-empty ariaLabel="Tu mazo" />
+        @if (playerDeckCount() > 0) {
+          <gba-card-back data-testid="match-board-player-deck-back" />
+        } @else {
+          <gba-slot-empty ariaLabel="Tu mazo" />
+        }
       </div>
       <div class="match-board__slot match-board__slot--pile" data-slot="player-discard">
-        <gba-slot-empty ariaLabel="Tu descarte" />
+        @if (visiblePlayerDiscardTop(); as card) {
+          <app-hand-card
+            class="match-board__pile-card"
+            data-testid="match-board-player-discard-top"
+            [card]="card"
+          />
+        } @else {
+          <gba-slot-empty ariaLabel="Tu descarte" />
+        }
       </div>
     </div>
 
@@ -276,7 +308,15 @@
       (keydown.enter)="onSlotTapped('shared-stadium', $event)"
       (keydown.space)="onSlotTapped('shared-stadium', $event)"
     >
-      <app-pokemon-slot [slot]="sharedStadium()" ariaLabel="Estadio compartido" />
+      @if (playedTrainerSlot() === 'shared-stadium' && playedTrainerCard(); as card) {
+        <app-hand-card
+          class="match-board__played-card"
+          data-testid="match-board-played-trainer-card"
+          [card]="card"
+        />
+      } @else {
+        <app-pokemon-slot [slot]="sharedStadium()" ariaLabel="Estadio compartido" />
+      }
     </div>
   </section>
 
@@ -371,7 +411,7 @@
     data-testid="match-board-hand"
   >
     <app-player-hand
-      [hand]="myHand()"
+      [hand]="visibleMyHand()"
       [disabled]="handDisabled()"
       (cardSelected)="onHandCardSelected($event)"
       (cardDroppedOnSlot)="onHandDrop($event)"
@@ -388,7 +428,16 @@
     (closed)="closePreview()"
   />
 
-  <!-- MB-11 (#308): pantalla de fin de partida. -->
+  <app-target-selection-modal
+    [open]="targetModalOpen()"
+    [cardName]="targetModalCardName()"
+    [targets]="targetModalTargets()"
+    (targetSelected)="onTargetSelected($event)"
+    (cancelled)="onTargetModalCancelled()"
+  />
+
+  <!-- MB-11 (#308): pantalla de fin de partida. Se auto-activa cuando el facade
+       reporta FINISHED; "Volver al overworld" corta el WS y navega. -->
   <app-match-end-overlay />
 
   <!-- RF-01a (#349): flujo interactivo de setup. Los overlays se auto-gatan

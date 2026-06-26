@@ -1,0 +1,22 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 5 / 7;
+  border-radius: var(--radius-btn);
+  border: 2px solid var(--box-border);
+  box-shadow:
+    inset 0 0 0 1px var(--box-inner-border),
+    0 2px 0 var(--box-shadow-hard);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.gba-card-back__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  // Pixel art se ve nítido sin smoothing.
+  image-rendering: pixelated;
+}

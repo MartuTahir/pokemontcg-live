@@ -298,6 +298,10 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
     }
 
     private int dealOpeningHand(Long matchId, Player player, PlayerState ps) {
+        if (!hasSetupBasic(ps.getDeckPile())) {
+            throw new IllegalStateException(
+                    "El mazo de " + player + " no contiene Pok\u00e9mon B\u00e1sico ni Pok\u00e9mon-EX.");
+        }
         drawN(ps, INITIAL_HAND_SIZE);
         int mulligans = 0;
         while (!hasBasic(ps.getHand())) {
@@ -415,11 +419,19 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
     }
 
     private static boolean isBasic(Card card) {
-        return card.getType() == CardType.POKEMON_BASICO;
+        return card.getType() == CardType.POKEMON_BASICO
+                || card.getType() == CardType.POKEMON_EX;
     }
 
     private static boolean hasBasic(List<Card> hand) {
         return firstBasicIndex(hand) >= 0;
+    }
+
+    private static boolean hasSetupBasic(Iterable<Card> cards) {
+        for (Card card : cards) {
+            if (isBasic(card)) return true;
+        }
+        return false;
     }
 
     private static int firstBasicIndex(List<Card> hand) {

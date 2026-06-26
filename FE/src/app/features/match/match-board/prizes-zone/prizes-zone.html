@@ -10,9 +10,8 @@
       [attr.data-state]="isFaceDown(i) ? 'face-down' : 'taken'"
       [attr.aria-label]="isFaceDown(i) ? 'Premio sin reclamar' : 'Premio ya reclamado'"
     >
-      <div class="prizes-zone__face prizes-zone__face--back" aria-hidden="true">
-        <span class="prizes-zone__pip"></span>
-      </div>
+      <gba-card-back class="prizes-zone__face prizes-zone__face--back" />
+
       <div class="prizes-zone__face prizes-zone__face--empty" aria-hidden="true">
         <span class="prizes-zone__check">✓</span>
       </div>
