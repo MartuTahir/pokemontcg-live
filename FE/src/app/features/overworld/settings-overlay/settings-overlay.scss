@@ -35,24 +35,111 @@
   color: var(--box-ink);
 }
 
-.settings-overlay__section {
+.settings-overlay__back {
+  flex-shrink: 0;
+}
+
+// ── Menú principal ────────────────────────────────────────────────────────────
+
+.settings-overlay__menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
-.settings-overlay__section--row {
-  flex-direction: row;
+.settings-overlay__menu-item {
+  display: flex;
+}
+
+.settings-overlay__menu-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  font-family: var(--font-pixel);
+  font-size: var(--font-base);
+  color: var(--box-ink);
+  text-align: left;
+  transition: background 0.1s ease, border-color 0.1s ease;
+
+  &:hover,
+  &--selected {
+    background: var(--bar-bg);
+    border-color: var(--box-inner-border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+  }
+}
+
+.settings-overlay__cursor {
+  display: inline-block;
+  width: 1em;
+  font-family: var(--font-pixel);
+  font-size: var(--font-base);
+  color: var(--accent-red);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.settings-overlay__item-icon {
+  font-size: var(--font-base);
+  color: var(--ink-medium);
+  flex-shrink: 0;
+}
+
+.settings-overlay__item-label {
+  flex: 1;
+}
+
+// ── Sub-secciones ─────────────────────────────────────────────────────────────
+
+.settings-overlay__subsection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.settings-overlay__subtitle {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: var(--font-base);
+  color: var(--box-ink);
+  border-bottom: 2px solid var(--separator);
+  padding-bottom: var(--space-2);
+}
+
+.settings-overlay__row {
+  display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
 }
 
-.settings-overlay__heading {
-  margin: 0;
+.settings-overlay__label {
   font-family: var(--font-sans);
   font-size: var(--font-sm);
   font-weight: var(--font-weight-bold);
   color: var(--box-ink);
+}
+
+.settings-overlay__hint {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--font-sm);
+  color: var(--ink-faint);
 }
 
 .settings-overlay__logout {
