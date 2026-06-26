@@ -22,6 +22,7 @@ import { PlaceActiveSetupCommand } from '../application/commands/place-active-se
 import { PlaceBenchSetupCommand } from '../application/commands/place-bench-setup.command';
 import { PlaceBasicCommand } from '../application/commands/place-basic.command';
 import { PlayTrainerCommand } from '../application/commands/play-trainer.command';
+import { RetreatCommand } from '../application/commands/retreat.command';
 import { PlayerActionService } from '../application/player-action.service';
 import { MatchService } from '../../../core/services/match.service';
 import { MatchStateService } from '../../../core/services/match-state.service';
@@ -196,6 +197,12 @@ export class MatchBoard {
     });
   }
 
+  /** Energy IDs the player selected to pay the retreat cost. Cleared after dispatch or cancel. */
+  private readonly _retreatEnergyIds = signal<string[]>([]);
+
+  /** Bench slot IDs highlighted as valid retreat targets. Empty = not in retreat-bench-select mode. */
+  private readonly _retreatBenchTargets = signal<SlotId[]>([]);
+
   /** Carta que se está arrastrando en este momento; `null` fuera del drag. */
   private readonly _draggingCard = signal<CardView | null>(null);
 
@@ -210,6 +217,7 @@ export class MatchBoard {
   /**
    * Durante drag usa los slots válidos según fase y tipo de carta. En
    * PLACEMENT_PENDING solo POKEMON_BASICO puede arrastrarse (activo + banca).
+   * Durante selección de banca para retirada, usa los bench slots ocupados.
    * Fuera de drag usa el input externo (modo selección de target para ataques).
    */
   protected readonly normalizedValidTargets = computed(() => {
@@ -221,8 +229,30 @@ export class MatchBoard {
       }
       return normalizeSlotIds([...validSlotsForCard(dragging.kind)]);
     }
+    const retreatTargets = this._retreatBenchTargets();
+    if (retreatTargets.length > 0) {
+      return normalizeSlotIds(retreatTargets);
+    }
     return normalizeSlotIds(this.validTargets());
   });
+
+  /**
+   * Called by `ActivePokemonCard` when the player has confirmed their energy
+   * selection (or immediately when retreat cost is 0). Activates bench
+   * highlights so the player can pick the incoming Pokémon.
+   */
+  protected onRetreatBenchSelectRequested(energyIds: string[]): void {
+    this._retreatEnergyIds.set(energyIds);
+    const occupiedBenchSlots = this.myBench()
+      .map((slot, i) => (slot !== null ? benchSlotId('player', i as BoardBenchIndex) : null))
+      .filter((id): id is BenchSlotId => id !== null);
+    this._retreatBenchTargets.set(occupiedBenchSlots);
+  }
+
+  private cancelRetreatSelection(): void {
+    this._retreatEnergyIds.set([]);
+    this._retreatBenchTargets.set([]);
+  }
 
   protected readonly targetHighlightsActive = computed(
     () => this.normalizedValidTargets().length > 0,
@@ -271,7 +301,10 @@ export class MatchBoard {
       handled = true;
     }
     this.playerHandRef()?.clearSelection();
-    if (this.targetHighlightsActive()) {
+    if (this._retreatBenchTargets().length > 0) {
+      this.cancelRetreatSelection();
+      handled = true;
+    } else if (this.targetHighlightsActive()) {
       this.cancelTargetSelection();
       handled = true;
     }
@@ -331,6 +364,18 @@ export class MatchBoard {
   }
 
   protected onSlotTapped(slot: SlotId, event: Event): void {
+    if (this._retreatBenchTargets().length > 0 && this.validTargetSet().has(slot)) {
+      event.stopPropagation();
+      const benchIndex = parseBenchIndex(slot);
+      if (benchIndex !== null) {
+        this.actions.dispatch(
+          new RetreatCommand({ slot: 'BENCH', benchIndex }, this._retreatEnergyIds()),
+        );
+        this.cancelRetreatSelection();
+      }
+      return;
+    }
+
     const handRef = this.playerHandRef();
     if (!handRef) return;
     if (handRef.selectedCardId() === null) return;
@@ -378,6 +423,7 @@ export class MatchBoard {
   protected readonly myActive = toSignal(this.facade.myActivePokemon$, { initialValue: null });
   protected readonly opponentActive = toSignal(this.facade.opponentActivePokemon$, { initialValue: null });
   protected readonly myBench = toSignal(this.facade.myBench$, { initialValue: [] as (PokemonSlotView | null)[] });
+  protected readonly myRetreatedThisTurn = toSignal(this.facade.myRetreatedThisTurn$, { initialValue: false });
   protected readonly opponentBench = toSignal(this.facade.opponentBench$, { initialValue: [] as (PokemonSlotView | null)[] });
   protected readonly sharedStadium = toSignal(this.facade.sharedStadium$, { initialValue: null });
   protected readonly youSlot = toSignal(this.facade.youSlot$, { initialValue: 1 as 1 | 2 });
@@ -786,4 +832,10 @@ function slotToBoardPosition(slot: SlotId): BoardPosition | null {
     return { slot: 'BENCH', benchIndex: index };
   }
   return null;
+}
+
+function parseBenchIndex(slot: SlotId): number | null {
+  if (!isPlayerBench(slot)) return null;
+  const index = Number.parseInt(slot.slice('player-bench-'.length), 10);
+  return Number.isNaN(index) ? null : index;
 }
