@@ -1,0 +1,19 @@
+<gba-modal [open]="open()" [label]="label()" (closed)="close()">
+  <gba-box variant="box" class="gba-confirm">
+    <gba-button
+      class="gba-confirm__close"
+      variant="ghost-close"
+      hint="Cerrar"
+      (pressed)="close()"
+      data-testid="gba-confirm-close"
+    >×</gba-button>
+
+    <div class="gba-confirm__content">
+      <h2 class="gba-confirm__title" data-testid="gba-confirm-title">{{ title() }}</h2>
+      <p class="gba-confirm__body" data-testid="gba-confirm-body">{{ body() }}</p>
+      <div class="gba-confirm__actions" data-testid="gba-confirm-actions">
+        <ng-content select="[actions]"></ng-content>
+      </div>
+    </div>
+  </gba-box>
+</gba-modal>

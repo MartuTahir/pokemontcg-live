@@ -1,14 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 
-import { GbaBox } from '../../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
-import { GbaModal } from '../../../../shared/ui-gba/gba-modal/gba-modal';
+import { GbaConfirm } from '../../../../shared/ui-gba/gba-confirm/gba-confirm';
 import { MatchBoardFacadeService } from '../match-board.facade';
 
 @Component({
   selector: 'app-action-panel',
-  imports: [GbaBox, GbaButton, GbaModal],
+  imports: [GbaButton, GbaConfirm],
   templateUrl: './action-panel.html',
   styleUrl: './action-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
