@@ -30,9 +30,10 @@ import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-ta
 import type { MatchState } from '../domain/match-state';
 import { MatchActionPanel } from './action-panel/action-panel';
 import { MatchChatPanel } from './chat-panel/match-chat-panel';
-import type { CardView } from './board.models';
+import type { CardView, PokemonSlotView } from './board.models';
 import { CardPreview } from './card-preview/card-preview';
 import { MatchBoardFacadeService } from './match-board.facade';
+import { PokemonSlot } from './pokemon-slot/pokemon-slot';
 import { MatchHpBar } from './hp-bar/hp-bar';
 import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
 import { MatchPlayerProfile } from './player-profile/player-profile';
@@ -79,6 +80,7 @@ import {
     MatchChatPanel,
     PlayerHand,
     PrizesZone,
+    PokemonSlot,
   ],
   templateUrl: './match-board.html',
   styleUrl: './match-board.scss',
@@ -262,8 +264,11 @@ export class MatchBoard {
   protected readonly playerUsername = toSignal(this.facade.myUsername$, { initialValue: 'Tú' });
   protected readonly opponentUsername = toSignal(this.facade.opponentUsername$, { initialValue: 'Rival' });
 
-  private readonly myActive = toSignal(this.facade.myActivePokemon$, { initialValue: null });
-  private readonly opponentActive = toSignal(this.facade.opponentActivePokemon$, { initialValue: null });
+  protected readonly myActive = toSignal(this.facade.myActivePokemon$, { initialValue: null });
+  protected readonly opponentActive = toSignal(this.facade.opponentActivePokemon$, { initialValue: null });
+  protected readonly myBench = toSignal(this.facade.myBench$, { initialValue: [] as PokemonSlotView[] });
+  protected readonly opponentBench = toSignal(this.facade.opponentBench$, { initialValue: [] as PokemonSlotView[] });
+  protected readonly sharedStadium = toSignal(this.facade.sharedStadium$, { initialValue: null });
   private readonly currentTurnData = toSignal(this.facade.currentTurn$, { initialValue: null });
 
   protected readonly playerPrizesTaken = toSignal(this.facade.myPrizesTaken$, { initialValue: 0 });
@@ -298,7 +303,9 @@ export class MatchBoard {
 
   protected readonly turnLabel = computed(() => {
     const turn = this.currentTurnData();
-    return turn ? `Turno ${turn.turnNumber} · ${turn.phase}` : '—';
+    if (!turn) return '—';
+    if (turn.phase === 'BETWEEN_TURNS') return `Turno ${turn.turnNumber}`;
+    return `Turno ${turn.turnNumber} · ${turn.phase}`;
   });
 
   closePreview(): void {

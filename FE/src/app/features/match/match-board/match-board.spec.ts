@@ -48,6 +48,7 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   myUsername$: of('Tú'),
   opponentUsername$: of('Rival'),
   currentTurn$: of(null),
+  sharedStadium$: of(null),
   leaveMatch: jasmine.createSpy('leaveMatch'),
 };
 
@@ -88,6 +89,8 @@ class StubFacade {
   readonly matchEndReason$ = of(null);
   readonly actionLog$ = of([]);
   readonly myBench$ = of([]);
+  readonly opponentBench$ = of([]);
+  readonly sharedStadium$ = of(null);
   readonly myUsername$ = of('Tú');
   readonly opponentUsername$ = of('Rival');
   readonly leaveMatch = jasmine.createSpy('leaveMatch');

@@ -51,7 +51,7 @@
             (keydown.enter)="onSlotTapped(opponentBenchSlotId(i), $event)"
             (keydown.space)="onSlotTapped(opponentBenchSlotId(i), $event)"
           >
-            <gba-slot-empty ariaLabel="Banca del rival" />
+            <app-pokemon-slot [slot]="opponentBench()[i] ?? null" ariaLabel="Banca del rival" />
           </div>
         }
       </div>
@@ -72,7 +72,7 @@
           (keydown.enter)="onSlotTapped(opponentActiveSlotId, $event)"
           (keydown.space)="onSlotTapped(opponentActiveSlotId, $event)"
         >
-          <gba-slot-empty ariaLabel="Pokémon activo del rival" />
+          <app-pokemon-slot [slot]="opponentActive()" ariaLabel="Pokémon activo del rival" />
           <div
             class="match-board__status-stack"
             data-testid="match-board-opponent-statuses"
@@ -164,7 +164,7 @@
           (keydown.enter)="onSlotTapped(playerActiveSlotId, $event)"
           (keydown.space)="onSlotTapped(playerActiveSlotId, $event)"
         >
-          <gba-slot-empty ariaLabel="Tu Pokémon activo" />
+          <app-pokemon-slot [slot]="myActive()" ariaLabel="Tu Pokémon activo" />
           <div
             class="match-board__status-stack"
             data-testid="match-board-player-statuses"
@@ -193,7 +193,7 @@
             (keydown.enter)="onSlotTapped(playerBenchSlotId(i), $event)"
             (keydown.space)="onSlotTapped(playerBenchSlotId(i), $event)"
           >
-            <gba-slot-empty ariaLabel="Tu banca" />
+            <app-pokemon-slot [slot]="myBench()[i] ?? null" ariaLabel="Tu banca" />
           </div>
         }
       </div>
@@ -227,7 +227,7 @@
       (keydown.enter)="onSlotTapped('shared-stadium', $event)"
       (keydown.space)="onSlotTapped('shared-stadium', $event)"
     >
-      <gba-slot-empty ariaLabel="Estadio compartido (sin carta)" />
+      <app-pokemon-slot [slot]="sharedStadium()" ariaLabel="Estadio compartido" />
     </div>
   </section>
 
