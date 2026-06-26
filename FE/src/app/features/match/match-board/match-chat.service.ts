@@ -10,6 +10,7 @@ import { WebSocketService } from '../../../core/services/web-socket.service';
 
 const MAX_CHAT_HISTORY = 50;
 const MAX_PENDING_MATCH_WINDOW_MS = 5_000;
+const CHAT_HISTORY_REFRESH_MS = 2_000;
 
 @Injectable({ providedIn: 'root' })
 export class MatchChatService {
@@ -45,23 +46,16 @@ export class MatchChatService {
       const topic = chatTopic(matchId);
       this._loading.set(true);
 
-      const historySub = this.http
-        .get<MatchChatMessage[]>(chatHistoryUrl(matchId))
-        .subscribe({
-          next: (messages) => {
-            this.mergeServerMessages(messages);
-            this._loading.set(false);
-          },
-          error: () => {
-            this._loading.set(false);
-            this._error.set('No se pudo cargar el chat de la partida.');
-          },
-        });
+      const historySub = this.refreshHistory(matchId);
+      const pollTimer = setInterval(() => {
+        void this.refreshHistory(matchId);
+      }, CHAT_HISTORY_REFRESH_MS);
 
       this.ws.subscribe(topic, (body) => this.handleIncoming(matchId, body));
 
       onCleanup(() => {
         historySub.unsubscribe();
+        clearInterval(pollTimer);
         this.ws.unsubscribe(topic);
       });
     });
@@ -122,6 +116,19 @@ export class MatchChatService {
       pending: true,
     };
     this._messages.update((messages) => this.limitHistory([...messages, pending]));
+  }
+
+  private refreshHistory(matchId: number) {
+    return this.http.get<MatchChatMessage[]>(chatHistoryUrl(matchId)).subscribe({
+      next: (messages) => {
+        this.mergeServerMessages(messages);
+        this._loading.set(false);
+      },
+      error: () => {
+        this._loading.set(false);
+        this._error.set('No se pudo cargar el chat de la partida.');
+      },
+    });
   }
 
   private mergeServerMessages(messages: readonly MatchChatMessage[]): void {
