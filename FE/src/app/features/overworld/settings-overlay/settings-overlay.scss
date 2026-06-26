@@ -230,6 +230,13 @@
   }
 }
 
+.settings-overlay__eye-icon {
+  width: 20px;
+  height: 20px;
+  display: block;
+  flex-shrink: 0;
+}
+
 .settings-overlay__inline-label {
   display: block;
   font-family: var(--font-pixel);
