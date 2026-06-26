@@ -365,4 +365,28 @@
     }
 
   </gba-box>
+
+  <gba-confirm
+    [open]="passwordConfirmPending()"
+    size="sm"
+    label="Confirmar cambio de contraseña"
+    title="Cambiar contraseña"
+    body="¿Estás seguro que quieres cambiar a esta contraseña?"
+    (closed)="cancelPasswordChange()"
+    data-testid="password-confirm"
+  >
+    <ng-container actions>
+      <gba-button
+        variant="primary"
+        [loading]="passwordSubmitState() === 'loading'"
+        (pressed)="confirmPasswordChange()"
+        data-testid="password-confirm-ok"
+      >CONFIRMAR</gba-button>
+      <gba-button
+        variant="standard"
+        (pressed)="cancelPasswordChange()"
+        data-testid="password-confirm-cancel"
+      >CANCELAR</gba-button>
+    </ng-container>
+  </gba-confirm>
 </div>

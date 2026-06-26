@@ -437,11 +437,47 @@ describe('SettingsOverlay', () => {
     expect(input.type).toBe('text');
   });
 
-  it('calls PATCH /api/v1/users/me/password and shows success message', () => {
+  const submitPasswordForm = (f: ComponentFixture<SettingsOverlay>) => {
+    f.debugElement.query(By.css('[data-testid="password-form"]')).triggerEventHandler('ngSubmit', null);
+    f.detectChanges();
+  };
+
+  const confirmPasswordChange = (f: ComponentFixture<SettingsOverlay>) => {
+    f.debugElement.query(By.css('[data-testid="password-confirm-ok"]')).triggerEventHandler('pressed');
+    f.detectChanges();
+  };
+
+  it('opens the confirmation dialog on submit without calling the API yet', () => {
     openPasswordAccordion(fixture);
     fillPasswordForm(fixture, 'oldPass1', 'newPass1', 'newPass1');
 
-    fixture.debugElement.query(By.css('[data-testid="password-form"]')).triggerEventHandler('ngSubmit', null);
+    expect(fixture.debugElement.query(By.css('[data-testid="password-confirm-ok"]'))).toBeNull();
+
+    submitPasswordForm(fixture);
+
+    expect(fixture.debugElement.query(By.css('[data-testid="password-confirm-ok"]'))).toBeTruthy();
+    httpMock.expectNone('http://localhost:8080/api/v1/users/me/password');
+  });
+
+  it('cancels the confirmation dialog without calling the API', () => {
+    openPasswordAccordion(fixture);
+    fillPasswordForm(fixture, 'oldPass1', 'newPass1', 'newPass1');
+    submitPasswordForm(fixture);
+
+    fixture.debugElement
+      .query(By.css('[data-testid="password-confirm-cancel"]'))
+      .triggerEventHandler('pressed');
+    fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.css('[data-testid="password-confirm-ok"]'))).toBeNull();
+    httpMock.expectNone('http://localhost:8080/api/v1/users/me/password');
+  });
+
+  it('calls PATCH /api/v1/users/me/password and shows success after confirming', () => {
+    openPasswordAccordion(fixture);
+    fillPasswordForm(fixture, 'oldPass1', 'newPass1', 'newPass1');
+    submitPasswordForm(fixture);
+    confirmPasswordChange(fixture);
 
     const req = httpMock.expectOne('http://localhost:8080/api/v1/users/me/password');
     expect(req.request.method).toBe('PATCH');
@@ -450,13 +486,14 @@ describe('SettingsOverlay', () => {
     fixture.detectChanges();
 
     expect(fixture.debugElement.query(By.css('[data-testid="password-success"]'))).toBeTruthy();
+    expect(fixture.debugElement.query(By.css('[data-testid="password-confirm-ok"]'))).toBeNull();
   });
 
-  it('shows 401 error when current password is wrong', () => {
+  it('shows 401 error when current password is wrong after confirming', () => {
     openPasswordAccordion(fixture);
     fillPasswordForm(fixture, 'wrongPass', 'newPass1', 'newPass1');
-
-    fixture.debugElement.query(By.css('[data-testid="password-form"]')).triggerEventHandler('ngSubmit', null);
+    submitPasswordForm(fixture);
+    confirmPasswordChange(fixture);
 
     const req = httpMock.expectOne('http://localhost:8080/api/v1/users/me/password');
     req.flush({ message: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
@@ -465,11 +502,11 @@ describe('SettingsOverlay', () => {
     expect(fixture.debugElement.query(By.css('[data-testid="password-error401"]'))).toBeTruthy();
   });
 
-  it('shows generic error on non-401 failure', () => {
+  it('shows generic error on non-401 failure after confirming', () => {
     openPasswordAccordion(fixture);
     fillPasswordForm(fixture, 'oldPass1', 'newPass1', 'newPass1');
-
-    fixture.debugElement.query(By.css('[data-testid="password-form"]')).triggerEventHandler('ngSubmit', null);
+    submitPasswordForm(fixture);
+    confirmPasswordChange(fixture);
 
     const req = httpMock.expectOne('http://localhost:8080/api/v1/users/me/password');
     req.flush({ message: 'Server error' }, { status: 500, statusText: 'Internal Server Error' });
