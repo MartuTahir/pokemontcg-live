@@ -26,6 +26,7 @@ import ar.edu.utn.frc.tup.piii.entities.UserEntity;
 import ar.edu.utn.frc.tup.piii.mappers.DeckMapper;
 import ar.edu.utn.frc.tup.piii.services.MatchChatService;
 import ar.edu.utn.frc.tup.piii.services.MatchService;
+import ar.edu.utn.frc.tup.piii.services.MatchStateNotifier;
 import ar.edu.utn.frc.tup.piii.services.MatchStateService;
 import ar.edu.utn.frc.tup.piii.services.exceptions.CannotJoinOwnMatchException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckInvalidException;
@@ -72,6 +73,9 @@ class MatchControllerTest {
 
     @MockBean
     private MatchChatService matchChatService;
+
+    @MockBean
+    private MatchStateNotifier stateNotifier;
 
     @Autowired
     private CurrentUserProvider currentUserProvider;
@@ -331,6 +335,7 @@ class MatchControllerTest {
                 .andExpect(jsonPath("$.endReason").value("SURRENDER"));
 
         verify(matchStateService).surrender(5L, USER_ID);
+        verify(stateNotifier).broadcastState(5L);
     }
 
     @Test

@@ -109,4 +109,29 @@ describe('MatchmakingOverlay (FD-21)', () => {
 
     expect(bridge.closeMatchmaking).toHaveBeenCalled();
   });
+
+  it('round-trip: abrir builder desde matchmaking setea returnTo "matchmaking"', () => {
+    bridge.openMatchmaking('create');
+    spyOn(bridge, 'openDeckBuilder').and.callThrough();
+    mount();
+
+    // Simula que CreateView emite requestDeckBuilder con null (empty state)
+    const createView = fixture.debugElement.query(
+      By.css('app-matchmaking-create-view'),
+    );
+    createView.triggerEventHandler('requestDeckBuilder', null);
+
+    expect(bridge.openDeckBuilder).toHaveBeenCalledWith(null, 'matchmaking');
+    expect(bridge.deckBuilderOpen()).toBeTrue();
+    expect(bridge.deckBuilderReturnTo()).toBe('matchmaking');
+  });
+
+  it('round-trip: al cerrar el builder con returnTo "matchmaking" se reabre matchmaking', () => {
+    bridge.openDeckBuilder(null, 'matchmaking');
+
+    bridge.closeDeckBuilder();
+
+    expect(bridge.deckBuilderOpen()).toBeFalse();
+    expect(bridge.matchmaking()).toBe('create');
+  });
 });

@@ -89,7 +89,7 @@ export class PokedexDecksTab {
     if (deck === null) return;
 
     this.bridge.closePokedex();
-    this.bridge.openDeckBuilder(deck.id);
+    this.bridge.openDeckBuilder(deck.id, 'pokedex');
   }
 
   protected goToCentro(): void {

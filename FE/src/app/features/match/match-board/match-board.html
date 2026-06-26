@@ -234,6 +234,9 @@
   <app-action-panel
     class="match-board__actions"
     data-testid="match-board-actions"
+    [pending]="actionsPending()"
+    (endTurnRequested)="onEndTurnRequested()"
+    (surrenderConfirmed)="onSurrenderConfirmed()"
   />
 
   <!-- Toggle del panel — solo visible en tablet/mobile (CSS). En desktop el
@@ -273,11 +276,6 @@
           class="match-board__turn-chip"
           data-testid="match-board-turn-chip"
         >{{ turnLabel() }}</span>
-        <gba-button
-          variant="primary"
-          [disabled]="!isMyTurn()"
-          [hint]="isMyTurn() ? '' : 'Esperando tu turno'"
-        >Finalizar</gba-button>
       </header>
 
       <div class="match-board__side-body" data-testid="match-board-side-body">

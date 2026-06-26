@@ -145,7 +145,7 @@ export class MatchmakingOverlay {
    */
   protected onCreateOpenBuilder(deckId: number | null): void {
     this.bridge.closeMatchmaking();
-    this.bridge.openDeckBuilder(deckId);
+    this.bridge.openDeckBuilder(deckId, 'matchmaking');
   }
 
   /**
