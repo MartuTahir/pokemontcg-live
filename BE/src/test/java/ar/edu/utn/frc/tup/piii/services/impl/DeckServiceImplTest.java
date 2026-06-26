@@ -88,11 +88,11 @@ class DeckServiceImplTest {
     class ListDecks {
 
         @Test
-        @DisplayName("delega en findByUserId y mapea cada deck a su DTO")
+        @DisplayName("delega en findByUserIdAndDeletedFalse y mapea cada deck a su DTO")
         void delegatesAndMaps() {
             DeckEntity d1 = deckEntity(1L, "mazo 1");
             DeckEntity d2 = deckEntity(2L, "mazo 2");
-            when(deckRepository.findByUserId(owner.getId())).thenReturn(List.of(d1, d2));
+            when(deckRepository.findByUserIdAndDeletedFalse(owner.getId())).thenReturn(List.of(d1, d2));
 
             List<DeckResponseDto> result = service.listDecks(owner.getId());
 
@@ -104,7 +104,7 @@ class DeckServiceImplTest {
         @Test
         @DisplayName("usuario sin mazos → lista vacía")
         void emptyWhenUserHasNoDecks() {
-            when(deckRepository.findByUserId(owner.getId())).thenReturn(List.of());
+            when(deckRepository.findByUserIdAndDeletedFalse(owner.getId())).thenReturn(List.of());
 
             assertThat(service.listDecks(owner.getId())).isEmpty();
         }
@@ -122,7 +122,7 @@ class DeckServiceImplTest {
         @DisplayName("devuelve detalle cuando el mazo existe y es del usuario")
         void happy() {
             DeckEntity d = deckEntity(1L, "mazo");
-            when(deckRepository.findByIdAndUserId(1L, owner.getId())).thenReturn(Optional.of(d));
+            when(deckRepository.findByIdAndUserIdAndDeletedFalse(1L, owner.getId())).thenReturn(Optional.of(d));
 
             DeckDetailResponseDto dto = service.getDeck(1L, owner.getId());
 
@@ -132,7 +132,7 @@ class DeckServiceImplTest {
         @Test
         @DisplayName("mazo de otro usuario → 404 vía DeckNotFoundException")
         void notFoundIfOwnedByAnother() {
-            when(deckRepository.findByIdAndUserId(1L, owner.getId())).thenReturn(Optional.empty());
+            when(deckRepository.findByIdAndUserIdAndDeletedFalse(1L, owner.getId())).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> service.getDeck(1L, owner.getId()))
                     .isInstanceOf(DeckNotFoundException.class);
@@ -236,7 +236,7 @@ class DeckServiceImplTest {
         void happy() {
             DeckEntity existing = deckEntity(7L, "viejo nombre");
             existing.addCard(deckCard(existing, venusaur, 2));
-            when(deckRepository.findByIdAndUserId(7L, owner.getId())).thenReturn(Optional.of(existing));
+            when(deckRepository.findByIdAndUserIdAndDeletedFalse(7L, owner.getId())).thenReturn(Optional.of(existing));
             when(cardRepository.findAllById(any())).thenReturn(List.of(bulbasaur));
             when(deckValidator.validate(any())).thenReturn(DeckValidationResult.passed());
 
@@ -254,7 +254,7 @@ class DeckServiceImplTest {
         void flushesAfterClearBeforeReusingACard() {
             DeckEntity existing = deckEntity(7L, "viejo nombre");
             existing.addCard(deckCard(existing, venusaur, 2));
-            when(deckRepository.findByIdAndUserId(7L, owner.getId())).thenReturn(Optional.of(existing));
+            when(deckRepository.findByIdAndUserIdAndDeletedFalse(7L, owner.getId())).thenReturn(Optional.of(existing));
             when(cardRepository.findAllById(any())).thenReturn(List.of(venusaur));
             when(deckValidator.validate(any())).thenReturn(DeckValidationResult.passed());
 
@@ -266,7 +266,7 @@ class DeckServiceImplTest {
         @Test
         @DisplayName("no mazo del usuario → DeckNotFoundException")
         void notFound() {
-            when(deckRepository.findByIdAndUserId(7L, owner.getId())).thenReturn(Optional.empty());
+            when(deckRepository.findByIdAndUserIdAndDeletedFalse(7L, owner.getId())).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> service.updateDeck(7L, request("x", line("xy1-2", 1)), owner.getId()))
                     .isInstanceOf(DeckNotFoundException.class);
@@ -276,7 +276,7 @@ class DeckServiceImplTest {
         @DisplayName("nueva composición inválida → 422 propaga las violaciones del validator")
         void validatorFailsOnUpdate() {
             DeckEntity existing = deckEntity(7L, "old");
-            when(deckRepository.findByIdAndUserId(7L, owner.getId())).thenReturn(Optional.of(existing));
+            when(deckRepository.findByIdAndUserIdAndDeletedFalse(7L, owner.getId())).thenReturn(Optional.of(existing));
             when(cardRepository.findAllById(any())).thenReturn(List.of(bulbasaur));
             DeckRuleViolation v = new DeckRuleViolation(DeckRule.MIN_ONE_BASIC, "x");
             when(deckValidator.validate(any())).thenReturn(DeckValidationResult.failed(List.of(v)));
@@ -295,20 +295,21 @@ class DeckServiceImplTest {
     class DeleteDeck {
 
         @Test
-        @DisplayName("happy → llama a deckRepository.delete")
+        @DisplayName("happy → marca deleted=true sin llamar a deckRepository.delete")
         void happy() {
             DeckEntity existing = deckEntity(5L, "x");
-            when(deckRepository.findByIdAndUserId(5L, owner.getId())).thenReturn(Optional.of(existing));
+            when(deckRepository.findByIdAndUserIdAndDeletedFalse(5L, owner.getId())).thenReturn(Optional.of(existing));
 
             service.deleteDeck(5L, owner.getId());
 
-            verify(deckRepository).delete(existing);
+            assertThat(existing.isDeleted()).isTrue();
+            verify(deckRepository, org.mockito.Mockito.never()).delete(any(DeckEntity.class));
         }
 
         @Test
-        @DisplayName("no mazo del usuario → 404, no llama a delete")
+        @DisplayName("no mazo del usuario → 404, deleted no cambia")
         void notFound() {
-            when(deckRepository.findByIdAndUserId(5L, owner.getId())).thenReturn(Optional.empty());
+            when(deckRepository.findByIdAndUserIdAndDeletedFalse(5L, owner.getId())).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> service.deleteDeck(5L, owner.getId()))
                     .isInstanceOf(DeckNotFoundException.class);
@@ -330,7 +331,7 @@ class DeckServiceImplTest {
         void happy() {
             DeckEntity existing = deckEntity(7L, "valido");
             existing.addCard(deckCard(existing, bulbasaur, 3));
-            when(deckRepository.findByIdAndUserId(7L, owner.getId())).thenReturn(Optional.of(existing));
+            when(deckRepository.findByIdAndUserIdAndDeletedFalse(7L, owner.getId())).thenReturn(Optional.of(existing));
             when(deckValidator.validate(any(DeckComposition.class)))
                     .thenReturn(DeckValidationResult.passed());
 
@@ -345,7 +346,7 @@ class DeckServiceImplTest {
         void invalidDeckReturnsViolations() {
             DeckEntity existing = deckEntity(7L, "invalido");
             existing.addCard(deckCard(existing, bulbasaur, 3));
-            when(deckRepository.findByIdAndUserId(7L, owner.getId())).thenReturn(Optional.of(existing));
+            when(deckRepository.findByIdAndUserIdAndDeletedFalse(7L, owner.getId())).thenReturn(Optional.of(existing));
             when(deckValidator.validate(any(DeckComposition.class))).thenReturn(
                     DeckValidationResult.failed(List.of(
                             new DeckRuleViolation(DeckRule.SIZE_60, "El mazo debe tener 60 cartas."))));
@@ -360,7 +361,7 @@ class DeckServiceImplTest {
         @Test
         @DisplayName("mazo de otro usuario / inexistente → DeckNotFoundException, NO corre validator")
         void notFound() {
-            when(deckRepository.findByIdAndUserId(99L, owner.getId())).thenReturn(Optional.empty());
+            when(deckRepository.findByIdAndUserIdAndDeletedFalse(99L, owner.getId())).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> service.validateExistingDeck(99L, owner.getId()))
                     .isInstanceOf(DeckNotFoundException.class);

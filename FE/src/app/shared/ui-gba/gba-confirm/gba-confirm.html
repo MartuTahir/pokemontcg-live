@@ -1,5 +1,5 @@
 <gba-modal [open]="open()" [label]="label()" (closed)="close()">
-  <gba-box variant="box" class="gba-confirm">
+  <gba-box variant="box" class="gba-confirm" [class.gba-confirm--sm]="size() === 'sm'">
     <gba-button
       class="gba-confirm__close"
       variant="ghost-close"

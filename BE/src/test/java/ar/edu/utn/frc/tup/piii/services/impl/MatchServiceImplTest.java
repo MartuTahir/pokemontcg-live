@@ -82,7 +82,7 @@ class MatchServiceImplTest {
     @Test
     void createMatch_validDeck_savesWaitingMatchWithCreatorAsPlayerOne() {
         DeckEntity deck = DeckEntity.builder().id(DECK_ID).name("Fuego").build();
-        when(deckRepository.findByIdAndUserId(DECK_ID, CREATOR_ID)).thenReturn(Optional.of(deck));
+        when(deckRepository.findByIdAndUserIdAndDeletedFalse(DECK_ID, CREATOR_ID)).thenReturn(Optional.of(deck));
         when(deckMapper.toComposition(deck)).thenReturn(new DeckComposition(List.of()));
         when(deckValidator.validate(any())).thenReturn(DeckValidationResult.passed());
         when(matchRepository.save(any(MatchEntity.class))).thenAnswer(inv -> {
@@ -110,7 +110,7 @@ class MatchServiceImplTest {
 
     @Test
     void createMatch_deckNotOwnedOrMissing_throwsNotFound_andWritesNothing() {
-        when(deckRepository.findByIdAndUserId(DECK_ID, CREATOR_ID)).thenReturn(Optional.empty());
+        when(deckRepository.findByIdAndUserIdAndDeletedFalse(DECK_ID, CREATOR_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.createMatch(DECK_ID, creator()))
                 .isInstanceOf(DeckNotFoundException.class);
@@ -122,7 +122,7 @@ class MatchServiceImplTest {
     @Test
     void createMatch_invalidDeck_throwsInvalid_andWritesNothing() {
         DeckEntity deck = DeckEntity.builder().id(DECK_ID).name("Inválido").build();
-        when(deckRepository.findByIdAndUserId(DECK_ID, CREATOR_ID)).thenReturn(Optional.of(deck));
+        when(deckRepository.findByIdAndUserIdAndDeletedFalse(DECK_ID, CREATOR_ID)).thenReturn(Optional.of(deck));
         when(deckMapper.toComposition(deck)).thenReturn(new DeckComposition(List.of()));
         when(deckValidator.validate(any())).thenReturn(DeckValidationResult.failed(
                 List.of(new DeckRuleViolation(DeckRule.SIZE_60, "tiene 1 carta"))));
@@ -179,7 +179,7 @@ class MatchServiceImplTest {
         when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.of(match));
         when(matchPlayerRepository.findByMatchId(MATCH_ID))
                 .thenReturn(List.of(creatorRow(MATCH_ID, CREATOR_ID, "juli", 8L, "Fuego")));
-        when(deckRepository.findByIdAndUserId(DECK_ID, JOINER_ID)).thenReturn(Optional.of(deck));
+        when(deckRepository.findByIdAndUserIdAndDeletedFalse(DECK_ID, JOINER_ID)).thenReturn(Optional.of(deck));
         when(deckMapper.toComposition(deck)).thenReturn(new DeckComposition(List.of()));
         when(deckValidator.validate(any())).thenReturn(DeckValidationResult.passed());
 
@@ -246,7 +246,7 @@ class MatchServiceImplTest {
         when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.of(waitingMatch()));
         when(matchPlayerRepository.findByMatchId(MATCH_ID))
                 .thenReturn(List.of(creatorRow(MATCH_ID, CREATOR_ID, "juli", 8L, "Fuego")));
-        when(deckRepository.findByIdAndUserId(DECK_ID, JOINER_ID)).thenReturn(Optional.empty());
+        when(deckRepository.findByIdAndUserIdAndDeletedFalse(DECK_ID, JOINER_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.joinMatch(MATCH_ID, DECK_ID, joiner()))
                 .isInstanceOf(DeckNotFoundException.class);
