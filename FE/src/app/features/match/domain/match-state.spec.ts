@@ -55,6 +55,7 @@ describe('match domain — shape tests', () => {
         deckCount: 40,
         discardPile: [],
         prizes: { taken: 0, remaining: 6 },
+        retreatedThisTurn: false,
       },
       opponent: {
         active: null,
@@ -80,6 +81,8 @@ describe('match domain — shape tests', () => {
     expect(sample.youSlot).toBe(1);
     expect(sample.currentTurn.player).toBe(sample.youSlot);
     expect(sample.you.prizes.remaining).toBe(6);
+    // RF-01b: solo una retirada por turno — el flag viaja en cada frame.
+    expect(sample.you.retreatedThisTurn).toBeFalse();
     // RF-05: el oponente no expone `hand`, solo el count.
     expect((sample.opponent as { hand?: unknown }).hand).toBeUndefined();
   });
