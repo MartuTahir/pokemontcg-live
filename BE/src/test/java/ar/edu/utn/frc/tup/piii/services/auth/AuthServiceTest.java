@@ -66,6 +66,7 @@ class AuthServiceTest {
         assertThat(response.getToken()).isEqualTo(TOKEN);
         assertThat(response.getTokenType()).isEqualTo("Bearer");
         assertThat(response.getExpiresInMinutes()).isEqualTo(EXP_MIN);
+        assertThat(response.getUsername()).isEqualTo(USERNAME);
 
         ArgumentCaptor<UserEntity> captor = ArgumentCaptor.forClass(UserEntity.class);
         verify(userRepository).save(captor.capture());
@@ -101,6 +102,7 @@ class AuthServiceTest {
         assertThat(response.getToken()).isEqualTo(TOKEN);
         assertThat(response.getTokenType()).isEqualTo("Bearer");
         assertThat(response.getExpiresInMinutes()).isEqualTo(EXP_MIN);
+        assertThat(response.getUsername()).isEqualTo(USERNAME);
     }
 
     @Test
