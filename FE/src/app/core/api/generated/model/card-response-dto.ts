@@ -47,11 +47,11 @@ export interface CardResponseDto {
      */
     retreatCost?: number;
     /**
-     * Card image URL
+     * Card image URL (English, pokemontcg.io)
      */
     imageUrl?: string;
     /**
-     * Card image URL in Spanish (TCGDex)
+     * Card image URL in Spanish (TCGDex); null if unavailable
      */
     imageUrlEs?: string;
     /**

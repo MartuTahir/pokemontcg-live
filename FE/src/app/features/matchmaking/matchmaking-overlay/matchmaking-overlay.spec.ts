@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
 import { DeckService } from '../../../core/services/deck.service';
@@ -42,6 +42,7 @@ describe('MatchmakingOverlay (FD-21)', () => {
   afterEach(() => {
     bridge.closeMatchmaking();
     localStorage.clear();
+    sessionStorage.clear();
   });
 
   function mount(): void {
@@ -124,6 +125,24 @@ describe('MatchmakingOverlay (FD-21)', () => {
     expect(bridge.openDeckBuilder).toHaveBeenCalledWith(null, 'matchmaking');
     expect(bridge.deckBuilderOpen()).toBeTrue();
     expect(bridge.deckBuilderReturnTo()).toBe('matchmaking');
+  });
+
+  it('al entrar a una mesa marca "gym" como origen para volver allí post-partida (#364)', async () => {
+    bridge.openMatchmaking('create');
+    mount();
+
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.resolveTo(true);
+    const setOrigin = spyOn(bridge, 'setMatchOrigin').and.callThrough();
+
+    // Simulamos que WaitingView detectó SETUP llamando al handler del overlay.
+    const overlay = fixture.componentInstance as unknown as {
+      onWaitingSetup(id: number): Promise<void>;
+    };
+    await overlay.onWaitingSetup(42);
+
+    expect(setOrigin).toHaveBeenCalledWith('gym');
+    expect(router.navigate).toHaveBeenCalledWith(['/match', 42]);
   });
 
   it('round-trip: al cerrar el builder con returnTo "matchmaking" se reabre matchmaking', () => {

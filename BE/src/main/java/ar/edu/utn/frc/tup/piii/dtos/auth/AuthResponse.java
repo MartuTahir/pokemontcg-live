@@ -27,4 +27,7 @@ public class AuthResponse {
 
     @Schema(description = "Token lifetime in minutes from issuance", example = "1440")
     private Long expiresInMinutes;
+
+    @Schema(description = "Username of the authenticated user", example = "ash_ketchum")
+    private String username;
 }

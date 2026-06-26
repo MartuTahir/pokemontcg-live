@@ -31,7 +31,12 @@ class AuthControllerTest {
     @MockBean private AuthService authService;
 
     private static final AuthResponse OK =
-            AuthResponse.builder().token("jwt.token.value").tokenType("Bearer").expiresInMinutes(60L).build();
+            AuthResponse.builder()
+                    .token("jwt.token.value")
+                    .tokenType("Bearer")
+                    .expiresInMinutes(60L)
+                    .username("ash_ketchum")
+                    .build();
 
     @Test
     void register_returns201WithTokenBody_whenServiceSucceeds() throws Exception {
@@ -45,7 +50,8 @@ class AuthControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.token").value("jwt.token.value"))
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
-                .andExpect(jsonPath("$.expiresInMinutes").value(60));
+                .andExpect(jsonPath("$.expiresInMinutes").value(60))
+                .andExpect(jsonPath("$.username").value("ash_ketchum"));
     }
 
     @Test
@@ -96,7 +102,8 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("jwt.token.value"))
-                .andExpect(jsonPath("$.tokenType").value("Bearer"));
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.username").value("ash_ketchum"));
     }
 
     @Test
