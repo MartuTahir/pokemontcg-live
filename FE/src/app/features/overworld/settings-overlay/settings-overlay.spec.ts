@@ -203,6 +203,21 @@ describe('SettingsOverlay', () => {
     f.detectChanges();
   };
 
+  const fillUsernameForm = (
+    f: ComponentFixture<SettingsOverlay>,
+    username: string,
+    currentPassword: string,
+  ) => {
+    const get = (testid: string): HTMLInputElement =>
+      f.debugElement.query(By.css(`[data-testid="${testid}"]`)).nativeElement;
+
+    get('username-input').value = username;
+    get('username-input').dispatchEvent(new Event('input'));
+    get('username-current-password-input').value = currentPassword;
+    get('username-current-password-input').dispatchEvent(new Event('input'));
+    f.detectChanges();
+  };
+
   it('shows accordion headers but no form when entering Cuenta', () => {
     goToAccount(fixture);
     expect(fixture.debugElement.query(By.css('[data-testid="accordion-username"]'))).toBeTruthy();
@@ -267,7 +282,7 @@ describe('SettingsOverlay', () => {
     expect(fixture.debugElement.query(By.css('.settings-overlay__field-error'))).toBeTruthy();
   });
 
-  it('calls PATCH /api/v1/users/me and shows success message', () => {
+  it('keeps submit disabled when the password confirmation is missing', () => {
     openUsernameAccordion(fixture);
     const input: HTMLInputElement = fixture.debugElement.query(
       By.css('[data-testid="username-input"]'),
@@ -276,11 +291,32 @@ describe('SettingsOverlay', () => {
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
+    const btn = fixture.debugElement.query(By.css('[data-testid="username-submit"]'));
+    expect(btn.componentInstance.disabled()).toBeTrue();
+  });
+
+  it('toggles the username password confirmation visibility', () => {
+    openUsernameAccordion(fixture);
+    const input: HTMLInputElement = fixture.debugElement.query(
+      By.css('[data-testid="username-current-password-input"]'),
+    ).nativeElement;
+    expect(input.type).toBe('password');
+    fixture.debugElement
+      .query(By.css('[data-testid="toggle-username-password"]'))
+      .triggerEventHandler('click');
+    fixture.detectChanges();
+    expect(input.type).toBe('text');
+  });
+
+  it('calls PATCH /api/v1/users/me with username and password, then shows success', () => {
+    openUsernameAccordion(fixture);
+    fillUsernameForm(fixture, 'misty', 'secret123');
+
     fixture.debugElement.query(By.css('form')).triggerEventHandler('ngSubmit', null);
 
     const req = httpMock.expectOne('http://localhost:8080/api/v1/users/me');
     expect(req.request.method).toBe('PATCH');
-    expect(req.request.body).toEqual({ username: 'misty' });
+    expect(req.request.body).toEqual({ username: 'misty', currentPassword: 'secret123' });
     req.flush({ id: 1, username: 'misty' });
     fixture.detectChanges();
 
@@ -290,12 +326,7 @@ describe('SettingsOverlay', () => {
 
   it('shows conflict message on 409 response', () => {
     openUsernameAccordion(fixture);
-    const input: HTMLInputElement = fixture.debugElement.query(
-      By.css('[data-testid="username-input"]'),
-    ).nativeElement;
-    input.value = 'brock';
-    input.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
+    fillUsernameForm(fixture, 'brock', 'secret123');
 
     fixture.debugElement.query(By.css('form')).triggerEventHandler('ngSubmit', null);
 
@@ -306,14 +337,22 @@ describe('SettingsOverlay', () => {
     expect(fixture.debugElement.query(By.css('[data-testid="username-error409"]'))).toBeTruthy();
   });
 
-  it('shows generic error message on non-409 failure', () => {
+  it('shows wrong-password message on 400 response', () => {
     openUsernameAccordion(fixture);
-    const input: HTMLInputElement = fixture.debugElement.query(
-      By.css('[data-testid="username-input"]'),
-    ).nativeElement;
-    input.value = 'gary';
-    input.dispatchEvent(new Event('input'));
+    fillUsernameForm(fixture, 'gary', 'wrongPass');
+
+    fixture.debugElement.query(By.css('form')).triggerEventHandler('ngSubmit', null);
+
+    const req = httpMock.expectOne('http://localhost:8080/api/v1/users/me');
+    req.flush({ message: 'Invalid current password' }, { status: 400, statusText: 'Bad Request' });
     fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.css('[data-testid="username-error400"]'))).toBeTruthy();
+  });
+
+  it('shows generic error message on non-400/409 failure', () => {
+    openUsernameAccordion(fixture);
+    fillUsernameForm(fixture, 'gary', 'secret123');
 
     fixture.debugElement.query(By.css('form')).triggerEventHandler('ngSubmit', null);
 
