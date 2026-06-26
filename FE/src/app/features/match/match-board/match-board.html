@@ -74,7 +74,13 @@
           (keydown.enter)="onSlotTapped(opponentActiveSlotId, $event)"
           (keydown.space)="onSlotTapped(opponentActiveSlotId, $event)"
         >
-          <app-pokemon-slot [slot]="opponentActive()" ariaLabel="Pokémon activo del rival" />
+          <app-active-pokemon-card
+            [slot]="opponentActive()"
+            [isPlayerOwned]="false"
+            [isMyTurn]="false"
+            [matchActive]="matchStatus() === 'ACTIVE'"
+            ariaLabel="Pokémon activo del rival"
+          />
           <div
             class="match-board__status-stack"
             data-testid="match-board-opponent-statuses"
@@ -167,7 +173,13 @@
           (keydown.enter)="onSlotTapped(playerActiveSlotId, $event)"
           (keydown.space)="onSlotTapped(playerActiveSlotId, $event)"
         >
-          <app-pokemon-slot [slot]="myActive()" ariaLabel="Tu Pokémon activo" />
+          <app-active-pokemon-card
+            [slot]="myActive()"
+            [isPlayerOwned]="true"
+            [isMyTurn]="isMyTurn()"
+            [matchActive]="matchStatus() === 'ACTIVE'"
+            ariaLabel="Tu Pokémon activo"
+          />
           <div
             class="match-board__status-stack"
             data-testid="match-board-player-statuses"

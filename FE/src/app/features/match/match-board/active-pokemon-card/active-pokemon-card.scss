@@ -1,0 +1,94 @@
+// Issue #354 (PR B) — active Pokémon card with its attacks popover.
+// Mobile-first: the popover stacks below the slot. From 640px up it floats to
+// the side as an absolute layer so it doesn't push the board layout around.
+// Zero HEX literals — every color comes from a design-system token.
+
+.active-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.active-card__slot {
+  cursor: pointer;
+  outline: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+    border-radius: var(--radius-box);
+  }
+}
+
+.active-card__attacks {
+  width: 100%;
+  min-width: 0;
+}
+
+.active-card__attack-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.active-card__attack {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+
+.active-card__attack-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.active-card__cost-icon--missing {
+  --type-color: var(--color-danger);
+}
+
+.active-card__attack-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--box-ink);
+  font-family: var(--font-sans);
+  font-size: var(--font-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.active-card__attack-damage {
+  flex-shrink: 0;
+  color: var(--box-ink);
+  font-family: var(--font-mono);
+  font-size: var(--font-base);
+  font-weight: var(--font-weight-bold);
+}
+
+.active-card__attack-btn {
+  flex-shrink: 0;
+
+  &--disabled {
+    opacity: 0.5;
+    filter: grayscale(1);
+    cursor: not-allowed;
+  }
+}
+
+// Tablet/desktop — float the popover beside the slot.
+@media (min-width: 640px) {
+  .active-card__attacks {
+    position: absolute;
+    top: 0;
+    left: calc(100% + var(--space-2));
+    z-index: 10;
+    width: max-content;
+    max-width: 18rem;
+  }
+}
