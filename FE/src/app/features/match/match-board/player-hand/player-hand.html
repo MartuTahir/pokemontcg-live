@@ -12,6 +12,8 @@
       cdkDrag
       [cdkDragData]="card"
       [cdkDragDisabled]="disabled()"
+      (cdkDragStarted)="onDragStarted(card)"
+      (cdkDragEnded)="onDragEnded()"
       data-slot="player-hand-card"
       [attr.data-card-id]="card.id"
       tabindex="0"

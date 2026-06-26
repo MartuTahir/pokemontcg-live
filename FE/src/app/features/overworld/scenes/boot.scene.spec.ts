@@ -51,9 +51,36 @@ describe('BootScene (#232)', () => {
     expect(events).toContain('complete');
   });
 
-  it('hands off to the Pewter scene on create', () => {
+  it('hands off to the Pewter scene on create when there is no match origin', () => {
     const start = jasmine.createSpy('start');
     (scene as unknown as { scene: unknown }).scene = { start };
+    (scene as unknown as { registry: unknown }).registry = {
+      get: () => ({ consumeMatchOrigin: () => null }),
+    };
+
+    scene.create();
+
+    expect(start).toHaveBeenCalledWith('pewter', { spawn: 'pewter' });
+  });
+
+  it('returns the player to the recorded match origin scene (#364)', () => {
+    const start = jasmine.createSpy('start');
+    const consume = jasmine.createSpy('consumeMatchOrigin').and.returnValue('gym');
+    (scene as unknown as { scene: unknown }).scene = { start };
+    (scene as unknown as { registry: unknown }).registry = {
+      get: () => ({ consumeMatchOrigin: consume }),
+    };
+
+    scene.create();
+
+    expect(consume).toHaveBeenCalled();
+    expect(start).toHaveBeenCalledWith('gym', { spawn: 'pewter' });
+  });
+
+  it('falls back to Pewter when the bridge is not on the registry', () => {
+    const start = jasmine.createSpy('start');
+    (scene as unknown as { scene: unknown }).scene = { start };
+    (scene as unknown as { registry: unknown }).registry = { get: () => undefined };
 
     scene.create();
 

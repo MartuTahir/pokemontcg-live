@@ -65,9 +65,14 @@ public class MatchStateDtoMapper {
             return dto.you(emptyPlayerView()).opponent(emptyOpponentView()).build();
         }
 
+        PlayerState perspectiveState = state.getPlayers().get(perspective);
         return dto
+                .setupPhase(state.getSetupPhase() == null ? null : state.getSetupPhase().name())
+                .coinFlipChooserSlot(slotOrNull(state.getCoinFlipChooser()))
+                .coinFlipWinnerSlot(slotOrNull(state.getCoinFlipWinner()))
+                .yourSetupConfirmed(perspectiveState != null && perspectiveState.isSetupConfirmed())
                 .currentTurn(toCurrentTurn(state))
-                .you(toPlayerView(state.getPlayers().get(perspective)))
+                .you(toPlayerView(perspectiveState))
                 .opponent(toOpponentView(state.getPlayers().get(perspective.opponent())))
                 .sharedStadium(toSharedStadium(state.getSharedField()))
                 .build();
@@ -163,6 +168,7 @@ public class MatchStateDtoMapper {
                 .retreatCost(card.getRetreatCost())
                 .evolvesFrom(card.getEvolvesFrom())
                 .imageUrl(card.getImageUrl())
+                .imageUrlEs(card.getImageUrlEs())
                 .attacks(toAttackDtos(card.getAttacks()))
                 .build();
     }
@@ -213,6 +219,10 @@ public class MatchStateDtoMapper {
 
     private int slotNumber(Player player) {
         return player == Player.ONE ? 1 : 2;
+    }
+
+    private Integer slotOrNull(Player player) {
+        return player == null ? null : slotNumber(player);
     }
 
     private String name(Enum<?> value) {

@@ -83,7 +83,7 @@ class DefaultRuleValidatorTest {
             GameState state = game(TurnPhase.ATTACK, Player.ONE, Player.ONE, 3);
 
             ValidationResult result = validator.validate(state,
-                    new PlaceBasicAction(Player.ONE, basicPokemon("pikachu")));
+                    new PlaceBasicAction(Player.ONE, basicPokemon("pikachu"), 0));
 
             assertThat(result.valid()).isFalse();
             assertThat(result.errorMessage()).isNotBlank();
@@ -151,7 +151,7 @@ class DefaultRuleValidatorTest {
             GameState state = gameWithBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, 2);
 
             ValidationResult result = validator.validate(state,
-                    new PlaceBasicAction(Player.ONE, basicPokemon("squirtle")));
+                    new PlaceBasicAction(Player.ONE, basicPokemon("squirtle"), 2));
 
             assertThat(result.valid()).isTrue();
         }
@@ -162,7 +162,7 @@ class DefaultRuleValidatorTest {
             GameState state = gameWithBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, 5);
 
             ValidationResult result = validator.validate(state,
-                    new PlaceBasicAction(Player.ONE, basicPokemon("squirtle")));
+                    new PlaceBasicAction(Player.ONE, basicPokemon("squirtle"), 0));
 
             assertThat(result.valid()).isFalse();
             assertThat(result.errorMessage()).contains("Banca");
@@ -174,7 +174,7 @@ class DefaultRuleValidatorTest {
             GameState state = gameWithBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, 0);
             Card phase1 = card("ivysaur", CardType.POKEMON_FASE_1);
 
-            ValidationResult result = validator.validate(state, new PlaceBasicAction(Player.ONE, phase1));
+            ValidationResult result = validator.validate(state, new PlaceBasicAction(Player.ONE, phase1, 0));
 
             assertThat(result.valid()).isFalse();
             assertThat(result.errorMessage()).contains("Básicos");

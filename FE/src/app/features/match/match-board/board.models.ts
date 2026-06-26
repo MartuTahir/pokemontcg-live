@@ -43,8 +43,10 @@ export interface CardView {
   readonly resistanceType: string | null;
   readonly retreatCost: number | null;
   readonly evolvesFrom: string | null;
-  /** Arte XY1 de la carta. El componente cae al placeholder si falla la carga. */
+  /** Arte XY1 de la carta en inglés. El componente cae al placeholder si falla la carga. */
   readonly imageUrl: string;
+  /** Arte en español (TCGDex); absent si no disponible. */
+  readonly imageUrlEs?: string | null;
   readonly attacks: AttackView[];
 }
 

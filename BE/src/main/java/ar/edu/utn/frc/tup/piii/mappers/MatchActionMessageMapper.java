@@ -58,7 +58,7 @@ public class MatchActionMessageMapper {
     public PlayerAction toAction(PlayerActionMessage message, Player actor, GameState state) {
         return switch (message) {
             case PlayerActionMessage.EndTurn ignored -> new EndTurnAction(actor);
-            case PlayerActionMessage.PlaceBasic m -> new PlaceBasicAction(actor, requireCard(m.cardId()));
+            case PlayerActionMessage.PlaceBasic m -> new PlaceBasicAction(actor, requireCard(m.cardId()), m.benchIndex());
             case PlayerActionMessage.Evolve m ->
                     new EvolveAction(actor, requireCard(m.evolutionCardId()), toBoardPosition(m.target()));
             case PlayerActionMessage.AttachEnergy m ->
@@ -72,6 +72,17 @@ public class MatchActionMessageMapper {
             case PlayerActionMessage.Attack m ->
                     new AttackAction(actor, resolveAttack(actor, state, m.attackName()),
                             toTargetRefs(m.selectedTargets()));
+            // Setup actions are intercepted in MatchActionServiceImpl before reaching here.
+            case PlayerActionMessage.ChooseSide ignored ->
+                    throw new MalformedActionException("CHOOSE_SIDE es una acción de setup.");
+            case PlayerActionMessage.ChooseStarter ignored ->
+                    throw new MalformedActionException("CHOOSE_STARTER es una acción de setup.");
+            case PlayerActionMessage.PlaceActiveSetup ignored ->
+                    throw new MalformedActionException("PLACE_ACTIVE_SETUP es una acción de setup.");
+            case PlayerActionMessage.PlaceBenchSetup ignored ->
+                    throw new MalformedActionException("PLACE_BENCH_SETUP es una acción de setup.");
+            case PlayerActionMessage.ConfirmPlacement ignored ->
+                    throw new MalformedActionException("CONFIRM_PLACEMENT es una acción de setup.");
         };
     }
 

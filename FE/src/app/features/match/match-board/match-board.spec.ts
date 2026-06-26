@@ -9,6 +9,7 @@ import { PlayerActionService } from '../application/player-action.service';
 import {
   AttachEnergyCommand,
   EndTurnCommand,
+  EvolveCommand,
   PlaceBasicCommand,
   PlayTrainerCommand,
   type PlayerActionCommand,
@@ -16,7 +17,16 @@ import {
 import { BOARD_EMPTY_FIXTURE } from './board.empty.fixture';
 import { BOARD_MIDGAME_FIXTURE } from './board.midgame.fixture';
 import type { CardView, PokemonSlotView } from './board.models';
-import { MatchBoard, buildHandCommand } from './match-board';
+import {
+  MatchBoard,
+  buildHandCommand,
+  buildSetupCommand,
+  buildTrainerTargetOptions,
+  requiresTrainerTarget,
+  validSlotsForCard,
+} from './match-board';
+import { PlaceActiveSetupCommand } from '../application/commands/place-active-setup.command';
+import { PlaceBenchSetupCommand } from '../application/commands/place-bench-setup.command';
 import { MatchBoardFacadeService } from './match-board.facade';
 import { PointerCoarseDetector } from './player-hand/pointer-coarse-detector';
 import type { SlotId } from './target-slot';
@@ -32,7 +42,7 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   myHand$: of([]),
   myActivePokemon$: of(null),
   myBench$: of([]),
-  myPrizeCount$: of(6),
+  myPrizeCount$: of(0),
   myPrizesTaken$: of(0),
   opponentActivePokemon$: of(null),
   opponentBench$: of([]),
@@ -48,6 +58,12 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   myUsername$: of('Tú'),
   opponentUsername$: of('Rival'),
   currentTurn$: of(null),
+  setupPhase$: of(null),
+  setupConfirmed$: of(false),
+  sharedStadium$: of(null),
+  youSlot$: of(1 as 1 | 2),
+  coinFlipChooserSlot$: of(null),
+  coinFlipWinnerSlot$: of(null),
   leaveMatch: jasmine.createSpy('leaveMatch'),
 };
 
@@ -68,6 +84,21 @@ function makeCard(overrides: Partial<CardView> = {}): CardView {
   };
 }
 
+function makePokemonSlot(overrides: Partial<PokemonSlotView> = {}): PokemonSlotView {
+  return {
+    card: makeCard({ id: 'p-slot', name: 'Bulbasaur', kind: 'POKEMON_BASICO' }),
+    maxHp: 70,
+    currentHp: 70,
+    damage: 0,
+    attachedEnergies: [],
+    energyCount: 0,
+    attachedTool: null,
+    conditions: [],
+    enteredPlayThisTurn: false,
+    ...overrides,
+  };
+}
+
 class StubFacade {
   readonly myHand$ = new BehaviorSubject<CardView[]>([]);
   readonly isMyTurn$ = new BehaviorSubject<boolean>(true);
@@ -82,14 +113,21 @@ class StubFacade {
     turnNumber: number;
     phase: TurnPhaseName;
   } | null>(null);
+  readonly setupPhase$ = new BehaviorSubject<string | null>(null);
+  readonly setupConfirmed$ = new BehaviorSubject<boolean>(false);
+  readonly myUsername$ = of('Tú');
+  readonly opponentUsername$ = of('Rival');
+  readonly myBench$ = of([] as PokemonSlotView[]);
+  readonly opponentBench$ = of([] as PokemonSlotView[]);
   readonly matchStatus$ = of('WAITING' as const);
   readonly isMatchFinished$ = of(false);
   readonly matchOutcome$ = of(null);
   readonly matchEndReason$ = of(null);
   readonly actionLog$ = of([]);
-  readonly myBench$ = of([]);
-  readonly myUsername$ = of('Tú');
-  readonly opponentUsername$ = of('Rival');
+  readonly sharedStadium$ = of(null);
+  readonly youSlot$ = of(1 as 1 | 2);
+  readonly coinFlipChooserSlot$ = of(null);
+  readonly coinFlipWinnerSlot$ = of(null);
   readonly leaveMatch = jasmine.createSpy('leaveMatch');
 }
 
@@ -377,7 +415,7 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     expect(actions.dispatch).toHaveBeenCalledTimes(1);
     const command = actions.dispatch.calls.mostRecent().args[0] as PlayerActionCommand;
     expect(command).toBeInstanceOf(PlaceBasicCommand);
-    expect(command.action).toEqual({ type: 'PLACE_BASIC', cardId: 'p-bulba' });
+    expect(command.action).toEqual({ type: 'PLACE_BASIC', cardId: 'p-bulba', benchIndex: 2 });
   });
 
   it('despacha AttachEnergyCommand cuando una ENERGIA cae sobre player-active', () => {
@@ -394,13 +432,61 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     });
   });
 
-  it('despacha PlayTrainerCommand para ENTRENADOR_*', () => {
+  it('despacha PlayTrainerCommand para ENTRENADOR_OBJETO soltado en player-tool', () => {
     const card = makeCard({ id: 't-potion', kind: 'ENTRENADOR_OBJETO' });
     setHand([card]);
-    fixture.componentInstance['onHandDrop']({ card, slot: 'player-active' });
+    fixture.componentInstance['onHandDrop']({ card, slot: 'player-tool' });
 
     const command = actions.dispatch.calls.mostRecent().args[0] as PlayerActionCommand;
     expect(command).toBeInstanceOf(PlayTrainerCommand);
+  });
+
+  it('abre el modal de target para un Entrenador que requiere selección', () => {
+    const card = makeCard({ id: 'xy1-128', name: 'Super Potion', kind: 'ENTRENADOR_OBJETO' });
+    facade.myActivePokemon$.next(makePokemonSlot({ energyCount: 1 }));
+    fixture.detectChanges();
+
+    fixture.componentInstance['onHandDrop']({ card, slot: 'player-tool' });
+    fixture.detectChanges();
+
+    expect(actions.dispatch).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.targetModalOpen()).toBeTrue();
+    expect(fixture.componentInstance.targetModalCardName()).toBe('Super Potion');
+    expect(fixture.componentInstance.targetModalTargets().length).toBe(6);
+  });
+
+  it('confirmar target envía PLAY_TRAINER con el TargetRef seleccionado', () => {
+    const card = makeCard({ id: 'xy1-128', name: 'Super Potion', kind: 'ENTRENADOR_OBJETO' });
+    facade.myActivePokemon$.next(makePokemonSlot({ energyCount: 1 }));
+    fixture.detectChanges();
+
+    fixture.componentInstance['onHandDrop']({ card, slot: 'player-tool' });
+    fixture.componentInstance.onTargetSelected({
+      ownerSlot: 1,
+      position: { slot: 'ACTIVE', benchIndex: 0 },
+    });
+
+    expect(actions.dispatch).toHaveBeenCalledTimes(1);
+    const command = actions.dispatch.calls.mostRecent().args[0] as PlayerActionCommand;
+    expect(command).toBeInstanceOf(PlayTrainerCommand);
+    expect(command.action).toEqual({
+      type: 'PLAY_TRAINER',
+      trainerCardId: 'xy1-128',
+      targets: [{ ownerSlot: 1, position: { slot: 'ACTIVE', benchIndex: 0 } }],
+    });
+    expect(fixture.componentInstance.targetModalOpen()).toBeFalse();
+  });
+
+  it('cancelar el modal no despacha acción', () => {
+    const card = makeCard({ id: 'xy1-115', name: 'Cassius', kind: 'ENTRENADOR_PARTIDARIO' });
+    facade.myActivePokemon$.next(makePokemonSlot());
+    fixture.detectChanges();
+
+    fixture.componentInstance['onHandDrop']({ card, slot: 'player-tool' });
+    fixture.componentInstance.onTargetModalCancelled();
+
+    expect(actions.dispatch).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.targetModalOpen()).toBeFalse();
   });
 
   it('no despacha si la combinación carta-slot no mapea a un command', () => {
@@ -687,17 +773,18 @@ describe('buildHandCommand', () => {
     ...overrides,
   });
 
-  it('POKEMON_BASICO + player-bench-N → PlaceBasicCommand', () => {
+  it('POKEMON_BASICO + player-bench-N → PlaceBasicCommand con benchIndex correcto', () => {
     const cmd = buildHandCommand(baseCard({ id: 'p', kind: 'POKEMON_BASICO' }), 'player-bench-3');
     expect(cmd).toBeInstanceOf(PlaceBasicCommand);
+    expect((cmd as PlaceBasicCommand).action).toEqual({ type: 'PLACE_BASIC', cardId: 'p', benchIndex: 3 });
   });
 
-  it('POKEMON_BASICO + player-active → PlaceBasicCommand (SETUP coloca activo)', () => {
+  it('POKEMON_BASICO + player-active → null (solo la banca acepta básicos en partida)', () => {
     const cmd = buildHandCommand(baseCard({ id: 'p', kind: 'POKEMON_BASICO' }), 'player-active');
-    expect(cmd).toBeInstanceOf(PlaceBasicCommand);
+    expect(cmd).toBeNull();
   });
 
-  it('POKEMON_BASICO + slot del rival o estadio → null', () => {
+  it('POKEMON_BASICO + slot del rival, estadio o activo → null', () => {
     expect(buildHandCommand(baseCard({ kind: 'POKEMON_BASICO' }), 'opponent-active')).toBeNull();
     expect(buildHandCommand(baseCard({ kind: 'POKEMON_BASICO' }), 'opponent-bench-0')).toBeNull();
     expect(buildHandCommand(baseCard({ kind: 'POKEMON_BASICO' }), 'shared-stadium')).toBeNull();
@@ -730,18 +817,220 @@ describe('buildHandCommand', () => {
     ).toBeNull();
   });
 
-  it('ENTRENADOR_OBJETO en cualquier slot → PlayTrainer con targets vacíos', () => {
+  it('ENTRENADOR_OBJETO + player-tool → PlayTrainer con targets vacíos', () => {
     const cmd = buildHandCommand(
       baseCard({ id: 't', kind: 'ENTRENADOR_OBJETO' }),
-      'shared-stadium',
+      'player-tool',
     ) as PlayTrainerCommand;
     expect(cmd).toBeInstanceOf(PlayTrainerCommand);
     expect(cmd.action).toEqual({ type: 'PLAY_TRAINER', trainerCardId: 't', targets: [] });
   });
 
-  it('kind desconocido → null', () => {
+  it('ENTRENADOR_OBJETO + shared-stadium → null (slot incorrecto)', () => {
     expect(
-      buildHandCommand(baseCard({ kind: 'POKEMON_FASE_1' }), 'player-bench-0'),
+      buildHandCommand(baseCard({ kind: 'ENTRENADOR_OBJETO' }), 'shared-stadium'),
     ).toBeNull();
+  });
+
+  it('ENTRENADOR_ESTADIO + shared-stadium → PlayTrainer', () => {
+    const cmd = buildHandCommand(
+      baseCard({ id: 's', kind: 'ENTRENADOR_ESTADIO' }),
+      'shared-stadium',
+    ) as PlayTrainerCommand;
+    expect(cmd).toBeInstanceOf(PlayTrainerCommand);
+    expect(cmd.action).toEqual({ type: 'PLAY_TRAINER', trainerCardId: 's', targets: [] });
+  });
+
+  it('ENTRENADOR_ESTADIO + player-tool → null (slot incorrecto)', () => {
+    expect(
+      buildHandCommand(baseCard({ kind: 'ENTRENADOR_ESTADIO' }), 'player-tool'),
+    ).toBeNull();
+  });
+
+  it('ENTRENADOR_HERRAMIENTA + player-tool → PlayTrainer', () => {
+    expect(
+      buildHandCommand(baseCard({ kind: 'ENTRENADOR_HERRAMIENTA' }), 'player-tool'),
+    ).toBeInstanceOf(PlayTrainerCommand);
+  });
+
+  it('POKEMON_FASE_1 + player-bench-2 → EvolveCommand con BENCH idx=2', () => {
+    const cmd = buildHandCommand(
+      baseCard({ id: 'ivysaur', kind: 'POKEMON_FASE_1' }),
+      'player-bench-2',
+    ) as EvolveCommand;
+    expect(cmd).toBeInstanceOf(EvolveCommand);
+    expect(cmd.action).toEqual({
+      type: 'EVOLVE',
+      evolutionCardId: 'ivysaur',
+      target: { slot: 'BENCH', benchIndex: 2 },
+    });
+  });
+
+  it('POKEMON_FASE_2 + player-active → EvolveCommand con ACTIVE', () => {
+    const cmd = buildHandCommand(
+      baseCard({ id: 'venusaur', kind: 'POKEMON_FASE_2' }),
+      'player-active',
+    ) as EvolveCommand;
+    expect(cmd).toBeInstanceOf(EvolveCommand);
+    expect(cmd.action).toEqual({
+      type: 'EVOLVE',
+      evolutionCardId: 'venusaur',
+      target: { slot: 'ACTIVE', benchIndex: 0 },
+    });
+  });
+
+  it('POKEMON_FASE_1 + slot del rival → null', () => {
+    expect(
+      buildHandCommand(baseCard({ kind: 'POKEMON_FASE_1' }), 'opponent-bench-0'),
+    ).toBeNull();
+  });
+
+  it('kind sin regla definida → null', () => {
+    expect(
+      buildHandCommand(baseCard({ kind: 'DESCONOCIDO' }), 'player-bench-0'),
+    ).toBeNull();
+  });
+});
+
+describe('trainer target helpers', () => {
+  const baseCard = (overrides: Partial<CardView>): CardView => makeCard(overrides);
+
+  it('marca Herramientas y Entrenadores XY1 con target como requiresTarget', () => {
+    expect(requiresTrainerTarget(baseCard({ id: 'xy1-119', kind: 'ENTRENADOR_HERRAMIENTA' })))
+      .toBeTrue();
+    expect(requiresTrainerTarget(baseCard({ id: 'xy1-115', kind: 'ENTRENADOR_PARTIDARIO' })))
+      .toBeTrue();
+    expect(requiresTrainerTarget(baseCard({ id: 'xy1-127', kind: 'ENTRENADOR_PARTIDARIO' })))
+      .toBeFalse();
+  });
+
+  it('arma targets propios con ownerSlot real y deshabilita slots vacíos', () => {
+    const options = buildTrainerTargetOptions({
+      card: baseCard({ id: 'xy1-115', kind: 'ENTRENADOR_PARTIDARIO' }),
+      youSlot: 2,
+      myActive: makePokemonSlot({ card: makeCard({ name: 'Pikachu' }) }),
+      myBench: [null],
+    });
+
+    expect(options[0]).toEqual(jasmine.objectContaining({
+      label: 'Tu activo - Pikachu',
+      valid: true,
+      ref: { ownerSlot: 2, position: { slot: 'ACTIVE', benchIndex: 0 } },
+    }));
+    expect(options[1].valid).toBeFalse();
+    expect(options[1].invalidReason).toContain('No hay Pokemon');
+  });
+
+  it('deshabilita Super Potion si el Pokémon no tiene Energía unida', () => {
+    const options = buildTrainerTargetOptions({
+      card: baseCard({ id: 'xy1-128', kind: 'ENTRENADOR_OBJETO' }),
+      youSlot: 1,
+      myActive: makePokemonSlot({ energyCount: 0 }),
+      myBench: [],
+    });
+
+    expect(options[0].valid).toBeFalse();
+    expect(options[0].invalidReason).toBe('Ese Pokemon no tiene Energia unida.');
+  });
+
+  it('deshabilita Herramientas si el Pokémon ya tiene Herramienta', () => {
+    const options = buildTrainerTargetOptions({
+      card: baseCard({ id: 'xy1-121', kind: 'ENTRENADOR_HERRAMIENTA' }),
+      youSlot: 1,
+      myActive: makePokemonSlot({ attachedTool: makeCard({ id: 'tool-old' }) }),
+      myBench: [],
+    });
+
+    expect(options[0].valid).toBeFalse();
+    expect(options[0].invalidReason).toBe('Ese Pokemon ya tiene una Herramienta.');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// validSlotsForCard — testeable sin componente.
+// ---------------------------------------------------------------------------
+
+describe('validSlotsForCard', () => {
+  it('POKEMON_BASICO → slots propios de Pokémon', () => {
+    const slots = validSlotsForCard('POKEMON_BASICO');
+    expect(slots).toContain('player-active');
+    expect(slots).toContain('player-bench-0');
+    expect(slots).not.toContain('opponent-active');
+    expect(slots).not.toContain('shared-stadium');
+  });
+
+  it('POKEMON_FASE_1 → mismos slots que básico', () => {
+    const slots = validSlotsForCard('POKEMON_FASE_1');
+    expect(slots).toContain('player-active');
+    expect(slots).toContain('player-bench-4');
+  });
+
+  it('ENERGIA_BASICA → slots propios de Pokémon', () => {
+    const slots = validSlotsForCard('ENERGIA_BASICA');
+    expect(slots).toContain('player-active');
+    expect(slots).toContain('player-bench-2');
+    expect(slots).not.toContain('player-tool');
+  });
+
+  it('ENTRENADOR_ESTADIO → solo shared-stadium', () => {
+    expect(validSlotsForCard('ENTRENADOR_ESTADIO')).toEqual(['shared-stadium']);
+  });
+
+  it('ENTRENADOR_OBJETO → solo player-tool', () => {
+    expect(validSlotsForCard('ENTRENADOR_OBJETO')).toEqual(['player-tool']);
+  });
+
+  it('ENTRENADOR_HERRAMIENTA → solo player-tool', () => {
+    expect(validSlotsForCard('ENTRENADOR_HERRAMIENTA')).toEqual(['player-tool']);
+  });
+
+  it('kind sin regla → array vacío (sin highlights)', () => {
+    expect(validSlotsForCard('DESCONOCIDO')).toEqual([]);
+  });
+});
+
+describe('buildSetupCommand', () => {
+  function basicCard(id = 'b1'): CardView {
+    return makeCard({ id, kind: 'POKEMON_BASICO' });
+  }
+
+  it('POKEMON_BASICO → player-active produce PlaceActiveSetupCommand', () => {
+    const cmd = buildSetupCommand(basicCard('a1'), 'player-active') as PlaceActiveSetupCommand;
+    expect(cmd).toBeInstanceOf(PlaceActiveSetupCommand);
+    expect(cmd.action).toEqual({ type: 'PLACE_ACTIVE_SETUP', cardId: 'a1' });
+  });
+
+  it('POKEMON_BASICO → player-bench-0 produce PlaceBenchSetupCommand con benchIndex 0', () => {
+    const cmd = buildSetupCommand(basicCard('b0'), 'player-bench-0') as PlaceBenchSetupCommand;
+    expect(cmd).toBeInstanceOf(PlaceBenchSetupCommand);
+    expect(cmd.action).toEqual({ type: 'PLACE_BENCH_SETUP', cardId: 'b0', benchIndex: 0 });
+  });
+
+  it('POKEMON_BASICO → player-bench-4 produce PlaceBenchSetupCommand con benchIndex 4', () => {
+    const cmd = buildSetupCommand(basicCard('b4'), 'player-bench-4') as PlaceBenchSetupCommand;
+    expect(cmd).toBeInstanceOf(PlaceBenchSetupCommand);
+    expect(cmd.action).toEqual({ type: 'PLACE_BENCH_SETUP', cardId: 'b4', benchIndex: 4 });
+  });
+
+  it('POKEMON_BASICO → player-tool retorna null (no válido en setup)', () => {
+    expect(buildSetupCommand(basicCard(), 'player-tool')).toBeNull();
+  });
+
+  it('POKEMON_BASICO → shared-stadium retorna null', () => {
+    expect(buildSetupCommand(basicCard(), 'shared-stadium')).toBeNull();
+  });
+
+  it('POKEMON_BASICO → opponent-active retorna null (no se puede colocar en activo rival)', () => {
+    expect(buildSetupCommand(basicCard(), 'opponent-active')).toBeNull();
+  });
+
+  it('ENERGIA_BASICA → player-active retorna null (no energías en setup)', () => {
+    const energy = makeCard({ kind: 'ENERGIA_BASICA' });
+    expect(buildSetupCommand(energy, 'player-active')).toBeNull();
+  });
+
+  it('ENTRENADOR_OBJETO → player-tool retorna null (no trainers en setup)', () => {
+    const trainer = makeCard({ kind: 'ENTRENADOR_OBJETO' });
+    expect(buildSetupCommand(trainer, 'player-tool')).toBeNull();
   });
 });

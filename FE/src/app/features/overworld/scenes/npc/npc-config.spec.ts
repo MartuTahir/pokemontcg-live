@@ -56,6 +56,20 @@ describe('NPC config (FD-13 wiring)', () => {
     rec.dialogs.forEach((d) => expect(d.lines.join(' ').length).toBeGreaterThan(10));
   });
 
+  it('wires cartel_caidos with the REVIVIR action before the token punchline', () => {
+    const rec = fakeBridge();
+    const sign = PEWTER_NPCS.objects.find((o) => o.object === 'cartel_caidos');
+
+    sign?.interact(rec.bridge);
+
+    expect(rec.dialogs[0].lines).toEqual([
+      'En este jardin estan las tumbas de aquellos guerreros que se le acabaron los tokens... QEPD.',
+      'El comando secreto para revivir es...',
+      'Ups! te has quedado sin tokens',
+    ]);
+    expect(rec.dialogs[0].actions).toEqual([{ blockIndex: 1, label: 'REVIVIR' }]);
+  });
+
   it('the professor opens a dialog and unlocks the Pokédex on close', () => {
     const rec = fakeBridge();
 

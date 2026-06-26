@@ -30,16 +30,6 @@ describe('GbaModal (#235)', () => {
     expect(query('content')).not.toBeNull();
   });
 
-  it('cierra con el botón ×', () => {
-    build(true);
-    const spy = jasmine.createSpy('closed');
-    fixture.componentInstance.closed.subscribe(spy);
-
-    query('close')!.querySelector('button')!.click();
-
-    expect(spy).toHaveBeenCalled();
-  });
-
   it('cierra al click en el overlay', () => {
     build(true);
     const spy = jasmine.createSpy('closed');
@@ -50,17 +40,13 @@ describe('GbaModal (#235)', () => {
     expect(spy).toHaveBeenCalled();
   });
 
-  it('cierra con la tecla ESC sobre el overlay', () => {
-    // El binding `(keydown.escape)` vive en el overlay (no es @HostListener
-    // global): se removió para no chocar con el atajo global de settings
-    // (#281). El test dispatchea sobre el overlay, no sobre document.
+  it('cierra con la tecla ESC cuando el overlay tiene foco', () => {
     build(true);
     const spy = jasmine.createSpy('closed');
     fixture.componentInstance.closed.subscribe(spy);
 
-    query('overlay')!.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
-    );
+    const overlay = query('overlay')!;
+    overlay.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     fixture.detectChanges();
 
     expect(spy).toHaveBeenCalled();

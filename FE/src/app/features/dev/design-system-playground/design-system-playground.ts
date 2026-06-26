@@ -8,6 +8,7 @@ import { GbaAvatar } from '../../../shared/ui-gba/gba-avatar/gba-avatar';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaChip } from '../../../shared/ui-gba/gba-chip/gba-chip';
+import { GbaConfirm } from '../../../shared/ui-gba/gba-confirm/gba-confirm';
 import { GbaDialog } from '../../../shared/ui-gba/gba-dialog/gba-dialog';
 import { GbaDpad, GbaDpadDirection } from '../../../shared/ui-gba/gba-dpad/gba-dpad';
 import { GbaEnergyIcon, EnergyIconSize } from '../../../shared/ui-gba/gba-energy-icon/gba-energy-icon';
@@ -23,14 +24,14 @@ import { ELEMENT_TYPES } from '../../../shared/models/card.model';
  */
 @Component({
   selector: 'app-design-system-playground',
-  imports: [CardCell, CardDetail, GbaAvatar, GbaBox, GbaButton, GbaChip, GbaDialog, GbaDpad, GbaEnergyIcon, GbaModal, GbaTabs, GbaToast],
+  imports: [CardCell, CardDetail, GbaAvatar, GbaBox, GbaButton, GbaChip, GbaConfirm, GbaDialog, GbaDpad, GbaEnergyIcon, GbaModal, GbaTabs, GbaToast],
   templateUrl: './design-system-playground.html',
   styleUrl: './design-system-playground.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DesignSystemPlayground {
   readonly modalOpen = signal(false);
-  readonly chromelessOpen = signal(false);
+  readonly confirmOpen = signal(false);
   readonly chipSelected = signal(false);
   readonly loading = signal(false);
   readonly demoUsernames = ['juan', 'Ana', 'Leo', 'Sol', 'Martín', 'juanetecosmic'];
@@ -123,12 +124,12 @@ export class DesignSystemPlayground {
     this.modalOpen.set(false);
   }
 
-  openChromeless(): void {
-    this.chromelessOpen.set(true);
+  openConfirm(): void {
+    this.confirmOpen.set(true);
   }
 
-  closeChromeless(): void {
-    this.chromelessOpen.set(false);
+  closeConfirm(): void {
+    this.confirmOpen.set(false);
   }
 
   setChip(value: boolean): void {

@@ -32,7 +32,14 @@
   display: block;
 }
 
+.gba-dialog__line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
 .gba-dialog__text {
+  flex: 1 1 auto;
   margin: 0;
   min-height: calc(14px * 1.5 * 2); // reserve ~2 lines so the box doesn't jump.
   font-family: var(--font-pixel);
@@ -40,6 +47,11 @@
   line-height: 1.5;
   color: var(--box-ink);
   white-space: pre-wrap; // honour explicit line breaks inside a block.
+}
+
+.gba-dialog__action {
+  flex: 0 0 auto;
+  margin-top: 1px;
 }
 
 .gba-dialog__hint {

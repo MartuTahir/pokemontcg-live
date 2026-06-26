@@ -15,6 +15,13 @@
 export type OwnerSlot = 1 | 2;
 
 export const PLAYER_ACTION_TYPES = [
+  // Setup actions (RF-01a, #349)
+  'CHOOSE_SIDE',
+  'CHOOSE_STARTER',
+  'PLACE_ACTIVE_SETUP',
+  'PLACE_BENCH_SETUP',
+  'CONFIRM_PLACEMENT',
+  // In-game actions
   'PLACE_BASIC',
   'EVOLVE',
   'ATTACH_ENERGY',
@@ -46,8 +53,32 @@ interface BasePlayerAction<T extends PlayerActionType> {
   readonly type: T;
 }
 
+// ---- Setup actions (RF-01a, #349) -------------------------------------------
+
+export interface ChooseSideAction extends BasePlayerAction<'CHOOSE_SIDE'> {
+  readonly side: 'HEADS' | 'TAILS';
+}
+
+export interface ChooseStarterAction extends BasePlayerAction<'CHOOSE_STARTER'> {
+  readonly choice: 'SELF' | 'OPPONENT';
+}
+
+export interface PlaceActiveSetupAction extends BasePlayerAction<'PLACE_ACTIVE_SETUP'> {
+  readonly cardId: string;
+}
+
+export interface PlaceBenchSetupAction extends BasePlayerAction<'PLACE_BENCH_SETUP'> {
+  readonly cardId: string;
+  readonly benchIndex: number;
+}
+
+export type ConfirmPlacementAction = BasePlayerAction<'CONFIRM_PLACEMENT'>;
+
+// ---- In-game actions ---------------------------------------------------------
+
 export interface PlaceBasicAction extends BasePlayerAction<'PLACE_BASIC'> {
   readonly cardId: string;
+  readonly benchIndex: number;
 }
 
 export interface EvolveAction extends BasePlayerAction<'EVOLVE'> {
@@ -84,6 +115,11 @@ export type EndTurnAction = BasePlayerAction<'END_TURN'>;
 
 /** Unión discriminada — type-safe contra el sealed del BE. */
 export type PlayerActionMessage =
+  | ChooseSideAction
+  | ChooseStarterAction
+  | PlaceActiveSetupAction
+  | PlaceBenchSetupAction
+  | ConfirmPlacementAction
   | PlaceBasicAction
   | EvolveAction
   | AttachEnergyAction

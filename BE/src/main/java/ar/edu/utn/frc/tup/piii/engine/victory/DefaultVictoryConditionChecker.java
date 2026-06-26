@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -64,7 +65,8 @@ public class DefaultVictoryConditionChecker implements VictoryConditionChecker {
 
     /** A player has no Pokémon in play when neither the Active spot nor the Bench holds one. */
     private boolean hasNoPokemonInPlay(PlayerState p) {
-        return p.getActivePokemon() == null && p.getBench().isEmpty();
+        return p.getActivePokemon() == null
+                && p.getBench().stream().noneMatch(Objects::nonNull);
     }
 
     /**

@@ -1,6 +1,5 @@
 <gba-modal
   [open]="open()"
-  [chromeless]="true"
   label="Vista ampliada de la carta"
   (closed)="onClose()"
 >
@@ -15,12 +14,12 @@
         <img
           class="card-preview__image"
           data-testid="card-preview-image"
-          [src]="data.imageUrl"
+          [src]="data.imageUrlEs ?? data.imageUrl"
           [alt]="data.name"
           loading="eager"
           decoding="async"
           draggable="false"
-          (error)="onImageError()"
+          (error)="onImageError($event)"
         />
       } @else {
         <header class="card-preview__header">

@@ -12,20 +12,9 @@
     <gba-box
       variant="modal"
       class="gba-modal__box"
-      [chromeless]="chromeless()"
+      [chromeless]="true"
       (click)="$event.stopPropagation()"
     >
-      @if (!chromeless()) {
-        <gba-button
-          class="gba-modal__close"
-          variant="close"
-          hint="Cerrar"
-          (pressed)="close()"
-          data-testid="close"
-        >
-          ×
-        </gba-button>
-      }
       <div class="gba-modal__content" data-testid="content">
         <ng-content></ng-content>
       </div>

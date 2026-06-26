@@ -1,8 +1,8 @@
 import { AsyncPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 
-import { AuthService } from '../../../../core/services/auth.service';
 import { GbaBox } from '../../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
 import { GbaModal } from '../../../../shared/ui-gba/gba-modal/gba-modal';
@@ -66,7 +66,6 @@ const TITLE: Record<MatchOutcome, string> = {
 })
 export class MatchEndOverlay {
   private readonly facade = inject(MatchBoardFacadeService);
-  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   /** Gatea la visibilidad: el overlay se abre al detectar `FINISHED`. */
@@ -75,15 +74,19 @@ export class MatchEndOverlay {
   protected readonly outcome$ = this.facade.matchOutcome$;
   /** Razón de cierre, para narrar cómo terminó. */
   protected readonly reason$ = this.facade.matchEndReason$;
+  // Username real del jugador, resuelto por el BE desde el roster (#328/#364).
+  // Antes leíamos `auth.username()`, pero el JWT firma `sub` con el user ID, no
+  // con el username — así que el subtítulo mostraba el ID en vez del nombre.
+  private readonly username = toSignal(this.facade.myUsername$, { initialValue: '' });
 
   /** Título corto del resultado. */
   protected title(outcome: MatchOutcome): string {
     return TITLE[outcome];
   }
 
-  /** Subtítulo con el nombre del jugador cuando hay sesión (tono del DS). */
+  /** Subtítulo con el nombre del jugador cuando ya llegó el primer frame WS. */
   protected subtitle(outcome: MatchOutcome): string {
-    const name = this.auth.username();
+    const name = this.username();
     const subtitles: Record<MatchOutcome, string> = {
       WIN: name ? `¡Buen combate, ${name}!` : '¡Buen combate!',
       LOSE: name ? `La próxima es tuya, ${name}.` : 'La próxima es tuya.',

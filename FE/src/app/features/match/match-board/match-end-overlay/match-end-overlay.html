@@ -3,7 +3,6 @@
      hacen lo mismo → cortar el match y volver al overworld. -->
 <gba-modal
   [open]="(finished$ | async) ?? false"
-  [chromeless]="true"
   label="Fin de la partida"
   (closed)="leaveToOverworld()"
 >

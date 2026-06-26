@@ -70,6 +70,12 @@ export class PlayerHand {
    */
   readonly cardDroppedOnSlot = output<HandDropEvent>();
 
+  /** Emite cuando el usuario empieza a arrastrar una carta (para highlight de slots). */
+  readonly cardDragStarted = output<CardView>();
+
+  /** Emite cuando el drag termina (drop o cancelación) para apagar los highlights. */
+  readonly cardDragEnded = output<void>();
+
   /**
    * Tap móvil: 2do tap sobre un slot válido. El parent resuelve el comando.
    * NO lo emite `PlayerHand` por sí mismo — el host (`MatchBoard`) llama a
@@ -133,6 +139,14 @@ export class PlayerHand {
     if (!card) return;
     this._selectedCardId.set(null);
     this.cardTappedOnSlot.emit({ card, slot });
+  }
+
+  protected onDragStarted(card: CardView): void {
+    this.cardDragStarted.emit(card);
+  }
+
+  protected onDragEnded(): void {
+    this.cardDragEnded.emit();
   }
 
   /** Lo llama el host cuando el tap se da fuera de cualquier slot/carta. */

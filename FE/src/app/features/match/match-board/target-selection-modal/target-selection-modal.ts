@@ -8,13 +8,14 @@ import {
 } from '@angular/core';
 
 import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
+import { GbaBox } from '../../../../shared/ui-gba/gba-box/gba-box';
 import { GbaModal } from '../../../../shared/ui-gba/gba-modal/gba-modal';
 import type { TargetRef } from '../../domain/player-action';
 import type { TargetOption } from '../board.models';
 
 @Component({
   selector: 'app-target-selection-modal',
-  imports: [GbaModal, GbaButton],
+  imports: [GbaModal, GbaBox, GbaButton],
   templateUrl: './target-selection-modal.html',
   styleUrl: './target-selection-modal.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,6 +45,7 @@ export class MatchTargetSelectionModal {
   }
 
   protected selectTarget(target: TargetOption): void {
+    if (!target.valid) return;
     this.selectedRef.set(target.ref);
   }
 

@@ -18,6 +18,13 @@ import {
 describe('player-action — shape tests', () => {
   it('acepta los 8 tipos del enum BE en el orden del sealed', () => {
     expect(PLAYER_ACTION_TYPES).toEqual([
+      // Setup actions (RF-01a, #349)
+      'CHOOSE_SIDE',
+      'CHOOSE_STARTER',
+      'PLACE_ACTIVE_SETUP',
+      'PLACE_BENCH_SETUP',
+      'CONFIRM_PLACEMENT',
+      // In-game actions
       'PLACE_BASIC',
       'EVOLVE',
       'ATTACH_ENERGY',
@@ -36,7 +43,7 @@ describe('player-action — shape tests', () => {
   });
 
   it('PlayerActionMessage narrows por `type` para variantes con y sin payload', () => {
-    const placeBasic: PlayerActionMessage = { type: 'PLACE_BASIC', cardId: 'xy1-1' };
+    const placeBasic: PlayerActionMessage = { type: 'PLACE_BASIC', cardId: 'xy1-1', benchIndex: 0 };
     if (placeBasic.type === 'PLACE_BASIC') {
       const narrowed: PlaceBasicAction = placeBasic;
       expect(narrowed.cardId).toBe('xy1-1');

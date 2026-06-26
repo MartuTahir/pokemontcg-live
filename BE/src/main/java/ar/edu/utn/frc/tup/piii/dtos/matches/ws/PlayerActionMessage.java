@@ -20,6 +20,13 @@ import java.util.List;
  */
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @JsonSubTypes({
+        // Setup actions (RF-01a interactive, #349)
+        @JsonSubTypes.Type(value = PlayerActionMessage.ChooseSide.class, name = "CHOOSE_SIDE"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.ChooseStarter.class, name = "CHOOSE_STARTER"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.PlaceActiveSetup.class, name = "PLACE_ACTIVE_SETUP"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.PlaceBenchSetup.class, name = "PLACE_BENCH_SETUP"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.ConfirmPlacement.class, name = "CONFIRM_PLACEMENT"),
+        // In-game actions
         @JsonSubTypes.Type(value = PlayerActionMessage.PlaceBasic.class, name = "PLACE_BASIC"),
         @JsonSubTypes.Type(value = PlayerActionMessage.Evolve.class, name = "EVOLVE"),
         @JsonSubTypes.Type(value = PlayerActionMessage.AttachEnergy.class, name = "ATTACH_ENERGY"),
@@ -30,7 +37,12 @@ import java.util.List;
         @JsonSubTypes.Type(value = PlayerActionMessage.EndTurn.class, name = "END_TURN")
 })
 public sealed interface PlayerActionMessage
-        permits PlayerActionMessage.PlaceBasic,
+        permits PlayerActionMessage.ChooseSide,
+                PlayerActionMessage.ChooseStarter,
+                PlayerActionMessage.PlaceActiveSetup,
+                PlayerActionMessage.PlaceBenchSetup,
+                PlayerActionMessage.ConfirmPlacement,
+                PlayerActionMessage.PlaceBasic,
                 PlayerActionMessage.Evolve,
                 PlayerActionMessage.AttachEnergy,
                 PlayerActionMessage.PlayTrainer,
@@ -44,8 +56,8 @@ public sealed interface PlayerActionMessage
 
     // ---- variants ----------------------------------------------------------
 
-    /** {@code {"type":"PLACE_BASIC","cardId":"xy1-1"}}. */
-    record PlaceBasic(String cardId) implements PlayerActionMessage {
+    /** {@code {"type":"PLACE_BASIC","cardId":"xy1-1","benchIndex":2}}. */
+    record PlaceBasic(String cardId, int benchIndex) implements PlayerActionMessage {
         @Override public String typeName() { return "PLACE_BASIC"; }
     }
 
@@ -83,5 +95,48 @@ public sealed interface PlayerActionMessage
     /** {@code {"type":"END_TURN"}} — the only payload-less action. */
     record EndTurn() implements PlayerActionMessage {
         @Override public String typeName() { return "END_TURN"; }
+    }
+
+    // ---- Setup actions (RF-01a interactive, #349) ------------------------------
+
+    /**
+     * {@code {"type":"CHOOSE_SIDE","side":"HEADS"}} or {@code "TAILS"}.
+     * Sent by the player chosen for the coin flip.
+     */
+    record ChooseSide(String side) implements PlayerActionMessage {
+        @Override public String typeName() { return "CHOOSE_SIDE"; }
+    }
+
+    /**
+     * {@code {"type":"CHOOSE_STARTER","choice":"SELF"}} or {@code "OPPONENT"}.
+     * Sent by the coin-flip winner to decide who takes the first turn.
+     */
+    record ChooseStarter(String choice) implements PlayerActionMessage {
+        @Override public String typeName() { return "CHOOSE_STARTER"; }
+    }
+
+    /**
+     * {@code {"type":"PLACE_ACTIVE_SETUP","cardId":"xy1-1"}}.
+     * Places a Basic Pokémon from hand into the Active slot during setup.
+     */
+    record PlaceActiveSetup(String cardId) implements PlayerActionMessage {
+        @Override public String typeName() { return "PLACE_ACTIVE_SETUP"; }
+    }
+
+    /**
+     * {@code {"type":"PLACE_BENCH_SETUP","cardId":"xy1-2","benchIndex":0}}.
+     * Optionally places a Basic Pokémon from hand onto a Bench slot during setup.
+     */
+    record PlaceBenchSetup(String cardId, int benchIndex) implements PlayerActionMessage {
+        @Override public String typeName() { return "PLACE_BENCH_SETUP"; }
+    }
+
+    /**
+     * {@code {"type":"CONFIRM_PLACEMENT"}}.
+     * Signals the player is ready (active placed). The match activates when both
+     * players confirm or the placement timeout fires.
+     */
+    record ConfirmPlacement() implements PlayerActionMessage {
+        @Override public String typeName() { return "CONFIRM_PLACEMENT"; }
     }
 }

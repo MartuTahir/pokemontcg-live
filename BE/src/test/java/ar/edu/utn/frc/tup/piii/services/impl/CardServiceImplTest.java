@@ -137,11 +137,11 @@ class CardServiceImplTest {
         var dto = service.findById("xy1-1");
 
         assertThat(dto.getAttacks()).hasSize(2);
-        assertThat(dto.getAttacks().get(0).name()).isEqualTo("Poison Powder");
-        assertThat(dto.getAttacks().get(0).cost()).containsExactly("Grass", "Colorless");
-        assertThat(dto.getAttacks().get(0).damage()).isEqualTo("30");
-        assertThat(dto.getAttacks().get(1).name()).isEqualTo("Solar Beam");
-        assertThat(dto.getAttacks().get(1).cost()).hasSize(3);
+        assertThat(dto.getAttacks().get(0).getName()).isEqualTo("Poison Powder");
+        assertThat(dto.getAttacks().get(0).getCost()).containsExactly("Grass", "Colorless");
+        assertThat(dto.getAttacks().get(0).getDamage()).isEqualTo("30");
+        assertThat(dto.getAttacks().get(1).getName()).isEqualTo("Solar Beam");
+        assertThat(dto.getAttacks().get(1).getCost()).hasSize(3);
     }
 
     @Test

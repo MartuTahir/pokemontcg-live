@@ -1,26 +1,22 @@
 package ar.edu.utn.frc.tup.piii.services;
 
 /**
- * Runs RF-01a match setup (#303) — the {@code SETUP → ACTIVE} transition.
+ * Initiates the RF-01a interactive match setup (#349).
  *
- * <p>For a match that just got its second player (status {@code SETUP}), it
- * builds and shuffles both decks, deals the opening hand with the mulligan loop,
- * auto-places the Active Pokémon + Bench, deals the 6 prizes, flips a coin for
- * the starting player, and leaves the match {@code ACTIVE} on turn 1
- * ({@code DRAW}). It persists the initial snapshot and publishes the setup
- * events (mulligan / coin flip / completed) through the engine's
- * {@code MatchEventPublisher}.</p>
- *
- * <p>Facade (GoF): a single {@link #run(Long)} hides shuffle, draw, mulligan,
- * placement, prizes and the coin flip. Synchronous and CPU-only — meant to run
- * inside {@code joinMatch}'s transaction.</p>
+ * <p>When the second player joins, this service builds and shuffles both decks,
+ * persists the initial {@code GameState} with
+ * {@code setupPhase = COIN_FLIP_PENDING}, publishes a
+ * {@code COIN_FLIP_QUESTION} event to the chosen player, and schedules the
+ * 15 s timeout. The match remains in {@code SETUP} status; the subsequent
+ * interactive steps (CHOOSE_SIDE, CHOOSE_STARTER, PLACE_ACTIVE_SETUP) are
+ * handled by {@link MatchSetupActionService}.</p>
  */
 public interface MatchSetupService {
 
     /**
-     * Executes the full RF-01a setup for the given match.
+     * Kicks off the interactive RF-01a setup for the given match.
      *
-     * @param matchId the match (already in {@code SETUP} with both players joined)
+     * @param matchId the match already in {@code SETUP} with both players joined
      */
-    void run(Long matchId);
+    void startCoinFlip(Long matchId);
 }

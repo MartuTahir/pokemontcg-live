@@ -18,7 +18,9 @@ export type BenchSlotId = `${BoardTargetOwner}-bench-${BoardBenchIndex}`;
 
 export type StadiumSlotId = 'shared-stadium';
 
-export type SlotId = ActiveSlotId | BenchSlotId | StadiumSlotId;
+export type TrainerSlotId = `${BoardTargetOwner}-tool`;
+
+export type SlotId = ActiveSlotId | BenchSlotId | StadiumSlotId | TrainerSlotId;
 
 export type TargetSlotState = 'idle' | 'valid' | 'invalid';
 
@@ -29,12 +31,14 @@ export const TARGETABLE_SLOT_IDS = [
   'opponent-bench-2',
   'opponent-bench-3',
   'opponent-bench-4',
+  'opponent-tool',
   'player-active',
   'player-bench-0',
   'player-bench-1',
   'player-bench-2',
   'player-bench-3',
   'player-bench-4',
+  'player-tool',
   'shared-stadium',
 ] as const satisfies readonly SlotId[];
 

@@ -65,4 +65,7 @@ public class PlayerState {
 
     /** This player already played a Stadium this turn (RF-01b: 1 per turn). */
     private boolean stadiumPlayedThisTurn;
+
+    /** This player explicitly confirmed setup readiness via CONFIRM_PLACEMENT (RF-01a, #349). */
+    private boolean setupConfirmed;
 }

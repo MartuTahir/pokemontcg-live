@@ -50,4 +50,24 @@ public class GameState {
      * receives the card when a new Stadium replaces it (#100).
      */
     private StadiumInPlay sharedField;
+
+    // --- RF-01a interactive setup fields (#349) --------------------------------
+
+    /**
+     * Current sub-phase of the interactive setup flow. {@code null} when the
+     * match is not in {@link MatchState#SETUP}.
+     */
+    private SetupPhase setupPhase;
+
+    /**
+     * Player randomly selected to choose heads or tails at the start of setup.
+     * Set during {@code COIN_FLIP_PENDING}; {@code null} otherwise.
+     */
+    private Player coinFlipChooser;
+
+    /**
+     * Player who won the coin flip and therefore decides who takes the first
+     * turn. Set during {@code CHOOSE_STARTER_PENDING}; {@code null} otherwise.
+     */
+    private Player coinFlipWinner;
 }

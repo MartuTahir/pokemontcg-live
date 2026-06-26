@@ -5,12 +5,14 @@ import { distinctUntilChanged, map } from 'rxjs/operators';
 
 import { MatchStateService } from '../../../core/services/match-state.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
+import { isChatErrorCode } from '../domain/action-rejected';
 import type {
   MatchCard,
   MatchCardInPlay,
   MatchEndReason,
   MatchLogEntry,
   MatchState,
+  SetupPhase,
   TurnPhaseName,
   MatchWinner,
 } from '../domain/match-state';
@@ -53,8 +55,8 @@ export class MatchBoardFacadeService {
     (s) => toSlotView(s.you.active),
     null,
   );
-  readonly myBench$: Observable<PokemonSlotView[]> = this.select(
-    (s) => s.you.bench.map(toSlotViewNonNull),
+  readonly myBench$: Observable<(PokemonSlotView | null)[]> = this.select(
+    (s) => s.you.bench.map(toSlotView),
     [],
   );
   readonly myPrizeCount$: Observable<number> = this.select((s) => s.you.prizes.remaining, 0);
@@ -67,8 +69,8 @@ export class MatchBoardFacadeService {
     (s) => toSlotView(s.opponent.active),
     null,
   );
-  readonly opponentBench$: Observable<PokemonSlotView[]> = this.select(
-    (s) => s.opponent.bench.map(toSlotViewNonNull),
+  readonly opponentBench$: Observable<(PokemonSlotView | null)[]> = this.select(
+    (s) => s.opponent.bench.map(toSlotView),
     [],
   );
   readonly opponentHandCount$: Observable<number> = this.select((s) => s.opponent.handCount, 0);
@@ -78,6 +80,9 @@ export class MatchBoardFacadeService {
     false,
   );
   readonly matchStatus$: Observable<MatchStatus> = this.select<MatchStatus>((s) => s.state, 'WAITING');
+
+  /** Slot propio (1|2) del jugador autenticado — estable durante toda la partida. */
+  readonly youSlot$: Observable<1 | 2> = this.select((s) => s.youSlot, 1 as 1 | 2);
 
   /** `true` una vez que la partida cerró (`FINISHED`). MB-11 gatea el overlay con esto. */
   readonly isMatchFinished$: Observable<boolean> = this.select((s) => s.state === 'FINISHED', false);
@@ -95,7 +100,40 @@ export class MatchBoardFacadeService {
   /** Razón de cierre (`PRIZES`/`KNOCKOUT`/`DECK_OUT`/`SURRENDER`) o `null` si sigue en juego. */
   readonly matchEndReason$: Observable<MatchEndReason> = this.select((s) => s.endReason, null);
 
+  /** Fase del setup interactivo (RF-01a, #349). `null` cuando no está en SETUP. */
+  readonly setupPhase$: Observable<SetupPhase | null> = this.select(
+    (s) => s.setupPhase ?? null,
+    null,
+  );
+
+  /** Slot (1|2) del jugador que elige cara/sello. `null` fuera de COIN_FLIP_PENDING. */
+  readonly coinFlipChooserSlot$: Observable<1 | 2 | null> = this.select(
+    (s) => s.coinFlipChooserSlot ?? null,
+    null,
+  );
+
+  /** Slot (1|2) del ganador del flip. `null` hasta que se resuelva. */
+  readonly coinFlipWinnerSlot$: Observable<1 | 2 | null> = this.select(
+    (s) => s.coinFlipWinnerSlot ?? null,
+    null,
+  );
+
+  /**
+   * `true` cuando el jugador ya confirmó su listo en PLACEMENT_PENDING pero el
+   * rival aún no lo hizo. Permite al tablero mostrar "Esperando al rival...".
+   */
+  readonly setupConfirmed$: Observable<boolean> = this.select(
+    (s) => s.yourSetupConfirmed ?? false,
+    false,
+  );
+
   readonly actionLog$: Observable<ActionLogEntry[]> = this.select((s) => s.log.map(toLogEntry), []);
+
+  /** Estadio compartido en juego, o `null` si no hay ninguno. MB-04b (#335). */
+  readonly sharedStadium$: Observable<PokemonSlotView | null> = this.select(
+    (s) => toSlotView(s.sharedStadium),
+    null,
+  );
 
   /** Username del jugador autenticado, resuelto por el BE desde el roster (#328). */
   readonly myUsername$: Observable<string> = this.select((s) => s.yourUsername, 'Tú');
@@ -122,7 +160,12 @@ export class MatchBoardFacadeService {
     // Entregable 2: cada rechazo del backend dispara un toast de error.
     this.matchState.errors$
       .pipe(takeUntilDestroyed())
-      .subscribe((rejection) => this.toasts.show(rejection.reason, 'error'));
+      .subscribe((rejection) => {
+        if (isChatErrorCode(rejection.errorCode)) {
+          return;
+        }
+        this.toasts.show(rejection.reason, 'error');
+      });
   }
 
   /**
@@ -161,6 +204,7 @@ export function toCardView(card: MatchCard): CardView {
     retreatCost: card.retreatCost,
     evolvesFrom: card.evolvesFrom,
     imageUrl: card.imageUrl || deriveImageUrl(card.id),
+    imageUrlEs: card.imageUrlEs,
     attacks: card.attacks?.map(toAttackView) ?? [],
   };
 }

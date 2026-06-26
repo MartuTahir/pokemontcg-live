@@ -8,12 +8,27 @@ const UNLOCK_KEY_PREFIX = 'pkm_pokedex_unlocked';
 /** localStorage namespace for the per-user "reached the Gym" flag (onboarding). */
 const GYM_VISITED_KEY_PREFIX = 'pkm_gym_visited';
 
+/** Optional action rendered next to a specific dialog block. */
+export interface DialogAction {
+  /** Zero-based index in `DialogPayload.lines` where this action appears. */
+  blockIndex: number;
+  /** Button text shown to the player. */
+  label: string;
+}
+// Scene the player was at when they entered the current match. Read by BootScene
+// to drop them back where they came from on "VOLVER AL MUNDO" instead of always
+// at Pewter (#364). Lives in sessionStorage so a reload mid-match still respects
+// the origin, but it doesn't outlive the browser tab.
+const MATCH_ORIGIN_KEY = 'pkm_match_origin';
+
 /** Payload the scene sends to the UI to render a dialog box (FD-16). */
 export interface DialogPayload {
   /** Who is speaking — an NPC id or display name. */
   speaker: string;
   /** Ordered lines to show, one screen at a time. */
   lines: string[];
+  /** Optional per-block actions. If omitted, the dialog uses the default hint. */
+  actions?: readonly DialogAction[];
   /**
    * Optional callback the UI runs once the last block is dismissed (e.g. the
    * professor passes `() => bridge.unlockPokedex()`). The NPC owns the action;
@@ -246,6 +261,29 @@ export class GameBridge {
   unlockPokedex(): void {
     this._pokedexUnlocked.set(true);
     localStorage.setItem(this.storageKey(), 'true');
+  }
+
+  // --- Match origin --------------------------------------------------------
+
+  /**
+   * Records the overworld scene the player was at when entering a match, so
+   * `BootScene` can spawn them back there on return (#364). Survives a reload
+   * via sessionStorage but is scoped to the browser tab.
+   */
+  setMatchOrigin(target: TeleportTarget): void {
+    sessionStorage.setItem(MATCH_ORIGIN_KEY, target);
+  }
+
+  /**
+   * Reads the recorded match origin and clears it in one shot, so the next
+   * `/overworld` arrival uses it exactly once and unrelated reloads fall back
+   * to the default first scene.
+   */
+  consumeMatchOrigin(): TeleportTarget | null {
+    const value = sessionStorage.getItem(MATCH_ORIGIN_KEY);
+    if (value === null) return null;
+    sessionStorage.removeItem(MATCH_ORIGIN_KEY);
+    return value as TeleportTarget;
   }
 
   /** The Gym scene calls this on first entry; ends the onboarding hints. */

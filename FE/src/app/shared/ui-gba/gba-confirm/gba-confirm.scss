@@ -1,0 +1,52 @@
+// GBA confirm dialog — canoniza el look "1 pregunta + N botones".
+// Geometría heredada del confirm de rendirse (action-panel) y del confirm
+// "Salir sin guardar" del deck-builder: pixel font para el title, font-base
+// para el body, layout centrado dentro del box. El × es ghost-close (sin
+// borde) para no competir con los botones de acción.
+.gba-confirm {
+  position: relative;
+  display: block;
+  width: 100%;
+  // ~30% más chico que el frame natural del <gba-modal> (que ya aplica
+  // scale(1.5)). El confirm tiene poco contenido y se vería sobredimensionado.
+  max-width: 23rem;
+  margin: 0 auto;
+}
+
+.gba-confirm__close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+.gba-confirm__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.gba-confirm__title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: var(--font-sm);
+  font-weight: bold;
+  line-height: 1.2;
+  color: var(--accent-red);
+}
+
+.gba-confirm__body {
+  margin: 0;
+  font-family: var(--font-base);
+  font-size: var(--font-sm);
+  color: var(--box-ink);
+}
+
+.gba-confirm__actions {
+  margin-top: var(--space-3);
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+}

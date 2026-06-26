@@ -48,6 +48,9 @@ import ar.edu.utn.frc.tup.piii.engine.validation.RuleValidator;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryReason;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryResult;
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -178,6 +181,68 @@ class DefaultGameEngineTest {
 
         assertThat(result.valid()).isTrue();
         verify(turnManager).endTurn(state);
+        verify(turnManager).startTurn(state);
+        verify(turnManager).advancePhase(state);
+    }
+
+    @Test
+    void endTurnAction_matchAlreadyFinished_skipsStartTurn() {
+        GameState state = stateWith(inPlay(pokemon("att", 60)), inPlay(pokemon("def", 60)));
+        state.setMatchState(MatchState.FINISHED);
+        PlayerAction action = new ar.edu.utn.frc.tup.piii.engine.action.EndTurnAction(Player.ONE);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        engine.play(state, action);
+
+        verify(turnManager).endTurn(state);
+        verify(turnManager, never()).startTurn(state);
+        verify(turnManager, never()).advancePhase(state);
+    }
+
+    @Test
+    void startTurn_delegatesToTurnManagerAndAdvancesPhase() {
+        GameState state = stateWith(inPlay(pokemon("att", 60)), inPlay(pokemon("def", 60)));
+
+        engine.startTurn(state);
+
+        verify(turnManager).startTurn(state);
+        verify(turnManager).advancePhase(state);
+    }
+
+    @Test
+    void placeBasicAction_movesCardFromHandToBench() {
+        Card basic = Card.builder().id("b1").name("Bulbasaur").type(CardType.POKEMON_BASICO).build();
+        GameState state = stateWith(inPlay(pokemon("att", 60)), inPlay(pokemon("def", 60)));
+        PlayerState ps = state.getPlayers().get(Player.ONE);
+        ps.getHand().add(basic);
+        PlaceBasicAction action = new PlaceBasicAction(Player.ONE, basic, 2);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(ps.getHand()).doesNotContain(basic);
+        assertThat(ps.getBench().get(2)).isNotNull();
+        assertThat(ps.getBench().get(2).getCard()).isSameAs(basic);
+        assertThat(ps.getBench().get(2).isEnteredPlayThisTurn()).isTrue();
+    }
+
+    @Test
+    void attachEnergyAction_attachesToActiveAndSetsFlag() {
+        Card energy = Card.builder().id("e1").name("Fire Energy").type(CardType.ENERGIA_BASICA).build();
+        CardInPlay attacker = inPlay(pokemon("att", 60));
+        GameState state = stateWith(attacker, inPlay(pokemon("def", 60)));
+        PlayerState ps = state.getPlayers().get(Player.ONE);
+        ps.getHand().add(energy);
+        AttachEnergyAction action = new AttachEnergyAction(Player.ONE, energy, BoardPosition.active());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(ps.getHand()).doesNotContain(energy);
+        assertThat(attacker.getAttachedEnergies()).contains(energy);
+        assertThat(ps.isEnergyAttachedThisTurn()).isTrue();
     }
 
     @ParameterizedTest
@@ -198,9 +263,7 @@ class DefaultGameEngineTest {
     private static Stream<PlayerAction> unsupportedActions() {
         Card card = Card.builder().id("c").name("c").build();
         return Stream.of(
-                new PlaceBasicAction(Player.ONE, card),
                 new EvolveAction(Player.ONE, card, BoardPosition.active()),
-                new AttachEnergyAction(Player.ONE, card, BoardPosition.active()),
                 new RetreatAction(Player.ONE, BoardPosition.active(), List.of()),
                 new UseAbilityAction(Player.ONE, BoardPosition.active(), "ability-1"));
     }
