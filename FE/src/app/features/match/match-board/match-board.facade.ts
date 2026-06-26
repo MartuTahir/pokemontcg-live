@@ -167,6 +167,16 @@ export class MatchBoardFacadeService {
 
   readonly actionLog$: Observable<ActionLogEntry[]> = this.select((s) => s.log.map(toLogEntry), []);
 
+  /**
+   * Whether the authenticated player has already retreated their Active this
+   * turn (RF-01b: 1 retreat per turn). Drives the disabled state of the
+   * Retreat button in `ActivePokemonCard` without a backend roundtrip.
+   */
+  readonly myRetreatedThisTurn$: Observable<boolean> = this.select(
+    (s) => s.you.retreatedThisTurn,
+    false,
+  );
+
   /** Estadio compartido en juego, o `null` si no hay ninguno. MB-04b (#335). */
   readonly sharedStadium$: Observable<PokemonSlotView | null> = this.select(
     (s) => toSlotView(s.sharedStadium),
