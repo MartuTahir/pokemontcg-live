@@ -45,6 +45,7 @@ import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
 import { SetupCoinFlip } from './setup-coin-flip/setup-coin-flip';
 import { SetupChooseStarter } from './setup-choose-starter/setup-choose-starter';
 import { MatchPlayerProfile } from './player-profile/player-profile';
+import { HandCard } from './player-hand/hand-card/hand-card';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
 import { PrizesZone } from './prizes-zone/prizes-zone';
 import { MatchChatService } from './match-chat.service';
@@ -84,6 +85,7 @@ import {
     GbaTabs,
     MatchHpBar,
     MatchPlayerProfile,
+    HandCard,
     CardPreview,
     MatchEndOverlay,
     SetupCoinFlip,
@@ -151,6 +153,8 @@ export class MatchBoard {
   private readonly playerHandRef = viewChild<PlayerHand>(PlayerHand);
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.clearPlayedTrainerTimer());
+
     effect((onCleanup) => {
       if (!this.isPlacementPending()) return;
       this.setupSecondsLeft.set(30);
@@ -332,6 +336,9 @@ export class MatchBoard {
 
     const command = buildHandCommand(card, slot);
     if (command === null) return;
+    if (command instanceof PlayTrainerCommand) {
+      this.showPlayedTrainer(card, slot);
+    }
     this.actions.dispatch(command);
   }
 
@@ -357,6 +364,8 @@ export class MatchBoard {
   protected readonly playerPrizesTaken = toSignal(this.facade.myPrizesTaken$, { initialValue: 0 });
   protected readonly opponentPrizesTaken = toSignal(this.facade.opponentPrizesTaken$, { initialValue: 0 });
   protected readonly opponentHandCount = toSignal(this.facade.opponentHandCount$, { initialValue: 0 });
+  protected readonly playerDiscardTop = toSignal(this.facade.myDiscardTop$, { initialValue: null });
+  protected readonly opponentDiscardTop = toSignal(this.facade.opponentDiscardTop$, { initialValue: null });
 
   protected readonly playerPrizeCount = toSignal(this.facade.myPrizeCount$, { initialValue: 6 });
   protected readonly opponentPrizeCount = toSignal(this.facade.opponentPrizeCount$, { initialValue: 6 });
@@ -376,6 +385,17 @@ export class MatchBoard {
     { id: 'chat', label: 'Chat', controls: 'side-panel-chat' },
   ];
   protected readonly activeTab = signal<'registro' | 'chat'>('registro');
+
+  protected readonly playedTrainerCard = signal<CardView | null>(null);
+  protected readonly playedTrainerSlot = signal<SlotId | null>(null);
+  private playedTrainerClearHandle: ReturnType<typeof setTimeout> | null = null;
+
+  protected readonly visiblePlayerDiscardTop = computed(() => {
+    const top = this.playerDiscardTop();
+    const played = this.playedTrainerCard();
+    if (top !== null && played !== null && top.id === played.id) return null;
+    return top;
+  });
 
   protected onTabChange(id: string): void {
     if (id === 'registro' || id === 'chat') {
@@ -429,6 +449,7 @@ export class MatchBoard {
     const card = this.pendingTargetTrainer();
     this.closeTargetModal();
     if (card === null) return;
+    this.showPlayedTrainer(card, 'player-tool');
     this.actions.dispatch(new PlayTrainerCommand(card.id, [target]));
   }
 
@@ -441,6 +462,24 @@ export class MatchBoard {
     this.targetModalCardName.set('');
     this.targetModalTargets.set([]);
     this.pendingTargetTrainer.set(null);
+  }
+
+  private showPlayedTrainer(card: CardView, slot: SlotId): void {
+    this.clearPlayedTrainerTimer();
+    this.playedTrainerCard.set(card);
+    this.playedTrainerSlot.set(slot);
+    this.playedTrainerClearHandle = setTimeout(() => {
+      this.playedTrainerCard.set(null);
+      this.playedTrainerSlot.set(null);
+      this.playedTrainerClearHandle = null;
+    }, PLAYED_TRAINER_VISIBLE_MS);
+  }
+
+  private clearPlayedTrainerTimer(): void {
+    if (this.playedTrainerClearHandle !== null) {
+      clearTimeout(this.playedTrainerClearHandle);
+      this.playedTrainerClearHandle = null;
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -631,6 +670,8 @@ const PLAYER_POKEMON_SLOTS: readonly SlotId[] = [
 ];
 
 const TARGETED_TRAINER_IDS = new Set(['xy1-115', 'xy1-116', 'xy1-128']);
+
+export const PLAYED_TRAINER_VISIBLE_MS = 3000;
 
 function isPokemonEvolution(kind: string): boolean {
   return kind === 'POKEMON_FASE_1' || kind === 'POKEMON_FASE_2' || kind === 'POKEMON_EX';

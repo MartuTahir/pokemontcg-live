@@ -24,7 +24,15 @@
       data-zone="opponent-flank-left"
     >
       <div class="match-board__slot match-board__slot--pile" data-slot="opponent-discard">
-        <gba-slot-empty ariaLabel="Descarte del rival" />
+        @if (opponentDiscardTop(); as card) {
+          <app-hand-card
+            class="match-board__pile-card"
+            data-testid="match-board-opponent-discard-top"
+            [card]="card"
+          />
+        } @else {
+          <gba-slot-empty ariaLabel="Descarte del rival" />
+        }
       </div>
       <div class="match-board__slot match-board__slot--pile" data-slot="opponent-deck">
         <gba-slot-empty ariaLabel="Mazo del rival" />
@@ -191,7 +199,15 @@
           (keydown.enter)="onSlotTapped('player-tool', $event)"
           (keydown.space)="onSlotTapped('player-tool', $event)"
         >
-          <gba-slot-empty ariaLabel="Tu herramienta" />
+          @if (playedTrainerSlot() === 'player-tool' && playedTrainerCard(); as card) {
+            <app-hand-card
+              class="match-board__played-card"
+              data-testid="match-board-played-trainer-card"
+              [card]="card"
+            />
+          } @else {
+            <gba-slot-empty ariaLabel="Tu herramienta" />
+          }
         </div>
       </div>
       @if (isPlacementPending() && setupActiveCardPlaced()) {
@@ -244,7 +260,15 @@
         <gba-slot-empty ariaLabel="Tu mazo" />
       </div>
       <div class="match-board__slot match-board__slot--pile" data-slot="player-discard">
-        <gba-slot-empty ariaLabel="Tu descarte" />
+        @if (visiblePlayerDiscardTop(); as card) {
+          <app-hand-card
+            class="match-board__pile-card"
+            data-testid="match-board-player-discard-top"
+            [card]="card"
+          />
+        } @else {
+          <gba-slot-empty ariaLabel="Tu descarte" />
+        }
       </div>
     </div>
 
@@ -264,7 +288,15 @@
       (keydown.enter)="onSlotTapped('shared-stadium', $event)"
       (keydown.space)="onSlotTapped('shared-stadium', $event)"
     >
-      <app-pokemon-slot [slot]="sharedStadium()" ariaLabel="Estadio compartido" />
+      @if (playedTrainerSlot() === 'shared-stadium' && playedTrainerCard(); as card) {
+        <app-hand-card
+          class="match-board__played-card"
+          data-testid="match-board-played-trainer-card"
+          [card]="card"
+        />
+      } @else {
+        <app-pokemon-slot [slot]="sharedStadium()" ariaLabel="Estadio compartido" />
+      }
     </div>
   </section>
 

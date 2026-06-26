@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 
@@ -19,6 +19,7 @@ import { BOARD_MIDGAME_FIXTURE } from './board.midgame.fixture';
 import type { CardView, PokemonSlotView } from './board.models';
 import {
   MatchBoard,
+  PLAYED_TRAINER_VISIBLE_MS,
   buildHandCommand,
   buildSetupCommand,
   buildTrainerTargetOptions,
@@ -40,6 +41,7 @@ import type { TurnPhaseName } from '../domain/match-state';
  */
 const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   myHand$: of([]),
+  myDiscardTop$: of(null),
   myActivePokemon$: of(null),
   myBench$: of([]),
   myPrizeCount$: of(0),
@@ -47,6 +49,7 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   opponentActivePokemon$: of(null),
   opponentBench$: of([]),
   opponentHandCount$: of(0),
+  opponentDiscardTop$: of(null),
   opponentPrizeCount$: of(6),
   opponentPrizesTaken$: of(0),
   isMyTurn$: of(false),
@@ -101,12 +104,14 @@ function makePokemonSlot(overrides: Partial<PokemonSlotView> = {}): PokemonSlotV
 
 class StubFacade {
   readonly myHand$ = new BehaviorSubject<CardView[]>([]);
+  readonly myDiscardTop$ = new BehaviorSubject<CardView | null>(null);
   readonly isMyTurn$ = new BehaviorSubject<boolean>(true);
   readonly myActivePokemon$ = new BehaviorSubject<PokemonSlotView | null>(null);
   readonly opponentActivePokemon$ = new BehaviorSubject<PokemonSlotView | null>(null);
   readonly myPrizesTaken$ = new BehaviorSubject<number>(0);
   readonly opponentPrizesTaken$ = new BehaviorSubject<number>(0);
   readonly opponentHandCount$ = new BehaviorSubject<number>(0);
+  readonly opponentDiscardTop$ = new BehaviorSubject<CardView | null>(null);
   readonly myPrizeCount$ = new BehaviorSubject<number>(6);
   readonly opponentPrizeCount$ = new BehaviorSubject<number>(6);
   readonly currentTurn$ = new BehaviorSubject<{
@@ -440,6 +445,53 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     const command = actions.dispatch.calls.mostRecent().args[0] as PlayerActionCommand;
     expect(command).toBeInstanceOf(PlayTrainerCommand);
   });
+
+  it('mantiene el Entrenador en el slot 3 segundos antes de limpiarlo', fakeAsync(() => {
+    const card = makeCard({
+      id: 't-potion',
+      name: 'Pocion',
+      kind: 'ENTRENADOR_OBJETO',
+      imageUrl: '',
+    });
+    setHand([card]);
+
+    fixture.componentInstance['onHandDrop']({ card, slot: 'player-tool' });
+    fixture.detectChanges();
+
+    expect(el('match-board-played-trainer-card')).not.toBeNull();
+    expect(slotById('player-tool').textContent).toContain('Pocion');
+
+    tick(PLAYED_TRAINER_VISIBLE_MS - 1);
+    fixture.detectChanges();
+    expect(el('match-board-played-trainer-card')).not.toBeNull();
+
+    tick(1);
+    fixture.detectChanges();
+    expect(el('match-board-played-trainer-card')).toBeNull();
+  }));
+
+  it('muestra el Entrenador en descarte recien cuando termina la pausa visual', fakeAsync(() => {
+    const card = makeCard({
+      id: 't-potion',
+      name: 'Pocion',
+      kind: 'ENTRENADOR_OBJETO',
+      imageUrl: '',
+    });
+    setHand([card]);
+
+    fixture.componentInstance['onHandDrop']({ card, slot: 'player-tool' });
+    facade.myDiscardTop$.next(card);
+    fixture.detectChanges();
+
+    expect(el('match-board-player-discard-top')).toBeNull();
+
+    tick(PLAYED_TRAINER_VISIBLE_MS);
+    fixture.detectChanges();
+    expect(el('match-board-player-discard-top')).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-slot="player-discard"]')?.textContent,
+    ).toContain('Pocion');
+  }));
 
   it('abre el modal de target para un Entrenador que requiere selección', () => {
     const card = makeCard({ id: 'xy1-128', name: 'Super Potion', kind: 'ENTRENADOR_OBJETO' });

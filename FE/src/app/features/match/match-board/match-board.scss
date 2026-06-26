@@ -360,6 +360,13 @@
   aspect-ratio: 5 / 7;
 }
 
+.match-board__played-card,
+.match-board__pile-card {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 // MB-09 (#310) — zona de premios: 3 columnas × 2 filas. El aspect-ratio lo
 // aplica internamente `<app-prizes-zone>` por slot, así que acá solo
 // reservamos el ancho equivalente a una pila × 1.6 y el alto crece libre.

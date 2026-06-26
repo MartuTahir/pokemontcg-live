@@ -51,6 +51,10 @@ export class MatchBoardFacadeService {
     (s) => s.you.hand.map(toCardView),
     [],
   );
+  readonly myDiscardTop$: Observable<CardView | null> = this.select(
+    (s) => toDiscardTop(s.you.discardPile),
+    null,
+  );
   readonly myActivePokemon$: Observable<PokemonSlotView | null> = this.select(
     (s) => toSlotView(s.you.active),
     null,
@@ -74,6 +78,10 @@ export class MatchBoardFacadeService {
     [],
   );
   readonly opponentHandCount$: Observable<number> = this.select((s) => s.opponent.handCount, 0);
+  readonly opponentDiscardTop$: Observable<CardView | null> = this.select(
+    (s) => toDiscardTop(s.opponent.discardPile),
+    null,
+  );
 
   readonly isMyTurn$: Observable<boolean> = this.select(
     (s) => s.currentTurn.player === s.youSlot,
@@ -207,6 +215,11 @@ export function toCardView(card: MatchCard): CardView {
     imageUrlEs: card.imageUrlEs,
     attacks: card.attacks?.map(toAttackView) ?? [],
   };
+}
+
+function toDiscardTop(discardPile: readonly MatchCard[]): CardView | null {
+  const top = discardPile.at(-1);
+  return top ? toCardView(top) : null;
 }
 
 function deriveImageUrl(id: string): string {

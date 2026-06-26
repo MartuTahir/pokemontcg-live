@@ -60,12 +60,14 @@ describe('MatchBoardFacadeService (MB-07)', () => {
 
   it('emite fallbacks mientras no hay frame (state === null)', () => {
     expect(latest(facade.myHand$)).toEqual([]);
+    expect(latest(facade.myDiscardTop$)).toBeNull();
     expect(latest(facade.myActivePokemon$)).toBeNull();
     expect(latest(facade.myBench$)).toEqual([]);
     expect(latest(facade.myPrizeCount$)).toBe(0);
     expect(latest(facade.opponentActivePokemon$)).toBeNull();
     expect(latest(facade.opponentBench$)).toEqual([]);
     expect(latest(facade.opponentHandCount$)).toBe(0);
+    expect(latest(facade.opponentDiscardTop$)).toBeNull();
     expect(latest(facade.isMyTurn$)).toBeFalse();
     expect(latest(facade.matchStatus$)).toBe('WAITING');
     expect(latest(facade.actionLog$)).toEqual([]);
@@ -84,6 +86,9 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     const hand = latest(facade.myHand$);
     expect(hand.length).toBe(BOARD_MIDGAME_FIXTURE.you.hand.length);
     expect(hand[0]).toEqual(toCardView(BOARD_MIDGAME_FIXTURE.you.hand[0]));
+    expect(latest(facade.myDiscardTop$)).toEqual(
+      toCardView(BOARD_MIDGAME_FIXTURE.you.discardPile.at(-1)!),
+    );
 
     const active = latest(facade.myActivePokemon$);
     expect(active).not.toBeNull();
@@ -99,6 +104,9 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     expect(latest(facade.opponentActivePokemon$)!.card.name).toBe('Squirtle');
     expect(latest(facade.opponentBench$).length).toBe(1);
     expect(latest(facade.opponentHandCount$)).toBe(4);
+    expect(latest(facade.opponentDiscardTop$)).toEqual(
+      toCardView(BOARD_MIDGAME_FIXTURE.opponent.discardPile.at(-1)!),
+    );
     expect(latest(facade.matchStatus$)).toBe('ACTIVE');
     expect(latest(facade.actionLog$).length).toBe(1);
     expect(latest(facade.myPrizesTaken$)).toBe(BOARD_MIDGAME_FIXTURE.you.prizes.taken);
