@@ -1,7 +1,18 @@
 <div class="settings-overlay" role="dialog" aria-modal="true" aria-label="Opciones">
   <gba-box variant="modal" class="settings-overlay__panel">
+
     <header class="settings-overlay__head">
-      <h2 class="settings-overlay__title">Opciones</h2>
+      @if (activeSection() !== 'main') {
+        <gba-button
+          variant="standard"
+          class="settings-overlay__back"
+          aria-label="Volver al menú principal"
+          data-testid="back"
+          (pressed)="goBack()"
+        >← Volver</gba-button>
+      } @else {
+        <h2 class="settings-overlay__title">Opciones</h2>
+      }
       <gba-button
         variant="ghost-close"
         aria-label="Cerrar opciones"
@@ -11,25 +22,59 @@
       >×</gba-button>
     </header>
 
-    <section class="settings-overlay__section" aria-label="Controles">
-      <h3 class="settings-overlay__heading">Controles</h3>
-      <app-controls-panel />
-    </section>
+    @if (activeSection() === 'main') {
+      <ul class="settings-overlay__menu" role="menu" aria-label="Secciones de opciones">
+        @for (item of menuItems; track item.id; let i = $index) {
+          <li class="settings-overlay__menu-item" role="none">
+            <button
+              class="settings-overlay__menu-btn"
+              [class.settings-overlay__menu-btn--selected]="selectedIndex() === i"
+              role="menuitem"
+              [attr.data-testid]="'menu-item-' + item.id"
+              (click)="selectAndNavigate(i, item.id)"
+              (mouseenter)="selectedIndex.set(i)"
+            >
+              <span class="settings-overlay__cursor" aria-hidden="true">
+                {{ selectedIndex() === i ? '▶' : '' }}
+              </span>
+              <span class="settings-overlay__item-icon" aria-hidden="true">{{ item.icon }}</span>
+              <span class="settings-overlay__item-label">{{ item.label }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="settings-overlay__subsection">
+        @switch (activeSection()) {
+          @case ('sound') {
+            <h2 class="settings-overlay__subtitle">♪ Sonido</h2>
+            <div class="settings-overlay__row">
+              <span class="settings-overlay__label">Sonido del juego</span>
+              <gba-button
+                [attr.aria-pressed]="sound.enabled()"
+                (pressed)="toggleSound()"
+                data-testid="sound-toggle"
+              >{{ sound.enabled() ? 'Activado' : 'Desactivado' }}</gba-button>
+            </div>
+            <p class="settings-overlay__hint">El control de volumen llegará pronto.</p>
+          }
+          @case ('controls') {
+            <h2 class="settings-overlay__subtitle">✦ Controles</h2>
+            <app-controls-panel />
+          }
+          @case ('account') {
+            <h2 class="settings-overlay__subtitle">★ Cuenta</h2>
+            <p class="settings-overlay__hint">Cambiar usuario y contraseña — próximamente.</p>
+            <gba-button
+              variant="primary"
+              class="settings-overlay__logout"
+              (pressed)="logout()"
+              data-testid="logout"
+            >Cerrar sesión</gba-button>
+          }
+        }
+      </div>
+    }
 
-    <section class="settings-overlay__section settings-overlay__section--row" aria-label="Sonido">
-      <h3 class="settings-overlay__heading">Sonido</h3>
-      <gba-button
-        [attr.aria-pressed]="sound.enabled()"
-        (pressed)="toggleSound()"
-        data-testid="sound-toggle"
-      >{{ sound.enabled() ? 'Activado' : 'Desactivado' }}</gba-button>
-    </section>
-
-    <gba-button
-      variant="primary"
-      class="settings-overlay__logout"
-      (pressed)="logout()"
-      data-testid="logout"
-    >Cerrar sesión</gba-button>
   </gba-box>
 </div>
