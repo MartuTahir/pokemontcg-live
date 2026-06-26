@@ -76,6 +76,12 @@ export class PlayerHand {
   /** Emite cuando el drag termina (drop o cancelación) para apagar los highlights. */
   readonly cardDragEnded = output<void>();
 
+  /** Emite cuando el cursor entra sobre una carta (desktop). Activa highlights de targets. */
+  readonly cardHovered = output<CardView>();
+
+  /** Emite cuando el cursor sale de la carta o la mano pierde foco. Apaga los highlights. */
+  readonly cardHoverEnded = output<void>();
+
   /**
    * Tap móvil: 2do tap sobre un slot válido. El parent resuelve el comando.
    * NO lo emite `PlayerHand` por sí mismo — el host (`MatchBoard`) llama a
@@ -147,6 +153,15 @@ export class PlayerHand {
 
   protected onDragEnded(): void {
     this.cardDragEnded.emit();
+  }
+
+  protected onCardHovered(card: CardView): void {
+    if (this.disabled() || this.pointerMode() === 'coarse') return;
+    this.cardHovered.emit(card);
+  }
+
+  protected onCardHoverEnded(): void {
+    this.cardHoverEnded.emit();
   }
 
   /** Lo llama el host cuando el tap se da fuera de cualquier slot/carta. */
