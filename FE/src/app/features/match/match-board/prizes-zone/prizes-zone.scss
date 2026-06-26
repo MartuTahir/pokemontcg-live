@@ -47,36 +47,12 @@
   box-sizing: border-box;
 }
 
-// Cara boca abajo: degradado azul GBA con un "pip" central que evoca un
-// dorso de carta sin necesitar sprite.
-.prizes-zone__face--back {
-  background: linear-gradient(
-    180deg,
-    var(--board-card-back-top),
-    var(--board-card-back-bottom)
-  );
-  border: 2px solid var(--box-border);
-  box-shadow:
-    inset 0 0 0 1px var(--box-inner-border),
-    0 2px 0 var(--box-shadow-hard);
-}
-
 // Cara vacía (premio reclamado): marco sutil + check dorado para confirmar.
 .prizes-zone__face--empty {
   background: transparent;
   border: 2px dashed var(--ink-faint);
   opacity: 0;
   transform: rotateY(180deg);
-}
-
-.prizes-zone__pip {
-  display: block;
-  width: 38%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--prize-pip-gold);
-  border: 2px solid var(--box-border);
-  box-shadow: inset 0 -2px 0 var(--box-shadow-hard);
 }
 
 .prizes-zone__check {

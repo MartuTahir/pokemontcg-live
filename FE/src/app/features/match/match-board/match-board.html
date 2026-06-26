@@ -35,7 +35,11 @@
         }
       </div>
       <div class="match-board__slot match-board__slot--pile" data-slot="opponent-deck">
-        <gba-slot-empty ariaLabel="Mazo del rival" />
+        @if (opponentDeckCount() > 0) {
+          <gba-card-back data-testid="match-board-opponent-deck-back" />
+        } @else {
+          <gba-slot-empty ariaLabel="Mazo del rival" />
+        }
       </div>
     </div>
 
@@ -269,7 +273,11 @@
       data-zone="player-flank-right"
     >
       <div class="match-board__slot match-board__slot--pile" data-slot="player-deck">
-        <gba-slot-empty ariaLabel="Tu mazo" />
+        @if (playerDeckCount() > 0) {
+          <gba-card-back data-testid="match-board-player-deck-back" />
+        } @else {
+          <gba-slot-empty ariaLabel="Tu mazo" />
+        }
       </div>
       <div class="match-board__slot match-board__slot--pile" data-slot="player-discard">
         @if (visiblePlayerDiscardTop(); as card) {
