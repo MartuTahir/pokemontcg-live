@@ -70,6 +70,8 @@ export interface Card {
   resistanceType?: ElementType;
   retreatCost?: number;
   imageUrl: string;
+  /** Spanish image URL from TCGDex; null when cardNumber is absent. Falls back to imageUrl. */
+  imageUrlEs?: string;
   setCode: string;
   cardNumber?: string;
 }

@@ -43,6 +43,7 @@ public class PokemonTcgCardMapper {
     private static final String SUPERTYPE_POKEMON = "Pokémon";
     private static final String SUPERTYPE_TRAINER = "Trainer";
     private static final String SUPERTYPE_ENERGY = "Energy";
+    private static final String TCGDEX_CDN = "https://assets.tcgdex.net";
 
     /** xy1 never ships more than one weakness/resistance entry; beyond this we persist only the first and warn. */
     private static final int MAX_PERSISTED_TYPE_ENTRIES = 1;
@@ -75,6 +76,7 @@ public class PokemonTcgCardMapper {
                 .resistanceType(firstElementOrWarn(dto.resistances(), "resistances", dto.id()))
                 .retreatCost(dto.convertedRetreatCost())
                 .imageUrl(dto.images() == null ? null : dto.images().large())
+                .imageUrlEs(buildSpanishImageUrl(dto.set().id(), dto.number()))
                 .setCode(dto.set().id())
                 .cardNumber(dto.number())
                 .build();
@@ -216,5 +218,10 @@ public class PokemonTcgCardMapper {
         if (isBlank(value)) {
             throw new IllegalArgumentException(field + " is required");
         }
+    }
+
+    private static String buildSpanishImageUrl(String setCode, String cardNumber) {
+        if (isBlank(setCode) || isBlank(cardNumber)) return null;
+        return TCGDEX_CDN + "/es/xy/" + setCode + "/" + cardNumber + "/high.webp";
     }
 }

@@ -83,6 +83,9 @@ public class CardEntity {
     @Column(name = "image_url", length = 500)
     private String imageUrl;
 
+    @Column(name = "image_url_es", length = 500)
+    private String imageUrlEs;
+
     @Column(name = "set_code", nullable = false, length = 10)
     private String setCode;
 

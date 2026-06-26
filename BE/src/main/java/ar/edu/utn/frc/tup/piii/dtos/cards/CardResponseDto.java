@@ -51,8 +51,12 @@ public class CardResponseDto {
             example = "4", nullable = true)
     private Integer retreatCost;
 
-    @Schema(description = "Card image URL", example = "https://images.pokemontcg.io/xy1/1.png")
+    @Schema(description = "Card image URL (English, pokemontcg.io)", example = "https://images.pokemontcg.io/xy1/1.png")
     private String imageUrl;
+
+    @Schema(description = "Card image URL in Spanish (TCGDex); null if unavailable",
+            example = "https://assets.tcgdex.net/es/xy/xy1/1/high.webp", nullable = true)
+    private String imageUrlEs;
 
     @Schema(description = "Set code this card belongs to", example = "xy1")
     private String setCode;

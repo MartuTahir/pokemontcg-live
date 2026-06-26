@@ -338,6 +338,26 @@ class PokemonTcgCardMapperTest {
         }
     }
 
+    @Nested
+    @DisplayName("Spanish image URL (TCGDex)")
+    class SpanishImageUrl {
+
+        @Test
+        void buildsCorrectTcgDexUrl() {
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-1", List.of("Basic"))
+                    .set(new PokemonTcgSetRefDto("xy1")).number("1").build();
+            assertThat(mapper.toEntity(dto).getImageUrlEs())
+                    .isEqualTo("https://assets.tcgdex.net/es/xy/xy1/1/high.webp");
+        }
+
+        @Test
+        void nullCardNumberProducesNullImageUrlEs() {
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-1", List.of("Basic"))
+                    .number(null).build();
+            assertThat(mapper.toEntity(dto).getImageUrlEs()).isNull();
+        }
+    }
+
     // --- builders -----------------------------------------------------------
 
     private static DtoBuilder pokemonBuilder(String id, List<String> subtypes) {

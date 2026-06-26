@@ -13,8 +13,9 @@
   <div class="card-detail__body">
     <img
       class="card-detail__image"
-      [src]="c.imageUrl"
+      [src]="c.imageUrlEs ?? c.imageUrl"
       [alt]="c.name"
+      (error)="onImageError($event, c.imageUrl)"
       loading="lazy"
     />
 
