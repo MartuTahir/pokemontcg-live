@@ -16,6 +16,7 @@ import ar.edu.utn.frc.tup.piii.decks.validation.DeckRuleViolation;
 import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.LogEntryDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchCreatedResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchChatMessageDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.OpenMatchResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.OpponentViewDto;
@@ -23,7 +24,9 @@ import ar.edu.utn.frc.tup.piii.dtos.matches.PlayerViewDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.SurrenderResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.UserEntity;
 import ar.edu.utn.frc.tup.piii.mappers.DeckMapper;
+import ar.edu.utn.frc.tup.piii.services.MatchChatService;
 import ar.edu.utn.frc.tup.piii.services.MatchService;
+import ar.edu.utn.frc.tup.piii.services.MatchStateNotifier;
 import ar.edu.utn.frc.tup.piii.services.MatchStateService;
 import ar.edu.utn.frc.tup.piii.services.exceptions.CannotJoinOwnMatchException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckInvalidException;
@@ -67,6 +70,12 @@ class MatchControllerTest {
 
     @MockBean
     private MatchStateService matchStateService;
+
+    @MockBean
+    private MatchChatService matchChatService;
+
+    @MockBean
+    private MatchStateNotifier stateNotifier;
 
     @Autowired
     private CurrentUserProvider currentUserProvider;
@@ -301,6 +310,20 @@ class MatchControllerTest {
     }
 
     @Test
+    void getMatchChat_returns200Array() throws Exception {
+        when(matchChatService.getHistory(5L, USER_ID)).thenReturn(List.of(
+                new MatchChatMessageDto(1L, 5L, USER_ID, "Ash", "Hola", java.time.Instant.parse("2026-06-25T15:00:00Z"))));
+
+        mockMvc.perform(get("/api/v1/matches/5/chat"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].seq").value(1))
+                .andExpect(jsonPath("$[0].senderUsername").value("Ash"))
+                .andExpect(jsonPath("$[0].text").value("Hola"));
+
+        verify(matchChatService).getHistory(5L, USER_ID);
+    }
+
+    @Test
     void surrender_returns200_withWinner_andUsesCurrentUser() throws Exception {
         when(matchStateService.surrender(5L, USER_ID)).thenReturn(SurrenderResponseDto.builder()
                 .matchId(5L).state("FINISHED").winner(2).endReason("SURRENDER").build());
@@ -312,6 +335,7 @@ class MatchControllerTest {
                 .andExpect(jsonPath("$.endReason").value("SURRENDER"));
 
         verify(matchStateService).surrender(5L, USER_ID);
+        verify(stateNotifier).broadcastState(5L);
     }
 
     @Test

@@ -159,3 +159,8 @@
   gap: var(--space-4);
   margin-top: auto;
 }
+
+// Card detail view — scrollable content + pinned back button.
+.decks-detail--card {
+  overflow-y: auto;
+}

@@ -80,6 +80,6 @@ describe('PokedexDecksTab (#238)', () => {
     el('edit')!.querySelector('button')!.click();
 
     expect(bridge.closePokedex).toHaveBeenCalled();
-    expect(bridge.openDeckBuilder).toHaveBeenCalledOnceWith(7);
+    expect(bridge.openDeckBuilder).toHaveBeenCalledOnceWith(7, 'pokedex');
   });
 });

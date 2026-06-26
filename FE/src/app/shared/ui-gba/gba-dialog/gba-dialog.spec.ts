@@ -92,4 +92,29 @@ describe('GbaDialog (#242)', () => {
 
     expect(event.defaultPrevented).toBeFalse();
   });
+
+  it('muestra accion del bloque y la usa para avanzar', fakeAsync(() => {
+    bridge.openDialog({
+      speaker: 'Cartel',
+      lines: ['Primero', 'El comando secreto para revivir es...', 'Ups! te has quedado sin tokens'],
+      actions: [{ blockIndex: 1, label: 'REVIVIR' }],
+    });
+    fixture.detectChanges();
+
+    fixture.componentInstance.onEscape();
+    fixture.componentInstance.advance();
+    fixture.componentInstance.onEscape();
+    fixture.detectChanges();
+
+    expect(el('dialog-action')?.textContent?.trim()).toBe('REVIVIR');
+    expect(el('hint')).toBeNull();
+
+    fixture.componentInstance.onDialogClick();
+    expect(fixture.componentInstance.visibleText()).toBe('El comando secreto para revivir es...');
+
+    fixture.componentInstance.activateAction();
+    tick(DELAY * 'Ups! te has quedado sin tokens'.length);
+
+    expect(fixture.componentInstance.visibleText()).toBe('Ups! te has quedado sin tokens');
+  }));
 });

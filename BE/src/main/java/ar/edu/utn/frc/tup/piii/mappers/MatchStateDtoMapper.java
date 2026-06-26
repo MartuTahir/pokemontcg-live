@@ -166,6 +166,7 @@ public class MatchStateDtoMapper {
                 .retreatCost(card.getRetreatCost())
                 .evolvesFrom(card.getEvolvesFrom())
                 .imageUrl(card.getImageUrl())
+                .imageUrlEs(card.getImageUrlEs())
                 .attacks(toAttackDtos(card.getAttacks()))
                 .build();
     }

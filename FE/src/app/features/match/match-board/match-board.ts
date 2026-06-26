@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   HostListener,
   computed,
   effect,
@@ -10,21 +11,25 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 
 import { AttachEnergyCommand } from '../application/commands/attach-energy.command';
+import { EndTurnCommand } from '../application/commands/end-turn.command';
 import { PlaceBasicCommand } from '../application/commands/place-basic.command';
 import { PlayTrainerCommand } from '../application/commands/play-trainer.command';
 import { PlayerActionService } from '../application/player-action.service';
+import { MatchService } from '../../../core/services/match.service';
+import { MatchStateService } from '../../../core/services/match-state.service';
+import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import type { BoardPosition } from '../domain/player-action';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
-import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
 import { GbaStatusBadge } from '../../../shared/ui-gba/gba-status-badge/gba-status-badge';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import type { MatchState } from '../domain/match-state';
 import { MatchActionPanel } from './action-panel/action-panel';
+import { MatchChatPanel } from './chat-panel/match-chat-panel';
 import type { CardView } from './board.models';
 import { CardPreview } from './card-preview/card-preview';
 import { MatchBoardFacadeService } from './match-board.facade';
@@ -36,6 +41,7 @@ import { SetupPlacement } from './setup-placement/setup-placement';
 import { MatchPlayerProfile } from './player-profile/player-profile';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
 import { PrizesZone } from './prizes-zone/prizes-zone';
+import { MatchChatService } from './match-chat.service';
 import {
   activeSlotId,
   benchSlotId,
@@ -65,7 +71,6 @@ import {
     CdkDropListGroup,
     CdkDropList,
     GbaBox,
-    GbaButton,
     GbaSlotEmpty,
     GbaStatusBadge,
     GbaTabs,
@@ -77,6 +82,7 @@ import {
     SetupChooseStarter,
     SetupPlacement,
     MatchActionPanel,
+    MatchChatPanel,
     PlayerHand,
     PrizesZone,
   ],
@@ -87,6 +93,13 @@ import {
 export class MatchBoard {
   private readonly facade = inject(MatchBoardFacadeService);
   private readonly actions = inject(PlayerActionService);
+  private readonly chat = inject(MatchChatService);
+  private readonly matchService = inject(MatchService);
+  private readonly matchState = inject(MatchStateService);
+  private readonly toasts = inject(GbaToastService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly actionsPending = this.actions.pending;
 
   readonly state = input<MatchState | null>(null);
 
@@ -305,6 +318,25 @@ export class MatchBoard {
 
   toggleSidePanel(): void {
     this.sidePanelOpen.update((open) => !open);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Action panel â€” end turn (WS) y surrender (REST). #352.
+  // ---------------------------------------------------------------------------
+
+  protected onEndTurnRequested(): void {
+    this.actions.dispatch(new EndTurnCommand());
+  }
+
+  protected onSurrenderConfirmed(): void {
+    const id = this.matchState.activeMatchId();
+    if (id === null) return;
+    this.matchService
+      .surrender(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: () => this.toasts.show('No se pudo rendir. Intentalo de nuevo.', 'error'),
+      });
   }
 }
 

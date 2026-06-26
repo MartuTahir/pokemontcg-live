@@ -21,7 +21,7 @@ interface BannerCopy {
  * no RxJS, no @Input, no business logic. The only write path is `goToOverworld()`
  * which calls `ws.disconnect()` then navigates away (mirrors `match-end-overlay.ts`).
  *
- * Uses `gba-modal [chromeless]=true` + `gba-box` — same pattern as MB-11.
+ * Uses `gba-modal` + `gba-box` — same pattern as MB-11.
  */
 @Component({
   selector: 'app-match-reconnection-banner',

@@ -16,7 +16,10 @@ describe('GameBridge', () => {
     TestBed.configureTestingModule({});
   });
 
-  afterEach(() => localStorage.clear());
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
 
   it('starts with input enabled and nothing open', () => {
     const b = bridge();
@@ -78,11 +81,53 @@ describe('GameBridge', () => {
     b.openDeckBuilder(7);
     expect(b.deckBuilderOpen()).toBeTrue();
     expect(b.deckBuilderId()).toBe(7);
+    expect(b.deckBuilderReturnTo()).toBeNull();
     expect(b.inputEnabled()).toBeFalse();
 
     b.closeDeckBuilder();
     expect(b.deckBuilderOpen()).toBeFalse();
     expect(b.deckBuilderId()).toBeNull();
+    expect(b.deckBuilderReturnTo()).toBeNull();
+  });
+
+  describe('closeDeckBuilder — returnTo matrix', () => {
+    it('vuelve al overworld cuando returnTo es null (flujo enfermera)', () => {
+      const b = bridge();
+      b.openDeckBuilder(null, null);
+      b.closeDeckBuilder();
+
+      expect(b.deckBuilderOpen()).toBeFalse();
+      expect(b.matchmaking()).toBeNull();
+      expect(b.pokedexOpen()).toBeFalse();
+    });
+
+    it('reabre matchmaking en create cuando returnTo es "matchmaking"', () => {
+      const b = bridge();
+      b.openDeckBuilder(null, 'matchmaking');
+      b.closeDeckBuilder();
+
+      expect(b.deckBuilderOpen()).toBeFalse();
+      expect(b.matchmaking()).toBe('create');
+      expect(b.deckBuilderReturnTo()).toBeNull();
+    });
+
+    it('reabre pokédex en decks cuando returnTo es "pokedex"', () => {
+      const b = bridge();
+      b.openDeckBuilder(5, 'pokedex');
+      b.closeDeckBuilder();
+
+      expect(b.deckBuilderOpen()).toBeFalse();
+      expect(b.pokedexOpen()).toBeTrue();
+      expect(b.pokedexTab()).toBe('decks');
+      expect(b.deckBuilderReturnTo()).toBeNull();
+    });
+
+    it('limpia returnTo después de cerrar', () => {
+      const b = bridge();
+      b.openDeckBuilder(null, 'matchmaking');
+      b.closeDeckBuilder();
+      expect(b.deckBuilderReturnTo()).toBeNull();
+    });
   });
 
   it('queues a teleport request and clears it once consumed', () => {
@@ -153,6 +198,24 @@ describe('GameBridge', () => {
       localStorage.setItem(TOKEN_KEY, tokenFor('2'));
       b.syncOnboardingForCurrentUser();
       expect(b.gymVisited()).toBeFalse();
+    });
+  });
+
+  describe('match origin (#364)', () => {
+    it('returns null when no origin has been recorded', () => {
+      expect(bridge().consumeMatchOrigin()).toBeNull();
+    });
+
+    it('persists the recorded origin in sessionStorage', () => {
+      bridge().setMatchOrigin('gym');
+      expect(sessionStorage.getItem('pkm_match_origin')).toBe('gym');
+    });
+
+    it('consumeMatchOrigin returns the value once and clears it', () => {
+      const b = bridge();
+      b.setMatchOrigin('gym');
+      expect(b.consumeMatchOrigin()).toBe('gym');
+      expect(b.consumeMatchOrigin()).toBeNull();
     });
   });
 

@@ -82,4 +82,35 @@ describe('CardDetail (FD-21)', () => {
 
     expect(el('card-detail')!.textContent).toContain('Pokémon EX');
   });
+
+  it('usa imageUrlEs cuando el backend la provee', () => {
+    build({
+      id: 'xy1-10',
+      name: 'Pansage',
+      type: 'POKEMON_BASICO',
+      hp: 60,
+      imageUrl: 'https://images.pokemontcg.io/xy1/10.png',
+      imageUrlEs: 'https://assets.tcgdex.net/es/xy/xy1/10/high.webp',
+      setCode: 'xy1',
+      cardNumber: '10',
+    });
+
+    const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    expect(img.src).toBe('https://assets.tcgdex.net/es/xy/xy1/10/high.webp');
+  });
+
+  it('cae a imageUrl cuando imageUrlEs es undefined', () => {
+    const fallback = 'https://images.pokemontcg.io/xy1/1.png';
+    build({
+      id: 'xy1-1',
+      name: 'Venusaur-EX',
+      type: 'POKEMON_EX',
+      hp: 180,
+      imageUrl: fallback,
+      setCode: 'xy1',
+    });
+
+    const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    expect(img.src).toBe(fallback);
+  });
 });

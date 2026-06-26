@@ -1,7 +1,6 @@
 <gba-modal
   [open]="true"
   [label]="modalLabel()"
-  [chromeless]="true"
   (closed)="close()"
 >
   @if (view() === 'waiting') {
@@ -62,7 +61,7 @@
         @case ('create') {
           <app-matchmaking-create-view
             (requestCreate)="onCreateConfirm($event)"
-            (requestDeckBuilder)="onCreateOpenBuilder()"
+            (requestDeckBuilder)="onCreateOpenBuilder($event)"
             (back)="close()"
           />
           @if (createError(); as msg) {
@@ -75,7 +74,7 @@
           <app-matchmaking-create-view
             [joinMatchId]="joinTargetId()"
             (requestJoin)="onJoinConfirm($event)"
-            (requestDeckBuilder)="onCreateOpenBuilder()"
+            (requestDeckBuilder)="onCreateOpenBuilder($event)"
             (back)="onJoinBack()"
           />
         }

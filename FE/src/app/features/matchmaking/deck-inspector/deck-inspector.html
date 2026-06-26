@@ -1,10 +1,4 @@
 @if (focusedCard(); as card) {
-  <header class="deck-inspector__header">
-    <h2 class="deck-inspector__title" data-testid="deck-inspector-card-title">
-      {{ card.name }}
-    </h2>
-  </header>
-
   <app-card-detail [card]="card" />
 
   <div class="deck-inspector__footer">

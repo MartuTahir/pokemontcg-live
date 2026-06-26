@@ -52,8 +52,10 @@ export interface MatchCard {
   readonly resistanceType: string | null;
   readonly retreatCost: number | null;
   readonly evolvesFrom: string | null;
-  /** URL del arte de la carta (xy1, pokemontcg.io). El BE garantiza non-null. */
+  /** URL del arte de la carta en inglés (xy1, pokemontcg.io). El BE garantiza non-null. */
   readonly imageUrl: string;
+  /** URL del arte en español (TCGDex); absent si la carta no tiene cardNumber. */
+  readonly imageUrlEs?: string | null;
   readonly attacks: MatchAttack[];
 }
 
