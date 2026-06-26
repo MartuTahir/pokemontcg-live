@@ -30,15 +30,13 @@
       data-zone="opponent-flank-left"
     >
       <div class="match-board__slot match-board__slot--pile" data-slot="opponent-discard">
-        @if (opponentDiscardTop(); as card) {
-          <app-hand-card
-            class="match-board__pile-card"
-            data-testid="match-board-opponent-discard-top"
-            [card]="card"
-          />
-        } @else {
-          <gba-slot-empty ariaLabel="Descarte del rival" />
-        }
+        <app-discard-pile
+          data-testid="match-board-opponent-discard"
+          [topCard]="opponentDiscardTop()"
+          [count]="opponentDiscardPile().length"
+          ariaLabel="Descarte del rival"
+          (pressed)="onOpponentDiscardPressed()"
+        />
       </div>
       <div class="match-board__slot match-board__slot--pile" data-slot="opponent-deck">
         @if (opponentDeckCount() > 0) {
@@ -196,7 +194,10 @@
             [isPlayerOwned]="true"
             [isMyTurn]="isMyTurn()"
             [matchActive]="matchStatus() === 'ACTIVE'"
+            [retreatedThisTurn]="myRetreatedThisTurn()"
+            [bench]="myBench()"
             ariaLabel="Tu Pokémon activo"
+            (retreatBenchSelectRequested)="onRetreatBenchSelectRequested($event)"
           />
           <div
             class="match-board__status-stack"
@@ -286,18 +287,19 @@
         }
       </div>
       <div class="match-board__slot match-board__slot--pile" data-slot="player-discard">
-        @if (visiblePlayerDiscardTop(); as card) {
-          <app-hand-card
-            class="match-board__pile-card"
-            data-testid="match-board-player-discard-top"
-            [card]="card"
-          />
-        } @else {
-          <gba-slot-empty ariaLabel="Tu descarte" />
-        }
+        <app-discard-pile
+          data-testid="match-board-player-discard"
+          [topCard]="visiblePlayerDiscardTop()"
+          [count]="visiblePlayerDiscardCount()"
+          ariaLabel="Tu descarte"
+          (pressed)="onPlayerDiscardPressed()"
+        />
       </div>
     </div>
 
+  </section>
+
+  <div class="match-board__stadium-overlay" aria-hidden="false">
     <div
       class="match-board__stadium-slot match-board__target-slot"
       cdkDropList
@@ -324,19 +326,10 @@
         <app-pokemon-slot [slot]="sharedStadium()" ariaLabel="Estadio compartido" />
       }
     </div>
-  </section>
-
-  <app-action-panel
-    class="match-board__actions"
-    data-testid="match-board-actions"
-    [pending]="actionsPending()"
-    (endTurnRequested)="onEndTurnRequested()"
-    (surrenderConfirmed)="onSurrenderConfirmed()"
-  />
+  </div>
 
   <!-- Toggle del panel — solo visible en tablet/mobile (CSS). En desktop el
        panel está siempre desplegado y este botón se oculta. -->
-  <!-- Toggle del panel — solo visible en tablet/mobile. -->
   <button
     type="button"
     class="match-board__side-toggle"
@@ -408,6 +401,14 @@
     </gba-box>
   </aside>
 
+  <app-action-panel
+    class="match-board__actions"
+    data-testid="match-board-actions"
+    [pending]="actionsPending()"
+    (endTurnRequested)="onEndTurnRequested()"
+    (surrenderConfirmed)="onSurrenderConfirmed()"
+  />
+
   <!-- MB-03: mano real conectada al facade. La pieza encapsula el cdkDropList
        de la fila + el modo tap-to-select. El <app-match-board> cablea los
        eventos a `PlayerActionService` vía `buildHandCommand`. -->
@@ -424,6 +425,8 @@
       (cardTappedOnSlot)="onHandTap($event)"
       (cardDragStarted)="onCardDragStarted($event)"
       (cardDragEnded)="onCardDragEnded()"
+      (cardHovered)="onCardHovered($event)"
+      (cardHoverEnded)="onCardHoverEnded()"
     />
   </section>
 
@@ -440,6 +443,13 @@
     [targets]="targetModalTargets()"
     (targetSelected)="onTargetSelected($event)"
     (cancelled)="onTargetModalCancelled()"
+  />
+
+  <app-discard-preview
+    [open]="discardPreviewOpen()"
+    [pile]="activeDiscardPile()"
+    [ownerLabel]="activeDiscardOwnerLabel()"
+    (closed)="onDiscardPreviewClosed()"
   />
 
   <!-- MB-11 (#308): pantalla de fin de partida. Se auto-activa cuando el facade

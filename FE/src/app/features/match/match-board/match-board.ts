@@ -23,6 +23,7 @@ import { PlaceBenchSetupCommand } from '../application/commands/place-bench-setu
 import { PlaceBasicCommand } from '../application/commands/place-basic.command';
 import { PlayTrainerCommand } from '../application/commands/play-trainer.command';
 import { PromoteCommand } from '../application/commands/promote.command';
+import { RetreatCommand } from '../application/commands/retreat.command';
 import { PlayerActionService } from '../application/player-action.service';
 import { MatchService } from '../../../core/services/match.service';
 import { MatchStateService } from '../../../core/services/match-state.service';
@@ -41,6 +42,8 @@ import { MatchActionPanel } from './action-panel/action-panel';
 import { MatchChatPanel } from './chat-panel/match-chat-panel';
 import type { CardView, PokemonSlotView, TargetOption } from './board.models';
 import { CardPreview } from './card-preview/card-preview';
+import { DiscardPile } from './discard-pile/discard-pile';
+import { DiscardPreview } from './discard-preview/discard-preview';
 import { MatchTargetSelectionModal } from './target-selection-modal/target-selection-modal';
 import { MatchBoardFacadeService } from './match-board.facade';
 import { PokemonSlot } from './pokemon-slot/pokemon-slot';
@@ -94,6 +97,8 @@ import {
     MatchPlayerProfile,
     HandCard,
     CardPreview,
+    DiscardPile,
+    DiscardPreview,
     MatchEndOverlay,
     SetupCoinFlip,
     SetupChooseStarter,
@@ -168,6 +173,26 @@ export class MatchBoard {
 
   protected readonly previewOpen = computed(() => this.previewCard() !== null);
 
+  /** Pila de descarte abierta en el preview (`null` = cerrado). */
+  private readonly _openDiscard = signal<'player' | 'opponent' | null>(null);
+  protected readonly openDiscard = this._openDiscard.asReadonly();
+
+  protected readonly discardPreviewOpen = computed(() => this._openDiscard() !== null);
+
+  protected readonly activeDiscardPile = computed<CardView[]>(() => {
+    const which = this._openDiscard();
+    if (which === 'player') return this.playerDiscardPile();
+    if (which === 'opponent') return this.opponentDiscardPile();
+    return [];
+  });
+
+  protected readonly activeDiscardOwnerLabel = computed<string>(() => {
+    const which = this._openDiscard();
+    if (which === 'player') return this.playerUsername();
+    if (which === 'opponent') return this.opponentUsername();
+    return '';
+  });
+
   private readonly playerHandRef = viewChild<PlayerHand>(PlayerHand);
 
   constructor() {
@@ -200,21 +225,50 @@ export class MatchBoard {
     });
   }
 
+  /** Energy IDs the player selected to pay the retreat cost. Cleared after dispatch or cancel. */
+  private readonly _retreatEnergyIds = signal<string[]>([]);
+
+  /** Bench slot IDs highlighted as valid retreat targets. Empty = not in retreat-bench-select mode. */
+  private readonly _retreatBenchTargets = signal<SlotId[]>([]);
+
   /** Carta que se está arrastrando en este momento; `null` fuera del drag. */
   private readonly _draggingCard = signal<CardView | null>(null);
 
+  /** Carta sobre la que está el cursor (hover desktop); `null` si ninguna. */
+  private readonly _hoveredCard = signal<CardView | null>(null);
+
   protected onCardDragStarted(card: CardView): void {
     this._draggingCard.set(card);
+    this._hoveredCard.set(null);
   }
 
   protected onCardDragEnded(): void {
     this._draggingCard.set(null);
   }
 
+  protected onCardHovered(card: CardView): void {
+    this._hoveredCard.set(card);
+  }
+
+  protected onCardHoverEnded(): void {
+    this._hoveredCard.set(null);
+  }
+
+  /** Carta seleccionada (tap) en la mano; `null` si no hay selección activa. */
+  private readonly _selectedHandCard = computed<CardView | null>(() => {
+    const ref = this.playerHandRef();
+    if (!ref) return null;
+    const selectedId = ref.selectedCardId();
+    if (!selectedId) return null;
+    return this.visibleMyHand().find((c) => c.id === selectedId) ?? null;
+  });
+
   /**
-   * Durante drag usa los slots válidos según fase y tipo de carta. En
-   * PLACEMENT_PENDING solo POKEMON_BASICO puede arrastrarse (activo + banca).
-   * Fuera de drag usa el input externo (modo selección de target para ataques).
+   * Durante drag, hover o tap-select muestra los slots válidos según fase y tipo.
+   * El drag tiene prioridad sobre el hover. En PLACEMENT_PENDING solo POKEMON_BASICO
+   * puede ir al activo o banca. Filtra por estado real del tablero para evoluciones,
+   * energías y básicos. Durante selección de banca para retirada, usa los bench
+   * slots ocupados.
    */
   protected readonly normalizedValidTargets = computed(() => {
     if (this.youNeedsReplacement()) {
@@ -224,15 +278,53 @@ export class MatchBoard {
       return normalizeSlotIds(occupied);
     }
     const dragging = this._draggingCard();
-    if (dragging !== null) {
+    const hovered = this._hoveredCard();
+    const active = dragging ?? hovered;
+    if (active !== null) {
       if (this.isPlacementPending()) {
-        const k = dragging.kind.toUpperCase();
+        const k = active.kind.toUpperCase();
         return normalizeSlotIds(isBasicPokemonKind(k) ? [...PLAYER_POKEMON_SLOTS] : []);
       }
-      return normalizeSlotIds([...validSlotsForCard(dragging.kind)]);
+      if (isPokemonEvolution(active.kind.toUpperCase())) {
+        return normalizeSlotIds(validEvolutionSlots(active, this.myActive(), this.myBench()));
+      }
+      const rawSlots = validSlotsForCard(active.kind);
+      const filtered = filterSlotsByBoardState(
+        active,
+        rawSlots,
+        this.myActive(),
+        this.myBench(),
+      );
+      return normalizeSlotIds([...filtered]);
+    }
+    const selected = this._selectedHandCard();
+    if (selected !== null && isPokemonEvolution(selected.kind.toUpperCase())) {
+      return normalizeSlotIds(validEvolutionSlots(selected, this.myActive(), this.myBench()));
+    }
+    const retreatTargets = this._retreatBenchTargets();
+    if (retreatTargets.length > 0) {
+      return normalizeSlotIds(retreatTargets);
     }
     return normalizeSlotIds(this.validTargets());
   });
+
+  /**
+   * Called by `ActivePokemonCard` when the player has confirmed their energy
+   * selection (or immediately when retreat cost is 0). Activates bench
+   * highlights so the player can pick the incoming Pokémon.
+   */
+  protected onRetreatBenchSelectRequested(energyIds: string[]): void {
+    this._retreatEnergyIds.set(energyIds);
+    const occupiedBenchSlots = this.myBench()
+      .map((slot, i) => (slot !== null ? benchSlotId('player', i as BoardBenchIndex) : null))
+      .filter((id): id is BenchSlotId => id !== null);
+    this._retreatBenchTargets.set(occupiedBenchSlots);
+  }
+
+  private cancelRetreatSelection(): void {
+    this._retreatEnergyIds.set([]);
+    this._retreatBenchTargets.set([]);
+  }
 
   protected readonly targetHighlightsActive = computed(
     () => this.normalizedValidTargets().length > 0,
@@ -281,7 +373,10 @@ export class MatchBoard {
       handled = true;
     }
     this.playerHandRef()?.clearSelection();
-    if (this.targetHighlightsActive()) {
+    if (this._retreatBenchTargets().length > 0) {
+      this.cancelRetreatSelection();
+      handled = true;
+    } else if (this.targetHighlightsActive()) {
       this.cancelTargetSelection();
       handled = true;
     }
@@ -340,6 +435,18 @@ export class MatchBoard {
     this.dispatchFromCard(event.card, event.slot);
   }
 
+  protected onPlayerDiscardPressed(): void {
+    this._openDiscard.set('player');
+  }
+
+  protected onOpponentDiscardPressed(): void {
+    this._openDiscard.set('opponent');
+  }
+
+  protected onDiscardPreviewClosed(): void {
+    this._openDiscard.set(null);
+  }
+
   protected onSlotTapped(slot: SlotId, event: Event): void {
     if (this.youNeedsReplacement()) {
       if (!slot.startsWith('player-bench-')) return;
@@ -349,6 +456,18 @@ export class MatchBoard {
       this.actions.dispatch(new PromoteCommand(index));
       return;
     }
+    if (this._retreatBenchTargets().length > 0 && this.validTargetSet().has(slot)) {
+      event.stopPropagation();
+      const benchIndex = parseBenchIndex(slot);
+      if (benchIndex !== null) {
+        this.actions.dispatch(
+          new RetreatCommand({ slot: 'BENCH', benchIndex }, this._retreatEnergyIds()),
+        );
+        this.cancelRetreatSelection();
+      }
+      return;
+    }
+
     const handRef = this.playerHandRef();
     if (!handRef) return;
     if (handRef.selectedCardId() === null) return;
@@ -396,6 +515,7 @@ export class MatchBoard {
   protected readonly myActive = toSignal(this.facade.myActivePokemon$, { initialValue: null });
   protected readonly opponentActive = toSignal(this.facade.opponentActivePokemon$, { initialValue: null });
   protected readonly myBench = toSignal(this.facade.myBench$, { initialValue: [] as (PokemonSlotView | null)[] });
+  protected readonly myRetreatedThisTurn = toSignal(this.facade.myRetreatedThisTurn$, { initialValue: false });
   protected readonly opponentBench = toSignal(this.facade.opponentBench$, { initialValue: [] as (PokemonSlotView | null)[] });
   protected readonly sharedStadium = toSignal(this.facade.sharedStadium$, { initialValue: null });
   protected readonly youSlot = toSignal(this.facade.youSlot$, { initialValue: 1 as 1 | 2 });
@@ -406,6 +526,8 @@ export class MatchBoard {
   protected readonly opponentHandCount = toSignal(this.facade.opponentHandCount$, { initialValue: 0 });
   protected readonly playerDiscardTop = toSignal(this.facade.myDiscardTop$, { initialValue: null });
   protected readonly opponentDiscardTop = toSignal(this.facade.opponentDiscardTop$, { initialValue: null });
+  protected readonly playerDiscardPile = toSignal(this.facade.myDiscardPile$, { initialValue: [] as CardView[] });
+  protected readonly opponentDiscardPile = toSignal(this.facade.opponentDiscardPile$, { initialValue: [] as CardView[] });
 
   protected readonly playerPrizeCount = toSignal(this.facade.myPrizeCount$, { initialValue: 6 });
   protected readonly opponentPrizeCount = toSignal(this.facade.opponentPrizeCount$, { initialValue: 6 });
@@ -455,6 +577,22 @@ export class MatchBoard {
       return this.previousPlayerDiscardTop();
     }
     return top;
+  });
+
+  /**
+   * Mientras dura la pausa visual #387 (la carta jugada se muestra sobre el
+   * tablero antes de "caer" al descarte), el BE ya incrementó la pila pero
+   * visualmente el top sigue siendo la carta previa. Restamos 1 al contador
+   * para que el badge no se adelante a la animación.
+   */
+  protected readonly visiblePlayerDiscardCount = computed(() => {
+    const real = this.playerDiscardPile().length;
+    const top = this.playerDiscardTop();
+    const played = this.playedTrainerCard();
+    if (top !== null && played !== null && top.id === played.id) {
+      return Math.max(0, real - 1);
+    }
+    return real;
   });
 
   protected onTabChange(id: string): void {
@@ -743,6 +881,31 @@ function trainerTargetInvalidReason(card: CardView, pokemon: PokemonSlotView): s
 }
 
 /**
+ * Slots propios donde una carta de evolución puede jugarse: solo los que tienen
+ * un Pokémon cuyo nombre coincide con `card.evolvesFrom` (case-insensitive) y
+ * que no entró en juego este turno (RF-01b).
+ */
+export function validEvolutionSlots(
+  card: CardView,
+  myActive: PokemonSlotView | null,
+  myBench: readonly (PokemonSlotView | null)[],
+): SlotId[] {
+  const target = card.evolvesFrom?.toLowerCase() ?? null;
+  if (target === null) return [];
+  const result: SlotId[] = [];
+  if (myActive !== null && !myActive.enteredPlayThisTurn && myActive.card.name.toLowerCase() === target) {
+    result.push('player-active');
+  }
+  for (const i of BOARD_BENCH_INDEXES) {
+    const slot = myBench[i];
+    if (slot != null && !slot.enteredPlayThisTurn && slot.card.name.toLowerCase() === target) {
+      result.push(`player-bench-${i}` as SlotId);
+    }
+  }
+  return result;
+}
+
+/**
  * Slots válidos del tablero para una carta según su tipo. Usado para encender
  * los highlights de drop durante el drag y para validar onBoardSlotDrop.
  */
@@ -786,6 +949,70 @@ function isItemTrainer(kind: string): boolean {
   );
 }
 
+/**
+ * Filtra los slots válidos por estado real del tablero para el hover (no drag).
+ * Replica las reglas de juego visibles en el estado para no resaltar slots
+ * donde la carta seguramente NO puede aterrizar:
+ *
+ * - POKEMON_BASICO → banca vacía (o activo vacío durante colocación).
+ * - Evoluciones     → slot cuyo Pokémon en juego matchea `evolvesFrom` Y no
+ *                     entró este turno (`enteredPlayThisTurn === false`).
+ * - Energías        → cualquier slot con un Pokémon presente.
+ * - Entrenadores    → sus slots designados sin filtrado adicional (no hay
+ *                     suficiente info en el estado para refinar más).
+ */
+function filterSlotsByBoardState(
+  card: CardView,
+  slots: readonly SlotId[],
+  myActive: PokemonSlotView | null,
+  myBench: readonly (PokemonSlotView | null)[],
+): readonly SlotId[] {
+  const k = card.kind.toUpperCase();
+
+  if (isPokemonEvolution(k)) {
+    const target = card.evolvesFrom?.toLowerCase() ?? null;
+    if (target === null) return [];
+    return slots.filter((slot) => {
+      const slotView = resolveSlotView(slot, myActive, myBench);
+      return (
+        slotView !== null &&
+        slotView.card.name.toLowerCase() === target &&
+        !slotView.enteredPlayThisTurn
+      );
+    });
+  }
+
+  if (k.startsWith('ENERGIA')) {
+    return slots.filter((slot) => resolveSlotView(slot, myActive, myBench) !== null);
+  }
+
+  if (k === 'POKEMON_BASICO') {
+    return slots.filter((slot) => {
+      if (slot === 'player-active') return myActive === null;
+      if (slot.startsWith('player-bench-')) {
+        const idx = Number.parseInt(slot.slice('player-bench-'.length), 10);
+        return !Number.isNaN(idx) && myBench[idx] == null;
+      }
+      return false;
+    });
+  }
+
+  return slots;
+}
+
+function resolveSlotView(
+  slot: SlotId,
+  myActive: PokemonSlotView | null,
+  myBench: readonly (PokemonSlotView | null)[],
+): PokemonSlotView | null {
+  if (slot === 'player-active') return myActive;
+  if (slot.startsWith('player-bench-')) {
+    const idx = Number.parseInt(slot.slice('player-bench-'.length), 10);
+    return Number.isNaN(idx) ? null : (myBench[idx] ?? null);
+  }
+  return null;
+}
+
 function isPlayerBench(slot: SlotId): boolean {
   return slot.startsWith('player-bench-');
 }
@@ -804,4 +1031,10 @@ function slotToBoardPosition(slot: SlotId): BoardPosition | null {
     return { slot: 'BENCH', benchIndex: index };
   }
   return null;
+}
+
+function parseBenchIndex(slot: SlotId): number | null {
+  if (!isPlayerBench(slot)) return null;
+  const index = Number.parseInt(slot.slice('player-bench-'.length), 10);
+  return Number.isNaN(index) ? null : index;
 }

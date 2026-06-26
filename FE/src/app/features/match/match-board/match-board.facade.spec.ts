@@ -81,6 +81,7 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     expect(latest(facade.sharedStadium$)).toBeNull();
     expect(latest(facade.youNeedsReplacement$)).toBeFalse();
     expect(latest(facade.opponentNeedsReplacement$)).toBeFalse();
+    expect(latest(facade.myRetreatedThisTurn$)).toBeFalse();
   });
 
   it('mapea el frame midgame a los view-models del tablero', () => {
@@ -239,6 +240,25 @@ describe('MatchBoardFacadeService (MB-07)', () => {
       expect(toLogEntry(entry)).toEqual(
         jasmine.objectContaining({ seq: entry.seq, eventType: entry.eventType }),
       );
+    });
+  });
+
+  describe('myRetreatedThisTurn$ (RF-01b)', () => {
+    it('defaults to false when state is null', () => {
+      expect(latest(facade.myRetreatedThisTurn$)).toBeFalse();
+    });
+
+    it('reflects false from the midgame fixture', () => {
+      stateSig.set(BOARD_MIDGAME_FIXTURE);
+      expect(latest(facade.myRetreatedThisTurn$)).toBeFalse();
+    });
+
+    it('reflects true when the player has already retreated this turn', () => {
+      stateSig.set({
+        ...BOARD_MIDGAME_FIXTURE,
+        you: { ...BOARD_MIDGAME_FIXTURE.you, retreatedThisTurn: true },
+      });
+      expect(latest(facade.myRetreatedThisTurn$)).toBeTrue();
     });
   });
 

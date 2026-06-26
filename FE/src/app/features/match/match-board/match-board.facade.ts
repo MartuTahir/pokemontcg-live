@@ -90,6 +90,15 @@ export class MatchBoardFacadeService {
     null,
   );
 
+  readonly myDiscardPile$: Observable<CardView[]> = this.select(
+    (s) => s.you.discardPile.map(toCardView),
+    [],
+  );
+  readonly opponentDiscardPile$: Observable<CardView[]> = this.select(
+    (s) => s.opponent.discardPile.map(toCardView),
+    [],
+  );
+
   readonly isMyTurn$: Observable<boolean> = this.select(
     (s) => s.currentTurn.player === s.youSlot && s.currentTurn.phase !== 'AWAIT_REPLACEMENT',
     false,
@@ -166,6 +175,16 @@ export class MatchBoardFacadeService {
   );
 
   readonly actionLog$: Observable<ActionLogEntry[]> = this.select((s) => s.log.map(toLogEntry), []);
+
+  /**
+   * Whether the authenticated player has already retreated their Active this
+   * turn (RF-01b: 1 retreat per turn). Drives the disabled state of the
+   * Retreat button in `ActivePokemonCard` without a backend roundtrip.
+   */
+  readonly myRetreatedThisTurn$: Observable<boolean> = this.select(
+    (s) => s.you.retreatedThisTurn,
+    false,
+  );
 
   /** Estadio compartido en juego, o `null` si no hay ninguno. MB-04b (#335). */
   readonly sharedStadium$: Observable<PokemonSlotView | null> = this.select(

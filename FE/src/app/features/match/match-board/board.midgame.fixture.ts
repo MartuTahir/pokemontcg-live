@@ -75,6 +75,7 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
     discardPile: [POTION, FIRE_ENERGY],
     prizes: { taken: 2, remaining: 4 },
     needsActiveReplacement: false,
+    retreatedThisTurn: false,
   },
   opponent: {
     active: inPlay(SQUIRTLE),

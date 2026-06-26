@@ -50,6 +50,22 @@
             </li>
           }
         </ul>
+
+        @if (isPlayerOwned()) {
+          <div class="active-card__retreat-zone" data-testid="active-card-retreat-zone">
+            <gba-button
+              class="active-card__retreat-btn"
+              [class.active-card__retreat-btn--disabled]="!canRetreat()"
+              [attr.aria-disabled]="!canRetreat()"
+              data-testid="active-card-retreat-btn"
+              variant="standard"
+              (click)="$event.stopPropagation()"
+              (pressed)="onRetreat()"
+            >
+              Retreat
+            </gba-button>
+          </div>
+        }
       </gba-box>
     </div>
   }

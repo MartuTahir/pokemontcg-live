@@ -26,6 +26,7 @@ import {
   buildSetupCommand,
   buildTrainerTargetOptions,
   requiresTrainerTarget,
+  validEvolutionSlots,
   validSlotsForCard,
 } from './match-board';
 import { PlaceActiveSetupCommand } from '../application/commands/place-active-setup.command';
@@ -53,6 +54,8 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   opponentBench$: of([]),
   opponentHandCount$: of(0),
   opponentDiscardTop$: of(null),
+  myDiscardPile$: of([]),
+  opponentDiscardPile$: of([]),
   opponentPrizeCount$: of(6),
   opponentDeckCount$: of(0),
   opponentPrizesTaken$: of(0),
@@ -75,6 +78,7 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   coinFlipWinnerSlot$: of(null),
   youNeedsReplacement$: of(false),
   opponentNeedsReplacement$: of(false),
+  myRetreatedThisTurn$: of(false),
   leaveMatch: jasmine.createSpy('leaveMatch'),
 };
 
@@ -120,6 +124,8 @@ class StubFacade {
   readonly opponentPrizesTaken$ = new BehaviorSubject<number>(0);
   readonly opponentHandCount$ = new BehaviorSubject<number>(0);
   readonly opponentDiscardTop$ = new BehaviorSubject<CardView | null>(null);
+  readonly myDiscardPile$ = new BehaviorSubject<CardView[]>([]);
+  readonly opponentDiscardPile$ = new BehaviorSubject<CardView[]>([]);
   readonly myPrizeCount$ = new BehaviorSubject<number>(6);
   readonly opponentPrizeCount$ = new BehaviorSubject<number>(6);
   readonly myDeckCount$ = new BehaviorSubject<number>(0);
@@ -147,6 +153,7 @@ class StubFacade {
   readonly coinFlipWinnerSlot$ = of(null);
   readonly youNeedsReplacement$ = new BehaviorSubject<boolean>(false);
   readonly opponentNeedsReplacement$ = new BehaviorSubject<boolean>(false);
+  readonly myRetreatedThisTurn$ = new BehaviorSubject<boolean>(false);
   readonly leaveMatch = jasmine.createSpy('leaveMatch');
 }
 
@@ -336,6 +343,34 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     document.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
     expect(cancelled).toBe(0);
+  });
+
+  it('drag de carta de evolución resalta el slot cuyo pokemon coincide y atenúa los demás', () => {
+    const bulbasaur = makePokemonSlot({ card: makeCard({ name: 'Bulbasaur' }), enteredPlayThisTurn: false });
+    facade.myActivePokemon$.next(bulbasaur);
+    const ivysaur = makeCard({ kind: 'POKEMON_FASE_1', evolvesFrom: 'Bulbasaur' });
+    fixture.detectChanges();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (fixture.componentInstance as any).onCardDragStarted(ivysaur);
+    fixture.detectChanges();
+
+    expect(slotById('player-active').dataset['targetState']).toBe('valid');
+    expect(slotById('player-bench-0').dataset['targetState']).toBe('invalid');
+  });
+
+  it('drag de carta de evolución es case-insensitive al comparar nombres', () => {
+    const weedle = makePokemonSlot({ card: makeCard({ name: 'weedle' }), enteredPlayThisTurn: false });
+    facade.myActivePokemon$.next(weedle);
+    const kakuna = makeCard({ kind: 'POKEMON_FASE_1', evolvesFrom: 'WEEDLE' });
+    fixture.detectChanges();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (fixture.componentInstance as any).onCardDragStarted(kakuna);
+    fixture.detectChanges();
+
+    expect(slotById('player-active').dataset['targetState']).toBe('valid');
+    expect(slotById('player-bench-0').dataset['targetState']).toBe('invalid');
   });
 
   it('emite cancelación con ESC cuando hay selección activa', () => {
@@ -536,14 +571,14 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     fixture.componentInstance['onHandDrop']({ card, slot: 'player-tool' });
     fixture.detectChanges();
 
-    expect(el('match-board-player-discard-top')).not.toBeNull();
+    expect(el('discard-pile-top')).not.toBeNull();
     expect(
       fixture.nativeElement.querySelector('[data-slot="player-discard"]')?.textContent,
     ).toContain('Carta vieja');
 
     tick(PLAYED_TRAINER_VISIBLE_MS);
     fixture.detectChanges();
-    expect(el('match-board-player-discard-top')).not.toBeNull();
+    expect(el('discard-pile-top')).not.toBeNull();
     expect(
       fixture.nativeElement.querySelector('[data-slot="player-discard"]')?.textContent,
     ).toContain('Pocion');
@@ -570,7 +605,7 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
 
     expect(handCardEls().length).toBe(1);
     expect(handCardEls()[0].textContent).toContain('Pocion');
-    expect(el('match-board-player-discard-top')).toBeNull();
+    expect(el('discard-pile-top')).toBeNull();
   }));
 
   it('abre el modal de target para un Entrenador que requiere selección', () => {
@@ -1373,5 +1408,68 @@ describe('MatchBoard — bench replacement (AWAIT_REPLACEMENT / #407)', () => {
     });
 
     expect(fixture.componentInstance['handDisabled']()).toBeTrue();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// validEvolutionSlots — testeable sin componente.
+// ---------------------------------------------------------------------------
+
+describe('validEvolutionSlots', () => {
+  function evoCard(evolvesFrom: string | null): CardView {
+    return makeCard({ kind: 'POKEMON_FASE_1', evolvesFrom });
+  }
+
+  it('devuelve player-active cuando el activo coincide con evolvesFrom y no entró este turno', () => {
+    const active = makePokemonSlot({ card: makeCard({ name: 'Weedle' }), enteredPlayThisTurn: false });
+    const slots = validEvolutionSlots(evoCard('Weedle'), active, []);
+    expect(slots).toContain('player-active');
+  });
+
+  it('devuelve player-bench-N cuando ese slot de banca coincide y está asentado', () => {
+    const bench2 = makePokemonSlot({ card: makeCard({ name: 'Caterpie' }), enteredPlayThisTurn: false });
+    const bench = [null, null, bench2, null, null];
+    const slots = validEvolutionSlots(evoCard('Caterpie'), null, bench);
+    expect(slots).toContain('player-bench-2');
+    expect(slots).not.toContain('player-active');
+  });
+
+  it('excluye un slot cuyo Pokémon entró en juego este turno', () => {
+    const active = makePokemonSlot({ card: makeCard({ name: 'Weedle' }), enteredPlayThisTurn: true });
+    const slots = validEvolutionSlots(evoCard('Weedle'), active, []);
+    expect(slots).not.toContain('player-active');
+  });
+
+  it('excluye slots cuyo Pokémon no coincide con evolvesFrom', () => {
+    const active = makePokemonSlot({ card: makeCard({ name: 'Bulbasaur' }), enteredPlayThisTurn: false });
+    const slots = validEvolutionSlots(evoCard('Weedle'), active, []);
+    expect(slots).not.toContain('player-active');
+  });
+
+  it('devuelve array vacío cuando evolvesFrom es null', () => {
+    const active = makePokemonSlot({ card: makeCard({ name: 'Weedle' }), enteredPlayThisTurn: false });
+    const slots = validEvolutionSlots(evoCard(null), active, []);
+    expect(slots).toEqual([]);
+  });
+
+  it('compara evolvesFrom case-insensitively (WEEDLE vs weedle)', () => {
+    const active = makePokemonSlot({ card: makeCard({ name: 'weedle' }), enteredPlayThisTurn: false });
+    const slots = validEvolutionSlots(evoCard('WEEDLE'), active, []);
+    expect(slots).toContain('player-active');
+  });
+
+  it('devuelve múltiples slots cuando hay varios Pokémon compatibles en banca', () => {
+    const weedle = makePokemonSlot({ card: makeCard({ name: 'Weedle' }), enteredPlayThisTurn: false });
+    const bench = [weedle, null, weedle, null, null];
+    const slots = validEvolutionSlots(evoCard('Weedle'), null, bench);
+    expect(slots).toContain('player-bench-0');
+    expect(slots).toContain('player-bench-2');
+    expect(slots).not.toContain('player-bench-1');
+  });
+
+  it('no incluye slots del rival en ningún caso', () => {
+    const active = makePokemonSlot({ card: makeCard({ name: 'Weedle' }), enteredPlayThisTurn: false });
+    const slots = validEvolutionSlots(evoCard('Weedle'), active, []);
+    expect(slots.every((s) => s.startsWith('player-'))).toBeTrue();
   });
 });

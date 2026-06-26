@@ -106,12 +106,18 @@ describe('ActivePokemonCard', () => {
     isPlayerOwned?: boolean;
     isMyTurn?: boolean;
     matchActive?: boolean;
+    retreatedThisTurn?: boolean;
+    bench?: (PokemonSlotView | null)[];
   }): void {
     if ('slot' in inputs) fixture.componentRef.setInput('slot', inputs.slot);
     if ('isPlayerOwned' in inputs) {
       fixture.componentRef.setInput('isPlayerOwned', inputs.isPlayerOwned);
     }
     if ('isMyTurn' in inputs) fixture.componentRef.setInput('isMyTurn', inputs.isMyTurn);
+    if ('retreatedThisTurn' in inputs) {
+      fixture.componentRef.setInput('retreatedThisTurn', inputs.retreatedThisTurn);
+    }
+    if ('bench' in inputs) fixture.componentRef.setInput('bench', inputs.bench);
     // Por defecto la partida está ACTIVE: la mayoría de los casos prueban juego
     // en curso. Los tests del gate de estado lo pasan explícito en false.
     fixture.componentRef.setInput('matchActive', inputs.matchActive ?? true);
@@ -419,6 +425,95 @@ describe('ActivePokemonCard', () => {
 
     expect(dispatch).not.toHaveBeenCalled();
     expect(show).toHaveBeenCalledWith('Te faltan energías para este ataque', 'warning');
+  });
+
+  // --- retirada — lógica (RF-01b) --------------------------------------------
+
+  it('canRetreat() es false cuando ya retiró este turno', () => {
+    setInputs({
+      slot: makeSlot({ attachedEnergies: [makeEnergy('colorless')] }),
+      isPlayerOwned: true,
+      isMyTurn: true,
+      retreatedThisTurn: true,
+      bench: [makeSlot({})],
+    });
+    expect(component['canRetreat']()).toBeFalse();
+  });
+
+  it('canRetreat() es false sin Pokémon en banca', () => {
+    setInputs({
+      slot: makeSlot({ attachedEnergies: [makeEnergy('colorless')] }),
+      isPlayerOwned: true,
+      isMyTurn: true,
+      retreatedThisTurn: false,
+      bench: [null, null],
+    });
+    expect(component['canRetreat']()).toBeFalse();
+  });
+
+  it('canRetreat() es false sin energías suficientes para el costo', () => {
+    setInputs({
+      slot: makeSlot({ attachedEnergies: [] }),
+      isPlayerOwned: true,
+      isMyTurn: true,
+      retreatedThisTurn: false,
+      bench: [makeSlot({})],
+    });
+    expect(component['canRetreat']()).toBeFalse();
+  });
+
+  it('canRetreat() es true cuando se cumplen todas las condiciones', () => {
+    setInputs({
+      slot: makeSlot({ attachedEnergies: [makeEnergy('colorless')] }),
+      isPlayerOwned: true,
+      isMyTurn: true,
+      retreatedThisTurn: false,
+      bench: [makeSlot({})],
+    });
+    expect(component['canRetreat']()).toBeTrue();
+  });
+
+  it('onRetreat() con costo 0 emite retreatBenchSelectRequested sin energías', () => {
+    const emitted: string[][] = [];
+    fixture.componentInstance.retreatBenchSelectRequested.subscribe((ids) => emitted.push(ids));
+    const zeroSlot: PokemonSlotView = {
+      ...makeSlot({}),
+      card: { ...makeSlot({}).card, retreatCost: 0 },
+    };
+    setInputs({
+      slot: zeroSlot,
+      isPlayerOwned: true,
+      isMyTurn: true,
+      retreatedThisTurn: false,
+      bench: [makeSlot({})],
+    });
+    component['onRetreat']();
+    expect(emitted).toEqual([[]]);
+  });
+
+  it('onRetreat() con costo > 0 emite las últimas N energías automáticamente', () => {
+    const emitted: string[][] = [];
+    fixture.componentInstance.retreatBenchSelectRequested.subscribe((ids) => emitted.push(ids));
+    const e1 = makeEnergy('fire');
+    const e2 = makeEnergy('colorless');
+    const slotWithEnergies: PokemonSlotView = {
+      ...makeSlot({ attachedEnergies: [e1, e2] }),
+      card: { ...makeSlot({}).card, retreatCost: 1 },
+    };
+    setInputs({
+      slot: slotWithEnergies,
+      isPlayerOwned: true,
+      isMyTurn: true,
+      retreatedThisTurn: false,
+      bench: [makeSlot({})],
+    });
+    component['onRetreat']();
+    expect(emitted).toEqual([[e2.id]]);
+  });
+
+  it('disabledRetreatReason() devuelve mensaje cuando ya retiró este turno', () => {
+    setInputs({ retreatedThisTurn: true, isMyTurn: true, bench: [makeSlot({})] });
+    expect(component['disabledRetreatReason']()).toBe('Ya retiraste tu Pokémon este turno');
   });
 
   // --- read-only (rival) -----------------------------------------------------

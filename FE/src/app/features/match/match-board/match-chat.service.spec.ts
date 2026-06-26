@@ -56,6 +56,7 @@ describe('MatchChatService', () => {
         discardPile: [],
         prizes: { taken: 0, remaining: 6 },
         needsActiveReplacement: false,
+        retreatedThisTurn: false,
       },
       opponent: {
         active: null,

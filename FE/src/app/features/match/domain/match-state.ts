@@ -89,6 +89,8 @@ export interface MatchPlayerView {
   readonly discardPile: MatchCard[];
   readonly prizes: MatchPrizes;
   readonly needsActiveReplacement: boolean;
+  /** Whether the player has already retreated their Active this turn (RF-01b: 1 per turn). */
+  readonly retreatedThisTurn: boolean;
 }
 
 /** Vista del oponente: mano oculta, solo `handCount` (RF-05 / RNF-05). */
