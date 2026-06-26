@@ -1,4 +1,3 @@
-import { AsyncPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,7 +14,6 @@ import { PlaceActiveSetupCommand } from '../../application/commands/place-active
 import { PlaceBenchSetupCommand } from '../../application/commands/place-bench-setup.command';
 import { PlayerActionService } from '../../application/player-action.service';
 import { GbaBox } from '../../../../shared/ui-gba/gba-box/gba-box';
-import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
 import { GbaModal } from '../../../../shared/ui-gba/gba-modal/gba-modal';
 import { GbaSlotEmpty } from '../../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
 import type { CardView } from '../board.models';
@@ -34,7 +32,7 @@ const MAX_BENCH_SLOTS = 5;
  */
 @Component({
   selector: 'app-setup-placement',
-  imports: [AsyncPipe, GbaModal, GbaBox, GbaButton, GbaSlotEmpty],
+  imports: [GbaModal, GbaBox, GbaSlotEmpty],
   templateUrl: './setup-placement.html',
   styleUrl: './setup-placement.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

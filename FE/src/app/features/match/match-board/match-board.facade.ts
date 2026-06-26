@@ -55,8 +55,8 @@ export class MatchBoardFacadeService {
     (s) => toSlotView(s.you.active),
     null,
   );
-  readonly myBench$: Observable<PokemonSlotView[]> = this.select(
-    (s) => s.you.bench.map(toSlotViewNonNull),
+  readonly myBench$: Observable<(PokemonSlotView | null)[]> = this.select(
+    (s) => s.you.bench.map(toSlotView),
     [],
   );
   readonly myPrizeCount$: Observable<number> = this.select((s) => s.you.prizes.remaining, 0);
@@ -69,8 +69,8 @@ export class MatchBoardFacadeService {
     (s) => toSlotView(s.opponent.active),
     null,
   );
-  readonly opponentBench$: Observable<PokemonSlotView[]> = this.select(
-    (s) => s.opponent.bench.map(toSlotViewNonNull),
+  readonly opponentBench$: Observable<(PokemonSlotView | null)[]> = this.select(
+    (s) => s.opponent.bench.map(toSlotView),
     [],
   );
   readonly opponentHandCount$: Observable<number> = this.select((s) => s.opponent.handCount, 0);
@@ -116,6 +116,15 @@ export class MatchBoardFacadeService {
   readonly coinFlipWinnerSlot$: Observable<1 | 2 | null> = this.select(
     (s) => s.coinFlipWinnerSlot ?? null,
     null,
+  );
+
+  /**
+   * `true` cuando el jugador ya confirmó su listo en PLACEMENT_PENDING pero el
+   * rival aún no lo hizo. Permite al tablero mostrar "Esperando al rival...".
+   */
+  readonly setupConfirmed$: Observable<boolean> = this.select(
+    (s) => s.yourSetupConfirmed ?? false,
+    false,
   );
 
   readonly actionLog$: Observable<ActionLogEntry[]> = this.select((s) => s.log.map(toLogEntry), []);

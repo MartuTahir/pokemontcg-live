@@ -8,8 +8,8 @@ import type { PlayerActionCommand } from './player-action-command';
 export class PlaceBasicCommand implements PlayerActionCommand {
   readonly action: PlayerActionMessage;
 
-  constructor(cardId: string) {
-    this.action = { type: 'PLACE_BASIC', cardId };
+  constructor(cardId: string, benchIndex: number) {
+    this.action = { type: 'PLACE_BASIC', cardId, benchIndex };
   }
 
   execute(send: (action: PlayerActionMessage) => void): void {

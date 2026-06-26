@@ -20,6 +20,7 @@ export const PLAYER_ACTION_TYPES = [
   'CHOOSE_STARTER',
   'PLACE_ACTIVE_SETUP',
   'PLACE_BENCH_SETUP',
+  'CONFIRM_PLACEMENT',
   // In-game actions
   'PLACE_BASIC',
   'EVOLVE',
@@ -71,10 +72,13 @@ export interface PlaceBenchSetupAction extends BasePlayerAction<'PLACE_BENCH_SET
   readonly benchIndex: number;
 }
 
+export type ConfirmPlacementAction = BasePlayerAction<'CONFIRM_PLACEMENT'>;
+
 // ---- In-game actions ---------------------------------------------------------
 
 export interface PlaceBasicAction extends BasePlayerAction<'PLACE_BASIC'> {
   readonly cardId: string;
+  readonly benchIndex: number;
 }
 
 export interface EvolveAction extends BasePlayerAction<'EVOLVE'> {
@@ -115,6 +119,7 @@ export type PlayerActionMessage =
   | ChooseStarterAction
   | PlaceActiveSetupAction
   | PlaceBenchSetupAction
+  | ConfirmPlacementAction
   | PlaceBasicAction
   | EvolveAction
   | AttachEnergyAction

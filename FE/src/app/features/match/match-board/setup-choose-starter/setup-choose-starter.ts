@@ -50,6 +50,17 @@ export class SetupChooseStarter implements OnInit, OnDestroy {
     ),
   );
 
+  /** Visible para el perdedor del flip mientras el rival decide quién empieza. */
+  protected readonly waiting$ = combineLatest([
+    this.facade.setupPhase$,
+    this.facade.coinFlipWinnerSlot$,
+    this.facade.youSlot$,
+  ]).pipe(
+    map(([phase, winnerSlot, youSlot]) =>
+      phase === 'CHOOSE_STARTER_PENDING' && winnerSlot !== null && winnerSlot !== youSlot,
+    ),
+  );
+
   private countdownHandle: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {

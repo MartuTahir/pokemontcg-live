@@ -84,6 +84,10 @@ describe('MatchStateService', () => {
     log: [],
     winner: null,
     endReason: null,
+    setupPhase: null,
+    coinFlipChooserSlot: null,
+    coinFlipWinnerSlot: null,
+    yourSetupConfirmed: false,
   });
 
   it('connect(): abre el transport y se suscribe a los 3 destinos', () => {

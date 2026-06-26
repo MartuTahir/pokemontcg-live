@@ -51,6 +51,17 @@ export class SetupCoinFlip implements OnInit, OnDestroy {
     ),
   );
 
+  /** Visible para el jugador que espera mientras el rival elige. */
+  protected readonly waiting$ = combineLatest([
+    this.facade.setupPhase$,
+    this.facade.coinFlipChooserSlot$,
+    this.facade.youSlot$,
+  ]).pipe(
+    map(([phase, chooserSlot, youSlot]) =>
+      phase === 'COIN_FLIP_PENDING' && chooserSlot !== null && chooserSlot !== youSlot,
+    ),
+  );
+
   private countdownHandle: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {

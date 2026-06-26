@@ -18,6 +18,13 @@ import {
 describe('player-action — shape tests', () => {
   it('acepta los 8 tipos del enum BE en el orden del sealed', () => {
     expect(PLAYER_ACTION_TYPES).toEqual([
+      // Setup actions (RF-01a, #349)
+      'CHOOSE_SIDE',
+      'CHOOSE_STARTER',
+      'PLACE_ACTIVE_SETUP',
+      'PLACE_BENCH_SETUP',
+      'CONFIRM_PLACEMENT',
+      // In-game actions
       'PLACE_BASIC',
       'EVOLVE',
       'ATTACH_ENERGY',

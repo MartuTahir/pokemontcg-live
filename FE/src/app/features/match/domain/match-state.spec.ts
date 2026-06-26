@@ -68,6 +68,10 @@ describe('match domain — shape tests', () => {
       log: [],
       winner: null,
       endReason: null,
+      setupPhase: null,
+      coinFlipChooserSlot: null,
+      coinFlipWinnerSlot: null,
+      yourSetupConfirmed: false,
     };
 
     expect(sample.matchId).toBe(42);

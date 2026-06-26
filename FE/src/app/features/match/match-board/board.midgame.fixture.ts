@@ -83,6 +83,10 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
     discardPile: [POTION],
     prizes: { taken: 1, remaining: 5 },
   },
+  setupPhase: null,
+  coinFlipChooserSlot: null,
+  coinFlipWinnerSlot: null,
+  yourSetupConfirmed: false,
   sharedStadium: inPlay(CENTRO_POKEMON),
   log: [
     {
