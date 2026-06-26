@@ -95,8 +95,8 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     expect(active).not.toBeNull();
     expect(active!.card.name).toBe('Charmander');
     expect(active!.maxHp).toBe(70);
-    expect(active!.currentHp).toBe(50); // 70 PS - 20 de daño
-    expect(active!.damage).toBe(20);
+    expect(active!.currentHp).toBe(50); // 70 HP - 2 counters * 10 = 20 HP damage
+    expect(active!.damage).toBe(20); // 2 counters * 10
     expect(active!.energyCount).toBe(1);
 
     expect(latest(facade.myBench$).length).toBe(2);

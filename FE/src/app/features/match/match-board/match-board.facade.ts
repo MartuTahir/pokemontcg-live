@@ -290,12 +290,12 @@ export function toSlotView(inPlay: MatchCardInPlay | null): PokemonSlotView | nu
 
 function toSlotViewNonNull(inPlay: MatchCardInPlay): PokemonSlotView {
   const maxHp = inPlay.card.hp;
-  const currentHp = maxHp === null ? null : Math.max(0, maxHp - inPlay.damageCounters);
+  const currentHp = maxHp === null ? null : Math.max(0, maxHp - countersToHp(inPlay.damageCounters));
   return {
     card: toCardView(inPlay.card),
     maxHp,
     currentHp,
-    damage: inPlay.damageCounters,
+    damage: countersToHp(inPlay.damageCounters),
     attachedEnergies: inPlay.attachedEnergies.map(toCardView),
     energyCount: inPlay.attachedEnergies.length,
     attachedTool: inPlay.attachedTool ? toCardView(inPlay.attachedTool) : null,
