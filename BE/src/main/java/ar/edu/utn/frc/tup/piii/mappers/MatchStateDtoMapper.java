@@ -15,6 +15,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.SetupPhase;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchLogEntity;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchStatus;
@@ -71,6 +72,7 @@ public class MatchStateDtoMapper {
                 .coinFlipChooserSlot(slotOrNull(state.getCoinFlipChooser()))
                 .coinFlipWinnerSlot(slotOrNull(state.getCoinFlipWinner()))
                 .yourSetupConfirmed(perspectiveState != null && perspectiveState.isSetupConfirmed())
+                .mulliganBonusAvailable(mulliganBonusAvailable(state, perspective))
                 .currentTurn(toCurrentTurn(state))
                 .you(toPlayerView(perspectiveState))
                 .opponent(toOpponentView(state.getPlayers().get(perspective.opponent())))
@@ -223,6 +225,16 @@ public class MatchStateDtoMapper {
 
     private Integer slotOrNull(Player player) {
         return player == null ? null : slotNumber(player);
+    }
+
+    private Integer mulliganBonusAvailable(GameState state, Player perspective) {
+        if (state.getSetupPhase() == SetupPhase.MULLIGAN_BONUS_PENDING) {
+            int available = state.getSetupMulligans().getOrDefault(perspective.opponent(), 0);
+            return available > 0 && !state.getSetupMulliganBonusChoices().containsKey(perspective)
+                    ? available
+                    : null;
+        }
+        return null;
     }
 
     private String name(Enum<?> value) {

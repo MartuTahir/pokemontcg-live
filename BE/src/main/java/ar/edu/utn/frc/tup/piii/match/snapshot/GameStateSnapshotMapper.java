@@ -46,6 +46,8 @@ public class GameStateSnapshotMapper {
                 .setupPhase(state.getSetupPhase())
                 .coinFlipChooser(state.getCoinFlipChooser())
                 .coinFlipWinner(state.getCoinFlipWinner())
+                .setupMulligans(copyPlayerIntMap(state.getSetupMulligans()))
+                .setupMulliganBonusChoices(copyPlayerIntMap(state.getSetupMulliganBonusChoices()))
                 .build();
     }
 
@@ -63,7 +65,17 @@ public class GameStateSnapshotMapper {
                 .setupPhase(snapshot.getSetupPhase())
                 .coinFlipChooser(snapshot.getCoinFlipChooser())
                 .coinFlipWinner(snapshot.getCoinFlipWinner())
+                .setupMulligans(copyPlayerIntMap(snapshot.getSetupMulligans()))
+                .setupMulliganBonusChoices(copyPlayerIntMap(snapshot.getSetupMulliganBonusChoices()))
                 .build();
+    }
+
+    private static Map<Player, Integer> copyPlayerIntMap(Map<Player, Integer> source) {
+        Map<Player, Integer> copy = new EnumMap<>(Player.class);
+        if (source != null) {
+            copy.putAll(source);
+        }
+        return copy;
     }
 
     private PlayerStateSnapshot toPlayerSnapshot(PlayerState board) {

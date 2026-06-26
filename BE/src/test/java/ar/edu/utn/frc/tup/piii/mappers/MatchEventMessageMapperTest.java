@@ -9,9 +9,11 @@ import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventType;
+import ar.edu.utn.frc.tup.piii.engine.event.MulliganDeclaredEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -57,6 +59,18 @@ class MatchEventMessageMapperTest {
         assertThat(message.type()).isEqualTo("PRIZE_TAKEN");
         assertThat(message.player()).isEqualTo("ONE");
         assertThat(message.prizesRemaining()).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("MulliganDeclared → quién y la mano revelada (ids)")
+    void mulliganDeclared_mapsPlayerAndRevealedHand() {
+        MatchEventMessage message =
+                mapper.toMessage(new MulliganDeclaredEvent(Player.TWO, List.of("xy1-1", "xy1-2")));
+
+        assertThat(message.type()).isEqualTo("MULLIGAN_DECLARED");
+        assertThat(message.player()).isEqualTo("TWO");
+        assertThat(message.revealedHand()).containsExactly("xy1-1", "xy1-2");
+        assertThat(message.cardsDrawn()).isNull();
     }
 
     @Test

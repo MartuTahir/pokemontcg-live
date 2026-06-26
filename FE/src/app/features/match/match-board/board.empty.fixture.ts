@@ -40,6 +40,7 @@ export const BOARD_EMPTY_FIXTURE: MatchState = {
   setupPhase: null,
   coinFlipChooserSlot: null,
   coinFlipWinnerSlot: null,
+  mulliganBonusAvailable: null,
   yourSetupConfirmed: false,
   sharedStadium: null,
   log: [],

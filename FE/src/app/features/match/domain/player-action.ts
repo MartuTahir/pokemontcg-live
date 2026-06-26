@@ -21,6 +21,7 @@ export const PLAYER_ACTION_TYPES = [
   'PLACE_ACTIVE_SETUP',
   'PLACE_BENCH_SETUP',
   'CONFIRM_PLACEMENT',
+  'MULLIGAN_BONUS',
   // In-game actions
   'PLACE_BASIC',
   'EVOLVE',
@@ -74,6 +75,10 @@ export interface PlaceBenchSetupAction extends BasePlayerAction<'PLACE_BENCH_SET
 
 export type ConfirmPlacementAction = BasePlayerAction<'CONFIRM_PLACEMENT'>;
 
+export interface MulliganBonusAction extends BasePlayerAction<'MULLIGAN_BONUS'> {
+  readonly cardsToDraw: number;
+}
+
 // ---- In-game actions ---------------------------------------------------------
 
 export interface PlaceBasicAction extends BasePlayerAction<'PLACE_BASIC'> {
@@ -120,6 +125,7 @@ export type PlayerActionMessage =
   | PlaceActiveSetupAction
   | PlaceBenchSetupAction
   | ConfirmPlacementAction
+  | MulliganBonusAction
   | PlaceBasicAction
   | EvolveAction
   | AttachEnergyAction

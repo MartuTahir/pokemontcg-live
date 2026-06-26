@@ -1,17 +1,19 @@
 import { Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Observable } from 'rxjs';
+import { Observable, combineLatest } from 'rxjs';
 import { distinctUntilChanged, map } from 'rxjs/operators';
 
 import { MatchStateService } from '../../../core/services/match-state.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import { isChatErrorCode } from '../domain/action-rejected';
+import type { MatchEvent, MulliganDeclaredEvent } from '../domain/match-event';
 import type {
   MatchCard,
   MatchCardInPlay,
   MatchEndReason,
   MatchLogEntry,
   MatchState,
+  PlayerSlot,
   SetupPhase,
   TurnPhaseName,
   MatchWinner,
@@ -46,6 +48,9 @@ export class MatchBoardFacadeService {
 
   /** Último `MatchState` recibido como stream (`null` antes del primer frame). */
   private readonly state$: Observable<MatchState | null> = toObservable(this.matchState.state);
+
+  /** Log acumulado de eventos públicos del Observer (#218) como stream. */
+  private readonly events$: Observable<MatchEvent[]> = toObservable(this.matchState.events);
 
   readonly myHand$: Observable<CardView[]> = this.select(
     (s) => s.you.hand.map(toCardView),
@@ -137,6 +142,29 @@ export class MatchBoardFacadeService {
     false,
   );
 
+  readonly mulliganBonusAvailable$: Observable<number | null> = this.select(
+    (s) => s.mulliganBonusAvailable ?? null,
+    null,
+  );
+
+  /**
+   * Mulligans declarados que afectan al viewer (#395): los eventos
+   * `MULLIGAN_DECLARED` cuyo `player` coincide con el slot propio. El overlay
+   * los muestra de a uno (con la mano revelada que volvió al mazo).
+   */
+  readonly myMulligansDeclared$: Observable<MulliganDeclaredEvent[]> = combineLatest([
+    this.events$,
+    this.youSlot$,
+  ]).pipe(
+    map(([events, youSlot]) =>
+      events.filter(
+        (event): event is MulliganDeclaredEvent =>
+          event.type === 'MULLIGAN_DECLARED' && playerToSlot(event.player) === youSlot,
+      ),
+    ),
+    distinctUntilChanged(equalByValue),
+  );
+
   readonly actionLog$: Observable<ActionLogEntry[]> = this.select((s) => s.log.map(toLogEntry), []);
 
   /** Estadio compartido en juego, o `null` si no hay ninguno. MB-04b (#335). */
@@ -213,7 +241,7 @@ export function toCardView(card: MatchCard): CardView {
     resistanceType: card.resistanceType,
     retreatCost: card.retreatCost,
     evolvesFrom: card.evolvesFrom,
-    imageUrl: card.imageUrl || deriveImageUrl(card.id),
+    imageUrl: card.imageUrl || cardImageUrl(card.id),
     imageUrlEs: card.imageUrlEs,
     attacks: card.attacks?.map(toAttackView) ?? [],
   };
@@ -224,7 +252,13 @@ function toDiscardTop(discardPile: readonly MatchCard[]): CardView | null {
   return top ? toCardView(top) : null;
 }
 
-function deriveImageUrl(id: string): string {
+/**
+ * Deriva la URL del arte XY1 (pokemontcg.io) desde el id de carta
+ * (`{set}-{number}` → `https://images.pokemontcg.io/{set}/{number}.png`).
+ * Pura y exportada para reusarse donde solo se tiene el id (p. ej. la mano
+ * revelada del mulligan, #395), no el `CardView` completo.
+ */
+export function cardImageUrl(id: string): string {
   const dashIndex = id.lastIndexOf('-');
   if (dashIndex === -1) return '';
   const set = id.slice(0, dashIndex);
@@ -241,18 +275,27 @@ function toAttackView(attack: MatchCard['attacks'][number]): AttackView {
   };
 }
 
+/**
+ * Converts backend damage counters to HP points.
+ * The backend places one counter per 10 HP of damage dealt (RF-01c/RF-01d),
+ * so the view layer must multiply before displaying or computing remaining HP.
+ */
+export function countersToHp(counters: number): number {
+  return counters * 10;
+}
+
 export function toSlotView(inPlay: MatchCardInPlay | null): PokemonSlotView | null {
   return inPlay ? toSlotViewNonNull(inPlay) : null;
 }
 
 function toSlotViewNonNull(inPlay: MatchCardInPlay): PokemonSlotView {
   const maxHp = inPlay.card.hp;
-  const currentHp = maxHp === null ? null : Math.max(0, maxHp - inPlay.damageCounters);
+  const currentHp = maxHp === null ? null : Math.max(0, maxHp - countersToHp(inPlay.damageCounters));
   return {
     card: toCardView(inPlay.card),
     maxHp,
     currentHp,
-    damage: inPlay.damageCounters,
+    damage: countersToHp(inPlay.damageCounters),
     attachedEnergies: inPlay.attachedEnergies.map(toCardView),
     energyCount: inPlay.attachedEnergies.length,
     attachedTool: inPlay.attachedTool ? toCardView(inPlay.attachedTool) : null,
@@ -284,6 +327,11 @@ export function resolveOutcome(winner: MatchWinner, youSlot: 1 | 2): MatchOutcom
     return 'TIE';
   }
   return winner === youSlot ? 'WIN' : 'LOSE';
+}
+
+/** Convierte el `PlayerSlot` del wire (`'ONE'`/`'TWO'`) al slot numérico (`1`/`2`). */
+function playerToSlot(player: PlayerSlot): 1 | 2 {
+  return player === 'ONE' ? 1 : 2;
 }
 
 /** Igualdad estructural barata para `distinctUntilChanged` (frames pequeños). */

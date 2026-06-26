@@ -1,8 +1,9 @@
-import { ScrollingModule } from '@angular/cdk/scrolling';
+import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ViewChild,
   computed,
   inject,
   input,
@@ -41,6 +42,9 @@ type Category = 'POKEMON' | 'ENTRENADOR' | 'ENERGIA';
 export class CardCatalog {
   private readonly cardService = inject(CardService);
   private readonly destroyRef = inject(DestroyRef);
+
+  @ViewChild(CdkVirtualScrollViewport)
+  private viewport?: CdkVirtualScrollViewport;
 
   // --- Inputs ---
   readonly cols = input<number>(4);
@@ -138,10 +142,12 @@ export class CardCatalog {
       else next.delete(type);
       return next;
     });
+    this.scrollToTop();
   }
 
   protected toggleCategory(cat: Category): void {
     this.selectedCategory.update((curr) => (curr === cat ? null : cat));
+    this.scrollToTop();
   }
 
   protected toggleSort(): void {
@@ -156,6 +162,16 @@ export class CardCatalog {
     this.query.set('');
     this.selectedTypes.set(new Set());
     this.selectedCategory.set(null);
+    this.scrollToTop();
+  }
+
+  protected onQueryInput(value: string): void {
+    this.query.set(value);
+    this.scrollToTop();
+  }
+
+  private scrollToTop(): void {
+    this.viewport?.scrollToIndex(0);
   }
 
   protected focusCard(card: Card): void {

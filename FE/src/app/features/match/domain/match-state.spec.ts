@@ -71,6 +71,7 @@ describe('match domain — shape tests', () => {
       setupPhase: null,
       coinFlipChooserSlot: null,
       coinFlipWinnerSlot: null,
+      mulliganBonusAvailable: null,
       yourSetupConfirmed: false,
     };
 
@@ -114,7 +115,7 @@ describe('match domain — shape tests', () => {
     }
   });
 
-  it('MatchEvent acepta los seis tipos del enum BE', () => {
+  it('MatchEvent acepta los tipos del enum BE usados por el tablero', () => {
     const types: MatchEventType[] = [
       'TURN_STARTED',
       'ATTACK_RESOLVED',
@@ -122,6 +123,14 @@ describe('match domain — shape tests', () => {
       'KNOCKOUT',
       'PRIZE_TAKEN',
       'MATCH_FINISHED',
+      'COIN_FLIP_QUESTION',
+      'COIN_FLIP_RESOLVED',
+      'CHOOSE_STARTER_QUESTION',
+      'SETUP_PLACEMENT_START',
+      'MULLIGAN_DECLARED',
+      'MULLIGAN_BONUS_DRAWN',
+      'MATCH_SETUP_COMPLETED',
+      'SURRENDER',
     ];
     expect(types.every(isMatchEventType)).toBeTrue();
     expect(isMatchEventType('UNKNOWN')).toBeFalse();

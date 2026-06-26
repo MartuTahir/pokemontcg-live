@@ -22,7 +22,7 @@
       class="card-catalog__search"
       placeholder="Buscar por nombre…"
       [value]="query()"
-      (input)="query.set(search.value)"
+      (input)="onQueryInput(search.value)"
       aria-label="Buscar carta por nombre"
       data-testid="search"
     />
