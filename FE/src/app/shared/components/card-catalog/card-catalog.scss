@@ -201,8 +201,12 @@
     flex: 1;
     min-height: 0;
     gap: var(--space-3);
-    overflow-y: auto;
     align-items: stretch;
+
+    app-card-detail {
+      flex: 1;
+      min-height: 0;
+    }
   }
 
   &__card-detail-actions {

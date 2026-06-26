@@ -89,5 +89,7 @@ function toAttack(dto: AttackResponseDto): Attack {
     cost: dto.cost ?? [],
     damage: dto.damage,
     text: dto.text,
+    nameEs: dto.nameEs ?? undefined,
+    textEs: dto.textEs ?? undefined,
   };
 }

@@ -52,6 +52,10 @@ export interface Attack {
   /** Raw printed damage, e.g. "30", "30+", "" for effect-only attacks. */
   damage?: string;
   text?: string;
+  /** Spanish attack name from TCGDex; null when unavailable. */
+  nameEs?: string;
+  /** Spanish effect text from TCGDex; null when unavailable. */
+  textEs?: string;
 }
 
 /** A card definition as served by the backend (immutable; not a runtime instance). */

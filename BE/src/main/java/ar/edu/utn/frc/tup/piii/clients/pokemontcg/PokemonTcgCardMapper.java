@@ -2,6 +2,8 @@ package ar.edu.utn.frc.tup.piii.clients.pokemontcg;
 
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgCardDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgTypeValueDto;
+import ar.edu.utn.frc.tup.piii.clients.tcgdex.TcgDexClient;
+import ar.edu.utn.frc.tup.piii.clients.tcgdex.dto.TcgDexAttackDto;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
@@ -49,6 +51,7 @@ public class PokemonTcgCardMapper {
     private static final int MAX_PERSISTED_TYPE_ENTRIES = 1;
 
     private final ObjectMapper objectMapper;
+    private final TcgDexClient tcgDexClient;
 
     /**
      * @throws IllegalArgumentException if required fields are missing or the
@@ -79,6 +82,7 @@ public class PokemonTcgCardMapper {
                 .imageUrlEs(buildSpanishImageUrl(dto.set().id(), dto.number()))
                 .setCode(dto.set().id())
                 .cardNumber(dto.number())
+                .attacksJsonEs(serializeSpanishAttacks(dto.id()))
                 .build();
     }
 
@@ -223,5 +227,18 @@ public class PokemonTcgCardMapper {
     private static String buildSpanishImageUrl(String setCode, String cardNumber) {
         if (isBlank(setCode) || isBlank(cardNumber)) return null;
         return TCGDEX_CDN + "/es/xy/" + setCode + "/" + cardNumber + "/high.webp";
+    }
+
+    private String serializeSpanishAttacks(String cardId) {
+        List<TcgDexAttackDto> attacks = tcgDexClient.fetchAttacks(cardId);
+        if (attacks.isEmpty()) {
+            return null;
+        }
+        try {
+            return objectMapper.writeValueAsString(attacks);
+        } catch (JsonProcessingException ex) {
+            log.warn("Failed to serialize Spanish attacks for card {}: {}", cardId, ex.getMessage());
+            return null;
+        }
     }
 }

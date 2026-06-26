@@ -5,3 +5,16 @@
   flex: 1;
   min-height: 0;
 }
+
+.storage-detail {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: var(--space-3);
+
+  app-card-detail {
+    flex: 1;
+    min-height: 0;
+  }
+}

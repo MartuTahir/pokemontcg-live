@@ -69,6 +69,10 @@ public class CardEntity {
     @Column(name = "attacks_json", columnDefinition = "TEXT")
     private String attacksJson;
 
+    /** Spanish attack names and effect texts from TCGDex, serialized as JSON; filled by #15. */
+    @Column(name = "attacks_json_es", columnDefinition = "TEXT")
+    private String attacksJsonEs;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "weakness_type", length = 20)
     private ElementType weaknessType;

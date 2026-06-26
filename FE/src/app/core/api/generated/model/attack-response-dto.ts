@@ -29,5 +29,13 @@ export interface AttackResponseDto {
      * Effect text printed on the card; empty when the attack has no extra effect
      */
     text?: string;
+    /**
+     * Attack name in Spanish (TCGDex); null when unavailable
+     */
+    nameEs?: string;
+    /**
+     * Effect text in Spanish (TCGDex); null when unavailable
+     */
+    textEs?: string;
 }
 

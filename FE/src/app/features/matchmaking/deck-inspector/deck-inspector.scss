@@ -3,6 +3,12 @@
   flex-direction: column;
   gap: var(--space-3);
   min-height: 240px;
+  min-width: 0;
+}
+
+app-card-detail {
+  flex: 1;
+  min-height: 0;
 }
 
 .deck-inspector__header {
