@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.engine;
 
 import ar.edu.utn.frc.tup.piii.engine.action.AttachEnergyAction;
 import ar.edu.utn.frc.tup.piii.engine.action.AttackAction;
+import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
 import ar.edu.utn.frc.tup.piii.engine.action.EndTurnAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
@@ -16,11 +17,15 @@ import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.turn.TurnManager;
 import ar.edu.utn.frc.tup.piii.engine.validation.RuleValidator;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryResult;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -75,12 +80,20 @@ public class DefaultGameEngine implements GameEngine {
             case AttackAction attack -> attackProcessor.process(state, attack);
             case PlayTrainerAction trainer -> playTrainer(state, trainer);
             case EndTurnAction endTurnAction -> resolveEndTurn(state);
-            case PlaceBasicAction placeBasic -> unsupported(placeBasic);
+            case PlaceBasicAction placeBasic -> placeBasic(state, placeBasic);
+            case AttachEnergyAction attachEnergy -> attachEnergy(state, attachEnergy);
             case EvolveAction evolve -> unsupported(evolve);
-            case AttachEnergyAction attachEnergy -> unsupported(attachEnergy);
             case UseAbilityAction useAbility -> unsupported(useAbility);
             case RetreatAction retreat -> unsupported(retreat);
         };
+    }
+
+    @Override
+    public void startTurn(GameState state) {
+        turnManager.startTurn(state);
+        if (state.getMatchState() != MatchState.FINISHED) {
+            turnManager.advancePhase(state);
+        }
     }
 
     @Override
@@ -107,7 +120,43 @@ public class DefaultGameEngine implements GameEngine {
 
     private ValidationResult resolveEndTurn(GameState state) {
         endTurn(state);
+        if (state.getMatchState() != MatchState.FINISHED) {
+            startTurn(state);
+        }
         return ValidationResult.ok();
+    }
+
+    private ValidationResult placeBasic(GameState state, PlaceBasicAction action) {
+        PlayerState ps = state.getPlayers().get(action.actor());
+        ps.getHand().remove(action.card());
+        List<CardInPlay> bench = ps.getBench();
+        while (bench.size() <= action.benchIndex()) {
+            bench.add(null);
+        }
+        bench.set(action.benchIndex(), CardInPlay.builder()
+                .card(action.card())
+                .enteredPlayThisTurn(true)
+                .build());
+        return ValidationResult.ok();
+    }
+
+    private ValidationResult attachEnergy(GameState state, AttachEnergyAction action) {
+        PlayerState ps = state.getPlayers().get(action.actor());
+        ps.getHand().remove(action.energyCard());
+        CardInPlay target = resolveTargetSlot(ps, action.target());
+        target.getAttachedEnergies().add(action.energyCard());
+        ps.setEnergyAttachedThisTurn(true);
+        return ValidationResult.ok();
+    }
+
+    private static CardInPlay resolveTargetSlot(PlayerState ps, BoardPosition pos) {
+        return switch (pos.slot()) {
+            case ACTIVE -> ps.getActivePokemon();
+            case BENCH -> {
+                int i = pos.benchIndex();
+                yield (i >= 0 && i < ps.getBench().size()) ? ps.getBench().get(i) : null;
+            }
+        };
     }
 
     private static ValidationResult unsupported(PlayerAction action) {

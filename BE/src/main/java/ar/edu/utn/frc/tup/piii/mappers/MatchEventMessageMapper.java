@@ -2,6 +2,8 @@ package ar.edu.utn.frc.tup.piii.mappers;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.ChooseStarterQuestionEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipQuestionEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
@@ -22,6 +24,12 @@ public class MatchEventMessageMapper {
         MatchEventMessage.MatchEventMessageBuilder message =
                 MatchEventMessage.builder().type(event.type().name());
 
+        if (event instanceof CoinFlipQuestionEvent q) {
+            return message.player(wire(q.chooser())).build();
+        }
+        if (event instanceof ChooseStarterQuestionEvent q) {
+            return message.player(wire(q.winner())).build();
+        }
         if (event instanceof AttackResolvedEvent attack) {
             return message
                     .player(wire(attack.attacker()))

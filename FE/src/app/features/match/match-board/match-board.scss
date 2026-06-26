@@ -375,6 +375,15 @@
   aspect-ratio: 5 / 7;
 }
 
+.match-board__slot-card {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: var(--radius-sm, 4px);
+  pointer-events: none;
+}
+
 .match-board__status-stack {
   position: absolute;
   top: var(--space-1);
@@ -386,6 +395,22 @@
   gap: var(--space-1);
   width: calc(100% - (2 * var(--space-1)));
   pointer-events: none;
+}
+
+.match-board__energy-badge {
+  position: absolute;
+  bottom: var(--space-1);
+  right: var(--space-1);
+  z-index: 6;
+  padding: 1px 4px;
+  border-radius: var(--radius-sm, 4px);
+  background: var(--color-surface-raised, #2a2a3a);
+  color: var(--color-text-primary, #f0f0f0);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.4;
+  pointer-events: none;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 60%);
 }
 
 // ---------------------------------------------------------------------------
@@ -445,6 +470,19 @@
   top: 0;
   left: 100%;
   margin-left: var(--space-2);
+}
+
+.match-board__ready-prompt {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-bottom: var(--space-2);
+  animation: ready-prompt-in 0.2s ease-out both;
+}
+
+@keyframes ready-prompt-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .match-board__bench {

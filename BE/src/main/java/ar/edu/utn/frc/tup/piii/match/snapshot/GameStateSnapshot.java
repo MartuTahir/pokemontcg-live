@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.match.snapshot;
 
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import ar.edu.utn.frc.tup.piii.engine.model.state.SetupPhase;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import java.util.Map;
 import lombok.AllArgsConstructor;
@@ -31,4 +32,9 @@ public class GameStateSnapshot {
     private int turnNumber;
     private Map<Player, PlayerStateSnapshot> players;
     private StadiumSnapshot sharedField;
+
+    // RF-01a interactive setup fields (#349)
+    private SetupPhase setupPhase;
+    private Player coinFlipChooser;
+    private Player coinFlipWinner;
 }

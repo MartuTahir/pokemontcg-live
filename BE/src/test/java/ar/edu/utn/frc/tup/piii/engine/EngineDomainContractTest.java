@@ -84,8 +84,11 @@ class EngineDomainContractTest {
     void matchEventType_declaresObservableEvents_RF06() {
         assertThat(MatchEventType.values())
                 .containsExactlyInAnyOrder(
-                        // RF-01a setup events (#303)
+                        // RF-01a interactive setup events (#349)
+                        MatchEventType.COIN_FLIP_QUESTION,
                         MatchEventType.MULLIGAN_DECLARED, MatchEventType.COIN_FLIP_RESOLVED,
+                        MatchEventType.CHOOSE_STARTER_QUESTION,
+                        MatchEventType.SETUP_PLACEMENT_START,
                         MatchEventType.MATCH_SETUP_COMPLETED,
                         MatchEventType.TURN_STARTED,
                         MatchEventType.ATTACK_RESOLVED, MatchEventType.CONDITION_APPLIED,

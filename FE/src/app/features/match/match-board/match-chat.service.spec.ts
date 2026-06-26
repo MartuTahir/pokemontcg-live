@@ -68,6 +68,10 @@ describe('MatchChatService', () => {
       log: [],
       winner: null,
       endReason: null,
+      setupPhase: null,
+      coinFlipChooserSlot: null,
+      coinFlipWinnerSlot: null,
+      yourSetupConfirmed: false,
     });
     http = jasmine.createSpyObj<HttpClient>('HttpClient', ['get']);
     http.get.and.returnValue(history$.asObservable());

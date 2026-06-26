@@ -12,10 +12,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
+import { CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 
 import { AttachEnergyCommand } from '../application/commands/attach-energy.command';
+import { ConfirmPlacementCommand } from '../application/commands/confirm-placement.command';
 import { EndTurnCommand } from '../application/commands/end-turn.command';
+import { EvolveCommand } from '../application/commands/evolve.command';
+import { PlaceActiveSetupCommand } from '../application/commands/place-active-setup.command';
+import { PlaceBenchSetupCommand } from '../application/commands/place-bench-setup.command';
 import { PlaceBasicCommand } from '../application/commands/place-basic.command';
 import { PlayTrainerCommand } from '../application/commands/play-trainer.command';
 import { PlayerActionService } from '../application/player-action.service';
@@ -24,6 +28,7 @@ import { MatchStateService } from '../../../core/services/match-state.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import type { BoardPosition } from '../domain/player-action';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
+import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
 import { GbaStatusBadge } from '../../../shared/ui-gba/gba-status-badge/gba-status-badge';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
@@ -36,6 +41,8 @@ import { MatchBoardFacadeService } from './match-board.facade';
 import { PokemonSlot } from './pokemon-slot/pokemon-slot';
 import { MatchHpBar } from './hp-bar/hp-bar';
 import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
+import { SetupCoinFlip } from './setup-coin-flip/setup-coin-flip';
+import { SetupChooseStarter } from './setup-choose-starter/setup-choose-starter';
 import { MatchPlayerProfile } from './player-profile/player-profile';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
 import { PrizesZone } from './prizes-zone/prizes-zone';
@@ -46,6 +53,7 @@ import {
   BOARD_BENCH_INDEXES,
   type BoardBenchIndex,
   type BenchSlotId,
+  isSlotId,
   normalizeSlotIds,
   type SlotId,
   type TargetSlotState,
@@ -69,6 +77,7 @@ import {
     CdkDropListGroup,
     CdkDropList,
     GbaBox,
+    GbaButton,
     GbaSlotEmpty,
     GbaStatusBadge,
     GbaTabs,
@@ -76,6 +85,8 @@ import {
     MatchPlayerProfile,
     CardPreview,
     MatchEndOverlay,
+    SetupCoinFlip,
+    SetupChooseStarter,
     MatchActionPanel,
     MatchChatPanel,
     PlayerHand,
@@ -109,10 +120,26 @@ export class MatchBoard {
   });
   protected readonly isMyTurn = toSignal(this.facade.isMyTurn$, { initialValue: false });
 
-  /** `true` mientras hay una acción en vuelo o no es mi turno: bloquea drag/tap. */
-  protected readonly handDisabled = computed(
-    () => this.actions.pending() || !this.isMyTurn(),
-  );
+  protected readonly setupPhase = toSignal(this.facade.setupPhase$, { initialValue: null });
+
+  /** `true` durante PLACEMENT_PENDING: ambos jugadores colocan sus básicos directamente en el tablero. */
+  protected readonly isPlacementPending = computed(() => this.setupPhase() === 'PLACEMENT_PENDING');
+
+  /** Countdown de 30s durante PLACEMENT_PENDING. Se resetea al entrar a la fase. */
+  protected readonly setupSecondsLeft = signal(30);
+
+  /** `true` cuando el jugador ya tiene un activo colocado (derivado del estado del BE). */
+  protected readonly setupActiveCardPlaced = computed(() => this.myActive() !== null);
+
+  /** `true` cuando el jugador ya confirmó su listo pero el rival aún no. */
+  protected readonly setupConfirmed = toSignal(this.facade.setupConfirmed$, { initialValue: false });
+
+  /** `true` mientras hay una acción en vuelo, no es mi turno, O estamos en setup sin placement. */
+  protected readonly handDisabled = computed(() => {
+    if (this.actions.pending()) return true;
+    if (this.isPlacementPending()) return false;
+    return !this.isMyTurn();
+  });
 
   /** Carta cuyo preview ampliado está abierto. `null` cierra el overlay. */
   protected readonly previewCard = signal<CardView | null>(null);
@@ -122,9 +149,15 @@ export class MatchBoard {
   private readonly playerHandRef = viewChild<PlayerHand>(PlayerHand);
 
   constructor() {
-    // Si el facade cambia de mano (acción aplicada, nuevo frame), la selección
-    // anterior puede quedar colgada. Limpiamos cuando el id seleccionado deja
-    // de estar en mano para no quedar despachando contra cartas viejas.
+    effect((onCleanup) => {
+      if (!this.isPlacementPending()) return;
+      this.setupSecondsLeft.set(30);
+      const handle = setInterval(() => {
+        this.setupSecondsLeft.update((s) => Math.max(0, s - 1));
+      }, 1000);
+      onCleanup(() => clearInterval(handle));
+    });
+
     effect(() => {
       const ref = this.playerHandRef();
       if (!ref) return;
@@ -135,9 +168,33 @@ export class MatchBoard {
     });
   }
 
-  protected readonly normalizedValidTargets = computed(() =>
-    normalizeSlotIds(this.validTargets()),
-  );
+  /** Carta que se está arrastrando en este momento; `null` fuera del drag. */
+  private readonly _draggingCard = signal<CardView | null>(null);
+
+  protected onCardDragStarted(card: CardView): void {
+    this._draggingCard.set(card);
+  }
+
+  protected onCardDragEnded(): void {
+    this._draggingCard.set(null);
+  }
+
+  /**
+   * Durante drag usa los slots válidos según fase y tipo de carta. En
+   * PLACEMENT_PENDING solo POKEMON_BASICO puede arrastrarse (activo + banca).
+   * Fuera de drag usa el input externo (modo selección de target para ataques).
+   */
+  protected readonly normalizedValidTargets = computed(() => {
+    const dragging = this._draggingCard();
+    if (dragging !== null) {
+      if (this.isPlacementPending()) {
+        const k = dragging.kind.toUpperCase();
+        return normalizeSlotIds(k === 'POKEMON_BASICO' ? [...PLAYER_POKEMON_SLOTS] : []);
+      }
+      return normalizeSlotIds([...validSlotsForCard(dragging.kind)]);
+    }
+    return normalizeSlotIds(this.validTargets());
+  });
 
   protected readonly targetHighlightsActive = computed(
     () => this.normalizedValidTargets().length > 0,
@@ -229,6 +286,19 @@ export class MatchBoard {
     this.dispatchFromCard(event.card, event.slot);
   }
 
+  /**
+   * Drop CDK sobre un slot del tablero. Lee la carta del `item.data` del CDK
+   * y el slot del `data-slot` del elemento destino.
+   */
+  protected onBoardSlotDrop(event: CdkDragDrop<unknown>): void {
+    this._draggingCard.set(null);
+    const card = event.item.data as CardView | undefined;
+    if (!card) return;
+    const slotAttr = event.container.element.nativeElement.dataset['slot'];
+    if (!slotAttr || !isSlotId(slotAttr)) return;
+    this.dispatchFromCard(card, slotAttr);
+  }
+
   protected onHandTap(event: HandDropEvent): void {
     this.previewCard.set(null);
     this.dispatchFromCard(event.card, event.slot);
@@ -247,14 +317,20 @@ export class MatchBoard {
   }
 
   /**
-   * Traduce (CardView, SlotId) → ConcreteCommand y despacha. Conoce solo el
-   * subset de acciones que se disparan desde la mano (PLACE_BASIC,
-   * ATTACH_ENERGY, PLAY_TRAINER). Evolve y abilities aterrizan en MB-04+.
+   * Traduce (CardView, SlotId) → ConcreteCommand y despacha. Durante
+   * PLACEMENT_PENDING rutea a los comandos de setup; en partida activa usa los
+   * comandos de juego normales.
    */
   private dispatchFromCard(card: CardView, slot: SlotId): void {
-    const command = buildHandCommand(card, slot);
+    const command = this.isPlacementPending()
+      ? buildSetupCommand(card, slot)
+      : buildHandCommand(card, slot);
     if (command === null) return;
     this.actions.dispatch(command);
+  }
+
+  protected onConfirmPlacement(): void {
+    this.actions.dispatch(new ConfirmPlacementCommand());
   }
 
   // ---------------------------------------------------------------------------
@@ -266,8 +342,8 @@ export class MatchBoard {
 
   protected readonly myActive = toSignal(this.facade.myActivePokemon$, { initialValue: null });
   protected readonly opponentActive = toSignal(this.facade.opponentActivePokemon$, { initialValue: null });
-  protected readonly myBench = toSignal(this.facade.myBench$, { initialValue: [] as PokemonSlotView[] });
-  protected readonly opponentBench = toSignal(this.facade.opponentBench$, { initialValue: [] as PokemonSlotView[] });
+  protected readonly myBench = toSignal(this.facade.myBench$, { initialValue: [] as (PokemonSlotView | null)[] });
+  protected readonly opponentBench = toSignal(this.facade.opponentBench$, { initialValue: [] as (PokemonSlotView | null)[] });
   protected readonly sharedStadium = toSignal(this.facade.sharedStadium$, { initialValue: null });
   private readonly currentTurnData = toSignal(this.facade.currentTurn$, { initialValue: null });
 
@@ -342,6 +418,24 @@ export class MatchBoard {
 }
 
 /**
+ * Traducción pura `(card, slot)` → comando de setup. Solo válido durante
+ * PLACEMENT_PENDING. Acepta únicamente POKEMON_BASICO hacia activo o banca.
+ */
+export function buildSetupCommand(
+  card: CardView,
+  slot: SlotId,
+): PlaceActiveSetupCommand | PlaceBenchSetupCommand | null {
+  if (card.kind.toUpperCase() !== 'POKEMON_BASICO') return null;
+  if (slot === 'player-active') return new PlaceActiveSetupCommand(card.id);
+  if (isPlayerBench(slot)) {
+    const index = Number.parseInt(slot.slice('player-bench-'.length), 10);
+    if (Number.isNaN(index)) return null;
+    return new PlaceBenchSetupCommand(card.id, index);
+  }
+  return null;
+}
+
+/**
  * Traducción pura `(card, slot)` → `PlayerActionCommand`. Vive afuera de la
  * clase para poder testearla sin instanciar el componente.
  *
@@ -360,13 +454,22 @@ export function buildHandCommand(
   slot: SlotId,
 ):
   | PlaceBasicCommand
+  | EvolveCommand
   | AttachEnergyCommand
   | PlayTrainerCommand
   | null {
   const kind = card.kind.toUpperCase();
 
-  if (kind === 'POKEMON_BASICO' && isPlayerOwnPokemonSlot(slot)) {
-    return new PlaceBasicCommand(card.id);
+  if (kind === 'POKEMON_BASICO' && isPlayerBench(slot)) {
+    const index = Number.parseInt(slot.slice('player-bench-'.length), 10);
+    if (Number.isNaN(index)) return null;
+    return new PlaceBasicCommand(card.id, index);
+  }
+
+  if (isPokemonEvolution(kind) && isPlayerOwnPokemonSlot(slot)) {
+    const position = slotToBoardPosition(slot);
+    if (position === null) return null;
+    return new EvolveCommand(card.id, position);
   }
 
   if (kind.startsWith('ENERGIA') && isPlayerOwnPokemonSlot(slot)) {
@@ -375,11 +478,50 @@ export function buildHandCommand(
     return new AttachEnergyCommand(card.id, position);
   }
 
-  if (kind.startsWith('ENTRENADOR')) {
+  if (kind === 'ENTRENADOR_ESTADIO' && slot === 'shared-stadium') {
+    return new PlayTrainerCommand(card.id, []);
+  }
+
+  if (isItemTrainer(kind) && slot === 'player-tool') {
     return new PlayTrainerCommand(card.id, []);
   }
 
   return null;
+}
+
+/**
+ * Slots válidos del tablero para una carta según su tipo. Usado para encender
+ * los highlights de drop durante el drag y para validar onBoardSlotDrop.
+ */
+export function validSlotsForCard(kind: string): readonly SlotId[] {
+  const k = kind.toUpperCase();
+  if (k === 'POKEMON_BASICO' || isPokemonEvolution(k) || k.startsWith('ENERGIA')) {
+    return PLAYER_POKEMON_SLOTS;
+  }
+  if (k === 'ENTRENADOR_ESTADIO') return ['shared-stadium'];
+  if (isItemTrainer(k)) return ['player-tool'];
+  return [];
+}
+
+const PLAYER_POKEMON_SLOTS: readonly SlotId[] = [
+  'player-active',
+  'player-bench-0',
+  'player-bench-1',
+  'player-bench-2',
+  'player-bench-3',
+  'player-bench-4',
+];
+
+function isPokemonEvolution(kind: string): boolean {
+  return kind === 'POKEMON_FASE_1' || kind === 'POKEMON_FASE_2' || kind === 'POKEMON_EX';
+}
+
+function isItemTrainer(kind: string): boolean {
+  return (
+    kind === 'ENTRENADOR_OBJETO' ||
+    kind === 'ENTRENADOR_PARTIDARIO' ||
+    kind === 'ENTRENADOR_HERRAMIENTA'
+  );
 }
 
 function isPlayerBench(slot: SlotId): boolean {

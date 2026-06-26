@@ -108,14 +108,10 @@ public class MatchServiceImpl implements MatchService {
         match.setStartedAt(java.time.LocalDateTime.now());
         matchRepository.save(match);
 
-        // RF-01a (#303): shuffle, mulligan, auto-placement, prizes and coin flip,
-        // leaving the engine GameState ACTIVE on turn 1. Runs in this same
-        // transaction; the brief SETUP status is never observed by other requests.
-        setupService.run(match.getId());
-
-        // Setup done → the match lifecycle is ACTIVE (source of truth for the DTO).
-        match.setStatus(MatchStatus.ACTIVE);
-        matchRepository.save(match);
+        // RF-01a (#349): start the interactive coin-flip flow. The match stays in
+        // SETUP status until both players place their Active Pokémon; the
+        // SETUP → ACTIVE transition is handled by MatchSetupActionService.
+        setupService.startCoinFlip(match.getId());
 
         return JoinMatchResponseDto.builder().matchId(match.getId()).build();
     }

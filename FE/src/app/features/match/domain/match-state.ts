@@ -23,6 +23,9 @@ export type MatchEndReason = 'PRIZES' | 'KNOCKOUT' | 'DECK_OUT' | 'SURRENDER' | 
 /** Estado de alto nivel del match (engine `MatchStatus` enum). */
 export type MatchStatusName = 'WAITING' | 'SETUP' | 'ACTIVE' | 'FINISHED';
 
+/** Fase del flujo interactivo de setup (RF-01a, #349). `null` fuera del setup. */
+export type SetupPhase = 'COIN_FLIP_PENDING' | 'CHOOSE_STARTER_PENDING' | 'PLACEMENT_PENDING';
+
 /** Fase del turno (engine `TurnPhase` enum). */
 export type TurnPhaseName =
   | 'DRAW'
@@ -75,7 +78,8 @@ export interface MatchPrizes {
 /** Vista propia (`you`): mano completa visible (RF-05). */
 export interface MatchPlayerView {
   readonly active: MatchCardInPlay | null;
-  readonly bench: MatchCardInPlay[];
+  /** Banca sparse: cada índice corresponde al slot físico (0–4); `null` = slot vacío. */
+  readonly bench: (MatchCardInPlay | null)[];
   readonly hand: MatchCard[];
   readonly deckCount: number;
   readonly discardPile: MatchCard[];
@@ -85,7 +89,8 @@ export interface MatchPlayerView {
 /** Vista del oponente: mano oculta, solo `handCount` (RF-05 / RNF-05). */
 export interface MatchOpponentView {
   readonly active: MatchCardInPlay | null;
-  readonly bench: MatchCardInPlay[];
+  /** Banca sparse: cada índice corresponde al slot físico (0–4); `null` = slot vacío. */
+  readonly bench: (MatchCardInPlay | null)[];
   readonly handCount: number;
   readonly deckCount: number;
   readonly discardPile: MatchCard[];
@@ -134,4 +139,16 @@ export interface MatchState {
   readonly winner: MatchWinner;
   /** Razón de cierre (RF-01f), o `null` mientras la partida sigue en juego. */
   readonly endReason: MatchEndReason;
+  /** Fase del flujo interactivo de setup (RF-01a, #349). `null` cuando no está en SETUP. */
+  readonly setupPhase: SetupPhase | null;
+  /** Slot (1|2) del jugador que elige la cara de la moneda. `null` fuera de COIN_FLIP_PENDING. */
+  readonly coinFlipChooserSlot: 1 | 2 | null;
+  /** Slot (1|2) del ganador de la moneda. `null` hasta que se resuelva el flip. */
+  readonly coinFlipWinnerSlot: 1 | 2 | null;
+  /**
+   * `true` cuando el jugador autenticado ya envió `CONFIRM_PLACEMENT` pero el
+   * rival aún no confirmó. `false` en cualquier otro estado (incluido cuando la
+   * partida ya activó). Espejo del `yourSetupConfirmed` del `MatchStateDto`.
+   */
+  readonly yourSetupConfirmed: boolean;
 }
