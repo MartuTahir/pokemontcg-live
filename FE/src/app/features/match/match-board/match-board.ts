@@ -239,6 +239,9 @@ export class MatchBoard {
         const k = active.kind.toUpperCase();
         return normalizeSlotIds(isBasicPokemonKind(k) ? [...PLAYER_POKEMON_SLOTS] : []);
       }
+      if (isPokemonEvolution(active.kind.toUpperCase())) {
+        return normalizeSlotIds(validEvolutionSlots(active, this.myActive(), this.myBench()));
+      }
       const rawSlots = validSlotsForCard(active.kind);
       const filtered = filterSlotsByBoardState(
         active,
@@ -845,11 +848,13 @@ function filterSlotsByBoardState(
   const k = card.kind.toUpperCase();
 
   if (isPokemonEvolution(k)) {
+    const target = card.evolvesFrom?.toLowerCase() ?? null;
+    if (target === null) return [];
     return slots.filter((slot) => {
       const slotView = resolveSlotView(slot, myActive, myBench);
       return (
         slotView !== null &&
-        slotView.card.name === card.evolvesFrom &&
+        slotView.card.name.toLowerCase() === target &&
         !slotView.enteredPlayThisTurn
       );
     });
