@@ -1,19 +1,16 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 
+import { MatchStateService } from '../../../core/services/match-state.service';
 import { MatchBoard } from '../match-board/match-board';
 import { MatchReconnectionBanner } from '../match-reconnection-banner/match-reconnection-banner';
 
 /**
  * MB-12 — MatchPage shell (#317).
  *
- * Pure composition shell that mounts the reconnection banner and the board as
- * siblings. The banner renders as a fixed overlay (via gba-modal) so it sits
- * above the board without altering the board's layout. This component has zero
- * logic of its own — all display state lives in MatchReconnectionBanner.
- *
- * Registered as the routed component for `match/:id` (replaces MatchBoard
- * which becomes a plain child). MatchBoard tests are unaffected because they
- * import MatchBoard directly via TestBed without going through routing.
+ * Composition shell que lee el `matchId` de la ruta, conecta el WebSocket via
+ * `MatchStateService` y desmonta la conexión al salir. El banner y el tablero
+ * son hijos presentacionales sin lógica de transporte.
  */
 @Component({
   selector: 'app-match-page',
@@ -23,4 +20,18 @@ import { MatchReconnectionBanner } from '../match-reconnection-banner/match-reco
   styleUrl: './match-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MatchPage {}
+export class MatchPage implements OnInit, OnDestroy {
+  private readonly route = inject(ActivatedRoute);
+  private readonly matchState = inject(MatchStateService);
+
+  ngOnInit(): void {
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (id) {
+      this.matchState.connect(id);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.matchState.disconnect();
+  }
+}
