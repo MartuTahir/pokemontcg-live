@@ -1,6 +1,7 @@
 import { CentroScene } from './centro.scene';
 import { GymScene } from './gym.scene';
 import {
+  cameraBoundsForMap,
   doorArea,
   exitAt,
   LocationConfig,
@@ -69,6 +70,26 @@ describe('resolveSpawnTile (FD-14 spawn selection)', () => {
   });
 });
 
+describe('cameraBoundsForMap', () => {
+  it('centers maps smaller than the logical viewport', () => {
+    expect(cameraBoundsForMap(256, 160, 320, 240)).toEqual({
+      x: -32,
+      y: -40,
+      width: 320,
+      height: 240,
+    });
+  });
+
+  it('keeps large maps scrollable with map-sized bounds', () => {
+    expect(cameraBoundsForMap(640, 560, 320, 240)).toEqual({
+      x: 0,
+      y: 0,
+      width: 640,
+      height: 560,
+    });
+  });
+});
+
 /** A concrete LocationScene with two tilesets and an overhead layer. */
 class TestScene extends LocationScene {
   protected readonly config: LocationConfig = {
@@ -128,7 +149,13 @@ describe('LocationScene (FD-14 shared base)', () => {
       }),
     };
     (scene as unknown as { cameras: unknown }).cameras = {
-      main: { setBounds, startFollow, setRoundPixels: jasmine.createSpy('setRoundPixels') },
+      main: {
+        width: 320,
+        height: 240,
+        setBounds,
+        startFollow,
+        setRoundPixels: jasmine.createSpy('setRoundPixels'),
+      },
     };
     // No input/bridge seams → renders the map but spawns no player.
     (scene as unknown as { registry: unknown }).registry = { get: () => undefined };
@@ -155,8 +182,8 @@ describe('LocationScene (FD-14 shared base)', () => {
     expect(layers['overhead'].setDepth).toHaveBeenCalledWith(OVERHEAD_DEPTH);
   });
 
-  it('sets camera bounds to the map size', () => {
-    expect(setBounds).toHaveBeenCalledWith(0, 0, 256, 160);
+  it('centers a small interior map inside the logical viewport', () => {
+    expect(setBounds).toHaveBeenCalledWith(-32, -40, 320, 240);
   });
 
   it('does not spawn a player without the input/bridge seams', () => {

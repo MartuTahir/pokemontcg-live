@@ -58,12 +58,18 @@ export function copiesOfName(lines: readonly DraftLine[], name: string): number 
 }
 
 /**
- * ¿Se puede agregar otra copia de `card`? Tope duro de RF-04: 4 copias por
- * nombre. La Energía Básica está exenta (sin límite). El builder lo usa para
- * clavar el conteo en 4 (no dejar agregar la 5ª), en vez de solo reportarlo
- * después de pasarse.
+ * ¿Se puede agregar otra copia de `card`? Aplica dos topes duros de RF-04:
+ * 1. El mazo no puede pasar de {@link DECK_SIZE} (60) cartas: al llegar a 60 no
+ *    se agrega NADA más (ni siquiera Energía Básica).
+ * 2. Como máximo {@link MAX_COPIES} (4) copias por nombre; la Energía Básica
+ *    está exenta de este segundo tope (pero igual cuenta para los 60).
+ * El builder lo usa para clavar el conteo (no dejar agregar de más), en vez de
+ * solo reportarlo después de pasarse.
  */
 export function canAddCopy(lines: readonly DraftLine[], card: Card): boolean {
+  if (totalCards(lines) >= DECK_SIZE) {
+    return false;
+  }
   if (card.type === BASIC_ENERGY) {
     return true;
   }

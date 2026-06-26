@@ -71,6 +71,7 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     expect(latest(facade.actionLog$)).toEqual([]);
     expect(latest(facade.myPrizesTaken$)).toBe(0);
     expect(latest(facade.opponentPrizesTaken$)).toBe(0);
+    expect(latest(facade.opponentPrizeCount$)).toBe(0);
     expect(latest(facade.currentTurn$)).toBeNull();
     expect(latest(facade.myUsername$)).toBe('Tú');
     expect(latest(facade.opponentUsername$)).toBe('Rival');
@@ -93,6 +94,7 @@ describe('MatchBoardFacadeService (MB-07)', () => {
 
     expect(latest(facade.myBench$).length).toBe(2);
     expect(latest(facade.myPrizeCount$)).toBe(4);
+    expect(latest(facade.opponentPrizeCount$)).toBe(5);
     expect(latest(facade.opponentActivePokemon$)!.card.name).toBe('Squirtle');
     expect(latest(facade.opponentBench$).length).toBe(1);
     expect(latest(facade.opponentHandCount$)).toBe(4);
@@ -148,6 +150,29 @@ describe('MatchBoardFacadeService (MB-07)', () => {
         damageCounters: 999,
       };
       expect(toSlotView(inPlay)!.currentHp).toBe(0);
+    });
+
+    it('toCardView conserva los ataques para el panel de acciones', () => {
+      const card = {
+        ...BOARD_MIDGAME_FIXTURE.you.active!.card,
+        attacks: [
+          {
+            name: 'Ember',
+            baseDamage: 30,
+            energyCost: ['FIRE', 'COLORLESS'],
+            effectText: 'Discard an Energy attached to this Pokemon.',
+          },
+        ],
+      };
+
+      expect(toCardView(card).attacks).toEqual([
+        {
+          name: 'Ember',
+          baseDamage: 30,
+          energyCost: ['FIRE', 'COLORLESS'],
+          effectText: 'Discard an Energy attached to this Pokemon.',
+        },
+      ]);
     });
 
     it('currentHp es null si la carta no declara PS', () => {

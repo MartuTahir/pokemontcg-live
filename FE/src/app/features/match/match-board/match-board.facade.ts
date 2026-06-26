@@ -15,6 +15,7 @@ import type {
   MatchWinner,
 } from '../domain/match-state';
 import type {
+  AttackView,
   ActionLogEntry,
   CardView,
   MatchOutcome,
@@ -57,6 +58,10 @@ export class MatchBoardFacadeService {
     [],
   );
   readonly myPrizeCount$: Observable<number> = this.select((s) => s.you.prizes.remaining, 0);
+  readonly opponentPrizeCount$: Observable<number> = this.select(
+    (s) => s.opponent.prizes.remaining,
+    0,
+  );
 
   readonly opponentActivePokemon$: Observable<PokemonSlotView | null> = this.select(
     (s) => toSlotView(s.opponent.active),
@@ -155,6 +160,17 @@ export function toCardView(card: MatchCard): CardView {
     resistanceType: card.resistanceType,
     retreatCost: card.retreatCost,
     evolvesFrom: card.evolvesFrom,
+    imageUrl: card.imageUrl,
+    attacks: card.attacks.map(toAttackView),
+  };
+}
+
+function toAttackView(attack: MatchCard['attacks'][number]): AttackView {
+  return {
+    name: attack.name,
+    baseDamage: attack.baseDamage,
+    energyCost: [...attack.energyCost],
+    effectText: attack.effectText,
   };
 }
 

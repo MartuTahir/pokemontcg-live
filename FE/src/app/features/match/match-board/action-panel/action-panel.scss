@@ -1,0 +1,25 @@
+.action-panel {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-6);
+}
+
+.action-panel__modal-title {
+  margin: 0 0 var(--space-3);
+  color: var(--box-ink);
+  font-size: var(--text-md);
+}
+
+.action-panel__modal-body {
+  margin: 0 0 var(--space-4);
+  color: var(--box-ink);
+  font-size: var(--text-sm);
+}
+
+.action-panel__modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}

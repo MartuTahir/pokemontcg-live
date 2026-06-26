@@ -32,6 +32,13 @@ export type TurnPhaseName =
   | 'AWAIT_REPLACEMENT';
 
 /** Definición pública de una carta — espejo del `CardDto`. */
+export interface MatchAttack {
+  readonly name: string;
+  readonly baseDamage: number | null;
+  readonly energyCost: string[];
+  readonly effectText: string | null;
+}
+
 export interface MatchCard {
   readonly id: string;
   readonly name: string;
@@ -42,6 +49,9 @@ export interface MatchCard {
   readonly resistanceType: string | null;
   readonly retreatCost: number | null;
   readonly evolvesFrom: string | null;
+  /** URL del arte de la carta (xy1, pokemontcg.io). El BE garantiza non-null. */
+  readonly imageUrl: string;
+  readonly attacks: MatchAttack[];
 }
 
 /** Pokémon en juego con su estado mutable — espejo del `CardInPlayDto`. */

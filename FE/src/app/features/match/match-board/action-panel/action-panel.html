@@ -1,0 +1,36 @@
+<div class="action-panel" data-testid="action-panel">
+  <gba-button
+    variant="primary"
+    [disabled]="!isMyTurn()"
+    data-testid="action-panel-end-turn"
+  >Terminar turno</gba-button>
+
+  <gba-button
+    variant="danger"
+    (pressed)="openSurrenderDialog()"
+    data-testid="action-panel-surrender"
+  >Rendirse</gba-button>
+</div>
+
+<gba-modal
+  [open]="surrenderDialogOpen()"
+  label="Confirmación de rendición"
+  (closed)="closeSurrenderDialog()"
+>
+  <h2 class="action-panel__modal-title" data-testid="action-panel-surrender-modal">
+    ¿Abandonás el combate?
+  </h2>
+  <p class="action-panel__modal-body">Si te rendís, perdés la partida.</p>
+  <div class="action-panel__modal-actions">
+    <gba-button
+      variant="standard"
+      (pressed)="closeSurrenderDialog()"
+      data-testid="action-panel-surrender-cancel"
+    >Cancelar</gba-button>
+    <gba-button
+      variant="primary"
+      (pressed)="closeSurrenderDialog()"
+      data-testid="action-panel-surrender-confirm"
+    >Rendirse</gba-button>
+  </div>
+</gba-modal>

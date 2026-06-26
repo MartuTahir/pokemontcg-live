@@ -44,7 +44,7 @@ export class DeckInspector {
 
   readonly deckId = input.required<number>();
   readonly selectDeck = output<number>();
-  readonly editDeck = output<void>();
+  readonly editDeck = output<number>();
   readonly back = output<void>();
 
   protected readonly detail = signal<DeckDetail | null>(null);
@@ -93,7 +93,7 @@ export class DeckInspector {
   }
 
   protected onEdit(): void {
-    this.editDeck.emit();
+    this.editDeck.emit(this.deckId());
   }
 
   protected onBack(): void {

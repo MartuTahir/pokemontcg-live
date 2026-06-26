@@ -22,6 +22,14 @@ export type MatchStatus = MatchStatusName;
  */
 export type MatchOutcome = 'WIN' | 'LOSE' | 'TIE';
 
+/** Ataque listo para render: copia estable del wire de match. */
+export interface AttackView {
+  readonly name: string;
+  readonly baseDamage: number | null;
+  readonly energyCost: string[];
+  readonly effectText: string | null;
+}
+
 /** Carta lista para render: todo lo que la UI necesita, sin acceder al wire. */
 export interface CardView {
   readonly id: string;
@@ -34,6 +42,9 @@ export interface CardView {
   readonly resistanceType: string | null;
   readonly retreatCost: number | null;
   readonly evolvesFrom: string | null;
+  /** Arte XY1 de la carta. El componente cae al placeholder si falla la carga. */
+  readonly imageUrl: string;
+  readonly attacks: AttackView[];
 }
 
 /**

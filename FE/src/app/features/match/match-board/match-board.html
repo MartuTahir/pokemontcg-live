@@ -1,7 +1,8 @@
-<main class="match-board" data-testid="match-board">
+<main class="match-board" data-testid="match-board" cdkDropListGroup>
   <!-- Root grid 2×2 (north-star §Pantalla de combate). En desktop la 2da col
        hospeda el side panel; en tablet/mobile colapsa y el panel pasa a
-       bottom sheet (C6'). -->
+       bottom sheet (C6'). MB-03: el cdkDropListGroup auto-conecta la mano
+       (cdkDropList del <app-player-hand>) con cada slot del tablero. -->
 
   <section
     class="match-board__board"
@@ -10,22 +11,18 @@
   >
     <!-- Board grid 3×3 mirror espejo 180°. -->
 
-    <!-- Decoración: pokébola watermark detrás de todo y estadio compartido
-         anclado al eje central (fila 2). El eje no se dibuja como línea
-         visible; lo marcan la pokébola y el estadio. -->
     <div
       class="match-board__pokeball"
       data-testid="match-board-pokeball"
       aria-hidden="true"
     ></div>
 
-    <!-- Fila 1 — RIVAL. Inversión espejo 180° del jugador. -->
+    <!-- Fila 1 — RIVAL. -->
     <div
       class="match-board__cell match-board__cell--flank-rival match-board__cell--piles"
       data-board-cell="1-1"
       data-zone="opponent-flank-left"
     >
-      <!-- Rival: descarte a la izquierda del mazo (espejo del jugador). -->
       <div class="match-board__slot match-board__slot--pile" data-slot="opponent-discard">
         <gba-slot-empty ariaLabel="Descarte del rival" />
       </div>
@@ -43,10 +40,16 @@
         @for (i of benchSlots; track i) {
           <div
             class="match-board__slot match-board__slot--bench match-board__target-slot"
+            cdkDropList
+            [cdkDropListSortingDisabled]="true"
             [attr.data-slot]="opponentBenchSlotId(i)"
             [attr.data-target-state]="targetState(opponentBenchSlotId(i))"
             [class.match-board__target-slot--valid]="isValidTarget(opponentBenchSlotId(i))"
             [class.match-board__target-slot--invalid]="isInvalidTarget(opponentBenchSlotId(i))"
+            tabindex="0"
+            (click)="onSlotTapped(opponentBenchSlotId(i), $event)"
+            (keydown.enter)="onSlotTapped(opponentBenchSlotId(i), $event)"
+            (keydown.space)="onSlotTapped(opponentBenchSlotId(i), $event)"
           >
             <gba-slot-empty ariaLabel="Banca del rival" />
           </div>
@@ -58,12 +61,26 @@
         </div>
         <div
           class="match-board__slot match-board__slot--active match-board__target-slot"
+          cdkDropList
+          [cdkDropListSortingDisabled]="true"
           [attr.data-slot]="opponentActiveSlotId"
           [attr.data-target-state]="targetState(opponentActiveSlotId)"
           [class.match-board__target-slot--valid]="isValidTarget(opponentActiveSlotId)"
           [class.match-board__target-slot--invalid]="isInvalidTarget(opponentActiveSlotId)"
+          tabindex="0"
+          (click)="onSlotTapped(opponentActiveSlotId, $event)"
+          (keydown.enter)="onSlotTapped(opponentActiveSlotId, $event)"
+          (keydown.space)="onSlotTapped(opponentActiveSlotId, $event)"
         >
           <gba-slot-empty ariaLabel="Pokémon activo del rival" />
+          <div
+            class="match-board__status-stack"
+            data-testid="match-board-opponent-statuses"
+          >
+            @for (condition of opponentActiveConditions(); track condition) {
+              <gba-status-badge [condition]="condition" />
+            }
+          </div>
         </div>
         <app-hp-bar
           class="match-board__hp"
@@ -86,25 +103,33 @@
         [prizesTaken]="opponentPrizesTaken()"
         [handCount]="opponentHandCount()"
       />
-      <div class="match-board__slot match-board__slot--pile" data-slot="opponent-prizes">
-        <gba-slot-empty ariaLabel="Premios del rival" />
+      <div class="match-board__slot match-board__slot--prizes" data-slot="opponent-prizes">
+        <app-prizes-zone
+          data-testid="match-board-opponent-prizes"
+          [remaining]="opponentPrizeCount()"
+          ariaLabel="Premios del rival"
+          [mirror]="true"
+        />
       </div>
     </div>
 
-    <!-- Fila 2 — eje central del espejo (semánticamente reservada;
-         decoración y estadio van como absolute sobre el board). -->
+    <!-- Fila 2 — eje central del espejo. -->
     <div class="match-board__cell match-board__cell--seam" data-board-cell="2-1" data-zone="seam-left"></div>
     <div class="match-board__cell match-board__cell--seam" data-board-cell="2-2" data-zone="seam-center"></div>
     <div class="match-board__cell match-board__cell--seam" data-board-cell="2-3" data-zone="seam-right"></div>
 
-    <!-- Fila 3 — JUGADOR. Inversión espejo 180° del rival. -->
+    <!-- Fila 3 — JUGADOR. -->
     <div
       class="match-board__cell match-board__cell--flank-player match-board__cell--profile"
       data-board-cell="3-1"
       data-zone="player-flank-left"
     >
-      <div class="match-board__slot match-board__slot--pile" data-slot="player-prizes">
-        <gba-slot-empty ariaLabel="Tus premios" />
+      <div class="match-board__slot match-board__slot--prizes" data-slot="player-prizes">
+        <app-prizes-zone
+          data-testid="match-board-player-prizes"
+          [remaining]="playerPrizeCount()"
+          ariaLabel="Tus premios"
+        />
       </div>
       <app-player-profile
         data-slot="player-profile"
@@ -128,12 +153,26 @@
         />
         <div
           class="match-board__slot match-board__slot--active match-board__target-slot"
+          cdkDropList
+          [cdkDropListSortingDisabled]="true"
           [attr.data-slot]="playerActiveSlotId"
           [attr.data-target-state]="targetState(playerActiveSlotId)"
           [class.match-board__target-slot--valid]="isValidTarget(playerActiveSlotId)"
           [class.match-board__target-slot--invalid]="isInvalidTarget(playerActiveSlotId)"
+          tabindex="0"
+          (click)="onSlotTapped(playerActiveSlotId, $event)"
+          (keydown.enter)="onSlotTapped(playerActiveSlotId, $event)"
+          (keydown.space)="onSlotTapped(playerActiveSlotId, $event)"
         >
           <gba-slot-empty ariaLabel="Tu Pokémon activo" />
+          <div
+            class="match-board__status-stack"
+            data-testid="match-board-player-statuses"
+          >
+            @for (condition of playerActiveConditions(); track condition) {
+              <gba-status-badge [condition]="condition" />
+            }
+          </div>
         </div>
         <div class="match-board__slot match-board__slot--tool" data-slot="player-tool">
           <gba-slot-empty ariaLabel="Tu herramienta" />
@@ -143,10 +182,16 @@
         @for (i of benchSlots; track i) {
           <div
             class="match-board__slot match-board__slot--bench match-board__target-slot"
+            cdkDropList
+            [cdkDropListSortingDisabled]="true"
             [attr.data-slot]="playerBenchSlotId(i)"
             [attr.data-target-state]="targetState(playerBenchSlotId(i))"
             [class.match-board__target-slot--valid]="isValidTarget(playerBenchSlotId(i))"
             [class.match-board__target-slot--invalid]="isInvalidTarget(playerBenchSlotId(i))"
+            tabindex="0"
+            (click)="onSlotTapped(playerBenchSlotId(i), $event)"
+            (keydown.enter)="onSlotTapped(playerBenchSlotId(i), $event)"
+            (keydown.space)="onSlotTapped(playerBenchSlotId(i), $event)"
           >
             <gba-slot-empty ariaLabel="Tu banca" />
           </div>
@@ -159,7 +204,6 @@
       data-board-cell="3-3"
       data-zone="player-flank-right"
     >
-      <!-- Jugador: mazo a la izquierda del descarte. -->
       <div class="match-board__slot match-board__slot--pile" data-slot="player-deck">
         <gba-slot-empty ariaLabel="Tu mazo" />
       </div>
@@ -170,19 +214,31 @@
 
     <div
       class="match-board__stadium-slot match-board__target-slot"
+      cdkDropList
+      [cdkDropListSortingDisabled]="true"
       data-testid="match-board-stadium"
       data-zone="shared-stadium"
       data-slot="shared-stadium"
       [attr.data-target-state]="targetState('shared-stadium')"
       [class.match-board__target-slot--valid]="isValidTarget('shared-stadium')"
       [class.match-board__target-slot--invalid]="isInvalidTarget('shared-stadium')"
+      tabindex="0"
+      (click)="onSlotTapped('shared-stadium', $event)"
+      (keydown.enter)="onSlotTapped('shared-stadium', $event)"
+      (keydown.space)="onSlotTapped('shared-stadium', $event)"
     >
       <gba-slot-empty ariaLabel="Estadio compartido (sin carta)" />
     </div>
   </section>
 
+  <app-action-panel
+    class="match-board__actions"
+    data-testid="match-board-actions"
+  />
+
   <!-- Toggle del panel — solo visible en tablet/mobile (CSS). En desktop el
        panel está siempre desplegado y este botón se oculta. -->
+  <!-- Toggle del panel — solo visible en tablet/mobile. -->
   <button
     type="button"
     class="match-board__side-toggle"
@@ -203,9 +259,6 @@
     aria-label="Panel lateral — registro y chat"
     data-testid="match-board-side"
   >
-    <!-- Tabs sobresalen del panel siguiendo el patrón de FD-21 matchmaking:
-         las lengüetas viven afuera del <gba-box> y la pestaña activa se
-         fusiona con el borde superior del box (margin-top: -2px). -->
     <gba-tabs
       class="match-board__tabs"
       [items]="tabItems"
@@ -255,35 +308,30 @@
     </gba-box>
   </aside>
 
+  <!-- MB-03: mano real conectada al facade. La pieza encapsula el cdkDropList
+       de la fila + el modo tap-to-select. El <app-match-board> cablea los
+       eventos a `PlayerActionService` vía `buildHandCommand`. -->
   <section
     class="match-board__hand"
     aria-label="Tu mano"
     data-testid="match-board-hand"
   >
-    <!-- Mano placeholder: cartas vacías solapadas en fan horizontal. El
-         render real con datos y drag&drop aterriza en MB-03. El hover lift
-         es puramente visual en MB-01 (sin acción al click). -->
-    @for (i of handSlots; track i) {
-      <div
-        class="match-board__hand-card"
-        data-slot="player-hand-card"
-        tabindex="0"
-        role="button"
-        aria-label="Ver carta de tu mano ampliada"
-        (click)="openPreview()"
-        (keydown.enter)="openPreview()"
-        (keydown.space)="openPreview()"
-      >
-        <gba-slot-empty ariaLabel="Carta de tu mano" />
-      </div>
-    }
+    <app-player-hand
+      [hand]="myHand()"
+      [disabled]="handDisabled()"
+      (cardSelected)="onHandCardSelected($event)"
+      (cardDroppedOnSlot)="onHandDrop($event)"
+      (cardTappedOnSlot)="onHandTap($event)"
+    />
   </section>
 
-  <!-- Preview ampliado de carta. Esqueleto MB-01: el overlay y su mecánica de
-       abrir/cerrar; el render de la MatchCard real lo enchufa MB-03. -->
-  <app-card-preview [open]="previewOpen()" (closed)="closePreview()" />
+  <!-- Preview ampliado de carta. MB-03 le pasa la `CardView` seleccionada. -->
+  <app-card-preview
+    [open]="previewOpen()"
+    [card]="previewCard()"
+    (closed)="closePreview()"
+  />
 
-  <!-- MB-11 (#308): pantalla de fin de partida. Se auto-activa cuando el facade
-       reporta FINISHED; "Volver al overworld" corta el WS y navega. -->
+  <!-- MB-11 (#308): pantalla de fin de partida. -->
   <app-match-end-overlay />
 </main>

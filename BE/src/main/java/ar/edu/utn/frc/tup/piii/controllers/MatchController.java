@@ -13,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.dtos.matches.OpenMatchResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.SurrenderResponseDto;
 import ar.edu.utn.frc.tup.piii.mappers.DeckMapper;
 import ar.edu.utn.frc.tup.piii.services.MatchService;
+import ar.edu.utn.frc.tup.piii.services.MatchStateNotifier;
 import ar.edu.utn.frc.tup.piii.services.MatchStateService;
 import ar.edu.utn.frc.tup.piii.services.exceptions.CannotJoinOwnMatchException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckInvalidException;
@@ -53,6 +54,7 @@ public class MatchController implements MatchApi {
 
     private final MatchService matchService;
     private final MatchStateService matchStateService;
+    private final MatchStateNotifier stateNotifier;
     private final CurrentUserProvider currentUserProvider;
     private final DeckMapper deckMapper;
 
@@ -92,7 +94,9 @@ public class MatchController implements MatchApi {
     @Override
     @PostMapping("/{id}/surrender")
     public SurrenderResponseDto surrender(@PathVariable Long id) {
-        return matchStateService.surrender(id, currentUserProvider.currentUserId());
+        SurrenderResponseDto response = matchStateService.surrender(id, currentUserProvider.currentUserId());
+        stateNotifier.broadcastState(id);
+        return response;
     }
 
     // -----------------------------------------------------------------
