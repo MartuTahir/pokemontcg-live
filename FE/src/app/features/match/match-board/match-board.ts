@@ -28,6 +28,7 @@ import { MatchStateService } from '../../../core/services/match-state.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import type { BoardPosition } from '../domain/player-action';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
+import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
 import { GbaStatusBadge } from '../../../shared/ui-gba/gba-status-badge/gba-status-badge';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
@@ -37,6 +38,7 @@ import { MatchChatPanel } from './chat-panel/match-chat-panel';
 import type { CardView, PokemonSlotView } from './board.models';
 import { CardPreview } from './card-preview/card-preview';
 import { MatchBoardFacadeService } from './match-board.facade';
+import { PokemonSlot } from './pokemon-slot/pokemon-slot';
 import { MatchHpBar } from './hp-bar/hp-bar';
 import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
 import { SetupCoinFlip } from './setup-coin-flip/setup-coin-flip';
@@ -75,6 +77,7 @@ import {
     CdkDropListGroup,
     CdkDropList,
     GbaBox,
+    GbaButton,
     GbaSlotEmpty,
     GbaStatusBadge,
     GbaTabs,
@@ -88,6 +91,7 @@ import {
     MatchChatPanel,
     PlayerHand,
     PrizesZone,
+    PokemonSlot,
   ],
   templateUrl: './match-board.html',
   styleUrl: './match-board.scss',
@@ -337,9 +341,10 @@ export class MatchBoard {
   protected readonly opponentUsername = toSignal(this.facade.opponentUsername$, { initialValue: 'Rival' });
 
   protected readonly myActive = toSignal(this.facade.myActivePokemon$, { initialValue: null });
-  protected readonly myBench = toSignal(this.facade.myBench$, { initialValue: [] as (PokemonSlotView | null)[] });
   protected readonly opponentActive = toSignal(this.facade.opponentActivePokemon$, { initialValue: null });
+  protected readonly myBench = toSignal(this.facade.myBench$, { initialValue: [] as (PokemonSlotView | null)[] });
   protected readonly opponentBench = toSignal(this.facade.opponentBench$, { initialValue: [] as (PokemonSlotView | null)[] });
+  protected readonly sharedStadium = toSignal(this.facade.sharedStadium$, { initialValue: null });
   private readonly currentTurnData = toSignal(this.facade.currentTurn$, { initialValue: null });
 
   protected readonly playerPrizesTaken = toSignal(this.facade.myPrizesTaken$, { initialValue: 0 });
@@ -374,16 +379,10 @@ export class MatchBoard {
 
   protected readonly turnLabel = computed(() => {
     const turn = this.currentTurnData();
-    return turn ? `Turno ${turn.turnNumber} · ${turn.phase}` : '—';
+    if (!turn) return '—';
+    if (turn.phase === 'BETWEEN_TURNS') return `Turno ${turn.turnNumber}`;
+    return `Turno ${turn.turnNumber} · ${turn.phase}`;
   });
-
-  protected playerBenchPokemon(i: BoardBenchIndex): PokemonSlotView | null {
-    return this.myBench()[i] ?? null;
-  }
-
-  protected opponentBenchPokemon(i: BoardBenchIndex): PokemonSlotView | null {
-    return this.opponentBench()[i] ?? null;
-  }
 
   closePreview(): void {
     this.previewCard.set(null);

@@ -1,6 +1,5 @@
 <gba-modal
   [open]="(open$ | async) ?? false"
-  [chromeless]="true"
   label="Elegí la cara de la moneda"
 >
   <section class="setup-coin-flip" data-testid="setup-coin-flip">
@@ -36,7 +35,6 @@
 
 <gba-modal
   [open]="(waiting$ | async) ?? false"
-  [chromeless]="true"
   label="Esperando la elección del rival"
 >
   <section class="setup-coin-flip" data-testid="setup-coin-flip-waiting">

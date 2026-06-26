@@ -21,6 +21,7 @@ import type { RegisterRequest } from '../../../../core/api/generated';
 import { AuthService } from '../../../../core/services/auth.service';
 import { GbaBox } from '../../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
+import { GbaPasswordInput } from '../../../../shared/ui-gba/gba-password-input/gba-password-input';
 
 /** Username length bounds mirror the BE contract (#139). */
 const USERNAME_MIN = 3;
@@ -45,7 +46,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-register-page',
-  imports: [ReactiveFormsModule, RouterLink, GbaBox, GbaButton],
+  imports: [ReactiveFormsModule, RouterLink, GbaBox, GbaButton, GbaPasswordInput],
   templateUrl: './register-page.html',
   styleUrl: './register-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

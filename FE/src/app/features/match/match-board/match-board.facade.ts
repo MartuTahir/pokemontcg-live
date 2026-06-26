@@ -129,6 +129,12 @@ export class MatchBoardFacadeService {
 
   readonly actionLog$: Observable<ActionLogEntry[]> = this.select((s) => s.log.map(toLogEntry), []);
 
+  /** Estadio compartido en juego, o `null` si no hay ninguno. MB-04b (#335). */
+  readonly sharedStadium$: Observable<PokemonSlotView | null> = this.select(
+    (s) => toSlotView(s.sharedStadium),
+    null,
+  );
+
   /** Username del jugador autenticado, resuelto por el BE desde el roster (#328). */
   readonly myUsername$: Observable<string> = this.select((s) => s.yourUsername, 'Tú');
 

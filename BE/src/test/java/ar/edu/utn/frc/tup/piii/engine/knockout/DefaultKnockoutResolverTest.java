@@ -81,7 +81,9 @@ class DefaultKnockoutResolverTest {
 
         KnockoutOutcome outcome = resolver.resolve(state);
 
-        assertThat(one.getBench()).extracting(cp -> cp.getCard().getId()).containsExactly("xy1-21");
+        assertThat(one.getBench())
+                .extracting(cp -> cp == null ? null : cp.getCard().getId())
+                .containsExactly(null, "xy1-21");
         assertThat(one.getDiscardPile()).extracting(Card::getId).contains("xy1-20");
         assertThat(outcome.isAwaitingReplacement(Player.ONE)).isFalse();
         assertThat(outcome.knockouts()).singleElement()

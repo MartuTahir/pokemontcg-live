@@ -135,6 +135,20 @@ describe('LoginPage (#142 · restyle GBA #236)', () => {
     expect(register.classList).toContain('login__switch-link');
   });
 
+  it('el campo de contraseña empieza oculto y el toggle lo muestra', () => {
+    configure();
+
+    build();
+
+    const passwordInput = element<HTMLInputElement>('password')!;
+    expect(passwordInput.type).toBe('password');
+
+    element<HTMLButtonElement>('toggle-password')!.click();
+    fixture.detectChanges();
+
+    expect(passwordInput.type).toBe('text');
+  });
+
   it('ESC resetea el formulario y limpia el error (H3)', () => {
     configure();
     auth.login.and.returnValue(

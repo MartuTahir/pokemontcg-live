@@ -43,7 +43,7 @@ describe('player-action — shape tests', () => {
   });
 
   it('PlayerActionMessage narrows por `type` para variantes con y sin payload', () => {
-    const placeBasic: PlayerActionMessage = { type: 'PLACE_BASIC', cardId: 'xy1-1' };
+    const placeBasic: PlayerActionMessage = { type: 'PLACE_BASIC', cardId: 'xy1-1', benchIndex: 0 };
     if (placeBasic.type === 'PLACE_BASIC') {
       const narrowed: PlaceBasicAction = placeBasic;
       expect(narrowed.cardId).toBe('xy1-1');

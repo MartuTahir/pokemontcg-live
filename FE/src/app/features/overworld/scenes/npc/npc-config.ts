@@ -78,7 +78,7 @@ const SIGN_EGGS: Record<string, DialogPayload> = {
     speaker: 'Cartel',
     lines: [
       'En este jardin estan las tumbas de aquellos guerreros que se le acabaron los tokens... QEPD.',
-      'El comando secreto para revivirlos es...',
+      'El comando secreto para revivir es...',
       'Ups! te has quedado sin tokens',
     ],
     actions: [{ blockIndex: 1, label: 'REVIVIR' }],

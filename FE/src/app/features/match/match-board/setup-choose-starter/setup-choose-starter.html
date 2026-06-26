@@ -1,6 +1,5 @@
 <gba-modal
   [open]="(open$ | async) ?? false"
-  [chromeless]="true"
   label="Elegí quién ataca primero"
 >
   <section class="setup-choose-starter" data-testid="setup-choose-starter">
@@ -36,7 +35,6 @@
 
 <gba-modal
   [open]="(waiting$ | async) ?? false"
-  [chromeless]="true"
   label="Esperando la decisión del rival"
 >
   <section class="setup-choose-starter" data-testid="setup-choose-starter-waiting">

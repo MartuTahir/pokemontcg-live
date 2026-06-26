@@ -53,6 +53,10 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   currentTurn$: of(null),
   setupPhase$: of(null),
   setupConfirmed$: of(false),
+  sharedStadium$: of(null),
+  youSlot$: of(1 as 1 | 2),
+  coinFlipChooserSlot$: of(null),
+  coinFlipWinnerSlot$: of(null),
   leaveMatch: jasmine.createSpy('leaveMatch'),
 };
 
@@ -98,6 +102,10 @@ class StubFacade {
   readonly matchOutcome$ = of(null);
   readonly matchEndReason$ = of(null);
   readonly actionLog$ = of([]);
+  readonly sharedStadium$ = of(null);
+  readonly youSlot$ = of(1 as 1 | 2);
+  readonly coinFlipChooserSlot$ = of(null);
+  readonly coinFlipWinnerSlot$ = of(null);
   readonly leaveMatch = jasmine.createSpy('leaveMatch');
 }
 
