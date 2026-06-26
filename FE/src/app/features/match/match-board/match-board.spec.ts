@@ -1,10 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 
+import { MatchService } from '../../../core/services/match.service';
+import { MatchStateService } from '../../../core/services/match-state.service';
+import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import { PlayerActionService } from '../application/player-action.service';
 import {
   AttachEnergyCommand,
+  EndTurnCommand,
   PlaceBasicCommand,
   PlayTrainerCommand,
   type PlayerActionCommand,
@@ -103,16 +107,44 @@ class FakeCoarseDetector {
   readonly isCoarse = this._isCoarse.asReadonly();
 }
 
+class StubMatchService {
+  surrender = jasmine.createSpy('surrender').and.returnValue(of({
+    id: 0,
+    status: 'FINISHED',
+    winner: 0,
+    endReason: '',
+  }));
+}
+
+class StubMatchState {
+  private readonly _activeMatchId = signal<number | null>(42);
+  readonly activeMatchId = this._activeMatchId.asReadonly();
+  readonly errors$ = new Subject<never>();
+  setActiveMatchId(id: number | null): void {
+    this._activeMatchId.set(id);
+  }
+}
+
+class StubToasts {
+  readonly show = jasmine.createSpy('show');
+}
+
 describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
   let fixture: ComponentFixture<MatchBoard>;
   let facade: StubFacade;
   let actions: StubPlayerActions;
   let coarse: FakeCoarseDetector;
+  let matchService: StubMatchService;
+  let matchState: StubMatchState;
+  let toasts: StubToasts;
 
   beforeEach(() => {
     facade = new StubFacade();
     actions = new StubPlayerActions();
     coarse = new FakeCoarseDetector();
+    matchService = new StubMatchService();
+    matchState = new StubMatchState();
+    toasts = new StubToasts();
 
     TestBed.configureTestingModule({
       imports: [MatchBoard],
@@ -120,6 +152,9 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
         { provide: MatchBoardFacadeService, useValue: facade },
         { provide: PlayerActionService, useValue: actions },
         { provide: PointerCoarseDetector, useValue: coarse },
+        { provide: MatchService, useValue: matchService },
+        { provide: MatchStateService, useValue: matchState },
+        { provide: GbaToastService, useValue: toasts },
       ],
     });
     fixture = TestBed.createComponent(MatchBoard);
@@ -270,6 +305,12 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     facade.currentTurn$.next({ turnNumber: 3, phase: 'MAIN' });
     fixture.detectChanges();
     expect(el('match-board-turn-chip')?.textContent?.trim()).toBe('Turno 3 · MAIN');
+  });
+
+  it('oculta el sufijo de fase cuando la fase es BETWEEN_TURNS', () => {
+    facade.currentTurn$.next({ turnNumber: 2, phase: 'BETWEEN_TURNS' });
+    fixture.detectChanges();
+    expect(el('match-board-turn-chip')?.textContent?.trim()).toBe('Turno 2');
   });
 
   // ---------------------------------------------------------------------------
@@ -441,6 +482,38 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     expect(zone).not.toBeNull();
     expect(zone?.dataset['remaining']).toBe('2');
   });
+
+  // ---------------------------------------------------------------------------
+  // Action panel — end turn (WS) y surrender (REST). #352.
+  // ---------------------------------------------------------------------------
+
+  it('onEndTurnRequested despacha un EndTurnCommand', () => {
+    fixture.componentInstance['onEndTurnRequested']();
+    expect(actions.dispatch).toHaveBeenCalledTimes(1);
+    const command = actions.dispatch.calls.mostRecent().args[0] as PlayerActionCommand;
+    expect(command).toBeInstanceOf(EndTurnCommand);
+    expect(command.action).toEqual({ type: 'END_TURN' });
+  });
+
+  it('onSurrenderConfirmed llama matchService.surrender(activeMatchId) cuando hay match', () => {
+    fixture.componentInstance['onSurrenderConfirmed']();
+    expect(matchService.surrender).toHaveBeenCalledOnceWith(42);
+    expect(toasts.show).not.toHaveBeenCalled();
+  });
+
+  it('onSurrenderConfirmed no llama surrender si no hay match activo', () => {
+    matchState.setActiveMatchId(null);
+    fixture.componentInstance['onSurrenderConfirmed']();
+    expect(matchService.surrender).not.toHaveBeenCalled();
+  });
+
+  it('onSurrenderConfirmed muestra toast de error si el POST falla', () => {
+    matchService.surrender.and.returnValue(throwError(() => new Error('boom')));
+    fixture.componentInstance['onSurrenderConfirmed']();
+    expect(toasts.show).toHaveBeenCalledTimes(1);
+    const [, type] = toasts.show.calls.mostRecent().args;
+    expect(type).toBe('error');
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -459,6 +532,11 @@ describe('MatchBoard (MB-02) — stream WS reactivo', () => {
       imports: [MatchBoard],
       providers: [
         { provide: MatchBoardFacadeService, useValue: { ...NULL_FACADE, ...overrides } },
+        { provide: PlayerActionService, useValue: new StubPlayerActions() },
+        { provide: PointerCoarseDetector, useValue: new FakeCoarseDetector() },
+        { provide: MatchService, useValue: new StubMatchService() },
+        { provide: MatchStateService, useValue: new StubMatchState() },
+        { provide: GbaToastService, useValue: new StubToasts() },
       ],
     });
     fixture = TestBed.createComponent(MatchBoard);
