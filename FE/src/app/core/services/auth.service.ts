@@ -27,8 +27,11 @@ export class AuthService {
   readonly token = this._token.asReadonly();
   readonly isAuthenticated = computed(() => this._token() !== null);
 
-  /** Current username, read from the JWT `sub` claim (null when logged out). */
-  readonly username = computed(() => subjectOf(this._token()));
+  // Username comes from AuthResponse (#364): the JWT sub is the user id, so
+  // decoding the token would surface "42" instead of "ash_ketchum". Hydrated
+  // from storage on construction so trainer-card screens survive a reload.
+  private readonly _username = signal<string | null>(this.storage.username);
+  readonly username = this._username.asReadonly();
 
   /** Creates a user and auto-logs in (BE returns a JWT on 201). */
   register(credentials: RegisterRequest): Observable<AuthResponse> {
@@ -48,6 +51,7 @@ export class AuthService {
   logout(): void {
     this.storage.clear();
     this._token.set(null);
+    this._username.set(null);
     // The session changed: refresh per-user onboarding so the next account
     // starts from its own progress instead of inheriting this one's (#bug).
     this.onboarding.syncOnboardingForCurrentUser();
@@ -56,23 +60,12 @@ export class AuthService {
   /** Persists the issued token and flips the session to authenticated. */
   private setSession(res: AuthResponse): void {
     if (!res.token) return;
-    this.storage.save(res.token);
+    const username = res.username ?? null;
+    this.storage.save(res.token, username);
     this._token.set(res.token);
+    this._username.set(username);
     // New session (login or register/auto-login): re-read the onboarding flags
     // for THIS user. A fresh account resets to step 1; a returning one resumes.
     this.onboarding.syncOnboardingForCurrentUser();
-  }
-}
-
-/** Decodes a JWT and returns its `sub` claim, or null if absent/malformed. */
-function subjectOf(token: string | null): string | null {
-  if (!token) return null;
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1] ?? '')) as {
-      sub?: string;
-    };
-    return payload.sub ?? null;
-  } catch {
-    return null;
   }
 }
