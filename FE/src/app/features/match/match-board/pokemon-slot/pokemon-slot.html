@@ -4,7 +4,7 @@
       <img
         class="pokemon-slot__image"
         data-testid="pokemon-slot-image"
-        [src]="pokemon.card.imageUrl"
+        [src]="pokemon.card.imageUrlEs ?? pokemon.card.imageUrl"
         [alt]="pokemon.card.name"
         loading="lazy"
         decoding="async"
