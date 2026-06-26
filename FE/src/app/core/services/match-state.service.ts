@@ -103,7 +103,13 @@ export class MatchStateService {
       // entregarlo, pero si pasa no contaminamos el signal.
       return;
     }
-    this._state.set(body as unknown as MatchState);
+    const incoming = body as unknown as MatchState;
+    // Defensa contra payloads con `log: null` (un BE viejo dejaba el log fuera
+    // del resend de reconexión). Conservamos el log previo en lugar de
+    // pisarlo con vacío — así el panel del registro #387 no se queda en blanco.
+    const previous = this._state();
+    const log = incoming.log ?? previous?.log ?? [];
+    this._state.set({ ...incoming, log });
   }
 
   private handleEvent(body: unknown): void {

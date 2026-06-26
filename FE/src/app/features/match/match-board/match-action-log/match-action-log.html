@@ -1,4 +1,10 @@
-<div class="action-log" role="log" aria-label="Registro de la partida" aria-live="polite">
+<div
+  #container
+  class="action-log"
+  role="log"
+  aria-label="Registro de la partida"
+  aria-live="polite"
+>
   @if (entries$ | async; as entries) {
     @if (entries.length === 0) {
       <p class="action-log__empty" data-testid="action-log-empty">
@@ -12,11 +18,16 @@
             data-testid="action-log-entry"
             [attr.data-event]="entry.eventType"
           >
-            <span class="action-log__icon" aria-hidden="true">{{ icon(entry.eventType) }}</span>
-            <span class="action-log__turn">T{{ entry.turnNumber }}</span>
-            <span class="action-log__label">{{ label(entry.eventType) }}</span>
+            <span class="action-log__badge" aria-hidden="true">T{{ entry.turnNumber }}</span>
+            <span class="visually-hidden">Turno {{ entry.turnNumber }}.</span>
+            <span class="action-log__text">
+              @for (seg of entry.segments; track $index) {
+                <span [class]="'action-log__seg action-log__seg--' + seg.kind">{{ seg.text }}</span>
+              }
+            </span>
           </li>
         }
+        <li #listEnd aria-hidden="true" class="action-log__end"></li>
       </ul>
     }
   }
