@@ -86,6 +86,7 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
   setupPhase: null,
   coinFlipChooserSlot: null,
   coinFlipWinnerSlot: null,
+  mulliganBonusAvailable: null,
   yourSetupConfirmed: false,
   sharedStadium: inPlay(CENTRO_POKEMON),
   log: [

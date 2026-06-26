@@ -23,6 +23,7 @@ export const MATCH_EVENT_TYPES = [
   'CHOOSE_STARTER_QUESTION',
   'SETUP_PLACEMENT_START',
   'MULLIGAN_DECLARED',
+  'MULLIGAN_BONUS_DRAWN',
   'MATCH_SETUP_COMPLETED',
   'SURRENDER',
 ] as const;
@@ -57,6 +58,17 @@ export interface PrizeTakenEvent extends BaseMatchEvent<'PRIZE_TAKEN'> {
   readonly prizesRemaining: number;
 }
 
+export interface MulliganBonusDrawnEvent extends BaseMatchEvent<'MULLIGAN_BONUS_DRAWN'> {
+  readonly player: PlayerSlot;
+  readonly cardsDrawn: number;
+}
+
+export interface MulliganDeclaredEvent extends BaseMatchEvent<'MULLIGAN_DECLARED'> {
+  readonly player: PlayerSlot;
+  /** Card ids that were revealed when the mulligan was declared (#395). */
+  readonly revealedHand: string[];
+}
+
 export type MatchFinishedEvent = BaseMatchEvent<'MATCH_FINISHED'>;
 
 /** Unión discriminada de todos los eventos posibles. */
@@ -66,6 +78,8 @@ export type MatchEvent =
   | ConditionAppliedEvent
   | KnockoutEvent
   | PrizeTakenEvent
+  | MulliganBonusDrawnEvent
+  | MulliganDeclaredEvent
   | MatchFinishedEvent;
 
 /** Type guard runtime — útil para descartar eventos con `type` desconocido. */

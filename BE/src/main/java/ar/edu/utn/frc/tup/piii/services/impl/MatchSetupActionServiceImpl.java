@@ -9,6 +9,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchSetupCompletedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MulliganBonusDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MulliganDeclaredEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.SetupPlacementStartEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
@@ -103,6 +104,8 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
                     handlePlaceBench(matchId, actor.get(), m, state);
             case PlayerActionMessage.ConfirmPlacement m ->
                     handleConfirmPlacement(matchId, actor.get(), m, state, maybeMatch.get());
+            case PlayerActionMessage.MulliganBonus m ->
+                    handleMulliganBonus(matchId, actor.get(), m, state);
             default -> reject(ErrorCode.MALFORMED_PAYLOAD,
                     "Acción '" + message.typeName() + "' no válida durante el setup.", message.typeName());
         };
@@ -280,14 +283,64 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
         for (Player p : Player.values()) {
             mulligans.put(p, dealOpeningHand(matchId, p, state.getPlayers().get(p)));
         }
-        // Opponent draws +1 per mulligan (RF-01a)
-        for (Player p : Player.values()) {
-            drawN(state.getPlayers().get(p), mulligans.get(p.opponent()));
+        state.setSetupMulligans(mulligans);
+        state.setSetupMulliganBonusChoices(new EnumMap<>(Player.class));
+        if (hasAnyMulligan(mulligans)) {
+            state.setSetupPhase(SetupPhase.MULLIGAN_BONUS_PENDING);
+            matchStateService.persistSnapshot(matchId, state);
+            stateNotifier.broadcastState(matchId);
+            return;
         }
+
+        startPlacement(matchId, state);
+    }
+
+    private ActionExecutionResult handleMulliganBonus(Long matchId, Player actor,
+            PlayerActionMessage.MulliganBonus msg, GameState state) {
+        if (state.getSetupPhase() != SetupPhase.MULLIGAN_BONUS_PENDING) {
+            return reject(ErrorCode.RULE_VIOLATION,
+                    "No es el momento de elegir cartas bonus por mulligan.", msg.typeName());
+        }
+
+        int available = state.getSetupMulligans().getOrDefault(actor.opponent(), 0);
+        if (available <= 0) {
+            return reject(ErrorCode.RULE_VIOLATION,
+                    "No tenés cartas bonus disponibles por mulligan.", msg.typeName());
+        }
+        if (state.getSetupMulliganBonusChoices().containsKey(actor)) {
+            return new ActionExecutionResult.Accepted();
+        }
+        if (msg.cardsToDraw() < 0 || msg.cardsToDraw() > available) {
+            return reject(ErrorCode.MALFORMED_PAYLOAD,
+                    "cardsToDraw debe estar entre 0 y " + available + ".", msg.typeName());
+        }
+
+        state.getSetupMulliganBonusChoices().put(actor, msg.cardsToDraw());
+        if (allMulliganBonusChoicesReceived(state)) {
+            applyMulliganBonusChoices(matchId, state);
+            startPlacement(matchId, state);
+        } else {
+            matchStateService.persistSnapshot(matchId, state);
+            stateNotifier.broadcastState(matchId);
+        }
+        return new ActionExecutionResult.Accepted();
+    }
+
+    private void applyMulliganBonusChoices(Long matchId, GameState state) {
+        for (Player p : Player.values()) {
+            if (state.getSetupMulligans().getOrDefault(p.opponent(), 0) <= 0) {
+                continue;
+            }
+            int cardsToDraw = state.getSetupMulliganBonusChoices().getOrDefault(p, 0);
+            drawN(state.getPlayers().get(p), cardsToDraw);
+            publish(matchId, new MulliganBonusDrawnEvent(p, cardsToDraw));
+        }
+    }
+
+    private void startPlacement(Long matchId, GameState state) {
         for (Player p : Player.values()) {
             dealPrizes(state.getPlayers().get(p));
         }
-
         state.setSetupPhase(SetupPhase.PLACEMENT_PENDING);
         publish(matchId, new SetupPlacementStartEvent());
         matchStateService.persistSnapshot(matchId, state);
@@ -410,6 +463,20 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
     private static boolean bothPlayersConfirmed(GameState state) {
         return state.getPlayers().values().stream()
                 .allMatch(PlayerState::isSetupConfirmed);
+    }
+
+    private static boolean hasAnyMulligan(Map<Player, Integer> mulligans) {
+        return mulligans.values().stream().anyMatch(count -> count > 0);
+    }
+
+    private static boolean allMulliganBonusChoicesReceived(GameState state) {
+        for (Player p : Player.values()) {
+            if (state.getSetupMulligans().getOrDefault(p.opponent(), 0) > 0
+                    && !state.getSetupMulliganBonusChoices().containsKey(p)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static Optional<Card> findBasicInHand(PlayerState ps, String cardId) {

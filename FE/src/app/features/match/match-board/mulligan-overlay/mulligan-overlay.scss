@@ -1,0 +1,57 @@
+.mulligan-overlay {
+  display: flex;
+  justify-content: center;
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    max-width: 28rem;
+    text-align: center;
+  }
+
+  &__eyebrow {
+    margin: 0;
+    font-family: var(--font-pixel);
+    font-size: var(--font-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--font-pixel);
+    font-size: var(--font-xl);
+    color: var(--box-ink);
+  }
+
+  &__body {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--font-sm);
+    color: var(--ink-medium);
+  }
+
+  &__cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    justify-content: center;
+  }
+
+  &__card {
+    width: 4.5rem;
+    height: auto;
+    border-radius: var(--radius-sm);
+    box-shadow: 0 2px 4px var(--box-shadow-hard);
+  }
+
+  &__actions {
+    display: flex;
+    gap: var(--space-3);
+    justify-content: center;
+    margin-top: var(--space-2);
+  }
+}

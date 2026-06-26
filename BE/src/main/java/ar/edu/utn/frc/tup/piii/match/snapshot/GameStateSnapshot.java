@@ -37,4 +37,6 @@ public class GameStateSnapshot {
     private SetupPhase setupPhase;
     private Player coinFlipChooser;
     private Player coinFlipWinner;
+    private Map<Player, Integer> setupMulligans;
+    private Map<Player, Integer> setupMulliganBonusChoices;
 }

@@ -47,6 +47,8 @@ import { MatchHpBar } from './hp-bar/hp-bar';
 import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
 import { SetupCoinFlip } from './setup-coin-flip/setup-coin-flip';
 import { SetupChooseStarter } from './setup-choose-starter/setup-choose-starter';
+import { SetupMulliganBonus } from './setup-mulligan-bonus/setup-mulligan-bonus';
+import { MulliganOverlay } from './mulligan-overlay/mulligan-overlay';
 import { MatchPlayerProfile } from './player-profile/player-profile';
 import { HandCard } from './player-hand/hand-card/hand-card';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
@@ -94,6 +96,8 @@ import {
     MatchEndOverlay,
     SetupCoinFlip,
     SetupChooseStarter,
+    SetupMulliganBonus,
+    MulliganOverlay,
     MatchActionLog,
     MatchActionPanel,
     MatchTargetSelectionModal,

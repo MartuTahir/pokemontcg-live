@@ -2,6 +2,7 @@ import {
   AttackAction,
   BoardPosition,
   EndTurnAction,
+  MulliganBonusAction,
   PLAYER_ACTION_TYPES,
   PlaceBasicAction,
   PlayerActionMessage,
@@ -24,6 +25,7 @@ describe('player-action — shape tests', () => {
       'PLACE_ACTIVE_SETUP',
       'PLACE_BENCH_SETUP',
       'CONFIRM_PLACEMENT',
+      'MULLIGAN_BONUS',
       // In-game actions
       'PLACE_BASIC',
       'EVOLVE',
@@ -58,6 +60,12 @@ describe('player-action — shape tests', () => {
       const narrowed: AttackAction = attack;
       expect(narrowed.selectedTargets.length).toBe(1);
       expect(narrowed.selectedTargets[0].ownerSlot).toEqual(2);
+    }
+
+    const mulliganBonus: PlayerActionMessage = { type: 'MULLIGAN_BONUS', cardsToDraw: 2 };
+    if (mulliganBonus.type === 'MULLIGAN_BONUS') {
+      const narrowed: MulliganBonusAction = mulliganBonus;
+      expect(narrowed.cardsToDraw).toBe(2);
     }
 
     // END_TURN es el único sin payload (record EndTurn() del BE).

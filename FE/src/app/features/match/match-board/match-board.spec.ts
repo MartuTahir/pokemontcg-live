@@ -66,6 +66,8 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   currentTurn$: of(null),
   setupPhase$: of(null),
   setupConfirmed$: of(false),
+  mulliganBonusAvailable$: of(null),
+  myMulligansDeclared$: of([]),
   sharedStadium$: of(null),
   youSlot$: of(1 as 1 | 2),
   coinFlipChooserSlot$: of(null),
@@ -125,6 +127,8 @@ class StubFacade {
   } | null>(null);
   readonly setupPhase$ = new BehaviorSubject<string | null>(null);
   readonly setupConfirmed$ = new BehaviorSubject<boolean>(false);
+  readonly mulliganBonusAvailable$ = new BehaviorSubject<number | null>(null);
+  readonly myMulligansDeclared$ = of([]);
   readonly myUsername$ = of('Tú');
   readonly opponentUsername$ = of('Rival');
   readonly myBench$ = of([] as PokemonSlotView[]);

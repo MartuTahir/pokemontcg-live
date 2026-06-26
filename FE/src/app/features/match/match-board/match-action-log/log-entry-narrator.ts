@@ -39,6 +39,7 @@ const GENERIC_LABELS: Record<MatchEventType, string> = {
   CHOOSE_STARTER_QUESTION: 'Eligen quién empieza',
   SETUP_PLACEMENT_START: 'Empieza la colocación de básicos',
   MULLIGAN_DECLARED: 'Mulligan',
+  MULLIGAN_BONUS_DRAWN: 'Bonus por mulligan',
   MATCH_SETUP_COMPLETED: 'Preparación lista',
   SURRENDER: 'Un jugador se rindió',
 };
@@ -122,6 +123,8 @@ function segmentsFor(
       return [text('Empieza la colocación de básicos')];
     case 'MULLIGAN_DECLARED':
       return mulliganSegments(p, ctx);
+    case 'MULLIGAN_BONUS_DRAWN':
+      return mulliganBonusSegments(p, ctx);
     case 'MATCH_SETUP_COMPLETED':
       return [text('Preparación lista')];
     case 'SURRENDER':
@@ -199,6 +202,18 @@ function mulliganSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
   const player = playerOf(p);
   if (player === null) return [text(GENERIC_LABELS.MULLIGAN_DECLARED)];
   return [actorSeg(player, ctx), text(' declaró mulligan')];
+}
+
+function mulliganBonusSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  const cardsDrawn = numberOf(p, 'cardsDrawn') ?? 0;
+  if (player === null) return [text(GENERIC_LABELS.MULLIGAN_BONUS_DRAWN)];
+  return [
+    actorSeg(player, ctx),
+    text(isYou(player, ctx) ? ' robaste ' : ' robó '),
+    numberSeg(String(cardsDrawn)),
+    text(cardsDrawn === 1 ? ' carta bonus por mulligan' : ' cartas bonus por mulligan'),
+  ];
 }
 
 // ---- player helpers ---------------------------------------------------------
