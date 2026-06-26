@@ -1,7 +1,7 @@
 :host {
   display: flex;
-  flex: 1;
-  min-height: 0;
+  flex: none;
+  height: 340px;
   font-family: var(--font-sans);
   color: var(--box-ink);
 }
@@ -9,19 +9,17 @@
 .card-detail {
   display: flex;
   gap: var(--space-3);
-  flex: 1;
-  min-height: 0;
+  height: 100%;
+  overflow: hidden;
 
   &__image-col {
     flex-shrink: 0;
-    // Width is derived from the image's aspect ratio (5:7) × its height.
-    // The height comes from the flex container stretching this column to fill
-    // the available space, so the image automatically fills the modal height.
+    overflow: hidden;
   }
 
   &__image {
     display: block;
-    height: 100%;
+    height: 340px;
     width: auto;
     aspect-ratio: 5 / 7;
     object-fit: cover;
@@ -33,10 +31,11 @@
 
   &__content-col {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    min-height: 0;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: hidden;
   }
 
   // padding-right: 52px clears the gba-modal × button (positioned absolute
@@ -79,8 +78,9 @@
 
   &__scroll {
     flex: 1;
-    overflow-y: auto;
     min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
@@ -104,19 +104,24 @@
 
   &__stat dt {
     margin: 0;
+    min-width: 0;
     font-family: var(--font-pixel);
     font-size: 9px;
     letter-spacing: 0.5px;
     text-transform: uppercase;
     color: var(--ink-faint);
+    flex-shrink: 0;
   }
 
   &__stat dd {
     margin: 0;
+    min-width: 0;
     font-family: var(--font-mono);
     font-size: 14px;
     color: var(--box-ink);
     text-align: right;
+    overflow-wrap: break-word;
+    word-break: break-word;
   }
 
   &__section-title {
@@ -150,13 +155,17 @@
   }
 
   &__attack-name {
+    min-width: 0;
     font-family: var(--font-pixel);
     font-size: 11px;
     letter-spacing: 0.5px;
     color: var(--box-ink);
+    overflow-wrap: break-word;
+    word-break: break-word;
   }
 
   &__attack-damage {
+    flex-shrink: 0;
     font-family: var(--font-mono);
     font-size: 16px;
     color: var(--accent-red);
@@ -169,6 +178,8 @@
     font-size: 9px;
     letter-spacing: 0.5px;
     color: var(--ink-faint);
+    overflow-wrap: break-word;
+    word-break: break-word;
   }
 
   &__attack-text {
@@ -177,5 +188,6 @@
     font-size: 12px;
     line-height: 1.4;
     color: var(--ink-medium);
+    word-break: break-word;
   }
 }

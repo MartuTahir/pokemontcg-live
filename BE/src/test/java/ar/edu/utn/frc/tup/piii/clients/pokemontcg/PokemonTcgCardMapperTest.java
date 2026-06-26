@@ -7,6 +7,7 @@ import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgAttackDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgCardDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgSetRefDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgTypeValueDto;
+import ar.edu.utn.frc.tup.piii.clients.tcgdex.TcgDexClient;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 class PokemonTcgCardMapperTest {
 
@@ -25,7 +27,9 @@ class PokemonTcgCardMapperTest {
     @BeforeEach
     void setUp() {
         objectMapper = new ObjectMapper();
-        mapper = new PokemonTcgCardMapper(objectMapper);
+        TcgDexClient tcgDexClient = Mockito.mock(TcgDexClient.class);
+        Mockito.when(tcgDexClient.fetchAttacks(Mockito.anyString())).thenReturn(List.of());
+        mapper = new PokemonTcgCardMapper(objectMapper, tcgDexClient);
     }
 
     @Nested
