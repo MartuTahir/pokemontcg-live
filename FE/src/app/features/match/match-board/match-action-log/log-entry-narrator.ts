@@ -1,9 +1,5 @@
 import type { ActionLogEntry } from '../board.models';
-import {
-  MATCH_EVENT_TYPES,
-  type MatchEventType,
-  isMatchEventType,
-} from '../../domain/match-event';
+import { type MatchEventType, isMatchEventType } from '../../domain/match-event';
 import type { PlayerSlot } from '../../domain/match-state';
 
 export interface NarratorContext {
@@ -12,30 +8,24 @@ export interface NarratorContext {
   readonly youSlot: 1 | 2;
 }
 
+/**
+ * Fragmento estilizable de la narración de un log. El template lo renderiza
+ * con una clase por `kind` para resaltar Pokémon (rojo), cartas/lugares
+ * (azul) y números de daño/premios (énfasis) sobre el cuerpo plano.
+ */
+export type LogTextSegment =
+  | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'player'; readonly text: string }
+  | { readonly kind: 'pokemon'; readonly text: string }
+  | { readonly kind: 'damage'; readonly text: string }
+  | { readonly kind: 'number'; readonly text: string };
+
 export interface NarratedLogEntry {
   readonly seq: number;
   readonly turnNumber: number;
   readonly eventType: string;
-  readonly icon: string;
-  readonly text: string;
+  readonly segments: readonly LogTextSegment[];
 }
-
-const DEFAULT_ICON = '•';
-
-const EVENT_ICONS: Record<MatchEventType, string> = {
-  TURN_STARTED: '▸',
-  ATTACK_RESOLVED: '⚔',
-  CONDITION_APPLIED: '☣',
-  KNOCKOUT: '✖',
-  PRIZE_TAKEN: '★',
-  MATCH_FINISHED: '🏁',
-  COIN_FLIP_QUESTION: '◉',
-  COIN_FLIP_RESOLVED: '◉',
-  CHOOSE_STARTER_QUESTION: '?',
-  SETUP_PLACEMENT_START: '⇩',
-  MULLIGAN_DECLARED: '↺',
-  MATCH_SETUP_COMPLETED: '✓',
-};
 
 const GENERIC_LABELS: Record<MatchEventType, string> = {
   TURN_STARTED: 'Empieza el turno',
@@ -50,100 +40,171 @@ const GENERIC_LABELS: Record<MatchEventType, string> = {
   SETUP_PLACEMENT_START: 'Empieza la colocación de básicos',
   MULLIGAN_DECLARED: 'Mulligan',
   MATCH_SETUP_COMPLETED: 'Preparación lista',
+  SURRENDER: 'Un jugador se rindió',
 };
 
-type Payload = Record<string, unknown> & { type: MatchEventType };
+type Payload = Record<string, unknown>;
 
 export function narrate(entry: ActionLogEntry, ctx: NarratorContext): NarratedLogEntry {
-  const parsed = tryParse(entry.payload);
-
-  if (parsed === null || !isMatchEventType(parsed.type)) {
-    return fallback(entry);
-  }
-
-  const payload = parsed as Payload;
-  const icon = EVENT_ICONS[payload.type];
-  const text = textFor(payload, entry, ctx);
-  return { seq: entry.seq, turnNumber: entry.turnNumber, eventType: entry.eventType, icon, text };
+  // El eventType del entry es la fuente de verdad — manda más fuerte que el
+  // payload, que puede no incluir `type` (caso SURRENDER del BE) o venir roto.
+  const parsed = tryParse(entry.payload) ?? {};
+  const segments = isMatchEventType(entry.eventType)
+    ? segmentsFor(entry.eventType, parsed, entry, ctx)
+    : [text(entry.eventType)];
+  return {
+    seq: entry.seq,
+    turnNumber: entry.turnNumber,
+    eventType: entry.eventType,
+    segments,
+  };
 }
 
-function fallback(entry: ActionLogEntry): NarratedLogEntry {
-  const known = isMatchEventTypeName(entry.eventType);
-  const icon = known ? EVENT_ICONS[entry.eventType as MatchEventType] : DEFAULT_ICON;
-  const text = known ? GENERIC_LABELS[entry.eventType as MatchEventType] : entry.eventType;
-  return { seq: entry.seq, turnNumber: entry.turnNumber, eventType: entry.eventType, icon, text };
+// ---- segment builders -------------------------------------------------------
+
+function text(t: string): LogTextSegment {
+  return { kind: 'text', text: t };
 }
 
-function tryParse(payload: string): { type?: unknown } | null {
+function playerSeg(t: string): LogTextSegment {
+  return { kind: 'player', text: t };
+}
+
+function pokemonSeg(t: string): LogTextSegment {
+  return { kind: 'pokemon', text: t };
+}
+
+function damageSeg(t: string): LogTextSegment {
+  return { kind: 'damage', text: t };
+}
+
+function numberSeg(t: string): LogTextSegment {
+  return { kind: 'number', text: t };
+}
+
+function tryParse(payload: string): Payload | null {
   try {
     const value = JSON.parse(payload);
-    return value && typeof value === 'object' ? (value as { type?: unknown }) : null;
+    return value && typeof value === 'object' ? (value as Payload) : null;
   } catch {
     return null;
   }
 }
 
-function isMatchEventTypeName(name: string): name is MatchEventType {
-  return (MATCH_EVENT_TYPES as readonly string[]).includes(name);
+// ---- narration --------------------------------------------------------------
+
+function segmentsFor(
+  type: MatchEventType,
+  p: Payload,
+  entry: ActionLogEntry,
+  ctx: NarratorContext,
+): LogTextSegment[] {
+  switch (type) {
+    case 'TURN_STARTED':
+      return [text('Empieza el turno '), numberSeg(String(entry.turnNumber))];
+    case 'ATTACK_RESOLVED':
+      return attackSegments(p, ctx);
+    case 'CONDITION_APPLIED':
+      return [text('Se aplicó una condición especial')];
+    case 'KNOCKOUT':
+      return knockoutSegments(p, ctx);
+    case 'PRIZE_TAKEN':
+      return prizeSegments(p, ctx);
+    case 'MATCH_FINISHED':
+      return [text('Fin de la partida')];
+    case 'COIN_FLIP_QUESTION':
+      return chooserSegments(p, ctx, 'elegís cara o cruz', 'elige cara o cruz');
+    case 'COIN_FLIP_RESOLVED':
+      return [text('Sorteo resuelto')];
+    case 'CHOOSE_STARTER_QUESTION':
+      return chooserSegments(p, ctx, 'decidís quién empieza', 'decide quién empieza');
+    case 'SETUP_PLACEMENT_START':
+      return [text('Empieza la colocación de básicos')];
+    case 'MULLIGAN_DECLARED':
+      return mulliganSegments(p, ctx);
+    case 'MATCH_SETUP_COMPLETED':
+      return [text('Preparación lista')];
+    case 'SURRENDER':
+      return surrenderSegments(p, ctx);
+  }
 }
 
-function textFor(p: Payload, entry: ActionLogEntry, ctx: NarratorContext): string {
-  switch (p.type) {
-    case 'TURN_STARTED':
-      return `Empieza el turno ${entry.turnNumber}`;
-    case 'ATTACK_RESOLVED': {
-      const player = playerOf(p);
-      if (player === null) return GENERIC_LABELS.ATTACK_RESOLVED;
-      const defenderDamage = numberOf(p, 'defenderDamage') ?? 0;
-      const selfDamage = numberOf(p, 'attackerSelfDamage') ?? 0;
-      const verb = isYou(player, ctx) ? 'atacaste' : 'atacó';
-      const base = `${actorFor(player, ctx)} ${verb} — ${defenderDamage} de daño al rival`;
-      return selfDamage > 0 ? `${base} (+${selfDamage} a sí mismo)` : base;
-    }
-    case 'CONDITION_APPLIED':
-      return 'Se aplicó una condición especial';
-    case 'KNOCKOUT': {
-      const player = playerOf(p);
-      if (player === null) return GENERIC_LABELS.KNOCKOUT;
-      const name = stringOf(p, 'knockedOutCardName');
-      if (name) {
-        const poss = isYou(player, ctx) ? 'Tu' : 'El';
-        const suffix = isYou(player, ctx) ? '' : ' del rival';
-        return `${poss} ${name}${suffix} fue debilitado`;
-      }
-      return `Un Pokémon de ${actorFor(player, ctx)} fue debilitado`;
-    }
-    case 'PRIZE_TAKEN': {
-      const player = playerOf(p);
-      const remaining = numberOf(p, 'prizesRemaining') ?? 0;
-      if (player === null) return GENERIC_LABELS.PRIZE_TAKEN;
-      const subject = isYou(player, ctx) ? 'Tomaste' : `${ctx.opponentUsername} tomó`;
-      return `${subject} un premio (quedan ${remaining})`;
-    }
-    case 'MATCH_FINISHED':
-      return 'Fin de la partida';
-    case 'COIN_FLIP_QUESTION': {
-      const player = playerOf(p);
-      if (player === null) return GENERIC_LABELS.COIN_FLIP_QUESTION;
-      return `${actorFor(player, ctx)} ${isYou(player, ctx) ? 'elegís' : 'elige'} cara o cruz`;
-    }
-    case 'COIN_FLIP_RESOLVED':
-      return 'Sorteo resuelto';
-    case 'CHOOSE_STARTER_QUESTION': {
-      const player = playerOf(p);
-      if (player === null) return GENERIC_LABELS.CHOOSE_STARTER_QUESTION;
-      return `${actorFor(player, ctx)} ${isYou(player, ctx) ? 'decidís' : 'decide'} quién empieza`;
-    }
-    case 'SETUP_PLACEMENT_START':
-      return 'Empieza la colocación de básicos';
-    case 'MULLIGAN_DECLARED': {
-      const player = playerOf(p);
-      if (player === null) return GENERIC_LABELS.MULLIGAN_DECLARED;
-      return `${actorFor(player, ctx)} declaró mulligan`;
-    }
-    case 'MATCH_SETUP_COMPLETED':
-      return 'Preparación lista';
+function surrenderSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  // BE manda `surrenderedBy` como número de slot (1|2), no como PlayerSlot enum.
+  const slot = numberOf(p, 'surrenderedBy');
+  if (slot !== 1 && slot !== 2) return [text(GENERIC_LABELS.SURRENDER)];
+  if (slot === ctx.youSlot) return [playerSeg('Vos'), text(' te rendiste')];
+  return [playerSeg(ctx.opponentUsername), text(' se rindió')];
+}
+
+function attackSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.ATTACK_RESOLVED)];
+  const defenderDamage = numberOf(p, 'defenderDamage') ?? 0;
+  const selfDamage = numberOf(p, 'attackerSelfDamage') ?? 0;
+  const youAttacked = isYou(player, ctx);
+  const segments: LogTextSegment[] = [
+    actorSeg(player, ctx),
+    text(` ${youAttacked ? 'atacaste' : 'atacó'} — `),
+    damageSeg(`${defenderDamage} de daño`),
+    text(' al rival'),
+  ];
+  if (selfDamage > 0) {
+    segments.push(text(' (+'), damageSeg(`${selfDamage} a sí mismo`), text(')'));
   }
+  return segments;
+}
+
+function knockoutSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.KNOCKOUT)];
+  const name = stringOf(p, 'knockedOutCardName');
+  if (name) {
+    const yours = isYou(player, ctx);
+    return yours
+      ? [text('Tu '), pokemonSeg(name), text(' fue debilitado')]
+      : [text('El '), pokemonSeg(name), text(' del rival fue debilitado')];
+  }
+  return [text('Un Pokémon de '), actorSeg(player, ctx), text(' fue debilitado')];
+}
+
+function prizeSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  const remaining = numberOf(p, 'prizesRemaining') ?? 0;
+  if (player === null) return [text(GENERIC_LABELS.PRIZE_TAKEN)];
+  const youTook = isYou(player, ctx);
+  const subject: LogTextSegment[] = youTook
+    ? [text('Tomaste')]
+    : [actorSeg(player, ctx), text(' tomó')];
+  return [
+    ...subject,
+    text(' un premio (quedan '),
+    numberSeg(String(remaining)),
+    text(')'),
+  ];
+}
+
+function chooserSegments(
+  p: Payload,
+  ctx: NarratorContext,
+  youVerb: string,
+  rivalVerb: string,
+): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.COIN_FLIP_QUESTION)];
+  return [actorSeg(player, ctx), text(` ${isYou(player, ctx) ? youVerb : rivalVerb}`)];
+}
+
+function mulliganSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.MULLIGAN_DECLARED)];
+  return [actorSeg(player, ctx), text(' declaró mulligan')];
+}
+
+// ---- player helpers ---------------------------------------------------------
+
+function actorSeg(player: PlayerSlot, ctx: NarratorContext): LogTextSegment {
+  return playerSeg(isYou(player, ctx) ? 'Vos' : ctx.opponentUsername);
 }
 
 function playerOf(p: Payload): PlayerSlot | null {
@@ -163,10 +224,6 @@ function stringOf(p: Payload, key: string): string | null {
 
 function isYou(player: PlayerSlot, ctx: NarratorContext): boolean {
   return playerToSlot(player) === ctx.youSlot;
-}
-
-function actorFor(player: PlayerSlot, ctx: NarratorContext): string {
-  return isYou(player, ctx) ? 'Vos' : ctx.opponentUsername;
 }
 
 function playerToSlot(player: PlayerSlot): 1 | 2 {

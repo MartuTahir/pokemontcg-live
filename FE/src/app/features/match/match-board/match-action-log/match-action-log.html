@@ -18,9 +18,13 @@
             data-testid="action-log-entry"
             [attr.data-event]="entry.eventType"
           >
-            <span class="action-log__icon" aria-hidden="true">{{ entry.icon }}</span>
-            <span class="action-log__turn">T{{ entry.turnNumber }}</span>
-            <span class="action-log__text">{{ entry.text }}</span>
+            <span class="action-log__badge" aria-hidden="true">T{{ entry.turnNumber }}</span>
+            <span class="visually-hidden">Turno {{ entry.turnNumber }}.</span>
+            <span class="action-log__text">
+              @for (seg of entry.segments; track $index) {
+                <span [class]="'action-log__seg action-log__seg--' + seg.kind">{{ seg.text }}</span>
+              }
+            </span>
           </li>
         }
         <li #listEnd aria-hidden="true" class="action-log__end"></li>
