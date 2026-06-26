@@ -203,10 +203,20 @@ export class MatchBoard {
     this._draggingCard.set(null);
   }
 
+  /** Carta seleccionada (tap) en la mano; `null` si no hay selección activa. */
+  private readonly _selectedHandCard = computed<CardView | null>(() => {
+    const ref = this.playerHandRef();
+    if (!ref) return null;
+    const selectedId = ref.selectedCardId();
+    if (!selectedId) return null;
+    return this.visibleMyHand().find((c) => c.id === selectedId) ?? null;
+  });
+
   /**
    * Durante drag usa los slots válidos según fase y tipo de carta. En
    * PLACEMENT_PENDING solo POKEMON_BASICO puede arrastrarse (activo + banca).
-   * Fuera de drag usa el input externo (modo selección de target para ataques).
+   * Para evoluciones (drag o tap-select) filtra por compatibilidad con el tablero.
+   * Fuera de drag/selección usa el input externo (modo selección de target para ataques).
    */
   protected readonly normalizedValidTargets = computed(() => {
     const dragging = this._draggingCard();
@@ -215,7 +225,14 @@ export class MatchBoard {
         const k = dragging.kind.toUpperCase();
         return normalizeSlotIds(isBasicPokemonKind(k) ? [...PLAYER_POKEMON_SLOTS] : []);
       }
+      if (isPokemonEvolution(dragging.kind.toUpperCase())) {
+        return normalizeSlotIds(validEvolutionSlots(dragging, this.myActive(), this.myBench()));
+      }
       return normalizeSlotIds([...validSlotsForCard(dragging.kind)]);
+    }
+    const selected = this._selectedHandCard();
+    if (selected !== null && isPokemonEvolution(selected.kind.toUpperCase())) {
+      return normalizeSlotIds(validEvolutionSlots(selected, this.myActive(), this.myBench()));
     }
     return normalizeSlotIds(this.validTargets());
   });
@@ -718,6 +735,31 @@ function trainerTargetInvalidReason(card: CardView, pokemon: PokemonSlotView): s
   }
 
   return null;
+}
+
+/**
+ * Slots propios donde una carta de evolución puede jugarse: solo los que tienen
+ * un Pokémon cuyo nombre coincide con `card.evolvesFrom` (case-insensitive) y
+ * que no entró en juego este turno (RF-01b).
+ */
+export function validEvolutionSlots(
+  card: CardView,
+  myActive: PokemonSlotView | null,
+  myBench: readonly (PokemonSlotView | null)[],
+): SlotId[] {
+  const target = card.evolvesFrom?.toLowerCase() ?? null;
+  if (target === null) return [];
+  const result: SlotId[] = [];
+  if (myActive !== null && !myActive.enteredPlayThisTurn && myActive.card.name.toLowerCase() === target) {
+    result.push('player-active');
+  }
+  for (const i of BOARD_BENCH_INDEXES) {
+    const slot = myBench[i];
+    if (slot != null && !slot.enteredPlayThisTurn && slot.card.name.toLowerCase() === target) {
+      result.push(`player-bench-${i}` as SlotId);
+    }
+  }
+  return result;
 }
 
 /**
