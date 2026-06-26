@@ -303,7 +303,9 @@ export class MatchBoard {
 
   protected readonly turnLabel = computed(() => {
     const turn = this.currentTurnData();
-    return turn ? `Turno ${turn.turnNumber} · ${turn.phase}` : '—';
+    if (!turn) return '—';
+    if (turn.phase === 'BETWEEN_TURNS') return `Turno ${turn.turnNumber}`;
+    return `Turno ${turn.turnNumber} · ${turn.phase}`;
   });
 
   closePreview(): void {
