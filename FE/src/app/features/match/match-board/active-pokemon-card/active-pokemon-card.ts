@@ -253,6 +253,10 @@ export class ActivePokemonCard {
     this.actions.dispatch(new AttackCommand(row.attack.name, []));
   }
 
+  protected energyType(raw: string): ElementType {
+    return normalizeElementType(raw);
+  }
+
   private conditionLabel(condition: string): string {
     const key = condition.trim().toUpperCase();
     if (ASLEEP_CONDITIONS.has(key)) return 'dormido';

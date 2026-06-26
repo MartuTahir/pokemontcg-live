@@ -83,7 +83,7 @@
                       type="button"
                       (click)="toggleEnergySelection(energy.id, $event)"
                     >
-                      <gba-energy-icon [type]="energy.elementType" size="sm" />
+                      <gba-energy-icon [type]="energyType(energy.elementType)" size="sm" />
                     </button>
                   }
                 </div>
