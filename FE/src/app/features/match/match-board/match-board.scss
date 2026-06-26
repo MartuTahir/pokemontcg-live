@@ -13,7 +13,7 @@
   grid-template-rows: 1fr auto clamp(36px, 6vh, 56px);
   column-gap: var(--space-6);
   row-gap: var(--space-2);
-  padding: var(--space-2) var(--space-6) calc(5vh - var(--space-2));
+  padding: var(--space-2) var(--space-6) var(--space-2);
   // Marco del mismo tono oscuro que la base del campo interior, así el
   // board se siente "incrustado" en una pantalla CRT del mismo material.
   background: var(--board-field-bottom);
@@ -90,17 +90,26 @@
   transform: translate(-50%, -50%);
 }
 
-// Estadio compartido — centrado en la columna izquierda del tablero.
-// Verticalmente en el seam (top:50%) = punto compartido rival/jugador.
-// Horizontalmente centrado dentro de la columna izquierda (flanco).
+// Overlay sin overflow que aloja el estadio. Mismo grid-area que el board
+// para que top/left del estadio sean relativos al área del tablero.
+.match-board__stadium-overlay {
+  grid-area: 1 / 1;
+  position: relative;
+  pointer-events: none;
+  z-index: 10;
+}
+
+// Estadio compartido — columna izquierda, seam vertical.
 .match-board__stadium-slot {
+  pointer-events: auto;
   position: absolute;
   top: 50%;
   left: calc(
     clamp(var(--space-4), 2vw, var(--space-6)) +
-    (clamp(140px, 18vw, 190px) - clamp(74px, min(12vw, 14vh), 120px)) / 2
+    (clamp(140px, 18vw, 190px) - clamp(81px, min(13.2vw, 15.4vh), 132px)) / 2 +
+    clamp(144px, 20vw, 224px)
   );
-  width: clamp(74px, min(12vw, 14vh), 120px);
+  width: clamp(81px, min(13.2vw, 15.4vh), 132px);
   aspect-ratio: 5 / 7;
   transform: translateY(-50%);
   z-index: 2;
@@ -204,7 +213,7 @@
   align-items: flex-start;
   justify-content: center;
   overflow: visible;
-  transform: translateY(-55%);
+  transform: translateY(-38%);
 }
 
 .match-board__cell {
@@ -242,13 +251,14 @@
 }
 
 .match-board__cell--profile.match-board__cell--flank-player {
-  justify-content: flex-start; // con position:absolute bottom:0 no hace falta flex-end
+  justify-content: flex-end;
 }
 
 // Flancos con mazo + descarte: en fila horizontal.
 .match-board__cell--piles {
   flex-direction: row;
   justify-content: center;
+  padding-inline: var(--space-3);
 }
 
 .match-board__cell--piles.match-board__cell--flank-rival {
@@ -256,7 +266,7 @@
 }
 
 .match-board__cell--piles.match-board__cell--flank-player {
-  align-items: flex-start; // con position:absolute bottom:0 no hace falta flex-end
+  align-items: flex-end;
 }
 
 .match-board__cell--center-rival {
@@ -279,16 +289,6 @@
   margin-top: auto;
 }
 
-// Flancos del jugador: position:absolute anclados al borde inferior de su
-// grid area (col 1 y col 3 de la fila 3). bottom:0 = borde interior del board
-// (el padding del board ya actúa de margen exterior). Los rivales quedan en
-// flujo normal → borde superior de su fila.
-.match-board__cell--flank-player {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-}
 
 
 // ---------------------------------------------------------------------------
@@ -390,7 +390,7 @@
   // Tamaño calculado para que dos pilas (mazo + descarte) quepan
   // side-by-side en el flanco horizontal con gap. ~10% más grande que
   // el ajuste original tras el primer checkpoint visual.
-  width: clamp(62px, 8.25vw, 97px);
+  width: clamp(68px, 9.1vw, 107px);
   aspect-ratio: 5 / 7;
 }
 
@@ -405,14 +405,14 @@
 // aplica internamente `<app-prizes-zone>` por slot, así que acá solo
 // reservamos el ancho equivalente a una pila × 1.6 y el alto crece libre.
 .match-board__slot--prizes {
-  width: clamp(95px, 13vw, 160px);
+  width: clamp(105px, 14.3vw, 176px);
   flex: 0 0 auto;
 }
 
 .match-board__slot--active {
   // min(vw, vh) → el slot escala por la dimensión más corta del viewport,
   // así no desborda la celda central cuando el browser está poco alto.
-  width: clamp(74px, min(12vw, 14vh), 120px);
+  width: clamp(81px, min(13.2vw, 15.4vh), 132px);
   aspect-ratio: 5 / 7;
 }
 
@@ -468,7 +468,7 @@
   position: absolute;
   // Misma lógica min(vw,vh) que el activo — proporcional y sin overflow.
   // Custom property para reusar el valor en los calcs de posición.
-  --tool-w: clamp(44px, min(8vw, 9.5vh), 74px);
+  --tool-w: clamp(48px, min(8.8vw, 10.5vh), 81px);
   width: var(--tool-w);
   aspect-ratio: 5 / 7;
   --gba-slot-empty-border-color: var(--ink-medium);
@@ -534,7 +534,7 @@
 .match-board__slot--bench {
   // min(vw, vh) → escala por la dimensión más corta; evita que 5 slots
   // + activo superen la altura de la celda central en pantallas cortas.
-  width: clamp(44px, min(7.5vw, 9vh), 78px);
+  width: clamp(48px, min(8.25vw, 9.9vh), 86px);
   aspect-ratio: 5 / 7;
 }
 
@@ -659,7 +659,7 @@
 
   // Slots comprimidos para que la banca de 5 quepa en el centro angosto.
   .match-board__slot--active {
-    width: clamp(56px, 15vw, 76px);
+    width: clamp(62px, 16.5vw, 84px);
   }
 
   .match-board__status-stack {
@@ -670,16 +670,12 @@
   }
 
   .match-board__slot--bench {
-    width: clamp(32px, 8vw, 46px);
+    width: clamp(35px, 8.8vw, 51px);
   }
 
-  // Estadio: a la izquierda del board (idem desktop) pero anclado al borde
-  // para no salirse del marco. El offset de desktop lo sacaba de vista;
-  // cambiamos a `left` directo + solo translateY para mantener el eje vertical.
   .match-board__stadium-slot {
     left: var(--space-2);
-    transform: translateY(-50%);
-    width: clamp(44px, 12vw, 60px);
+    width: clamp(48px, 13.2vw, 66px);
   }
 
   // Banca: scroll horizontal en mobile para que los 5 slots sean accesibles
@@ -724,15 +720,15 @@
   }
 
   .match-board__slot--pile {
-    width: clamp(40px, 11vw, 58px);
+    width: clamp(44px, 12.1vw, 64px);
   }
 
   .match-board__slot--prizes {
-    width: clamp(60px, 16vw, 92px);
+    width: clamp(66px, 17.6vw, 101px);
   }
 
   .match-board__slot--tool {
-    width: clamp(34px, 9vw, 48px);
+    width: clamp(37px, 9.9vw, 53px);
   }
 
   // Pokébola simplificada: en mobile se centra detrás del estadio (eje), no
