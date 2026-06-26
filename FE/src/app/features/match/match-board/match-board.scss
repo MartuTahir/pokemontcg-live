@@ -26,8 +26,6 @@
   position: relative;
   display: grid;
   grid-template-columns: clamp(140px, 18vw, 190px) 1fr clamp(140px, 18vw, 190px);
-  // Eje central compacto: el activo de cada lado queda más cerca del
-  // centro del board (lejos de la banca, pegado al eje del espejo).
   grid-template-rows: 1fr clamp(28px, 4vh, 48px) 1fr;
   column-gap: clamp(20px, 3vw, 32px);
   row-gap: var(--space-3);
@@ -92,19 +90,15 @@
   transform: translate(-50%, -50%);
 }
 
-// Estadio compartido — centrado verticalmente en la costura (top:50%),
-// anclado horizontalmente al borde IZQUIERDO de la columna central.
-// El left se construye como: padding-board + flank + column-gap + respiro,
-// así nunca choca con los premios del jugador (que viven en el flanco).
-// Tamaño igual al slot activo para respetar la jerarquía visual del campo.
+// Estadio compartido — centrado en la columna izquierda del tablero.
+// Verticalmente en el seam (top:50%) = punto compartido rival/jugador.
+// Horizontalmente centrado dentro de la columna izquierda (flanco).
 .match-board__stadium-slot {
   position: absolute;
   top: 50%;
   left: calc(
     clamp(var(--space-4), 2vw, var(--space-6)) +
-    clamp(140px, 18vw, 190px) +
-    clamp(20px, 3vw, 32px) +
-    var(--space-3)
+    (clamp(140px, 18vw, 190px) - clamp(74px, min(12vw, 14vh), 120px)) / 2
   );
   width: clamp(74px, min(12vw, 14vh), 120px);
   aspect-ratio: 5 / 7;
@@ -238,44 +232,64 @@
   gap: var(--space-3);
 }
 
-// Flancos con perfil + premios: apilados verticalmente. El rival empuja
-// hacia arriba (borde exterior), el jugador hacia abajo (borde exterior).
+// Flancos con perfil + premios: apilados verticalmente.
 .match-board__cell--profile {
   flex-direction: column;
 }
 
 .match-board__cell--profile.match-board__cell--flank-rival {
-  justify-content: flex-start;
+  justify-content: flex-start; // rival empuja contenido al borde superior
 }
 
 .match-board__cell--profile.match-board__cell--flank-player {
-  justify-content: flex-end;
+  justify-content: flex-start; // con position:absolute bottom:0 no hace falta flex-end
 }
 
-// Flancos con mazo + descarte: en fila horizontal. El orden lo da el HTML
-// (descarte ← mazo en rival; mazo → descarte en jugador). El rival queda
-// pegado al borde superior, el jugador al inferior — coherente con la
-// línea de la banca del lado central.
+// Flancos con mazo + descarte: en fila horizontal.
 .match-board__cell--piles {
   flex-direction: row;
   justify-content: center;
 }
 
 .match-board__cell--piles.match-board__cell--flank-rival {
-  align-items: flex-start;
+  align-items: flex-start; // rival pegado al borde superior
 }
 
 .match-board__cell--piles.match-board__cell--flank-player {
-  align-items: flex-end;
+  align-items: flex-start; // con position:absolute bottom:0 no hace falta flex-end
 }
 
-.match-board__cell--center-rival,
+.match-board__cell--center-rival {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between; // banca arriba, activo abajo (cerca del seam)
+}
+
 .match-board__cell--center-player {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start; // activo arriba (cerca del seam)
 }
+
+// Banca del jugador: margin-top: auto la empuja al borde inferior de la
+// celda central (que ocupa 1fr completo), alineada con los flancos absolutos.
+.match-board__cell--center-player .match-board__bench {
+  margin-top: auto;
+}
+
+// Flancos del jugador: position:absolute anclados al borde inferior de su
+// grid area (col 1 y col 3 de la fila 3). bottom:0 = borde interior del board
+// (el padding del board ya actúa de margen exterior). Los rivales quedan en
+// flujo normal → borde superior de su fila.
+.match-board__cell--flank-player {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+}
+
 
 // ---------------------------------------------------------------------------
 // Slots — tamaños proporcionales, todos con aspect-ratio de carta vertical.
