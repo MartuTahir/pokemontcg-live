@@ -4,6 +4,7 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 
@@ -71,15 +72,28 @@ export class ActivePokemonCard {
    * colocar cartas, no para atacar.
    */
   readonly matchActive = input(false);
+  /** Whether the authenticated player has already retreated this turn (RF-01b). */
+  readonly retreatedThisTurn = input(false);
+  /** Own bench — needed to verify at least one bench slot is available. */
+  readonly bench = input<(PokemonSlotView | null)[]>([]);
   /** Se reenvía tal cual al `<app-pokemon-slot>` interno. */
   readonly ariaLabel = input.required<string>();
 
+  /** Emits the IDs of the energies the player chose to discard; MatchBoard then activates bench selection. */
+  readonly retreatBenchSelectRequested = output<string[]>();
+
   protected readonly attacksExpanded = signal(false);
+  protected readonly retreatMode = signal<'idle' | 'selectEnergies'>('idle');
+  protected readonly selectedEnergyIds = signal<Set<string>>(new Set());
 
   protected readonly attacks = computed<readonly AttackView[]>(
     () => this.slot()?.card.attacks ?? [],
   );
   protected readonly hasAttacks = computed(() => this.attacks().length > 0);
+  protected readonly hasBench = computed(() => this.bench().some((s) => s !== null));
+  protected readonly energiesReady = computed(
+    () => this.selectedEnergyIds().size === (this.slot()?.card.retreatCost ?? 0),
+  );
 
   /** Tipos de las energías unidas (en mayúsculas) para evaluar costos. */
   protected readonly attachedTypes = computed<readonly string[]>(() =>
@@ -152,6 +166,75 @@ export class ActivePokemonCard {
   // mecánica. Solo togglear la lista de ataques; el evento sigue su curso.
   protected toggleExpand(): void {
     this.attacksExpanded.update((expanded) => !expanded);
+  }
+
+  /** Whether the Retreat button can be pressed right now. */
+  protected canRetreat(): boolean {
+    return (
+      this.matchActive() &&
+      this.isPlayerOwned() &&
+      this.isMyTurn() &&
+      !this.actions.pending() &&
+      !this.retreatedThisTurn() &&
+      this.hasBench() &&
+      (this.slot()?.attachedEnergies.length ?? 0) >= (this.slot()?.card.retreatCost ?? 0)
+    );
+  }
+
+  /** Human-readable reason the Retreat button is disabled, or null if enabled. */
+  protected disabledRetreatReason(): string | null {
+    if (!this.isMyTurn()) return 'No es tu turno';
+    if (this.retreatedThisTurn()) return 'Ya retiraste tu Pokémon este turno';
+    if (!this.hasBench()) return 'No tenés Pokémon en la banca';
+    if (
+      (this.slot()?.attachedEnergies.length ?? 0) < (this.slot()?.card.retreatCost ?? 0)
+    ) {
+      return 'No tenés suficientes energías para retirar';
+    }
+    if (this.actions.pending()) return 'Esperá a que se resuelva la acción anterior';
+    return null;
+  }
+
+  protected toggleEnergySelection(energyId: string, event?: Event): void {
+    event?.stopPropagation();
+    const set = new Set(this.selectedEnergyIds());
+    if (set.has(energyId)) {
+      set.delete(energyId);
+    } else if (set.size < (this.slot()?.card.retreatCost ?? 0)) {
+      set.add(energyId);
+    }
+    this.selectedEnergyIds.set(set);
+  }
+
+  protected onRetreat(event?: Event): void {
+    event?.stopPropagation();
+    if (!this.isPlayerOwned()) return;
+
+    const reason = this.disabledRetreatReason();
+    if (reason) {
+      this.toasts.show(reason, 'warning');
+      return;
+    }
+
+    if ((this.slot()?.card.retreatCost ?? 0) === 0) {
+      this.retreatBenchSelectRequested.emit([]);
+      return;
+    }
+
+    this.retreatMode.set('selectEnergies');
+  }
+
+  protected onConfirmEnergies(event?: Event): void {
+    event?.stopPropagation();
+    this.retreatBenchSelectRequested.emit([...this.selectedEnergyIds()]);
+    this.selectedEnergyIds.set(new Set());
+    this.retreatMode.set('idle');
+  }
+
+  protected onCancelRetreat(event?: Event): void {
+    event?.stopPropagation();
+    this.selectedEnergyIds.set(new Set());
+    this.retreatMode.set('idle');
   }
 
   protected onAttack(row: AttackRow, event?: Event): void {
