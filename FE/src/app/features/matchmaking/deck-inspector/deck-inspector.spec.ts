@@ -75,14 +75,14 @@ describe('DeckInspector (FD-21)', () => {
     cellButton.click();
     fixture.detectChanges();
 
-    expect(el('deck-inspector-card-title')!.textContent).toContain('Pansage');
+    expect(el('card-detail-name')!.textContent).toContain('Pansage');
     expect(el('deck-inspector-grid')).toBeNull();
 
     el('deck-inspector-detail-back')!.querySelector('button')!.click();
     fixture.detectChanges();
 
     expect(el('deck-inspector-grid')).not.toBeNull();
-    expect(el('deck-inspector-card-title')).toBeNull();
+    expect(el('card-detail-name')).toBeNull();
   });
 
   it('emite back al apretar REGRESAR de la grilla', () => {

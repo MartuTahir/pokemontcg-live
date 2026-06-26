@@ -51,6 +51,10 @@ export interface CardResponseDto {
      */
     imageUrl?: string;
     /**
+     * Card image URL in Spanish (TCGDex)
+     */
+    imageUrlEs?: string;
+    /**
      * Set code this card belongs to
      */
     setCode?: string;

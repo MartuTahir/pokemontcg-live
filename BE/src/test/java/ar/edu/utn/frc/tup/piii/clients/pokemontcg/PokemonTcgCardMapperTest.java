@@ -7,6 +7,7 @@ import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgAttackDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgCardDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgSetRefDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgTypeValueDto;
+import ar.edu.utn.frc.tup.piii.clients.tcgdex.TcgDexClient;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 class PokemonTcgCardMapperTest {
 
@@ -25,7 +27,9 @@ class PokemonTcgCardMapperTest {
     @BeforeEach
     void setUp() {
         objectMapper = new ObjectMapper();
-        mapper = new PokemonTcgCardMapper(objectMapper);
+        TcgDexClient tcgDexClient = Mockito.mock(TcgDexClient.class);
+        Mockito.when(tcgDexClient.fetchAttacks(Mockito.anyString())).thenReturn(List.of());
+        mapper = new PokemonTcgCardMapper(objectMapper, tcgDexClient);
     }
 
     @Nested
@@ -335,6 +339,26 @@ class PokemonTcgCardMapperTest {
                     .name("Mystery Card").build();
             assertThatThrownBy(() -> mapper.toEntity(dto))
                     .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Spanish image URL (TCGDex)")
+    class SpanishImageUrl {
+
+        @Test
+        void buildsCorrectTcgDexUrl() {
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-1", List.of("Basic"))
+                    .set(new PokemonTcgSetRefDto("xy1")).number("1").build();
+            assertThat(mapper.toEntity(dto).getImageUrlEs())
+                    .isEqualTo("https://assets.tcgdex.net/es/xy/xy1/1/high.webp");
+        }
+
+        @Test
+        void nullCardNumberProducesNullImageUrlEs() {
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-1", List.of("Basic"))
+                    .number(null).build();
+            assertThat(mapper.toEntity(dto).getImageUrlEs()).isNull();
         }
     }
 
