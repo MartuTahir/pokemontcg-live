@@ -136,6 +136,37 @@ describe('MatchStateService', () => {
     expect(service.state()).toBeNull();
   });
 
+  it('un /state con log:null preserva el log anterior (#387)', () => {
+    service.connect(42);
+    const first = { ...sampleState(42), log: [
+      { seq: 1, turnNumber: 0, eventType: 'COIN_FLIP_QUESTION', payload: '{}', createdAt: '' },
+      { seq: 2, turnNumber: 0, eventType: 'COIN_FLIP_RESOLVED', payload: '{}', createdAt: '' },
+    ]};
+    emit(stateDest(42), first);
+    expect(service.state()?.log.length).toBe(2);
+
+    // El BE viejo (pre-#387) mandaba log:null en el resend de reconexión.
+    // No debemos pisar lo que ya teníamos.
+    const resendWithoutLog = { ...sampleState(42), log: null as unknown as [] };
+    emit(stateDest(42), resendWithoutLog);
+
+    expect(service.state()?.log.length).toBe(2);
+    expect(service.state()?.log[0].eventType).toBe('COIN_FLIP_QUESTION');
+  });
+
+  it('un /state con log nuevo sobreescribe al anterior', () => {
+    service.connect(42);
+    emit(stateDest(42), { ...sampleState(42), log: [
+      { seq: 1, turnNumber: 0, eventType: 'COIN_FLIP_QUESTION', payload: '{}', createdAt: '' },
+    ]});
+    emit(stateDest(42), { ...sampleState(42), log: [
+      { seq: 1, turnNumber: 0, eventType: 'COIN_FLIP_QUESTION', payload: '{}', createdAt: '' },
+      { seq: 2, turnNumber: 1, eventType: 'TURN_STARTED', payload: '{}', createdAt: '' },
+    ]});
+
+    expect(service.state()?.log.length).toBe(2);
+  });
+
   it('un /state con shape inválido se descarta', () => {
     service.connect(42);
 

@@ -347,13 +347,11 @@
         @if (activeTab() === 'registro') {
           <div
             id="side-panel-registro"
-            class="match-board__panel-empty"
+            class="match-board__panel-registro"
             role="tabpanel"
             aria-labelledby="registro"
           >
-            <p class="match-board__panel-empty-text">
-              El registro va a aparecer cuando arranque el combate.
-            </p>
+            <app-match-action-log />
           </div>
         } @else {
           <app-match-chat-panel id="side-panel-chat" />

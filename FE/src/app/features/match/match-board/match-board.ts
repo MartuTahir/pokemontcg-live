@@ -34,6 +34,7 @@ import { GbaStatusBadge } from '../../../shared/ui-gba/gba-status-badge/gba-stat
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import type { MatchState } from '../domain/match-state';
 import { ActivePokemonCard } from './active-pokemon-card/active-pokemon-card';
+import { MatchActionLog } from './match-action-log/match-action-log';
 import { MatchActionPanel } from './action-panel/action-panel';
 import { MatchChatPanel } from './chat-panel/match-chat-panel';
 import type { CardView, PokemonSlotView } from './board.models';
@@ -88,6 +89,7 @@ import {
     MatchEndOverlay,
     SetupCoinFlip,
     SetupChooseStarter,
+    MatchActionLog,
     MatchActionPanel,
     MatchChatPanel,
     PlayerHand,
