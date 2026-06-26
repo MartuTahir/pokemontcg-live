@@ -43,7 +43,7 @@ public class DeckServiceImpl implements DeckService {
     @Override
     @Transactional(readOnly = true)
     public List<DeckResponseDto> listDecks(Long userId) {
-        return deckRepository.findByUserId(userId).stream()
+        return deckRepository.findByUserIdAndDeletedFalse(userId).stream()
                 .map(deckMapper::toResponseDto)
                 .toList();
     }
@@ -91,7 +91,7 @@ public class DeckServiceImpl implements DeckService {
     @Override
     public void deleteDeck(Long deckId, Long userId) {
         DeckEntity deck = loadOwnedDeck(deckId, userId);
-        deckRepository.delete(deck);
+        deck.setDeleted(true);
     }
 
     @Override
@@ -111,7 +111,7 @@ public class DeckServiceImpl implements DeckService {
     // ---- helpers -----------------------------------------------------------
 
     private DeckEntity loadOwnedDeck(Long deckId, Long userId) {
-        return deckRepository.findByIdAndUserId(deckId, userId)
+        return deckRepository.findByIdAndUserIdAndDeletedFalse(deckId, userId)
                 .orElseThrow(() -> new DeckNotFoundException(
                         "Mazo " + deckId + " no encontrado para el usuario."));
     }

@@ -30,6 +30,7 @@ export class GbaConfirm {
   readonly label = input<string>('Confirmación');
   readonly title = input<string>('');
   readonly body = input<string>('');
+  readonly size = input<'default' | 'sm'>('default');
   readonly closed = output<void>();
 
   close(): void {

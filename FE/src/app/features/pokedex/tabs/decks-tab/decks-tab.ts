@@ -6,6 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import { DeckService } from '../../../../core/services/deck.service';
 import { GameBridge } from '../../../../core/services/game-bridge';
@@ -14,6 +15,7 @@ import { CardDetail } from '../../../../shared/components/card-detail/card-detai
 import { type Card } from '../../../../shared/models/card.model';
 import { Deck, DeckDetail } from '../../../../shared/models/deck.model';
 import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
+import { GbaConfirm } from '../../../../shared/ui-gba/gba-confirm/gba-confirm';
 
 /** Total cards in a deck (sum of line quantities), for the detail header. */
 function deckTotal(deck: DeckDetail): number {
@@ -28,7 +30,7 @@ function deckTotal(deck: DeckDetail): number {
  */
 @Component({
   selector: 'app-pokedex-decks-tab',
-  imports: [CardCell, CardDetail, GbaButton],
+  imports: [CardCell, CardDetail, GbaButton, GbaConfirm],
   templateUrl: './decks-tab.html',
   styleUrl: './decks-tab.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +45,10 @@ export class PokedexDecksTab {
   protected readonly list = signal<readonly Deck[]>([]);
   protected readonly focused = signal<DeckDetail | null>(null);
   protected readonly focusedCard = signal<Card | null>(null);
+  protected readonly deletePending = signal(false);
+  protected readonly deleteLoading = signal(false);
+  protected readonly deleteSuccess = signal(false);
+  protected readonly deleteError = signal<string | null>(null);
 
   constructor() {
     this.decks
@@ -90,6 +96,56 @@ export class PokedexDecksTab {
 
     this.bridge.closePokedex();
     this.bridge.openDeckBuilder(deck.id, 'pokedex');
+  }
+
+  protected requestDelete(): void {
+    this.deleteError.set(null);
+    this.deletePending.set(true);
+  }
+
+  protected cancelDelete(): void {
+    if (this.deleteSuccess()) {
+      this.closeDeleteModal();
+      return;
+    }
+    this.deleteError.set(null);
+    this.deletePending.set(false);
+  }
+
+  protected confirmDelete(): void {
+    const deck = this.focused();
+    if (deck === null) return;
+
+    this.deleteError.set(null);
+    this.deleteLoading.set(true);
+    this.decks
+      .delete(deck.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.deleteLoading.set(false);
+          this.deleteSuccess.set(true);
+          this.decks
+            .list()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({ next: (decks) => this.list.set(decks) });
+        },
+        error: (err: HttpErrorResponse) => {
+          this.deleteLoading.set(false);
+          const msg =
+            err.status === 404
+              ? 'El mazo no existe o ya fue eliminado.'
+              : 'No pudimos eliminar el mazo. Intentá de nuevo.';
+          this.deleteError.set(msg);
+        },
+      });
+  }
+
+  private closeDeleteModal(): void {
+    this.deletePending.set(false);
+    this.deleteSuccess.set(false);
+    this.deleteError.set(null);
+    this.back();
   }
 
   protected goToCentro(): void {

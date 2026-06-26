@@ -70,24 +70,24 @@ const SIGN_EGGS: Record<string, DialogPayload> = {
   cartel_spawn: {
     speaker: 'Cartel',
     lines: [
-      'Oh eres nuevo por aqui, un consejito...',
-      'NUNCA! PERO NUNCA, TOQUES LAS PPT DEL MAESTRO POKEMON!!',
+      'Oh... sos nuevo por aquí. Un consejito:',
+      '¡Nunca! Pero ¡NUNCA! toques las ppt del maestro pokemon Hernán',
     ],
   },
   cartel_caidos: {
     speaker: 'Cartel',
     lines: [
-      'En este jardin estan las tumbas de aquellos guerreros que se le acabaron los tokens... QEPD.',
+      'En este jardín están las tumbas de aquellos guerreros a los que se le acabaron los tokens... QEPD.',
       'El comando secreto para revivir es...',
-      'Ups! te has quedado sin tokens',
+      '¡Ups! Te has quedado sin tokens.',
     ],
     actions: [{ blockIndex: 1, label: 'REVIVIR' }],
   },
   cartel_museo: {
     speaker: 'Cartel del museo',
     lines: [
-      'Aqui esta la casa de el Maestro pokemon Hernan y el museo de sus patrones ',
-      'Pero esto ya lo deberias de saber...',
+      'Aquí está la casa de el maestro pokemon Hernán y el museo de sus patrones.',
+      'Pero esto ya lo deberías de saber...',
     ],
   },
 };
@@ -117,7 +117,19 @@ export const PEWTER_NPCS: LocationNpcs = {
   objects: signObjects(),
 };
 
-/** Centro Pokémon — the nurse opens the deck builder. */
+/**
+ * Nurse greeting (Centro Pokémon). Tono de voz GBA: voseo neutro, cálido,
+ * sin vocativos genéricos. She opens the deck builder once the dialog closes.
+ */
+export const ENFERMERA_DIALOG = {
+  speaker: 'Enfermera',
+  lines: [
+    '¡Bienvenido al Centro Pokémon!',
+    'Acá podés armar nuevos mazos. ¿Empezamos?',
+  ],
+};
+
+/** Centro Pokémon — the nurse greets the player, then opens the deck builder. */
 export const CENTRO_NPCS: LocationNpcs = {
   npcs: [
     {
@@ -125,7 +137,11 @@ export const CENTRO_NPCS: LocationNpcs = {
       textureKey: 'enfermera',
       facing: 'down',
       routine: idle,
-      interact: (bridge) => bridge.openDeckBuilder(),
+      interact: (bridge) =>
+        bridge.openDialog({
+          ...ENFERMERA_DIALOG,
+          onClose: () => bridge.openDeckBuilder(),
+        }),
     },
   ],
   objects: [],

@@ -11,6 +11,12 @@
   // scale(1.5)). El confirm tiene poco contenido y se vería sobredimensionado.
   max-width: 23rem;
   margin: 0 auto;
+
+  // zoom scales all descendants (text, padding, slotted buttons) proportionally,
+  // including ng-content — unlike max-width which only constrains the box.
+  &--sm {
+    zoom: 0.6;
+  }
 }
 
 .gba-confirm__close {
