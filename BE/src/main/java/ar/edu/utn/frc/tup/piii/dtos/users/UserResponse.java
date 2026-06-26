@@ -19,6 +19,4 @@ public class UserResponse {
     @Schema(description = "Username actualizado", example = "ash_ketchum")
     private String username;
 
-    @Schema(description = "Email del usuario", example = "ash@pallet.com")
-    private String email;
 }
