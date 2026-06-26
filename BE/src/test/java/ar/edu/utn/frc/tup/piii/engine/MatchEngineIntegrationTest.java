@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.Mockito.mock;
 
 import ar.edu.utn.frc.tup.piii.engine.action.AttackAction;
+import ar.edu.utn.frc.tup.piii.engine.action.EndTurnAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
+import ar.edu.utn.frc.tup.piii.engine.action.PromoteAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.attack.AttackProcessor;
 import ar.edu.utn.frc.tup.piii.engine.attack.DefaultAttackProcessor;
@@ -872,6 +874,242 @@ class MatchEngineIntegrationTest {
         private static CardInPlay sturdyDefender() {
             Card card = Card.builder()
                     .id("sturdy-001")
+                    .name("Sturdy Defender")
+                    .type(CardType.POKEMON_BASICO)
+                    .elementType(ElementType.PSYCHIC)
+                    .hp(100)
+                    .weaknessType(ElementType.DARKNESS)
+                    .resistanceType(null)
+                    .retreatCost(1)
+                    .attacks(List.of())
+                    .build();
+            return CardInPlay.builder()
+                    .card(card)
+                    .attachedEnergies(new ArrayList<>())
+                    .conditions(new ArrayList<>())
+                    .build();
+        }
+
+        private GameState buildStateAtMain(
+                CardInPlay p1Active,
+                CardInPlay p2Active,
+                CardInPlay p2BenchCard,
+                int turnNumber) {
+
+            List<CardInPlay> p2BenchList = new ArrayList<>();
+            if (p2BenchCard != null) {
+                p2BenchList.add(p2BenchCard);
+            }
+
+            PlayerState p1State = PlayerState.builder()
+                    .activePokemon(p1Active)
+                    .bench(new ArrayList<>())
+                    .prizeCards(prizesOf(INITIAL_PRIZES, "p1"))
+                    .hand(new ArrayList<>())
+                    .discardPile(new ArrayList<>())
+                    .deckPile(new ArrayDeque<>(List.of(prizeCard("deck-p1-0"))))
+                    .build();
+
+            PlayerState p2State = PlayerState.builder()
+                    .activePokemon(p2Active)
+                    .bench(p2BenchList)
+                    .prizeCards(prizesOf(INITIAL_PRIZES, "p2"))
+                    .hand(new ArrayList<>())
+                    .discardPile(new ArrayList<>())
+                    .deckPile(new ArrayDeque<>(List.of(prizeCard("deck-p2-0"))))
+                    .build();
+
+            Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+            players.put(Player.ONE, p1State);
+            players.put(Player.TWO, p2State);
+
+            return GameState.builder()
+                    .matchState(MatchState.ACTIVE)
+                    .currentPlayer(Player.ONE)
+                    .startingPlayer(Player.ONE)
+                    .turnNumber(turnNumber)
+                    .currentPhase(TurnPhase.MAIN)
+                    .players(players)
+                    .build();
+        }
+    }
+
+    // ====================================================================
+    // Issue #407 — AWAIT_REPLACEMENT y promoción tras KO
+    // ====================================================================
+
+    /**
+     * Cubre el flujo end-to-end de #407. Un ataque que deja al rival sin Activo
+     * pero con banca debe pausar el juego en {@link TurnPhase#AWAIT_REPLACEMENT}
+     * hasta que ese jugador despache un {@link PromoteAction}; la promoción
+     * dispara el cierre del turno paused por el atacante.
+     *
+     * <p>Cubre también el guard del validator: durante AWAIT_REPLACEMENT ninguna
+     * otra acción se acepta, y el promoter debe ser el jugador KO'd (no el
+     * turn-holder).</p>
+     */
+    @Nested
+    @DisplayName("#407 — AWAIT_REPLACEMENT pausa el flujo hasta que el KO'd promueva")
+    class AwaitReplacementFlowTest {
+
+        @Test
+        @DisplayName("#407 — KO con banca pausa en AWAIT_REPLACEMENT y registra al rival como pendiente")
+        void play_should_enterAwaitReplacement_when_attackKnocksOutActiveAndBenchRemains() {
+            CardInPlay p1Active = fireActive();
+            CardInPlay p2Active = waterActive();   // 60 HP, weakness FIRE → KO con 80 daño
+            CardInPlay p2Bench = waterBench();     // 80 HP, sobrevive en banca
+
+            GameState state = buildStateAtMain(p1Active, p2Active, p2Bench, 2);
+
+            ValidationResult result = engine.play(state, new AttackAction(Player.ONE, fireAttack()));
+
+            assertThat(result.valid()).as("el ataque fue válido").isTrue();
+            assertThat(state.getCurrentPhase())
+                    .as("#407: el motor pausa en AWAIT_REPLACEMENT")
+                    .isEqualTo(TurnPhase.AWAIT_REPLACEMENT);
+            assertThat(state.getPendingPromotions())
+                    .as("#407: el rival queda registrado como pendiente de promover")
+                    .containsExactly(Player.TWO);
+            assertThat(state.getCurrentPlayer())
+                    .as("#407: durante AWAIT_REPLACEMENT el turno NO se transfiere todavía")
+                    .isEqualTo(Player.ONE);
+            assertThat(state.getPlayers().get(Player.TWO).getActivePokemon())
+                    .as("#407: el activo del KO'd queda en null mientras se elige el reemplazo")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("#407 — PromoteAction válido cierra AWAIT_REPLACEMENT y arranca el turno del rival")
+        void play_should_resumeFlow_when_pendingPromotionIsResolved() {
+            CardInPlay p1Active = fireActive();
+            CardInPlay p2Active = waterActive();
+            CardInPlay p2Bench = waterBench();
+            GameState state = buildStateAtMain(p1Active, p2Active, p2Bench, 2);
+            engine.play(state, new AttackAction(Player.ONE, fireAttack())); // → AWAIT
+
+            ValidationResult promoteResult =
+                    engine.play(state, new PromoteAction(Player.TWO, 0));
+
+            assertThat(promoteResult.valid())
+                    .as("#407: el PromoteAction del jugador KO'd es válido")
+                    .isTrue();
+            assertThat(state.getPendingPromotions())
+                    .as("#407: el set de pendientes drena tras la promoción")
+                    .isEmpty();
+            assertThat(state.getPlayers().get(Player.TWO).getActivePokemon())
+                    .as("#407: el Pokémon de banca quedó como nuevo Activo")
+                    .isSameAs(p2Bench);
+            assertThat(state.getPlayers().get(Player.TWO).getBench())
+                    .as("#407: la banca ya no contiene al promovido")
+                    .doesNotContain(p2Bench);
+            assertThat(state.getCurrentPlayer())
+                    .as("#407: el turno pasa al rival una vez que la promoción se resuelve")
+                    .isEqualTo(Player.TWO);
+            assertThat(state.getCurrentPhase())
+                    .as("#407: el rival arranca en MAIN tras DRAW automático")
+                    .isEqualTo(TurnPhase.MAIN);
+        }
+
+        @Test
+        @DisplayName("#407 — durante AWAIT_REPLACEMENT, ninguna acción del turn-holder se acepta")
+        void play_should_rejectAnyAction_when_awaitingReplacement() {
+            CardInPlay p1Active = fireActive();
+            CardInPlay p2Active = waterActive();
+            CardInPlay p2Bench = waterBench();
+            GameState state = buildStateAtMain(p1Active, p2Active, p2Bench, 2);
+            engine.play(state, new AttackAction(Player.ONE, fireAttack())); // → AWAIT
+            assertThat(state.getCurrentPhase()).isEqualTo(TurnPhase.AWAIT_REPLACEMENT);
+
+            ValidationResult attackAgain =
+                    engine.play(state, new AttackAction(Player.ONE, fireAttack()));
+            assertThat(attackAgain.valid())
+                    .as("#407: re-atacar durante AWAIT_REPLACEMENT debe ser rechazado")
+                    .isFalse();
+
+            ValidationResult endTurn = engine.play(state, new EndTurnAction(Player.ONE));
+            assertThat(endTurn.valid())
+                    .as("#407: EndTurnAction durante AWAIT_REPLACEMENT debe ser rechazado")
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("#407 — PromoteAction de un jugador que NO está en pendingPromotions se rechaza")
+        void play_should_rejectPromote_when_actorIsNotInPendingPromotions() {
+            CardInPlay p1Active = fireActive();
+            CardInPlay p2Active = waterActive();
+            CardInPlay p2Bench = waterBench();
+            GameState state = buildStateAtMain(p1Active, p2Active, p2Bench, 2);
+            engine.play(state, new AttackAction(Player.ONE, fireAttack())); // pending={TWO}
+
+            ValidationResult result = engine.play(state, new PromoteAction(Player.ONE, 0));
+
+            assertThat(result.valid())
+                    .as("#407: PROMOTE del jugador equivocado debe ser rechazado")
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("#407 — PromoteAction fuera de AWAIT_REPLACEMENT se rechaza por fase")
+        void play_should_rejectPromote_when_phaseIsNotAwaitReplacement() {
+            CardInPlay p1Active = fireActive();
+            CardInPlay p2Active = sturdyDefender();
+            GameState state = buildStateAtMain(p1Active, p2Active, waterBench(), 2);
+
+            // No hay KO, no entra en AWAIT_REPLACEMENT — el promote no aplica.
+            ValidationResult result = engine.play(state, new PromoteAction(Player.TWO, 0));
+
+            assertThat(result.valid())
+                    .as("#407: PROMOTE sin AWAIT_REPLACEMENT activo debe ser rechazado")
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("#407 — PromoteAction con benchIndex inválido se rechaza")
+        void play_should_rejectPromote_when_benchIndexIsInvalid() {
+            CardInPlay p1Active = fireActive();
+            CardInPlay p2Active = waterActive();
+            CardInPlay p2Bench = waterBench();
+            GameState state = buildStateAtMain(p1Active, p2Active, p2Bench, 2);
+            engine.play(state, new AttackAction(Player.ONE, fireAttack())); // → AWAIT
+
+            ValidationResult outOfRange = engine.play(state, new PromoteAction(Player.TWO, 99));
+            assertThat(outOfRange.valid())
+                    .as("benchIndex fuera de rango → rechazo")
+                    .isFalse();
+
+            ValidationResult negative = engine.play(state, new PromoteAction(Player.TWO, -1));
+            assertThat(negative.valid())
+                    .as("benchIndex negativo → rechazo")
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("#407 — sin banca para promover el motor NO entra en AWAIT_REPLACEMENT (cierra por victoria)")
+        void play_should_notEnterAwaitReplacement_when_noBenchToPromoteFrom() {
+            CardInPlay p1Active = fireActive();
+            CardInPlay p2Active = waterActive();
+            // P2 SIN banca: KO del activo + sin reemplazo → OPPONENT_NO_POKEMON, FINISHED.
+            GameState state = buildStateAtMain(p1Active, p2Active, null, 2);
+
+            ValidationResult result = engine.play(state, new AttackAction(Player.ONE, fireAttack()));
+
+            assertThat(result.valid()).isTrue();
+            assertThat(state.getPendingPromotions())
+                    .as("#407: sin banca no hay nada que promover")
+                    .isEmpty();
+            assertThat(state.getCurrentPhase())
+                    .as("#407: sin AWAIT_REPLACEMENT — el flujo de fin de turno corre normal")
+                    .isNotEqualTo(TurnPhase.AWAIT_REPLACEMENT);
+            assertThat(state.getMatchState())
+                    .as("RF-01f: OPPONENT_NO_POKEMON marca la partida como FINISHED")
+                    .isEqualTo(MatchState.FINISHED);
+        }
+
+        // ---- helpers ----
+
+        private static CardInPlay sturdyDefender() {
+            Card card = Card.builder()
+                    .id("sturdy-407-001")
                     .name("Sturdy Defender")
                     .type(CardType.POKEMON_BASICO)
                     .elementType(ElementType.PSYCHIC)

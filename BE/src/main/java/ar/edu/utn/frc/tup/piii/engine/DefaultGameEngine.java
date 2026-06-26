@@ -8,6 +8,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayerAction;
+import ar.edu.utn.frc.tup.piii.engine.action.PromoteAction;
 import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
@@ -87,10 +88,13 @@ public class DefaultGameEngine implements GameEngine {
                     turnManager.advancePhase(state);
                 }
                 ValidationResult result = attackProcessor.process(state, attack);
-                if (result.valid()) {
+                if (result.valid() && state.getCurrentPhase() != TurnPhase.AWAIT_REPLACEMENT) {
                     // #406 — atacar es la única vez por turno (RF-03), así que el
-                    // turno se cierra automáticamente tras un ataque válido. El gap
-                    // de "rival sin activo + con banca" lo cubre #407.
+                    // turno se cierra automáticamente tras un ataque válido.
+                    // #407 — si el ataque dejó al rival sin activo y con banca, el
+                    // AttackProcessor seteó phase=AWAIT_REPLACEMENT; el cierre del
+                    // turno lo dispara el handler de PromoteAction cuando la
+                    // promoción se complete.
                     endTurnAndStartNext(state);
                 }
                 yield result;
@@ -99,6 +103,7 @@ public class DefaultGameEngine implements GameEngine {
             case EndTurnAction endTurnAction -> resolveEndTurn(state);
             case PlaceBasicAction placeBasic -> placeBasic(state, placeBasic);
             case AttachEnergyAction attachEnergy -> attachEnergy(state, attachEnergy);
+            case PromoteAction promote -> resolvePromotion(state, promote);
             case EvolveAction evolveAction -> evolve(state, evolveAction);
             case UseAbilityAction useAbility -> unsupported(useAbility);
             case RetreatAction retreat -> resolveRetreat(state, retreat);
@@ -144,12 +149,43 @@ public class DefaultGameEngine implements GameEngine {
      * Cierra el turno actual y arranca el del rival cuando la partida sigue ACTIVA.
      * Compartido entre {@code EndTurnAction} (jugador termina su turno explícito) y
      * la rama de {@code AttackAction} de #406 (atacar cierra el turno automáticamente).
+     *
+     * <p>#407 — si {@code endTurn} detectó un KO por status effects y dejó la fase
+     * en {@link TurnPhase#AWAIT_REPLACEMENT}, NO se arranca el siguiente turno:
+     * el handler de {@code PromoteAction} retoma el flujo una vez que la
+     * promoción se complete.</p>
      */
     private void endTurnAndStartNext(GameState state) {
         endTurn(state);
-        if (state.getMatchState() != MatchState.FINISHED) {
-            startTurn(state);
+        if (state.getMatchState() == MatchState.FINISHED) {
+            return;
         }
+        if (state.getCurrentPhase() == TurnPhase.AWAIT_REPLACEMENT) {
+            return;
+        }
+        startTurn(state);
+    }
+
+    /**
+     * #407 — promueve el Pokémon de banca elegido al slot activo del jugador KO'd,
+     * lo saca de {@code pendingPromotions} y, si era la última promoción pendiente,
+     * resume el flujo de cierre/arranque de turno paused por el AWAIT_REPLACEMENT.
+     */
+    private ValidationResult resolvePromotion(GameState state, PromoteAction action) {
+        PlayerState board = state.getPlayers().get(action.actor());
+        CardInPlay promoted = board.getBench().remove(action.benchIndex());
+        board.setActivePokemon(promoted);
+        state.getPendingPromotions().remove(action.actor());
+        if (state.getPendingPromotions().isEmpty()) {
+            // Si el AWAIT_REPLACEMENT vino de un ataque, el turno del atacante
+            // aún no se cerró: hay que cerrarlo y arrancar el del rival. Si vino
+            // del BetweenTurns, el turno ya estaba terminando y solo falta pasar
+            // al rival + startTurn; endTurnAndStartNext re-corre BetweenTurnsState
+            // pero sobre el activo recién promovido (sin condiciones), o sobre el
+            // del atacante (que ahora SÍ recibe sus status effects).
+            endTurnAndStartNext(state);
+        }
+        return ValidationResult.ok();
     }
 
     private ValidationResult placeBasic(GameState state, PlaceBasicAction action) {

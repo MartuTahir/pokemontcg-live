@@ -16,6 +16,8 @@ import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
+import java.util.EnumSet;
 
 /**
  * Default {@link AttackProcessor}. Plain POJO with every collaborator injected by
@@ -61,6 +63,14 @@ public class DefaultAttackProcessor implements AttackProcessor {
 
         KnockoutOutcome outcome = knockoutResolver.resolve(state);
         publishKnockouts(state, outcome);
+        // #407 — si alguien quedó sin Activo y con banca, pausamos el flujo en
+        // AWAIT_REPLACEMENT hasta que el jugador KO'd promueva. El engine, al
+        // ver el cambio de fase, NO cerrará el turno (eso lo hace el handler
+        // de PromoteAction una vez que pendingPromotions drena).
+        if (!outcome.awaitingActiveReplacement().isEmpty()) {
+            state.setPendingPromotions(EnumSet.copyOf(outcome.awaitingActiveReplacement()));
+            state.setCurrentPhase(TurnPhase.AWAIT_REPLACEMENT);
+        }
         return ValidationResult.ok();
     }
 

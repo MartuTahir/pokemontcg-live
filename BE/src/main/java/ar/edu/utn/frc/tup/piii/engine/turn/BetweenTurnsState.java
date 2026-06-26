@@ -1,8 +1,10 @@
 package ar.edu.utn.frc.tup.piii.engine.turn;
 
+import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutOutcome;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
+import java.util.EnumSet;
 
 /**
  * BETWEEN_TURNS phase (RF-01b entre turnos): processes the special conditions in
@@ -30,9 +32,18 @@ final class BetweenTurnsState implements TurnState {
     @Override
     public void onEnter(GameState state, TurnContext context) {
         context.statusEffectManager().processBetweenTurns(state);
-        context.knockoutResolver().resolve(state);
+        KnockoutOutcome outcome = context.knockoutResolver().resolve(state);
         context.victoryConditionChecker().check(state)
                 .ifPresent(result -> state.setMatchState(MatchState.FINISHED));
+        // #407 — si el daño de status effects dejó a alguien sin Activo y con
+        // banca, pausamos en AWAIT_REPLACEMENT antes de transferir el turno.
+        // DefaultTurnManager.endTurn detecta este cambio de fase y no llama a
+        // passTurnToOpponent hasta que la promoción se complete.
+        if (state.getMatchState() != MatchState.FINISHED
+                && !outcome.awaitingActiveReplacement().isEmpty()) {
+            state.setPendingPromotions(EnumSet.copyOf(outcome.awaitingActiveReplacement()));
+            state.setCurrentPhase(TurnPhase.AWAIT_REPLACEMENT);
+        }
     }
 
     @Override
