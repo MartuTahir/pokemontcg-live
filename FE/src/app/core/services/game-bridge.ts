@@ -8,12 +8,22 @@ const UNLOCK_KEY_PREFIX = 'pkm_pokedex_unlocked';
 /** localStorage namespace for the per-user "reached the Gym" flag (onboarding). */
 const GYM_VISITED_KEY_PREFIX = 'pkm_gym_visited';
 
+/** Optional action rendered next to a specific dialog block. */
+export interface DialogAction {
+  /** Zero-based index in `DialogPayload.lines` where this action appears. */
+  blockIndex: number;
+  /** Button text shown to the player. */
+  label: string;
+}
+
 /** Payload the scene sends to the UI to render a dialog box (FD-16). */
 export interface DialogPayload {
   /** Who is speaking — an NPC id or display name. */
   speaker: string;
   /** Ordered lines to show, one screen at a time. */
   lines: string[];
+  /** Optional per-block actions. If omitted, the dialog uses the default hint. */
+  actions?: readonly DialogAction[];
   /**
    * Optional callback the UI runs once the last block is dismissed (e.g. the
    * professor passes `() => bridge.unlockPokedex()`). The NPC owns the action;

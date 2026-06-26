@@ -12,6 +12,7 @@ import {
 
 import { DialogPayload, GameBridge } from '../../../core/services/game-bridge';
 import { GbaBox } from '../gba-box/gba-box';
+import { GbaButton } from '../gba-button/gba-button';
 
 /**
  * GBA NPC dialog box (FD-16). Renders the FireRed/LeafGreen message box with a
@@ -26,7 +27,7 @@ import { GbaBox } from '../gba-box/gba-box';
  */
 @Component({
   selector: 'gba-dialog',
-  imports: [GbaBox],
+  imports: [GbaBox, GbaButton],
   templateUrl: './gba-dialog.html',
   styleUrl: './gba-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,6 +57,13 @@ export class GbaDialog {
   /** Whether the whole current block is already on screen. */
   readonly blockDone = computed(
     () => this.visibleCount() >= this.currentBlock().length,
+  );
+  /** Optional button action attached to the current dialog block. */
+  readonly currentAction = computed(
+    () =>
+      this.payload()?.actions?.find(
+        (action) => action.blockIndex === this.blockIndex(),
+      ) ?? null,
   );
 
   /** Plays one short blip every Nth character (throttled per the issue). */
@@ -105,6 +113,14 @@ export class GbaDialog {
     this.skipToEnd();
   }
 
+  /** Pointer/touch advance. A visible action block must be advanced by its button. */
+  onDialogClick(): void {
+    if (this.currentAction() && this.blockDone()) {
+      return;
+    }
+    this.advance();
+  }
+
   /**
    * Advance: if the block is still printing, complete it; if it is done, move to
    * the next block, or close on the last one.
@@ -132,6 +148,14 @@ export class GbaDialog {
       return;
     }
     this.completeBlock();
+  }
+
+  /** Button action: currently actions are explicit advances with custom copy. */
+  activateAction(): void {
+    if (!this.payload() || !this.blockDone()) {
+      return;
+    }
+    this.advance();
   }
 
   // --- Internals -------------------------------------------------------------
