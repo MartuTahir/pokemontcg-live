@@ -282,10 +282,83 @@ class DefaultGameEngineTest {
     }
 
     private static Stream<PlayerAction> unsupportedActions() {
-        Card card = Card.builder().id("c").name("c").build();
         return Stream.of(
-                new RetreatAction(Player.ONE, BoardPosition.active(), List.of()),
                 new UseAbilityAction(Player.ONE, BoardPosition.active(), "ability-1"));
+    }
+
+    // --- retreat -------------------------------------------------------------
+
+    @Test
+    void retreatAction_swapsActiveWithBenchPokemon() {
+        CardInPlay original = inPlay(pokemon("charmander", 70));
+        CardInPlay benched = inPlay(pokemon("bulbasaur", 70));
+        GameState state = stateWith(original, inPlay(pokemon("squirtle", 70)));
+        PlayerState ps = state.getPlayers().get(Player.ONE);
+        ps.getBench().add(null);
+        ps.getBench().add(benched);
+        RetreatAction action = new RetreatAction(Player.ONE, BoardPosition.bench(1), List.of());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(ps.getActivePokemon()).isSameAs(benched);
+        assertThat(ps.getBench().get(1)).isSameAs(original);
+    }
+
+    @Test
+    void retreatAction_discardsChosenEnergiesFromActive() {
+        Card fireEnergy = Card.builder().id("e1").name("Fire Energy").type(CardType.ENERGIA_BASICA).build();
+        Card waterEnergy = Card.builder().id("e2").name("Water Energy").type(CardType.ENERGIA_BASICA).build();
+        CardInPlay active = inPlay(pokemon("charizard", 120));
+        active.getAttachedEnergies().add(fireEnergy);
+        active.getAttachedEnergies().add(waterEnergy);
+        GameState state = stateWith(active, inPlay(pokemon("squirtle", 70)));
+        PlayerState ps = state.getPlayers().get(Player.ONE);
+        CardInPlay benched = inPlay(pokemon("bulbasaur", 70));
+        ps.getBench().add(benched);
+        RetreatAction action = new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of(fireEnergy));
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        engine.play(state, action);
+
+        assertThat(active.getAttachedEnergies()).doesNotContain(fireEnergy);
+        assertThat(active.getAttachedEnergies()).contains(waterEnergy);
+        assertThat(ps.getDiscardPile()).contains(fireEnergy);
+        assertThat(ps.getDiscardPile()).doesNotContain(waterEnergy);
+    }
+
+    @Test
+    void retreatAction_setsRetreatedThisTurnFlag() {
+        CardInPlay active = inPlay(pokemon("pikachu", 60));
+        GameState state = stateWith(active, inPlay(pokemon("squirtle", 70)));
+        PlayerState ps = state.getPlayers().get(Player.ONE);
+        ps.getBench().add(inPlay(pokemon("raichu", 90)));
+        RetreatAction action = new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        assertThat(ps.isRetreatedThisTurn()).isFalse();
+        engine.play(state, action);
+        assertThat(ps.isRetreatedThisTurn()).isTrue();
+    }
+
+    @Test
+    void retreatAction_zeroCostSwapsWithoutTouchingEnergies() {
+        Card energy = Card.builder().id("e1").name("Fire Energy").type(CardType.ENERGIA_BASICA).build();
+        CardInPlay active = inPlay(pokemon("jigglypuff", 60));
+        active.getAttachedEnergies().add(energy);
+        GameState state = stateWith(active, inPlay(pokemon("squirtle", 70)));
+        PlayerState ps = state.getPlayers().get(Player.ONE);
+        CardInPlay benched = inPlay(pokemon("clefairy", 60));
+        ps.getBench().add(benched);
+        RetreatAction action = new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        engine.play(state, action);
+
+        assertThat(ps.getActivePokemon()).isSameAs(benched);
+        assertThat(active.getAttachedEnergies()).containsExactly(energy);
+        assertThat(ps.getDiscardPile()).isEmpty();
     }
 
     // --- attack flow ---------------------------------------------------------

@@ -73,6 +73,7 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   youSlot$: of(1 as 1 | 2),
   coinFlipChooserSlot$: of(null),
   coinFlipWinnerSlot$: of(null),
+  myRetreatedThisTurn$: of(false),
   leaveMatch: jasmine.createSpy('leaveMatch'),
 };
 
@@ -143,6 +144,7 @@ class StubFacade {
   readonly youSlot$ = of(1 as 1 | 2);
   readonly coinFlipChooserSlot$ = of(null);
   readonly coinFlipWinnerSlot$ = of(null);
+  readonly myRetreatedThisTurn$ = new BehaviorSubject<boolean>(false);
   readonly leaveMatch = jasmine.createSpy('leaveMatch');
 }
 

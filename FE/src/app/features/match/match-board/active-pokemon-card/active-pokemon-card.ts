@@ -4,6 +4,7 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 
@@ -71,8 +72,15 @@ export class ActivePokemonCard {
    * colocar cartas, no para atacar.
    */
   readonly matchActive = input(false);
+  /** Whether the authenticated player has already retreated this turn (RF-01b). */
+  readonly retreatedThisTurn = input(false);
+  /** Own bench — needed to verify at least one bench slot is available. */
+  readonly bench = input<(PokemonSlotView | null)[]>([]);
   /** Se reenvía tal cual al `<app-pokemon-slot>` interno. */
   readonly ariaLabel = input.required<string>();
+
+  /** Emits the IDs of the energies the player chose to discard; MatchBoard then activates bench selection. */
+  readonly retreatBenchSelectRequested = output<string[]>();
 
   protected readonly attacksExpanded = signal(false);
 
@@ -80,6 +88,7 @@ export class ActivePokemonCard {
     () => this.slot()?.card.attacks ?? [],
   );
   protected readonly hasAttacks = computed(() => this.attacks().length > 0);
+  protected readonly hasBench = computed(() => this.bench().some((s) => s !== null));
 
   /** Tipos de las energías unidas (en mayúsculas) para evaluar costos. */
   protected readonly attachedTypes = computed<readonly string[]>(() =>
@@ -154,6 +163,50 @@ export class ActivePokemonCard {
     this.attacksExpanded.update((expanded) => !expanded);
   }
 
+  /** Whether the Retreat button can be pressed right now. */
+  protected canRetreat(): boolean {
+    return (
+      this.matchActive() &&
+      this.isPlayerOwned() &&
+      this.isMyTurn() &&
+      !this.actions.pending() &&
+      !this.retreatedThisTurn() &&
+      this.hasBench() &&
+      (this.slot()?.attachedEnergies.length ?? 0) >= (this.slot()?.card.retreatCost ?? 0)
+    );
+  }
+
+  /** Human-readable reason the Retreat button is disabled, or null if enabled. */
+  protected disabledRetreatReason(): string | null {
+    if (!this.isMyTurn()) return 'No es tu turno';
+    if (this.retreatedThisTurn()) return 'Ya retiraste tu Pokémon este turno';
+    if (!this.hasBench()) return 'No tenés Pokémon en la banca';
+    if (
+      (this.slot()?.attachedEnergies.length ?? 0) < (this.slot()?.card.retreatCost ?? 0)
+    ) {
+      return 'No tenés suficientes energías para retirar';
+    }
+    if (this.actions.pending()) return 'Esperá a que se resuelva la acción anterior';
+    return null;
+  }
+
+  protected onRetreat(event?: Event): void {
+    event?.stopPropagation();
+    if (!this.isPlayerOwned()) return;
+
+    const reason = this.disabledRetreatReason();
+    if (reason) {
+      this.toasts.show(reason, 'warning');
+      return;
+    }
+
+    const cost = this.slot()?.card.retreatCost ?? 0;
+    const energyIds = (this.slot()?.attachedEnergies ?? [])
+      .slice(-cost)
+      .map((e) => e.id);
+    this.retreatBenchSelectRequested.emit(energyIds);
+  }
+
   protected onAttack(row: AttackRow, event?: Event): void {
     // `gba-button` emite `pressed` como `void`, así que `event` puede no venir.
     // El stopPropagation real para no togglear el popover se hace en el (click)
@@ -168,6 +221,10 @@ export class ActivePokemonCard {
     }
 
     this.actions.dispatch(new AttackCommand(row.attack.name, []));
+  }
+
+  protected energyType(raw: string): ElementType {
+    return normalizeElementType(raw);
   }
 
   private conditionLabel(condition: string): string {

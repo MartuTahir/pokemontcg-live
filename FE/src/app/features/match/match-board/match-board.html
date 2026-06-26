@@ -190,7 +190,10 @@
             [isPlayerOwned]="true"
             [isMyTurn]="isMyTurn()"
             [matchActive]="matchStatus() === 'ACTIVE'"
+            [retreatedThisTurn]="myRetreatedThisTurn()"
+            [bench]="myBench()"
             ariaLabel="Tu Pokémon activo"
+            (retreatBenchSelectRequested)="onRetreatBenchSelectRequested($event)"
           />
           <div
             class="match-board__status-stack"

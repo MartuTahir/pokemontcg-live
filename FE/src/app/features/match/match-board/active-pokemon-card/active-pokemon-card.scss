@@ -81,6 +81,21 @@
   }
 }
 
+.active-card__retreat-zone {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--surface-border);
+}
+
+.active-card__retreat-btn--disabled {
+  opacity: 0.5;
+  filter: grayscale(1);
+  cursor: not-allowed;
+}
+
+
 // Tablet/desktop — float the popover beside the slot.
 @media (min-width: 640px) {
   .active-card__attacks {

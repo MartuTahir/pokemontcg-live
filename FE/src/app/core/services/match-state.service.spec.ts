@@ -71,6 +71,7 @@ describe('MatchStateService', () => {
       deckCount: 40,
       discardPile: [],
       prizes: { taken: 0, remaining: 6 },
+      retreatedThisTurn: false,
     },
     opponent: {
       active: null,
