@@ -7,8 +7,9 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.Iterator;
 import java.util.List;
+import java.util.ListIterator;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -54,11 +55,12 @@ public class DefaultKnockoutResolver implements KnockoutResolver {
 
     private void resolveBench(Player owner, PlayerState board, GameState state,
                               List<KnockoutEvent> knockouts) {
-        Iterator<CardInPlay> bench = board.getBench().iterator();
+        ListIterator<CardInPlay> bench = board.getBench().listIterator();
         while (bench.hasNext()) {
             CardInPlay pokemon = bench.next();
+            if (pokemon == null) continue;
             if (isKnockedOut(pokemon)) {
-                bench.remove();
+                bench.set(null);
                 discard(board, pokemon);
                 boolean prizeTaken = takePrize(owner.opponent(), state);
                 knockouts.add(new KnockoutEvent(owner, pokemon.getCard(), false, prizeTaken));
@@ -80,7 +82,7 @@ public class DefaultKnockoutResolver implements KnockoutResolver {
         // A new Active is owed only if there is a Bench Pokémon to promote; with an
         // empty Bench the player simply has no Pokémon left (VictoryConditionChecker
         // will report OPPONENT_NO_POKEMON, RF-01f).
-        if (!board.getBench().isEmpty()) {
+        if (board.getBench().stream().anyMatch(Objects::nonNull)) {
             awaitingReplacement.add(owner);
         }
     }

@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.services.impl;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.ErrorCode;
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.PlayerActionMessage;
+import ar.edu.utn.frc.tup.piii.engine.GameEngine;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.event.ChooseStarterQuestionEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipResolvedEvent;
@@ -18,7 +19,6 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.SetupPhase;
-import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchEntity;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchPlayerEntity;
@@ -35,6 +35,7 @@ import ar.edu.utn.frc.tup.piii.services.SetupTimeoutScheduler;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -64,6 +65,7 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
     private final CoinFlipper coinFlipper;
     private final DeckShuffler deckShuffler;
     private final SetupTimeoutScheduler timeoutScheduler;
+    private final GameEngine gameEngine;
 
     @Override
     public ActionExecutionResult handle(Long matchId, Long userId, PlayerActionMessage message) {
@@ -96,9 +98,11 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
             case PlayerActionMessage.ChooseStarter m ->
                     handleChooseStarter(matchId, actor.get(), m, state, maybeMatch.get());
             case PlayerActionMessage.PlaceActiveSetup m ->
-                    handlePlaceActive(matchId, actor.get(), m, state, maybeMatch.get());
+                    handlePlaceActive(matchId, actor.get(), m, state);
             case PlayerActionMessage.PlaceBenchSetup m ->
                     handlePlaceBench(matchId, actor.get(), m, state);
+            case PlayerActionMessage.ConfirmPlacement m ->
+                    handleConfirmPlacement(matchId, actor.get(), m, state, maybeMatch.get());
             default -> reject(ErrorCode.MALFORMED_PAYLOAD,
                     "Acción '" + message.typeName() + "' no válida durante el setup.", message.typeName());
         };
@@ -135,6 +139,7 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
         publish(matchId, new CoinFlipResolvedEvent(resolvedStarter));
         publish(matchId, new ChooseStarterQuestionEvent(winner));
         matchStateService.persistSnapshot(matchId, state);
+        stateNotifier.broadcastState(matchId);
 
         timeoutScheduler.schedule(matchId, COIN_FLIP_TIMEOUT_S,
                 () -> autoChooseStarter(matchId));
@@ -168,7 +173,7 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
     // ---- PLACE_ACTIVE_SETUP ---------------------------------------------------
 
     private ActionExecutionResult handlePlaceActive(Long matchId, Player actor,
-            PlayerActionMessage.PlaceActiveSetup msg, GameState state, MatchEntity match) {
+            PlayerActionMessage.PlaceActiveSetup msg, GameState state) {
         if (state.getSetupPhase() != SetupPhase.PLACEMENT_PENDING) {
             return reject(ErrorCode.RULE_VIOLATION,
                     "No es el momento de colocar el Pokémon Activo.", msg.typeName());
@@ -189,10 +194,32 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
         ps.setActivePokemon(CardInPlay.builder().card(card.get()).build());
         matchStateService.persistSnapshot(matchId, state);
         stateNotifier.broadcastState(matchId);
+        return new ActionExecutionResult.Accepted();
+    }
 
-        if (bothPlayersHaveActive(state)) {
+    // ---- CONFIRM_PLACEMENT ----------------------------------------------------
+
+    private ActionExecutionResult handleConfirmPlacement(Long matchId, Player actor,
+            PlayerActionMessage.ConfirmPlacement msg, GameState state, MatchEntity match) {
+        if (state.getSetupPhase() != SetupPhase.PLACEMENT_PENDING) {
+            return reject(ErrorCode.RULE_VIOLATION,
+                    "No es el momento de confirmar la colocación.", msg.typeName());
+        }
+        PlayerState ps = state.getPlayers().get(actor);
+        if (ps.getActivePokemon() == null) {
+            return reject(ErrorCode.RULE_VIOLATION,
+                    "Debés colocar un Pokémon Activo antes de confirmar.", msg.typeName());
+        }
+        if (ps.isSetupConfirmed()) {
+            return new ActionExecutionResult.Accepted();
+        }
+        ps.setSetupConfirmed(true);
+        if (bothPlayersConfirmed(state)) {
             timeoutScheduler.cancel(matchId);
             activateMatch(matchId, state, match);
+        } else {
+            matchStateService.persistSnapshot(matchId, state);
+            stateNotifier.broadcastState(matchId);
         }
         return new ActionExecutionResult.Accepted();
     }
@@ -206,14 +233,20 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
                     "No es el momento de colocar Pokémon en Banca.", msg.typeName());
         }
         PlayerState ps = state.getPlayers().get(actor);
-        if (ps.getBench().size() >= BENCH_MAX) {
-            return reject(ErrorCode.RULE_VIOLATION,
-                    "La Banca ya está llena.", msg.typeName());
-        }
         int idx = msg.benchIndex();
         if (idx < 0 || idx >= BENCH_MAX) {
             return reject(ErrorCode.MALFORMED_PAYLOAD,
                     "benchIndex debe estar entre 0 y " + (BENCH_MAX - 1) + ".", msg.typeName());
+        }
+        long occupied = ps.getBench().stream().filter(Objects::nonNull).count();
+        if (occupied >= BENCH_MAX) {
+            return reject(ErrorCode.RULE_VIOLATION,
+                    "La Banca ya está llena.", msg.typeName());
+        }
+        CardInPlay existing = idx < ps.getBench().size() ? ps.getBench().get(idx) : null;
+        if (existing != null) {
+            return reject(ErrorCode.RULE_VIOLATION,
+                    "El slot " + idx + " de la Banca ya está ocupado.", msg.typeName());
         }
         Optional<Card> card = findBasicInHand(ps, msg.cardId());
         if (card.isEmpty()) {
@@ -223,7 +256,11 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
         }
 
         ps.getHand().remove(card.get());
-        ps.getBench().add(CardInPlay.builder().card(card.get()).build());
+        List<CardInPlay> bench = ps.getBench();
+        while (bench.size() <= idx) {
+            bench.add(null);
+        }
+        bench.set(idx, CardInPlay.builder().card(card.get()).build());
         matchStateService.persistSnapshot(matchId, state);
         stateNotifier.broadcastState(matchId);
         return new ActionExecutionResult.Accepted();
@@ -289,9 +326,9 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
         state.setCoinFlipChooser(null);
         state.setCoinFlipWinner(null);
         state.setTurnNumber(1);
-        state.setCurrentPhase(TurnPhase.DRAW);
 
         publish(matchId, new MatchSetupCompletedEvent(state.getStartingPlayer()));
+        gameEngine.startTurn(state);
         matchStateService.persistSnapshot(matchId, state);
 
         match.setStatus(MatchStatus.ACTIVE);
@@ -319,6 +356,7 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
         publish(matchId, new CoinFlipResolvedEvent(resolvedStarter));
         publish(matchId, new ChooseStarterQuestionEvent(winner));
         matchStateService.persistSnapshot(matchId, state);
+        stateNotifier.broadcastState(matchId);
 
         timeoutScheduler.schedule(matchId, COIN_FLIP_TIMEOUT_S,
                 () -> autoChooseStarter(matchId));
@@ -363,6 +401,11 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
     private static boolean bothPlayersHaveActive(GameState state) {
         return state.getPlayers().values().stream()
                 .allMatch(ps -> ps.getActivePokemon() != null);
+    }
+
+    private static boolean bothPlayersConfirmed(GameState state) {
+        return state.getPlayers().values().stream()
+                .allMatch(PlayerState::isSetupConfirmed);
     }
 
     private static Optional<Card> findBasicInHand(PlayerState ps, String cardId) {

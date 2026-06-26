@@ -65,12 +65,14 @@ public class MatchStateDtoMapper {
             return dto.you(emptyPlayerView()).opponent(emptyOpponentView()).build();
         }
 
+        PlayerState perspectiveState = state.getPlayers().get(perspective);
         return dto
                 .setupPhase(state.getSetupPhase() == null ? null : state.getSetupPhase().name())
                 .coinFlipChooserSlot(slotOrNull(state.getCoinFlipChooser()))
                 .coinFlipWinnerSlot(slotOrNull(state.getCoinFlipWinner()))
+                .yourSetupConfirmed(perspectiveState != null && perspectiveState.isSetupConfirmed())
                 .currentTurn(toCurrentTurn(state))
-                .you(toPlayerView(state.getPlayers().get(perspective)))
+                .you(toPlayerView(perspectiveState))
                 .opponent(toOpponentView(state.getPlayers().get(perspective.opponent())))
                 .sharedStadium(toSharedStadium(state.getSharedField()))
                 .build();

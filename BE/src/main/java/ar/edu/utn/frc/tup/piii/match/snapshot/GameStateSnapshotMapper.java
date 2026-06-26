@@ -43,6 +43,9 @@ public class GameStateSnapshotMapper {
                 .turnNumber(state.getTurnNumber())
                 .players(players)
                 .sharedField(toStadiumSnapshot(state.getSharedField()))
+                .setupPhase(state.getSetupPhase())
+                .coinFlipChooser(state.getCoinFlipChooser())
+                .coinFlipWinner(state.getCoinFlipWinner())
                 .build();
     }
 
@@ -57,6 +60,9 @@ public class GameStateSnapshotMapper {
                 .turnNumber(snapshot.getTurnNumber())
                 .players(players)
                 .sharedField(toStadium(snapshot.getSharedField()))
+                .setupPhase(snapshot.getSetupPhase())
+                .coinFlipChooser(snapshot.getCoinFlipChooser())
+                .coinFlipWinner(snapshot.getCoinFlipWinner())
                 .build();
     }
 
@@ -72,6 +78,7 @@ public class GameStateSnapshotMapper {
                 .retreatedThisTurn(board.isRetreatedThisTurn())
                 .supporterPlayedThisTurn(board.isSupporterPlayedThisTurn())
                 .stadiumPlayedThisTurn(board.isStadiumPlayedThisTurn())
+                .setupConfirmed(board.isSetupConfirmed())
                 .build();
     }
 
@@ -88,6 +95,7 @@ public class GameStateSnapshotMapper {
                 .retreatedThisTurn(snapshot.isRetreatedThisTurn())
                 .supporterPlayedThisTurn(snapshot.isSupporterPlayedThisTurn())
                 .stadiumPlayedThisTurn(snapshot.isStadiumPlayedThisTurn())
+                .setupConfirmed(snapshot.isSetupConfirmed())
                 .build();
     }
 

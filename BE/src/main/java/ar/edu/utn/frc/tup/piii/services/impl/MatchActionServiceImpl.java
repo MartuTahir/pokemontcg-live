@@ -118,7 +118,8 @@ public class MatchActionServiceImpl implements MatchActionService {
         return message instanceof PlayerActionMessage.ChooseSide
                 || message instanceof PlayerActionMessage.ChooseStarter
                 || message instanceof PlayerActionMessage.PlaceActiveSetup
-                || message instanceof PlayerActionMessage.PlaceBenchSetup;
+                || message instanceof PlayerActionMessage.PlaceBenchSetup
+                || message instanceof PlayerActionMessage.ConfirmPlacement;
     }
 
     private static ActionExecutionResult reject(ErrorCode code, String reason, String actionType) {

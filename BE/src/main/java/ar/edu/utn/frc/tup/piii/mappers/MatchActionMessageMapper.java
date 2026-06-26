@@ -58,7 +58,7 @@ public class MatchActionMessageMapper {
     public PlayerAction toAction(PlayerActionMessage message, Player actor, GameState state) {
         return switch (message) {
             case PlayerActionMessage.EndTurn ignored -> new EndTurnAction(actor);
-            case PlayerActionMessage.PlaceBasic m -> new PlaceBasicAction(actor, requireCard(m.cardId()));
+            case PlayerActionMessage.PlaceBasic m -> new PlaceBasicAction(actor, requireCard(m.cardId()), m.benchIndex());
             case PlayerActionMessage.Evolve m ->
                     new EvolveAction(actor, requireCard(m.evolutionCardId()), toBoardPosition(m.target()));
             case PlayerActionMessage.AttachEnergy m ->
@@ -81,6 +81,8 @@ public class MatchActionMessageMapper {
                     throw new MalformedActionException("PLACE_ACTIVE_SETUP es una acción de setup.");
             case PlayerActionMessage.PlaceBenchSetup ignored ->
                     throw new MalformedActionException("PLACE_BENCH_SETUP es una acción de setup.");
+            case PlayerActionMessage.ConfirmPlacement ignored ->
+                    throw new MalformedActionException("CONFIRM_PLACEMENT es una acción de setup.");
         };
     }
 

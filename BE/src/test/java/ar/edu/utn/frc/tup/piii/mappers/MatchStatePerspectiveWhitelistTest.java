@@ -47,7 +47,8 @@ class MatchStatePerspectiveWhitelistTest {
     /** Engine rule-enforcement flags — never observable to any player. */
     private static final Set<String> PLAYER_STATE_INTERNAL = Set.of(
             "energyAttachedThisTurn", "retreatedThisTurn",
-            "supporterPlayedThisTurn", "stadiumPlayedThisTurn");
+            "supporterPlayedThisTurn", "stadiumPlayedThisTurn",
+            "setupConfirmed");
 
     private static final Set<String> GAME_STATE_PUBLIC = Set.of(
             "matchState", "currentPhase", "currentPlayer", "turnNumber", "players", "sharedField",

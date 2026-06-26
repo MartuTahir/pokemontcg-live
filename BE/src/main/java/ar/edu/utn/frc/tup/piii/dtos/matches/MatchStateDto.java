@@ -40,6 +40,13 @@ public class MatchStateDto {
      */
     private Integer coinFlipWinnerSlot;
 
+    /**
+     * {@code true} when the requesting player has already sent {@code CONFIRM_PLACEMENT}
+     * during {@code PLACEMENT_PENDING} but the match has not activated yet (waiting for
+     * the other player to confirm). {@code false} in every other state.
+     */
+    private boolean yourSetupConfirmed;
+
     /** Username of the requesting player (resolved by the service from the match roster). */
     private String yourUsername;
 

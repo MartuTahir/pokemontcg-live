@@ -13,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.SetupPhase;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
@@ -151,6 +152,40 @@ class GameStateCodecTest {
                     .extracting(inPlay -> inPlay.getCard().getId()).containsExactly("xy1-2");
             assertThat(back.getSharedField().getCard().getId()).isEqualTo("xy1-stadium");
             assertThat(back.getSharedField().getOwner()).isEqualTo(Player.TWO);
+        }
+
+        @Test
+        void preservesSetupPhaseAndCoinFlipFields() {
+            GameState original = GameState.builder()
+                    .matchState(MatchState.SETUP)
+                    .players(twoEmptyPlayers())
+                    .setupPhase(SetupPhase.COIN_FLIP_PENDING)
+                    .coinFlipChooser(Player.ONE)
+                    .coinFlipWinner(null)
+                    .build();
+
+            GameState back = codec.deserialize(codec.serialize(original));
+
+            assertThat(back.getSetupPhase()).isEqualTo(SetupPhase.COIN_FLIP_PENDING);
+            assertThat(back.getCoinFlipChooser()).isEqualTo(Player.ONE);
+            assertThat(back.getCoinFlipWinner()).isNull();
+        }
+
+        @Test
+        void preservesCoinFlipWinnerOnChooseStarterPhase() {
+            GameState original = GameState.builder()
+                    .matchState(MatchState.SETUP)
+                    .players(twoEmptyPlayers())
+                    .setupPhase(SetupPhase.CHOOSE_STARTER_PENDING)
+                    .coinFlipChooser(Player.ONE)
+                    .coinFlipWinner(Player.TWO)
+                    .build();
+
+            GameState back = codec.deserialize(codec.serialize(original));
+
+            assertThat(back.getSetupPhase()).isEqualTo(SetupPhase.CHOOSE_STARTER_PENDING);
+            assertThat(back.getCoinFlipChooser()).isEqualTo(Player.ONE);
+            assertThat(back.getCoinFlipWinner()).isEqualTo(Player.TWO);
         }
 
         @Test

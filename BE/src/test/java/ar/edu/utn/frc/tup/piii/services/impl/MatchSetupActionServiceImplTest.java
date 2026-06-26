@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.ErrorCode;
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.PlayerActionMessage;
+import ar.edu.utn.frc.tup.piii.engine.GameEngine;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
@@ -20,7 +21,6 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.SetupPhase;
-import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchEntity;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchPlayerEntity;
@@ -65,6 +65,7 @@ class MatchSetupActionServiceImplTest {
     @Mock CoinFlipper coinFlipper;
     @Mock DeckShuffler deckShuffler;
     @Mock SetupTimeoutScheduler timeoutScheduler;
+    @Mock GameEngine gameEngine;
 
     @InjectMocks MatchSetupActionServiceImpl service;
 
@@ -370,10 +371,9 @@ class MatchSetupActionServiceImplTest {
     }
 
     @Test
-    @DisplayName("ambos jugadores tienen Activo → partida pasa a ACTIVE")
-    void placeActive_bothHaveActive_activatesMatch() {
+    @DisplayName("colocar Activo cuando el rival ya tiene el suyo → NO activa la partida (espera CONFIRM_PLACEMENT)")
+    void placeActive_bothHaveActive_doesNotAutoActivate() {
         GameState state = placementState();
-        // Pre-coloco el activo del TWO
         state.getPlayers().get(Player.TWO).setActivePokemon(
                 CardInPlay.builder().card(basic("p2-b1")).build());
         state.getPlayers().get(Player.TWO).getHand().clear();
@@ -382,10 +382,8 @@ class MatchSetupActionServiceImplTest {
         service.handle(MATCH_ID, USER_ONE_ID,
                 new PlayerActionMessage.PlaceActiveSetup("p1-b1"));
 
-        assertThat(state.getMatchState()).isEqualTo(MatchState.ACTIVE);
-        assertThat(state.getTurnNumber()).isEqualTo(1);
-        assertThat(state.getCurrentPhase()).isEqualTo(TurnPhase.DRAW);
-        assertThat(state.getSetupPhase()).isNull();
+        assertThat(state.getMatchState()).isEqualTo(MatchState.SETUP);
+        assertThat(state.getSetupPhase()).isEqualTo(SetupPhase.PLACEMENT_PENDING);
     }
 
     @Test
@@ -458,6 +456,97 @@ class MatchSetupActionServiceImplTest {
         assertRejected(result, ErrorCode.RULE_VIOLATION);
     }
 
+    // ---- CONFIRM_PLACEMENT -----------------------------------------------------
+
+    @Test
+    @DisplayName("CONFIRM_PLACEMENT ambos activos y rival ya confirmó → activa la partida")
+    void confirmPlacement_bothReady_activatesMatch() {
+        GameState state = placementState();
+        // Pre-coloco ambos activos; P2 ya confirmó su listo
+        state.getPlayers().get(Player.ONE).setActivePokemon(
+                CardInPlay.builder().card(basic("p1-b1")).build());
+        state.getPlayers().get(Player.ONE).getHand().clear();
+        state.getPlayers().get(Player.TWO).setActivePokemon(
+                CardInPlay.builder().card(basic("p2-b1")).build());
+        state.getPlayers().get(Player.TWO).getHand().clear();
+        state.getPlayers().get(Player.TWO).setSetupConfirmed(true);
+        givenMatchSetup(state);
+
+        ActionExecutionResult result = service.handle(MATCH_ID, USER_ONE_ID,
+                new PlayerActionMessage.ConfirmPlacement());
+
+        assertThat(result).isInstanceOf(ActionExecutionResult.Accepted.class);
+        assertThat(state.getMatchState()).isEqualTo(MatchState.ACTIVE);
+        assertThat(state.getTurnNumber()).isEqualTo(1);
+        assertThat(state.getSetupPhase()).isNull();
+        verify(gameEngine).startTurn(state);
+    }
+
+    @Test
+    @DisplayName("CONFIRM_PLACEMENT propio OK pero rival aún no confirmó → queda en PLACEMENT_PENDING y broadcastea")
+    void confirmPlacement_onlyOneReady_staysPlacement() {
+        GameState state = placementState();
+        state.getPlayers().get(Player.ONE).setActivePokemon(
+                CardInPlay.builder().card(basic("p1-b1")).build());
+        state.getPlayers().get(Player.ONE).getHand().clear();
+        state.getPlayers().get(Player.TWO).setActivePokemon(
+                CardInPlay.builder().card(basic("p2-b1")).build());
+        state.getPlayers().get(Player.TWO).getHand().clear();
+        // P2 NO ha confirmado aún → bothPlayersConfirmed = false
+        givenMatchSetup(state);
+
+        ActionExecutionResult result = service.handle(MATCH_ID, USER_ONE_ID,
+                new PlayerActionMessage.ConfirmPlacement());
+
+        assertThat(result).isInstanceOf(ActionExecutionResult.Accepted.class);
+        assertThat(state.getMatchState()).isEqualTo(MatchState.SETUP);
+        assertThat(state.getSetupPhase()).isEqualTo(SetupPhase.PLACEMENT_PENDING);
+        assertThat(state.getPlayers().get(Player.ONE).isSetupConfirmed()).isTrue();
+        verify(stateNotifier).broadcastState(MATCH_ID);
+    }
+
+    @Test
+    @DisplayName("CONFIRM_PLACEMENT sin Activo colocado → RULE_VIOLATION")
+    void confirmPlacement_noActiveYet_rejected() {
+        GameState state = placementState();
+        givenMatchSetup(state);
+
+        ActionExecutionResult result = service.handle(MATCH_ID, USER_ONE_ID,
+                new PlayerActionMessage.ConfirmPlacement());
+
+        assertRejected(result, ErrorCode.RULE_VIOLATION);
+    }
+
+    @Test
+    @DisplayName("CONFIRM_PLACEMENT en fase incorrecta → RULE_VIOLATION")
+    void confirmPlacement_wrongPhase() {
+        GameState state = coinFlipState(Player.ONE);
+        givenMatchSetup(state);
+
+        ActionExecutionResult result = service.handle(MATCH_ID, USER_ONE_ID,
+                new PlayerActionMessage.ConfirmPlacement());
+
+        assertRejected(result, ErrorCode.RULE_VIOLATION);
+    }
+
+    @Test
+    @DisplayName("CONFIRM_PLACEMENT ambos confirmados → cancela timeout del scheduler")
+    void confirmPlacement_bothReady_cancelsTimeout() {
+        GameState state = placementState();
+        state.getPlayers().get(Player.ONE).setActivePokemon(
+                CardInPlay.builder().card(basic("p1-b1")).build());
+        state.getPlayers().get(Player.ONE).getHand().clear();
+        state.getPlayers().get(Player.TWO).setActivePokemon(
+                CardInPlay.builder().card(basic("p2-b1")).build());
+        state.getPlayers().get(Player.TWO).getHand().clear();
+        state.getPlayers().get(Player.TWO).setSetupConfirmed(true);
+        givenMatchSetup(state);
+
+        service.handle(MATCH_ID, USER_ONE_ID, new PlayerActionMessage.ConfirmPlacement());
+
+        verify(timeoutScheduler).cancel(MATCH_ID);
+    }
+
     // ---- PLACE_BENCH_SETUP -----------------------------------------------------
 
     @Test
@@ -504,7 +593,7 @@ class MatchSetupActionServiceImplTest {
         givenMatchSetup(state);
 
         ActionExecutionResult result = service.handle(MATCH_ID, USER_ONE_ID,
-                new PlayerActionMessage.PlaceBenchSetup("extra", 5));
+                new PlayerActionMessage.PlaceBenchSetup("extra", 0));
 
         assertRejected(result, ErrorCode.RULE_VIOLATION);
     }

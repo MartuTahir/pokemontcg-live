@@ -25,6 +25,7 @@ import java.util.List;
         @JsonSubTypes.Type(value = PlayerActionMessage.ChooseStarter.class, name = "CHOOSE_STARTER"),
         @JsonSubTypes.Type(value = PlayerActionMessage.PlaceActiveSetup.class, name = "PLACE_ACTIVE_SETUP"),
         @JsonSubTypes.Type(value = PlayerActionMessage.PlaceBenchSetup.class, name = "PLACE_BENCH_SETUP"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.ConfirmPlacement.class, name = "CONFIRM_PLACEMENT"),
         // In-game actions
         @JsonSubTypes.Type(value = PlayerActionMessage.PlaceBasic.class, name = "PLACE_BASIC"),
         @JsonSubTypes.Type(value = PlayerActionMessage.Evolve.class, name = "EVOLVE"),
@@ -40,6 +41,7 @@ public sealed interface PlayerActionMessage
                 PlayerActionMessage.ChooseStarter,
                 PlayerActionMessage.PlaceActiveSetup,
                 PlayerActionMessage.PlaceBenchSetup,
+                PlayerActionMessage.ConfirmPlacement,
                 PlayerActionMessage.PlaceBasic,
                 PlayerActionMessage.Evolve,
                 PlayerActionMessage.AttachEnergy,
@@ -54,8 +56,8 @@ public sealed interface PlayerActionMessage
 
     // ---- variants ----------------------------------------------------------
 
-    /** {@code {"type":"PLACE_BASIC","cardId":"xy1-1"}}. */
-    record PlaceBasic(String cardId) implements PlayerActionMessage {
+    /** {@code {"type":"PLACE_BASIC","cardId":"xy1-1","benchIndex":2}}. */
+    record PlaceBasic(String cardId, int benchIndex) implements PlayerActionMessage {
         @Override public String typeName() { return "PLACE_BASIC"; }
     }
 
@@ -127,5 +129,14 @@ public sealed interface PlayerActionMessage
      */
     record PlaceBenchSetup(String cardId, int benchIndex) implements PlayerActionMessage {
         @Override public String typeName() { return "PLACE_BENCH_SETUP"; }
+    }
+
+    /**
+     * {@code {"type":"CONFIRM_PLACEMENT"}}.
+     * Signals the player is ready (active placed). The match activates when both
+     * players confirm or the placement timeout fires.
+     */
+    record ConfirmPlacement() implements PlayerActionMessage {
+        @Override public String typeName() { return "CONFIRM_PLACEMENT"; }
     }
 }

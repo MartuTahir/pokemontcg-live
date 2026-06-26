@@ -44,6 +44,15 @@ public interface GameEngine {
     Optional<VictoryResult> checkVictory(GameState state);
 
     /**
+     * Starts the current player's turn: resets per-turn flags, draws 1 card (or
+     * skips on the starting player's first turn per RF-01b), and advances the
+     * phase to MAIN. Called after match activation and after each END_TURN.
+     *
+     * @param state current match state, mutated in place
+     */
+    void startTurn(GameState state);
+
+    /**
      * Registers a listener for match events (Observer, RF-06).
      *
      * @param listener the observer to notify of future events
