@@ -14,6 +14,8 @@ export const ERROR_CODES = [
   'MATCH_NOT_FOUND',
   'RULE_VIOLATION',
   'MALFORMED_PAYLOAD',
+  'CHAT_EMPTY_MESSAGE',
+  'CHAT_MESSAGE_TOO_LONG',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -28,4 +30,8 @@ export interface ActionRejected {
 
 export function isErrorCode(value: unknown): value is ErrorCode {
   return typeof value === 'string' && (ERROR_CODES as readonly string[]).includes(value);
+}
+
+export function isChatErrorCode(value: ErrorCode): boolean {
+  return value === 'CHAT_EMPTY_MESSAGE' || value === 'CHAT_MESSAGE_TOO_LONG';
 }

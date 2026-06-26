@@ -157,7 +157,7 @@
   display: inline-flex;
   align-items: center;
   padding: var(--space-1) var(--space-2);
-  background: var(--accent-blue);
+  background: var(--box-ink);
   color: var(--box-bg-top);
   border-radius: var(--radius-chip);
   font-family: var(--font-pixel);
@@ -531,7 +531,7 @@
     width: 32px;
     min-height: 64px;
     padding: var(--space-1);
-    background: var(--accent-blue);
+    background: var(--box-ink);
     color: var(--box-bg-top);
     border: 2px solid var(--box-border);
     border-right: none;

@@ -29,6 +29,7 @@ import { GbaStatusBadge } from '../../../shared/ui-gba/gba-status-badge/gba-stat
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import type { MatchState } from '../domain/match-state';
 import { MatchActionPanel } from './action-panel/action-panel';
+import { MatchChatPanel } from './chat-panel/match-chat-panel';
 import type { CardView } from './board.models';
 import { CardPreview } from './card-preview/card-preview';
 import { MatchBoardFacadeService } from './match-board.facade';
@@ -37,6 +38,7 @@ import { MatchEndOverlay } from './match-end-overlay/match-end-overlay';
 import { MatchPlayerProfile } from './player-profile/player-profile';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
 import { PrizesZone } from './prizes-zone/prizes-zone';
+import { MatchChatService } from './match-chat.service';
 import {
   activeSlotId,
   benchSlotId,
@@ -74,6 +76,7 @@ import {
     CardPreview,
     MatchEndOverlay,
     MatchActionPanel,
+    MatchChatPanel,
     PlayerHand,
     PrizesZone,
   ],
@@ -84,6 +87,7 @@ import {
 export class MatchBoard {
   private readonly facade = inject(MatchBoardFacadeService);
   private readonly actions = inject(PlayerActionService);
+  private readonly chat = inject(MatchChatService);
   private readonly matchService = inject(MatchService);
   private readonly matchState = inject(MatchStateService);
   private readonly toasts = inject(GbaToastService);
@@ -294,11 +298,7 @@ export class MatchBoard {
 
   protected readonly turnLabel = computed(() => {
     const turn = this.currentTurnData();
-    if (!turn) return '—';
-    // BETWEEN_TURNS es una fase de transición del engine; no la mostramos
-    // al jugador porque no representa una acción jugable.
-    if (turn.phase === 'BETWEEN_TURNS') return `Turno ${turn.turnNumber}`;
-    return `Turno ${turn.turnNumber} · ${turn.phase}`;
+    return turn ? `Turno ${turn.turnNumber} · ${turn.phase}` : '—';
   });
 
   closePreview(): void {
@@ -315,7 +315,7 @@ export class MatchBoard {
   }
 
   // ---------------------------------------------------------------------------
-  // Action panel — end turn (WS) y surrender (REST). #352.
+  // Action panel â€” end turn (WS) y surrender (REST). #352.
   // ---------------------------------------------------------------------------
 
   protected onEndTurnRequested(): void {
