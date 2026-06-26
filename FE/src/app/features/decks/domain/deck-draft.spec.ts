@@ -67,9 +67,22 @@ describe('deck-draft (RF-04 local mirror)', () => {
     expect(validateDraft(lines).some((v) => v.rule === 'MIN_ONE_BASIC')).toBeTrue();
   });
 
-  describe('canAddCopy (tope duro RF-04: clava en 4)', () => {
+  describe('canAddCopy (topes duros RF-04: 60 cartas y 4 copias)', () => {
     it('permite agregar mientras hay menos de 4 copias por nombre', () => {
       expect(canAddCopy([line(PIKACHU, 3)], PIKACHU)).toBeTrue();
+    });
+
+    it('bloquea agregar al llegar a 60 cartas, ni siquiera Energía Básica', () => {
+      const full = [line(PIKACHU, 4), line(FIRE_ENERGY, 56)]; // 60 en total
+      expect(totalCards(full)).toBe(60);
+      expect(canAddCopy(full, FIRE_ENERGY)).toBeFalse();
+      expect(canAddCopy(full, PIKACHU)).toBeFalse();
+    });
+
+    it('permite agregar la carta nº 60 (con 59 todavía deja)', () => {
+      const lines = [line(PIKACHU, 3), line(FIRE_ENERGY, 56)]; // 59 en total
+      expect(totalCards(lines)).toBe(59);
+      expect(canAddCopy(lines, FIRE_ENERGY)).toBeTrue();
     });
 
     it('bloquea la 5ª copia: con 4 ya no deja agregar', () => {

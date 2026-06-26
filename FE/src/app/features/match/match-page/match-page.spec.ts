@@ -1,61 +1,67 @@
-import { Component } from '@angular/core';
+import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { BehaviorSubject, Subject } from 'rxjs';
 
-import { MatchBoard } from '../match-board/match-board';
-import { MatchReconnectionBanner } from '../match-reconnection-banner/match-reconnection-banner';
 import { MatchStateService } from '../../../core/services/match-state.service';
 import { MatchPage } from './match-page';
 
-@Component({ selector: 'app-match-reconnection-banner', standalone: true, template: '' })
-class StubMatchReconnectionBanner {}
+class StubMatchState {
+  readonly connect = jasmine.createSpy('connect');
+  readonly disconnect = jasmine.createSpy('disconnect');
+  readonly state = signal(null);
+  readonly activeMatchId = signal<number | null>(null);
+  readonly errors$ = new Subject<never>().asObservable();
+}
 
-@Component({ selector: 'app-match-board', standalone: true, template: '' })
-class StubMatchBoard {}
-
-/**
- * T4 smoke tests — REQ-6 (MB-12 #317).
- *
- * MatchPage reads the matchId from the route and delegates to MatchStateService.
- * Stub child components prevent WebSocketService / MatchBoardFacadeService from
- * being bootstrapped in this shell-only smoke test.
- */
 describe('MatchPage (MB-12 shell)', () => {
   let fixture: ComponentFixture<MatchPage>;
+  let matchState: StubMatchState;
+  let paramMap$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
   beforeEach(() => {
+    matchState = new StubMatchState();
+    paramMap$ = new BehaviorSubject(convertToParamMap({ id: '42' }));
+
     TestBed.configureTestingModule({
       imports: [MatchPage],
+      schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        {
-          provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: convertToParamMap({ id: '42' }) } },
-        },
-        {
-          provide: MatchStateService,
-          useValue: { connect: jasmine.createSpy('connect'), disconnect: jasmine.createSpy('disconnect') },
-        },
+        { provide: MatchStateService, useValue: matchState },
+        { provide: ActivatedRoute, useValue: { paramMap: paramMap$.asObservable() } },
       ],
-    })
-    .overrideComponent(MatchPage, {
-      remove: { imports: [MatchReconnectionBanner, MatchBoard] },
-      add: { imports: [StubMatchReconnectionBanner, StubMatchBoard] },
     });
     fixture = TestBed.createComponent(MatchPage);
     fixture.detectChanges();
   });
 
-  it('should create', () => {
+  it('se monta y renderiza el banner y el board como hijos', () => {
     expect(fixture.componentInstance).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('app-match-reconnection-banner')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-match-board')).not.toBeNull();
   });
 
-  it('should render <app-match-reconnection-banner /> in the template', () => {
-    const el = fixture.nativeElement.querySelector('app-match-reconnection-banner');
-    expect(el).not.toBeNull();
+  it('abre la conexión del WS con el :id de la ruta al inicializarse', () => {
+    expect(matchState.connect).toHaveBeenCalledOnceWith(42);
   });
 
-  it('should render <app-match-board /> in the template', () => {
-    const el = fixture.nativeElement.querySelector('app-match-board');
-    expect(el).not.toBeNull();
+  it('no llama connect si el :id no es un número positivo', () => {
+    matchState.connect.calls.reset();
+    paramMap$.next(convertToParamMap({ id: 'abc' }));
+    expect(matchState.connect).not.toHaveBeenCalled();
+
+    paramMap$.next(convertToParamMap({ id: '0' }));
+    expect(matchState.connect).not.toHaveBeenCalled();
+  });
+
+  it('reconecta cuando el :id de la ruta cambia', () => {
+    matchState.connect.calls.reset();
+    paramMap$.next(convertToParamMap({ id: '99' }));
+    expect(matchState.connect).toHaveBeenCalledOnceWith(99);
+  });
+
+  it('cierra la conexión cuando el componente se destruye', () => {
+    fixture.destroy();
+    expect(matchState.disconnect).toHaveBeenCalledTimes(1);
   });
 });

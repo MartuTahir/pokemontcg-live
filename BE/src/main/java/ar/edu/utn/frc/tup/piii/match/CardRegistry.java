@@ -89,6 +89,7 @@ public class CardRegistry {
                 .weaknessType(entity.getWeaknessType())
                 .resistanceType(entity.getResistanceType())
                 .retreatCost(entity.getRetreatCost())
+                .imageUrl(entity.getImageUrl())
                 .attacks(toAttacks(entity))
                 .build();
     }

@@ -1,27 +1,36 @@
 @if (focused(); as deck) {
-  <div class="decks-detail" data-testid="deck-detail">
-    <header class="decks-detail__header">
-      <h2 class="decks-detail__title">{{ deck.name }}</h2>
-      <span class="decks-detail__meta">{{ deckTotal(deck) }} cartas</span>
-    </header>
-
-    <div class="decks-detail__grid">
-      @for (line of deck.lines; track line.card.id) {
-        <app-card-cell [card]="line.card" [quantity]="line.quantity" />
-      }
+  @if (focusedCard(); as card) {
+    <div class="decks-detail decks-detail--card" data-testid="card-detail">
+      <app-card-detail [card]="card" />
+      <div class="decks-detail__footer">
+        <gba-button (pressed)="clearFocusedCard()" data-testid="detail-back">← Volver</gba-button>
+      </div>
     </div>
+  } @else {
+    <div class="decks-detail" data-testid="deck-detail">
+      <header class="decks-detail__header">
+        <h2 class="decks-detail__title">{{ deck.name }}</h2>
+        <span class="decks-detail__meta">{{ deckTotal(deck) }} cartas</span>
+      </header>
 
-    <div class="decks-detail__footer">
-      <gba-button
-        variant="primary"
-        (pressed)="editFocused()"
-        data-testid="edit"
-      >
-        EDITAR
-      </gba-button>
-      <gba-button (pressed)="back()" data-testid="back">REGRESAR</gba-button>
+      <div class="decks-detail__grid">
+        @for (line of deck.lines; track line.card.id) {
+          <app-card-cell [card]="line.card" [quantity]="line.quantity" (pressed)="focusCard($event)" />
+        }
+      </div>
+
+      <div class="decks-detail__footer">
+        <gba-button
+          variant="primary"
+          (pressed)="editFocused()"
+          data-testid="edit"
+        >
+          EDITAR
+        </gba-button>
+        <gba-button (pressed)="back()" data-testid="back">REGRESAR</gba-button>
+      </div>
     </div>
-  </div>
+  }
 } @else {
   <div class="decks">
     @if (loading()) {

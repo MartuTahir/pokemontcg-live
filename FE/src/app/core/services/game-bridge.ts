@@ -25,6 +25,9 @@ export interface DialogPayload {
 /** How the matchmaking overlay (FD-21) should open. */
 export type MatchmakingMode = 'browse' | 'create';
 
+/** Overlay that should reopen when the deck builder closes. */
+export type DeckBuilderReturnTo = 'matchmaking' | 'pokedex' | null;
+
 /** Pokédex section selected when the overlay opens. */
 export type PokedexTab = 'profile' | 'storage' | 'decks';
 
@@ -61,8 +64,19 @@ export class GameBridge {
   private readonly _deckBuilderOpen = signal(false);
   readonly deckBuilderOpen = this._deckBuilderOpen.asReadonly();
 
+  /**
+   * Custom close handler registered by the deck builder. When set,
+   * `requestClose()` delegates to this instead of calling `closeDeckBuilder()`
+   * directly, so the unsaved-changes confirmation dialog is preserved on ESC.
+   */
+  private _deckBuilderCloseOverride: (() => void) | null = null;
+
   /** Deck being edited by the builder; null means create a new deck. */
   private readonly _deckBuilderId = signal<number | null>(null);
+
+  /** Overlay to reopen when the deck builder closes (null = return to overworld). */
+  private readonly _deckBuilderReturnTo = signal<DeckBuilderReturnTo>(null);
+  readonly deckBuilderReturnTo = this._deckBuilderReturnTo.asReadonly();
   readonly deckBuilderId = this._deckBuilderId.asReadonly();
 
   /** Whether the in-game settings menu (gear / ESC) is open. */
@@ -124,8 +138,9 @@ export class GameBridge {
   }
 
   /** Nurse NPC: ask the UI to open the deck builder. */
-  openDeckBuilder(deckId: number | null = null): void {
+  openDeckBuilder(deckId: number | null = null, returnTo: DeckBuilderReturnTo = null): void {
     this._deckBuilderId.set(deckId);
+    this._deckBuilderReturnTo.set(returnTo);
     this._deckBuilderOpen.set(true);
   }
 
@@ -151,10 +166,22 @@ export class GameBridge {
     this._matchmaking.set(null);
   }
 
-  /** UI closed the deck builder overlay. */
+  /** UI closed the deck builder overlay. Reopens the return-to overlay if set. */
   closeDeckBuilder(): void {
+    const returnTo = this._deckBuilderReturnTo();
     this._deckBuilderOpen.set(false);
     this._deckBuilderId.set(null);
+    this._deckBuilderReturnTo.set(null);
+    if (returnTo === 'matchmaking') {
+      this.openMatchmaking('create');
+    } else if (returnTo === 'pokedex') {
+      this.openPokedex('decks');
+    }
+  }
+
+  /** Registers a handler called by `requestClose()` instead of `closeDeckBuilder()`. */
+  setDeckBuilderCloseOverride(fn: (() => void) | null): void {
+    this._deckBuilderCloseOverride = fn;
   }
 
   /** UI closed the settings menu. */
@@ -187,7 +214,11 @@ export class GameBridge {
       return true;
     }
     if (this._deckBuilderOpen()) {
-      this.closeDeckBuilder();
+      if (this._deckBuilderCloseOverride) {
+        this._deckBuilderCloseOverride();
+      } else {
+        this.closeDeckBuilder();
+      }
       return true;
     }
     if (this._pokedexOpen()) {
@@ -221,6 +252,22 @@ export class GameBridge {
   markGymVisited(): void {
     this._gymVisited.set(true);
     localStorage.setItem(this.gymKey(), 'true');
+  }
+
+  /**
+   * Re-reads the persisted onboarding flags for the *current* user.
+   *
+   * This service is a root singleton, so its in-memory signals are seeded once
+   * at construction. When the authenticated user changes through a soft (no
+   * page reload) navigation — login, register/auto-login or logout — the signals
+   * would otherwise keep the *previous* user's progress. {@link AuthService}
+   * calls this on every session change so the onboarding state always matches
+   * the active user: a brand-new account has no persisted flags and resets to
+   * step 1, while a returning account resumes where it left off.
+   */
+  syncOnboardingForCurrentUser(): void {
+    this._pokedexUnlocked.set(this.readUnlocked());
+    this._gymVisited.set(this.readGymVisited());
   }
 
   /** Reads the persisted flag for the current user on construction. */

@@ -1,13 +1,21 @@
 :host {
   display: block;
+  min-width: 0;
   width: 100%;
+  min-height: 0;
   height: 100%;
   // FIT preserves the 4:3 aspect ratio; the leftover axis is letterboxed, so a
-  // black backdrop makes the bars read as intentional rather than a gap.
-  background: #000;
+  // dark backdrop makes the bars read as intentional rather than a gap.
+  background: var(--board-field-bottom);
+  overflow: hidden;
 }
 
 .game-host {
+  display: block;
   width: 100%;
+  min-width: 0;
   height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  contain: strict;
 }

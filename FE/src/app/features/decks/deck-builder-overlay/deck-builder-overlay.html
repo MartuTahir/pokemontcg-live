@@ -8,141 +8,110 @@
       </div>
     </gba-box>
   } @else {
-    <gba-tabs
-      class="deck-builder-overlay__tabs"
-      [items]="tabs()"
-      [activeId]="activeTab()"
-      ariaLabel="Secciones del constructor de mazo"
-      (activeIdChange)="selectTab($event)"
-      data-testid="tabs"
-    />
     <gba-box variant="modal" class="deck-builder-overlay__panel" data-testid="deck-builder-panel">
-      <gba-button
-        class="deck-builder-overlay__close"
-        variant="ghost-close"
-        aria-label="Cerrar constructor de mazo"
-        hint="Volver al juego"
-        (pressed)="onCloseRequest()"
-      >×</gba-button>
 
-      @if (loading()) {
-        <p class="deck-builder-overlay__status" data-testid="loading">Cargando el catálogo…</p>
-      } @else if (error()) {
-        <p class="deck-builder-overlay__status deck-builder-overlay__status--error" role="alert" data-testid="error">
-          No pudimos cargar las cartas. Verificá que el backend esté corriendo.
-        </p>
-      } @else {
-        @switch (activeTab()) {
-          @case ('catalog') {
-            <section class="deck-builder-overlay__catalog" aria-label="Catálogo de cartas">
-              <input
-                #searchInput
-                type="search"
-                class="deck-builder-overlay__search"
-                placeholder="Buscar por nombre…"
-                [value]="query()"
-                (input)="query.set(searchInput.value)"
-                aria-label="Buscar carta por nombre"
-                data-testid="search"
-              />
-              @if (rows().length === 0) {
-                <p class="deck-builder-overlay__status" data-testid="empty">
-                  No hay cartas que coincidan con esa búsqueda.
-                </p>
-              } @else {
-                <cdk-virtual-scroll-viewport
-                  class="deck-builder-overlay__viewport"
-                  [itemSize]="rowHeight"
-                  data-testid="viewport"
-                >
-                  <div
-                    *cdkVirtualFor="let row of rows(); trackBy: trackRow"
-                    class="deck-builder-overlay__row"
-                    [style.height.px]="rowHeight"
-                  >
-                    @for (card of row; track card.id) {
-                      <app-card-cell
-                        class="deck-builder-overlay__cell"
-                        [card]="card"
-                        [quantity]="quantities().get(card.id)"
-                        (pressed)="addCard($event)"
-                      />
-                    }
-                  </div>
-                </cdk-virtual-scroll-viewport>
-              }
-            </section>
-          }
-          @case ('deck') {
-            <section class="deck-builder-overlay__draft" aria-label="Mazo en construcción">
-              <div class="deck-builder-overlay__draft-head">
-                <input
-                  type="text"
-                  class="deck-builder-overlay__name"
-                  placeholder="Nombre del mazo"
-                  aria-label="Nombre del mazo"
-                  data-testid="deck-name"
-                  [value]="name()"
-                  (input)="onNameInput($event)"
-                />
-                <div class="deck-builder-overlay__undo-btns" role="group" aria-label="Deshacer y rehacer">
-                  <gba-button [disabled]="!canUndo()" hint="No hay acciones para deshacer" data-testid="undo" (pressed)="undo()">↩</gba-button>
-                  <gba-button [disabled]="!canRedo()" hint="No hay acciones para rehacer" data-testid="redo" (pressed)="redo()">↪</gba-button>
+      <!-- Barra superior: título + botón de cerrar -->
+      <div class="deck-builder-overlay__topbar">
+        <span class="deck-builder-overlay__title">
+          {{ deckId() ? 'Editando mazo' : 'Nuevo mazo' }}
+        </span>
+        <gba-button
+          class="deck-builder-overlay__close"
+          variant="ghost-close"
+          aria-label="Cerrar constructor de mazo"
+          hint="Volver al juego"
+          (pressed)="onCloseRequest()"
+        >×</gba-button>
+      </div>
+
+      <div class="deck-builder-overlay__layout">
+
+        <!-- Panel izquierdo: catálogo de cartas -->
+        <section class="deck-builder-overlay__pane-catalog" aria-label="Catálogo de cartas">
+          <app-card-catalog
+            [cols]="3"
+            [showDeckControls]="true"
+            [quantities]="quantities()"
+            [canAddCard]="canAddCardFn"
+            [deckFull]="atDeckLimit()"
+            (add)="addCard($event)"
+            (remove)="removeCard($event)"
+          />
+        </section>
+
+        <!-- Panel derecho: mazo en construcción -->
+        <section class="deck-builder-overlay__pane-draft" aria-label="Mazo en construcción">
+          <input
+            type="text"
+            class="deck-builder-overlay__name"
+            placeholder="Nombre del mazo"
+            aria-label="Nombre del mazo"
+            data-testid="deck-name"
+            [value]="name()"
+            (input)="onNameInput($event)"
+          />
+
+          <div class="deck-builder-overlay__counter" data-testid="counter">{{ total() }} / {{ deckSize }}</div>
+
+          <div class="deck-builder-overlay__lines" aria-label="Cartas en el mazo">
+            @for (line of lines(); track line.card.id) {
+              <div
+                class="deck-builder-overlay__line"
+                [class.deck-builder-overlay__line--over]="overLimit().has(line.card.name)"
+              >
+                <span class="deck-builder-overlay__line-name">{{ line.card.name }}</span>
+                <div class="deck-builder-overlay__line-qty">
+                  <gba-button [attr.aria-label]="'Quitar una copia de ' + line.card.name" (pressed)="removeCard(line.card)">−</gba-button>
+                  <span>{{ line.quantity }}</span>
+                  <gba-button
+                    [attr.aria-label]="'Agregar una copia de ' + line.card.name"
+                    [disabled]="atCopyLimit(line.card) || atDeckLimit()"
+                    hint="Máximo 4 copias por carta (la Energía Básica no tiene límite)"
+                    (pressed)="addCard(line.card)"
+                  >+</gba-button>
                 </div>
               </div>
+            }
+          </div>
 
-              <div class="deck-builder-overlay__counter" data-testid="counter">{{ total() }} / {{ deckSize }}</div>
-
-              <div class="deck-builder-overlay__lines" aria-label="Cartas en el mazo">
-                @for (line of lines(); track line.card.id) {
-                  <div
-                    class="deck-builder-overlay__line"
-                    [class.deck-builder-overlay__line--over]="overLimit().has(line.card.name)"
-                  >
-                    <span class="deck-builder-overlay__line-name">{{ line.card.name }}</span>
-                    <div class="deck-builder-overlay__line-qty">
-                      <gba-button [attr.aria-label]="'Quitar una copia de ' + line.card.name" (pressed)="removeCard(line.card)">−</gba-button>
-                      <span>{{ line.quantity }}</span>
-                      <gba-button
-                        [attr.aria-label]="'Agregar una copia de ' + line.card.name"
-                        [disabled]="atCopyLimit(line.card)"
-                        hint="Máximo 4 copias por carta (la Energía Básica no tiene límite)"
-                        (pressed)="addCard(line.card)"
-                      >+</gba-button>
-                    </div>
-                  </div>
-                }
-              </div>
-
-              @if (violations().length > 0) {
-                <div class="deck-builder-overlay__violations" role="alert" data-testid="violations">
-                  @for (v of violations(); track v.rule) {
-                    <p class="deck-builder-overlay__violation" [attr.data-rule]="v.rule">{{ v.message }}</p>
-                  }
-                </div>
+          @if (violations().length > 0) {
+            <div class="deck-builder-overlay__violations" role="alert" data-testid="violations">
+              @for (v of violations(); track v.rule) {
+                <p class="deck-builder-overlay__violation" [attr.data-rule]="v.rule">{{ v.message }}</p>
               }
-
-              @if (saved()) {
-                <p class="deck-builder-overlay__saved" data-testid="saved">¡Mazo guardado!</p>
-              }
-              @if (saveError()) {
-                <p class="deck-builder-overlay__status deck-builder-overlay__status--error" role="alert" data-testid="save-error">
-                  No pudimos guardar el mazo. Probá de nuevo.
-                </p>
-              }
-
-              <gba-button
-                variant="primary"
-                [disabled]="!canSave()"
-                [loading]="saving()"
-                hint="El mazo debe tener exactamente 60 cartas y un nombre"
-                data-testid="save"
-                (pressed)="save()"
-              >Guardar mazo</gba-button>
-            </section>
+            </div>
           }
-        }
-      }
+          @if (violations().length === 0 && nameMissing()) {
+            <p class="deck-builder-overlay__violation" data-testid="name-missing">
+              Escribí un nombre para el mazo antes de guardar.
+            </p>
+          }
+
+          @if (saved()) {
+            <p class="deck-builder-overlay__saved" data-testid="saved">¡Mazo guardado!</p>
+          }
+          @if (saveError()) {
+            <p class="deck-builder-overlay__status deck-builder-overlay__status--error" role="alert" data-testid="save-error">
+              No pudimos guardar el mazo. Probá de nuevo.
+            </p>
+          }
+
+          <!-- Undo/redo al lado del botón guardar -->
+          <div class="deck-builder-overlay__save-row" role="group" aria-label="Deshacer, rehacer y guardar">
+            <gba-button [disabled]="!canUndo()" hint="No hay acciones para deshacer" data-testid="undo" (pressed)="undo()">↩</gba-button>
+            <gba-button [disabled]="!canRedo()" hint="No hay acciones para rehacer" data-testid="redo" (pressed)="redo()">↪</gba-button>
+            <gba-button
+              variant="primary"
+              [disabled]="!canSave()"
+              [loading]="saving()"
+              hint="El mazo debe tener exactamente 60 cartas y un nombre"
+              data-testid="save"
+              (pressed)="save()"
+            >Guardar mazo</gba-button>
+          </div>
+        </section>
+
+      </div>
     </gba-box>
   }
 </gba-modal>

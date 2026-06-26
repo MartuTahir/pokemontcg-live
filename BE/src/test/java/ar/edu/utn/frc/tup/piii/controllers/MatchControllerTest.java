@@ -24,6 +24,7 @@ import ar.edu.utn.frc.tup.piii.dtos.matches.SurrenderResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.UserEntity;
 import ar.edu.utn.frc.tup.piii.mappers.DeckMapper;
 import ar.edu.utn.frc.tup.piii.services.MatchService;
+import ar.edu.utn.frc.tup.piii.services.MatchStateNotifier;
 import ar.edu.utn.frc.tup.piii.services.MatchStateService;
 import ar.edu.utn.frc.tup.piii.services.exceptions.CannotJoinOwnMatchException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckInvalidException;
@@ -67,6 +68,9 @@ class MatchControllerTest {
 
     @MockBean
     private MatchStateService matchStateService;
+
+    @MockBean
+    private MatchStateNotifier stateNotifier;
 
     @Autowired
     private CurrentUserProvider currentUserProvider;
@@ -312,6 +316,18 @@ class MatchControllerTest {
                 .andExpect(jsonPath("$.endReason").value("SURRENDER"));
 
         verify(matchStateService).surrender(5L, USER_ID);
+        verify(stateNotifier).broadcastState(5L);
+    }
+
+    @Test
+    void surrender_broadcastsStateToOpponent() throws Exception {
+        when(matchStateService.surrender(5L, USER_ID)).thenReturn(SurrenderResponseDto.builder()
+                .matchId(5L).state("FINISHED").winner(2).endReason("SURRENDER").build());
+
+        mockMvc.perform(post("/api/v1/matches/5/surrender"))
+                .andExpect(status().isOk());
+
+        verify(stateNotifier).broadcastState(5L);
     }
 
     @Test

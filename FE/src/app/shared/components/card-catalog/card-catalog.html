@@ -1,0 +1,146 @@
+@if (focusedCard(); as card) {
+  <div class="card-catalog__card-detail" data-testid="card-detail">
+    <app-card-detail [card]="card" />
+    <div class="card-catalog__card-detail-actions">
+      <gba-button (pressed)="clearFocus()" data-testid="detail-back">← Volver</gba-button>
+      @if (showDeckControls()) {
+        <gba-button
+          variant="primary"
+          [disabled]="!canAddCard()(card) || deckFull()"
+          hint="Máximo 4 copias (Energía Básica sin límite) · Mazo lleno en 60"
+          (pressed)="add.emit(card)"
+          data-testid="detail-add"
+        >+ Agregar</gba-button>
+      }
+    </div>
+  </div>
+} @else {
+  <div class="card-catalog__filters" data-testid="filters">
+    <input
+      #search
+      type="search"
+      class="card-catalog__search"
+      placeholder="Buscar por nombre…"
+      [value]="query()"
+      (input)="query.set(search.value)"
+      aria-label="Buscar carta por nombre"
+      data-testid="search"
+    />
+
+    <div
+      class="card-catalog__chips card-catalog__chips--types"
+      role="group"
+      aria-label="Filtrar por tipo de energía"
+    >
+      @for (type of elementTypes; track type) {
+        <gba-chip
+          [selected]="selectedTypes().has(type)"
+          (toggled)="toggleType(type, $event)"
+        >
+          <gba-energy-icon [type]="type" size="md" />
+        </gba-chip>
+      }
+    </div>
+
+    <div class="card-catalog__filters-row">
+      <div
+        class="card-catalog__chips card-catalog__chips--compact"
+        role="group"
+        aria-label="Filtrar por categoría"
+      >
+        @for (cat of categories; track cat.id) {
+          <gba-chip
+            [selected]="selectedCategory() === cat.id"
+            accent="var(--accent-blue)"
+            (toggled)="toggleCategory(cat.id)"
+          >
+            {{ cat.label }}
+          </gba-chip>
+        }
+      </div>
+
+      <div class="card-catalog__tools">
+        @if (hasActiveFilters()) {
+          <button
+            type="button"
+            class="card-catalog__tool"
+            (click)="clearFilters()"
+            data-testid="clear-filters"
+          >Limpiar</button>
+        }
+        <button
+          type="button"
+          class="card-catalog__tool card-catalog__sort"
+          [class.card-catalog__tool--active]="sortMode() !== 'num'"
+          [attr.aria-label]="sortMode() === 'num' ? 'Ordenar A-Z' : sortMode() === 'asc' ? 'Orden A-Z (click para Z-A)' : 'Orden Z-A (click para quitar)'"
+          (click)="toggleSort()"
+          data-testid="sort"
+        >
+          A-Z
+          @if (sortMode() === 'asc') { <span aria-hidden="true">▲</span> }
+          @else if (sortMode() === 'desc') { <span aria-hidden="true">▼</span> }
+        </button>
+      </div>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="card-catalog__status" data-testid="loading">Cargando el catálogo…</p>
+  } @else if (error()) {
+    <p class="card-catalog__status card-catalog__status--error" role="alert" data-testid="error">
+      No pudimos traer las cartas. Probá de nuevo en un momento.
+    </p>
+  } @else if (filtered().length === 0) {
+    <p class="card-catalog__status" data-testid="empty">
+      No hay cartas que coincidan con tu búsqueda.
+    </p>
+  } @else {
+    <cdk-virtual-scroll-viewport
+      class="card-catalog__viewport"
+      [itemSize]="rowHeight"
+      data-testid="viewport"
+    >
+      <div
+        *cdkVirtualFor="let row of rows(); trackBy: trackRow"
+        class="card-catalog__row"
+        [style.height.px]="rowHeight"
+        [style.--card-catalog-cols]="cols()"
+      >
+        @for (card of row; track card.id) {
+          @if (showDeckControls()) {
+            <div class="card-catalog__card-wrap">
+              <app-card-cell
+                class="card-catalog__cell"
+                [card]="card"
+                [quantity]="quantities().get(card.id)"
+                (pressed)="focusCard($event)"
+              />
+              <div class="card-catalog__card-overlay" aria-hidden="true">
+                <button
+                  type="button"
+                  class="card-catalog__qty-btn"
+                  [disabled]="(quantities().get(card.id) ?? 0) === 0"
+                  (click)="$event.stopPropagation(); remove.emit(card)"
+                  tabindex="-1"
+                >−</button>
+                <button
+                  type="button"
+                  class="card-catalog__qty-btn card-catalog__qty-btn--add"
+                  [disabled]="!canAddCard()(card) || deckFull()"
+                  (click)="$event.stopPropagation(); add.emit(card)"
+                  tabindex="-1"
+                >+</button>
+              </div>
+            </div>
+          } @else {
+            <app-card-cell
+              class="card-catalog__cell"
+              [card]="card"
+              (pressed)="focusCard($event)"
+            />
+          }
+        }
+      </div>
+    </cdk-virtual-scroll-viewport>
+  }
+}

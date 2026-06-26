@@ -125,5 +125,29 @@ describe('TouchControls', () => {
       expect(container.getAttribute('role')).toBe('group');
       expect(container.getAttribute('aria-label')).toBeTruthy();
     });
+
+    it('D-pad y acciones mantienen targets táctiles de al menos 44px', () => {
+      for (const dir of ['up', 'down', 'left', 'right'] as const) {
+        const styles = getComputedStyle(dpadBtn(dir));
+        expect(parseFloat(styles.minWidth)).toBeGreaterThanOrEqual(44);
+        expect(parseFloat(styles.minHeight)).toBeGreaterThanOrEqual(44);
+      }
+
+      for (const id of ['a', 'p', 'esc'] as const) {
+        const styles = getComputedStyle(actionBtn(id));
+        expect(parseFloat(styles.minWidth)).toBeGreaterThanOrEqual(44);
+        expect(parseFloat(styles.minHeight)).toBeGreaterThanOrEqual(44);
+      }
+    });
+
+    it('la capa táctil no bloquea huecos del canvas', () => {
+      const host = fixture.nativeElement as HTMLElement;
+      const container = fixture.debugElement.query(
+        By.css('[data-testid="touch-controls"]'),
+      ).nativeElement as HTMLElement;
+
+      expect(getComputedStyle(host).pointerEvents).toBe('none');
+      expect(getComputedStyle(container).pointerEvents).toBe('none');
+    });
   });
 });
