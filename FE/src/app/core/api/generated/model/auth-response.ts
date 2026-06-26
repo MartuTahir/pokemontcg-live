@@ -25,5 +25,9 @@ export interface AuthResponse {
      * Token lifetime in minutes from issuance
      */
     expiresInMinutes?: number;
+    /**
+     * Username of the authenticated user
+     */
+    username?: string;
 }
 
