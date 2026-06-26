@@ -50,6 +50,67 @@
             </li>
           }
         </ul>
+
+        @if (isPlayerOwned()) {
+          <div class="active-card__retreat-zone" data-testid="active-card-retreat-zone">
+            @if (retreatMode() === 'idle') {
+              <gba-button
+                class="active-card__retreat-btn"
+                [class.active-card__retreat-btn--disabled]="!canRetreat()"
+                [attr.aria-disabled]="!canRetreat()"
+                data-testid="active-card-retreat-btn"
+                variant="standard"
+                (click)="$event.stopPropagation()"
+                (pressed)="onRetreat()"
+              >
+                Retreat
+              </gba-button>
+            }
+
+            @if (retreatMode() === 'selectEnergies') {
+              <div class="active-card__energy-select" data-testid="active-card-energy-select">
+                <p class="active-card__energy-select-hint">
+                  Select {{ (slot()?.card?.retreatCost ?? 0) - selectedEnergyIds().size }} energ{{
+                    (slot()?.card?.retreatCost ?? 0) - selectedEnergyIds().size === 1 ? 'y' : 'ies'
+                  }}
+                </p>
+                <div class="active-card__energy-chips">
+                  @for (energy of slot()?.attachedEnergies ?? []; track energy.id) {
+                    <button
+                      class="active-card__energy-chip"
+                      [class.active-card__energy-chip--selected]="selectedEnergyIds().has(energy.id)"
+                      data-testid="active-card-energy-chip"
+                      type="button"
+                      (click)="toggleEnergySelection(energy.id, $event)"
+                    >
+                      <gba-energy-icon [type]="energy.elementType" size="sm" />
+                    </button>
+                  }
+                </div>
+                <div class="active-card__energy-actions">
+                  <gba-button
+                    variant="standard"
+                    [class.active-card__retreat-btn--disabled]="!energiesReady()"
+                    [attr.aria-disabled]="!energiesReady()"
+                    data-testid="active-card-confirm-energies-btn"
+                    (click)="$event.stopPropagation()"
+                    (pressed)="onConfirmEnergies()"
+                  >
+                    Confirm
+                  </gba-button>
+                  <gba-button
+                    variant="standard"
+                    data-testid="active-card-cancel-retreat-btn"
+                    (click)="$event.stopPropagation()"
+                    (pressed)="onCancelRetreat()"
+                  >
+                    Cancel
+                  </gba-button>
+                </div>
+              </div>
+            }
+          </div>
+        }
       </gba-box>
     </div>
   }
