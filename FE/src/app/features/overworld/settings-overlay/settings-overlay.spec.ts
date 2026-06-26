@@ -185,7 +185,7 @@ describe('SettingsOverlay', () => {
     expect(bridge.settingsOpen()).toBeFalse();
   });
 
-  // ── Formulario cambiar username ─────────────────────────────────────────────
+  // ── Accordion en sección Cuenta ────────────────────────────────────────────
 
   const goToAccount = (f: ComponentFixture<SettingsOverlay>) => {
     f.debugElement
@@ -194,14 +194,55 @@ describe('SettingsOverlay', () => {
     f.detectChanges();
   };
 
-  it('disables the submit button when the input is empty', () => {
+  const openUsernameAccordion = (f: ComponentFixture<SettingsOverlay>) => {
+    goToAccount(f);
+    f.debugElement
+      .query(By.css('[data-testid="accordion-username"]'))
+      .triggerEventHandler('click');
+    f.detectChanges();
+  };
+
+  it('shows accordion headers but no form when entering Cuenta', () => {
     goToAccount(fixture);
+    expect(fixture.debugElement.query(By.css('[data-testid="accordion-username"]'))).toBeTruthy();
+    expect(fixture.debugElement.query(By.css('[data-testid="accordion-password"]'))).toBeTruthy();
+    expect(fixture.debugElement.query(By.css('[data-testid="username-form"]'))).toBeNull();
+  });
+
+  it('expands username form when clicking the username accordion header', () => {
+    openUsernameAccordion(fixture);
+    expect(fixture.debugElement.query(By.css('[data-testid="username-form"]'))).toBeTruthy();
+    expect(fixture.debugElement.query(By.css('[data-testid="accordion-username-body"]'))).toBeTruthy();
+  });
+
+  it('collapses username form when clicking the header a second time', () => {
+    openUsernameAccordion(fixture);
+    fixture.debugElement
+      .query(By.css('[data-testid="accordion-username"]'))
+      .triggerEventHandler('click');
+    fixture.detectChanges();
+    expect(fixture.debugElement.query(By.css('[data-testid="username-form"]'))).toBeNull();
+  });
+
+  it('expands password note when clicking the password accordion header', () => {
+    goToAccount(fixture);
+    fixture.debugElement
+      .query(By.css('[data-testid="accordion-password"]'))
+      .triggerEventHandler('click');
+    fixture.detectChanges();
+    expect(fixture.debugElement.query(By.css('[data-testid="accordion-password-body"]'))).toBeTruthy();
+  });
+
+  // ── Formulario cambiar username ─────────────────────────────────────────────
+
+  it('disables the submit button when the input is empty', () => {
+    openUsernameAccordion(fixture);
     const btn = fixture.debugElement.query(By.css('[data-testid="username-submit"]'));
     expect(btn.componentInstance.disabled()).toBeTrue();
   });
 
   it('disables the submit button when the username is too short', () => {
-    goToAccount(fixture);
+    openUsernameAccordion(fixture);
     const input: HTMLInputElement = fixture.debugElement.query(
       By.css('[data-testid="username-input"]'),
     ).nativeElement;
@@ -213,7 +254,7 @@ describe('SettingsOverlay', () => {
   });
 
   it('shows an inline error when the username has spaces and field is dirty', () => {
-    goToAccount(fixture);
+    openUsernameAccordion(fixture);
     const input: HTMLInputElement = fixture.debugElement.query(
       By.css('[data-testid="username-input"]'),
     ).nativeElement;
@@ -226,7 +267,7 @@ describe('SettingsOverlay', () => {
   });
 
   it('calls PATCH /api/v1/users/me and shows success message', () => {
-    goToAccount(fixture);
+    openUsernameAccordion(fixture);
     const input: HTMLInputElement = fixture.debugElement.query(
       By.css('[data-testid="username-input"]'),
     ).nativeElement;
@@ -247,7 +288,7 @@ describe('SettingsOverlay', () => {
   });
 
   it('shows conflict message on 409 response', () => {
-    goToAccount(fixture);
+    openUsernameAccordion(fixture);
     const input: HTMLInputElement = fixture.debugElement.query(
       By.css('[data-testid="username-input"]'),
     ).nativeElement;
@@ -265,7 +306,7 @@ describe('SettingsOverlay', () => {
   });
 
   it('shows generic error message on non-409 failure', () => {
-    goToAccount(fixture);
+    openUsernameAccordion(fixture);
     const input: HTMLInputElement = fixture.debugElement.query(
       By.css('[data-testid="username-input"]'),
     ).nativeElement;

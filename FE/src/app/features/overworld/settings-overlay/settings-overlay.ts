@@ -54,6 +54,7 @@ export class SettingsOverlay {
   protected readonly activeSection = signal<SettingsSection>('main');
   protected readonly selectedIndex = signal(0);
   protected readonly submitState = signal<SubmitState>('idle');
+  protected readonly expandedAccordion = signal<'username' | 'password' | null>(null);
 
   protected readonly menuItems: MenuItem[] = [
     { id: 'sound', icon: '♪', label: 'Sonido' },
@@ -93,9 +94,16 @@ export class SettingsOverlay {
     }
   }
 
+  protected toggleAccordion(panel: 'username' | 'password'): void {
+    this.expandedAccordion.update((current) => (current === panel ? null : panel));
+    this.submitState.set('idle');
+    this.usernameForm.reset();
+  }
+
   protected navigateTo(section: SettingsSection): void {
     this.activeSection.set(section);
     this.submitState.set('idle');
+    this.expandedAccordion.set(null);
     this.usernameForm.reset();
   }
 
@@ -107,6 +115,7 @@ export class SettingsOverlay {
   protected goBack(): void {
     this.activeSection.set('main');
     this.submitState.set('idle');
+    this.expandedAccordion.set(null);
     this.usernameForm.reset();
   }
 
