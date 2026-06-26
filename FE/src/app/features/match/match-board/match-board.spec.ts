@@ -48,6 +48,7 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   myUsername$: of('Tú'),
   opponentUsername$: of('Rival'),
   currentTurn$: of(null),
+  sharedStadium$: of(null),
   leaveMatch: jasmine.createSpy('leaveMatch'),
 };
 
@@ -67,30 +68,6 @@ function makeCard(overrides: Partial<CardView> = {}): CardView {
     ...overrides,
   };
 }
-
-const NULL_FACADE: Partial<MatchBoardFacadeService> = {
-  myActivePokemon$: of(null),
-  opponentActivePokemon$: of(null),
-  myPrizesTaken$: of(0),
-  opponentPrizesTaken$: of(0),
-  opponentHandCount$: of(0),
-  currentTurn$: of(null),
-  isMyTurn$: of(false),
-  matchStatus$: of('WAITING'),
-  isMatchFinished$: of(false),
-  matchOutcome$: of(null),
-  matchEndReason$: of(null),
-  actionLog$: of([]),
-  myHand$: of([]),
-  myBench$: of([]),
-  opponentBench$: of([]),
-  myPrizeCount$: of(0),
-  myUsername$: of('Tú'),
-  opponentUsername$: of('Rival'),
-  sharedStadium$: of(null),
-  leaveMatch: jasmine.createSpy('leaveMatch'),
-};
-
 
 class StubFacade {
   readonly myHand$ = new BehaviorSubject<CardView[]>([]);
@@ -113,9 +90,9 @@ class StubFacade {
   readonly actionLog$ = of([]);
   readonly myBench$ = of([]);
   readonly opponentBench$ = of([]);
+  readonly sharedStadium$ = of(null);
   readonly myUsername$ = of('Tú');
   readonly opponentUsername$ = of('Rival');
-  readonly sharedStadium$ = of(null);
   readonly leaveMatch = jasmine.createSpy('leaveMatch');
 }
 

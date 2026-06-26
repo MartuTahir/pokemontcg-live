@@ -16,6 +16,7 @@ function slotView(overrides: Partial<PokemonSlotView> = {}): PokemonSlotView {
       retreatCost: 1,
       evolvesFrom: null,
       imageUrl: 'https://images.pokemontcg.io/xy1/10_hires.png',
+      attacks: [],
     },
     maxHp: 70,
     currentHp: 70,
@@ -41,6 +42,7 @@ function energyCard(id: string, elementType: string) {
     retreatCost: null,
     evolvesFrom: null,
     imageUrl: '',
+    attacks: [],
   };
 }
 
