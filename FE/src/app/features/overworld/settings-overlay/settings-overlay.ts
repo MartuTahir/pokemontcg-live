@@ -6,22 +6,27 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { GameBridge } from '../../../core/services/game-bridge';
 import { SoundService } from '../../../core/services/sound.service';
+import { UserService } from '../../../core/services/user.service';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { ControlsPanel } from '../controls-panel/controls-panel';
 
 export type SettingsSection = 'main' | 'sound' | 'controls' | 'account';
+type SubmitState = 'idle' | 'loading' | 'success' | 'error409' | 'error';
 
 interface MenuItem {
   id: SettingsSection;
   icon: string;
   label: string;
 }
+
+const NO_SPACES = Validators.pattern(/^\S+$/);
 
 /**
  * In-game settings menu (the "ruedita") for the overworld.
@@ -33,19 +38,22 @@ interface MenuItem {
  */
 @Component({
   selector: 'app-settings-overlay',
-  imports: [GbaBox, GbaButton, ControlsPanel],
+  imports: [GbaBox, GbaButton, ControlsPanel, ReactiveFormsModule],
   templateUrl: './settings-overlay.html',
   styleUrl: './settings-overlay.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsOverlay {
   private readonly bridge = inject(GameBridge);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly userService = inject(UserService);
+  private readonly fb = inject(NonNullableFormBuilder);
   protected readonly sound = inject(SoundService);
 
   protected readonly activeSection = signal<SettingsSection>('main');
   protected readonly selectedIndex = signal(0);
+  protected readonly submitState = signal<SubmitState>('idle');
 
   protected readonly menuItems: MenuItem[] = [
     { id: 'sound', icon: '♪', label: 'Sonido' },
@@ -57,6 +65,17 @@ export class SettingsOverlay {
     const section = this.activeSection();
     return this.menuItems.find((m) => m.id === section)?.label ?? 'Opciones';
   });
+
+  protected readonly usernameForm = this.fb.group({
+    newUsername: [
+      '',
+      [Validators.required, Validators.minLength(3), Validators.maxLength(20), NO_SPACES],
+    ],
+  });
+
+  protected get newUsernameCtrl() {
+    return this.usernameForm.controls.newUsername;
+  }
 
   @HostListener('keydown', ['$event'])
   protected onKeydown(e: KeyboardEvent): void {
@@ -76,6 +95,8 @@ export class SettingsOverlay {
 
   protected navigateTo(section: SettingsSection): void {
     this.activeSection.set(section);
+    this.submitState.set('idle');
+    this.usernameForm.reset();
   }
 
   protected selectAndNavigate(index: number, section: SettingsSection): void {
@@ -85,6 +106,26 @@ export class SettingsOverlay {
 
   protected goBack(): void {
     this.activeSection.set('main');
+    this.submitState.set('idle');
+    this.usernameForm.reset();
+  }
+
+  protected submitUsername(): void {
+    if (this.usernameForm.invalid || this.submitState() === 'loading') return;
+
+    this.submitState.set('loading');
+    const newUsername = this.newUsernameCtrl.value;
+
+    this.userService.changeUsername(newUsername).subscribe({
+      next: (res) => {
+        this.auth.updateUsername(res.username);
+        this.submitState.set('success');
+        this.usernameForm.reset();
+      },
+      error: (err) => {
+        this.submitState.set(err?.status === 409 ? 'error409' : 'error');
+      },
+    });
   }
 
   protected close(): void {

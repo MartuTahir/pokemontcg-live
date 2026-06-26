@@ -145,3 +145,64 @@
 .settings-overlay__logout {
   align-self: stretch;
 }
+
+// ── Formulario de cuenta ──────────────────────────────────────────────────────
+
+.settings-overlay__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.settings-overlay__form-label {
+  font-family: var(--font-pixel);
+  font-size: var(--font-sm);
+  color: var(--box-ink);
+}
+
+.settings-overlay__input {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--box-bg-top);
+  border: 2px solid var(--box-border);
+  border-radius: var(--radius-btn);
+  font-family: var(--font-sans);
+  font-size: var(--font-base);
+  color: var(--box-ink);
+  box-sizing: border-box;
+
+  &::placeholder {
+    color: var(--ink-faint);
+  }
+
+  &:focus {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+  }
+}
+
+.settings-overlay__field-error {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--font-sm);
+  color: var(--accent-red);
+}
+
+.settings-overlay__submit {
+  align-self: stretch;
+}
+
+.settings-overlay__feedback {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--font-sm);
+
+  &--ok {
+    color: var(--color-success);
+  }
+
+  &--err {
+    color: var(--accent-red);
+  }
+}
