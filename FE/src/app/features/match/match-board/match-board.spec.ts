@@ -898,6 +898,16 @@ describe('buildHandCommand', () => {
     expect((cmd as PlaceBasicCommand).action).toEqual({ type: 'PLACE_BASIC', cardId: 'p', benchIndex: 3 });
   });
 
+  it('POKEMON_EX + player-bench-N → PlaceBasicCommand porque cuenta como Básico', () => {
+    const cmd = buildHandCommand(baseCard({ id: 'ex', kind: 'POKEMON_EX' }), 'player-bench-1');
+    expect(cmd).toBeInstanceOf(PlaceBasicCommand);
+    expect((cmd as PlaceBasicCommand).action).toEqual({
+      type: 'PLACE_BASIC',
+      cardId: 'ex',
+      benchIndex: 1,
+    });
+  });
+
   it('POKEMON_BASICO + player-active → null (solo la banca acepta básicos en partida)', () => {
     const cmd = buildHandCommand(baseCard({ id: 'p', kind: 'POKEMON_BASICO' }), 'player-active');
     expect(cmd).toBeNull();
@@ -1004,6 +1014,10 @@ describe('buildHandCommand', () => {
     ).toBeNull();
   });
 
+  it('POKEMON_EX + player-active → null (no se trata como evolución)', () => {
+    expect(buildHandCommand(baseCard({ kind: 'POKEMON_EX' }), 'player-active')).toBeNull();
+  });
+
   it('kind sin regla definida → null', () => {
     expect(
       buildHandCommand(baseCard({ kind: 'DESCONOCIDO' }), 'player-bench-0'),
@@ -1084,6 +1098,12 @@ describe('validSlotsForCard', () => {
     expect(slots).toContain('player-bench-4');
   });
 
+  it('POKEMON_EX → slots propios de Pokémon porque cuenta como Básico', () => {
+    const slots = validSlotsForCard('POKEMON_EX');
+    expect(slots).toContain('player-active');
+    expect(slots).toContain('player-bench-4');
+  });
+
   it('ENERGIA_BASICA → slots propios de Pokémon', () => {
     const slots = validSlotsForCard('ENERGIA_BASICA');
     expect(slots).toContain('player-active');
@@ -1123,6 +1143,15 @@ describe('buildSetupCommand', () => {
     const cmd = buildSetupCommand(basicCard('b0'), 'player-bench-0') as PlaceBenchSetupCommand;
     expect(cmd).toBeInstanceOf(PlaceBenchSetupCommand);
     expect(cmd.action).toEqual({ type: 'PLACE_BENCH_SETUP', cardId: 'b0', benchIndex: 0 });
+  });
+
+  it('POKEMON_EX → player-active produce PlaceActiveSetupCommand', () => {
+    const cmd = buildSetupCommand(
+      makeCard({ id: 'ex-0', kind: 'POKEMON_EX' }),
+      'player-active',
+    ) as PlaceActiveSetupCommand;
+    expect(cmd).toBeInstanceOf(PlaceActiveSetupCommand);
+    expect(cmd.action).toEqual({ type: 'PLACE_ACTIVE_SETUP', cardId: 'ex-0' });
   });
 
   it('POKEMON_BASICO → player-bench-4 produce PlaceBenchSetupCommand con benchIndex 4', () => {

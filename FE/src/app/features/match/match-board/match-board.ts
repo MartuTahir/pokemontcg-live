@@ -203,7 +203,7 @@ export class MatchBoard {
     if (dragging !== null) {
       if (this.isPlacementPending()) {
         const k = dragging.kind.toUpperCase();
-        return normalizeSlotIds(k === 'POKEMON_BASICO' ? [...PLAYER_POKEMON_SLOTS] : []);
+        return normalizeSlotIds(isBasicPokemonKind(k) ? [...PLAYER_POKEMON_SLOTS] : []);
       }
       return normalizeSlotIds([...validSlotsForCard(dragging.kind)]);
     }
@@ -572,7 +572,7 @@ export function buildSetupCommand(
   card: CardView,
   slot: SlotId,
 ): PlaceActiveSetupCommand | PlaceBenchSetupCommand | null {
-  if (card.kind.toUpperCase() !== 'POKEMON_BASICO') return null;
+  if (!isBasicPokemonKind(card.kind)) return null;
   if (slot === 'player-active') return new PlaceActiveSetupCommand(card.id);
   if (isPlayerBench(slot)) {
     const index = Number.parseInt(slot.slice('player-bench-'.length), 10);
@@ -597,7 +597,7 @@ export function buildHandCommand(
   | null {
   const kind = card.kind.toUpperCase();
 
-  if (kind === 'POKEMON_BASICO' && isPlayerBench(slot)) {
+  if (isBasicPokemonKind(kind) && isPlayerBench(slot)) {
     const index = Number.parseInt(slot.slice('player-bench-'.length), 10);
     if (Number.isNaN(index)) return null;
     return new PlaceBasicCommand(card.id, index);
@@ -714,7 +714,7 @@ function trainerTargetInvalidReason(card: CardView, pokemon: PokemonSlotView): s
  */
 export function validSlotsForCard(kind: string): readonly SlotId[] {
   const k = kind.toUpperCase();
-  if (k === 'POKEMON_BASICO' || isPokemonEvolution(k) || k.startsWith('ENERGIA')) {
+  if (isBasicPokemonKind(k) || isPokemonEvolution(k) || k.startsWith('ENERGIA')) {
     return PLAYER_POKEMON_SLOTS;
   }
   if (k === 'ENTRENADOR_ESTADIO') return ['shared-stadium'];
@@ -736,7 +736,12 @@ const TARGETED_TRAINER_IDS = new Set(['xy1-115', 'xy1-116', 'xy1-128']);
 export const PLAYED_TRAINER_VISIBLE_MS = 3000;
 
 function isPokemonEvolution(kind: string): boolean {
-  return kind === 'POKEMON_FASE_1' || kind === 'POKEMON_FASE_2' || kind === 'POKEMON_EX';
+  return kind === 'POKEMON_FASE_1' || kind === 'POKEMON_FASE_2';
+}
+
+function isBasicPokemonKind(kind: string): boolean {
+  const normalized = kind.toUpperCase();
+  return normalized === 'POKEMON_BASICO' || normalized === 'POKEMON_EX';
 }
 
 function isItemTrainer(kind: string): boolean {
