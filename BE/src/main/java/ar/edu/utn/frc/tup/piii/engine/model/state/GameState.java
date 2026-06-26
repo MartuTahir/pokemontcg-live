@@ -64,6 +64,17 @@ public class GameState {
     @Builder.Default
     private Set<Player> pendingPromotions = EnumSet.noneOf(Player.class);
 
+    /**
+     * How many Prize cards the {@code currentPlayer} still owes a choice for after
+     * causing one or more KOs (RF-01f, #409). Populated by the
+     * {@code AttackProcessor} / {@code BetweenTurnsState} based on the
+     * {@code KnockoutOutcome}; drained by {@code TakePrizeAction} handlers. While
+     * positive, {@link #currentPhase} is {@link TurnPhase#AWAIT_PRIZE_SELECTION}
+     * and the prize cards stay face-down in the wire (no leak).
+     */
+    @Builder.Default
+    private int pendingPrizeSelections = 0;
+
     // --- RF-01a interactive setup fields (#349) --------------------------------
 
     /**

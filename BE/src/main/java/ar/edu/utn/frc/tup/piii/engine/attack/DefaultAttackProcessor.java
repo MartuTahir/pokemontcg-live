@@ -62,13 +62,28 @@ public class DefaultAttackProcessor implements AttackProcessor {
                 attacker, resolution.defenderDamage(), resolution.additionalAttackerDamage()));
 
         KnockoutOutcome outcome = knockoutResolver.resolve(state);
-        publishKnockouts(state, outcome);
-        // #407 — si alguien quedó sin Activo y con banca, pausamos el flujo en
-        // AWAIT_REPLACEMENT hasta que el jugador KO'd promueva. El engine, al
-        // ver el cambio de fase, NO cerrará el turno (eso lo hace el handler
-        // de PromoteAction una vez que pendingPromotions drena).
+        publishKnockouts(outcome);
+        // #407 — guardamos los jugadores que deben promover (no cambia la fase
+        // todavía: AWAIT_PRIZE_SELECTION tiene prioridad sobre AWAIT_REPLACEMENT
+        // por #409).
         if (!outcome.awaitingActiveReplacement().isEmpty()) {
             state.setPendingPromotions(EnumSet.copyOf(outcome.awaitingActiveReplacement()));
+        }
+        // #409 — contamos los premios que el atacante debe elegir. La carta NO
+        // se mueve a la mano todavía: el handler de TakePrizeAction lo hace
+        // cuando el jugador elige.
+        int prizesOwed = (int) outcome.knockouts().stream()
+                .filter(KnockoutEvent::prizeTaken)
+                .count();
+        if (prizesOwed > 0) {
+            state.setPendingPrizeSelections(state.getPendingPrizeSelections() + prizesOwed);
+        }
+        // Orden de pausa: AWAIT_PRIZE_SELECTION (atacante elige premio) →
+        // AWAIT_REPLACEMENT (KO'd elige reemplazo) → endTurn. El AttackAction
+        // branch en DefaultGameEngine respeta cualquiera de las dos fases.
+        if (state.getPendingPrizeSelections() > 0) {
+            state.setCurrentPhase(TurnPhase.AWAIT_PRIZE_SELECTION);
+        } else if (!state.getPendingPromotions().isEmpty()) {
             state.setCurrentPhase(TurnPhase.AWAIT_REPLACEMENT);
         }
         return ValidationResult.ok();
@@ -82,21 +97,15 @@ public class DefaultAttackProcessor implements AttackProcessor {
         pokemon.setDamageCounters(pokemon.getDamageCounters() + hp / HP_PER_COUNTER);
     }
 
-    private void publishKnockouts(GameState state, KnockoutOutcome outcome) {
+    private void publishKnockouts(KnockoutOutcome outcome) {
+        // #409 — solo emitimos KnockedOutEvent acá. El PrizeTakenEvent se
+        // emite cuando el jugador realmente elige la carta (handler de
+        // TakePrizeAction en DefaultGameEngine).
         for (KnockoutEvent ko : outcome.knockouts()) {
             eventPublisher.publish(new KnockedOutEvent(
                     ko.owner(), ko.pokemon(), ko.fromActive(),
                     outcome.isAwaitingReplacement(ko.owner())));
-            if (ko.prizeTaken()) {
-                Player taker = ko.owner().opponent();
-                eventPublisher.publish(new PrizeTakenEvent(taker, prizesRemaining(state, taker)));
-            }
         }
-    }
-
-    private static int prizesRemaining(GameState state, Player player) {
-        PlayerState side = state.getPlayers().get(player);
-        return side == null ? 0 : side.getPrizeCards().size();
     }
 
     private static CardInPlay activePokemon(GameState state, Player player) {

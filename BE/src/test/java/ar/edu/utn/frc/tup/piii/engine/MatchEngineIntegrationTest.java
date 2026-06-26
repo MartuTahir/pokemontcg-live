@@ -8,6 +8,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.AttackAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EndTurnAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PromoteAction;
+import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.attack.AttackProcessor;
 import ar.edu.utn.frc.tup.piii.engine.attack.DefaultAttackProcessor;
@@ -437,7 +438,16 @@ class MatchEngineIntegrationTest {
                     .as("RF-01d: el Pokémon KO fue al descarte de P2")
                     .contains(p2Active.getCard());
 
-            // RF-01f: P1 tomó un premio (su pila de premios bajó 1, su mano subió 1)
+            // #409 — el premio queda pendiente; el atacante todavía no lo movió.
+            assertThat(state.getPendingPrizeSelections())
+                    .as("#409: el premio queda en la pila esperando TakePrize")
+                    .isEqualTo(1);
+            assertThat(p1.getPrizeCards())
+                    .as("#409: la pila de premios sigue intacta")
+                    .hasSize(p1PrizesBefore);
+
+            // ---- TakePrize: el atacante elige su carta de premio (#409) ----
+            engine.play(state, new TakePrizeAction(Player.ONE, 0));
             assertThat(p1.getPrizeCards())
                     .as("RF-01f: P1 tomó un premio tras el KO")
                     .hasSize(p1PrizesBefore - 1);
@@ -445,16 +455,16 @@ class MatchEngineIntegrationTest {
                     .as("RF-01f: la carta de premio fue a la mano de P1")
                     .hasSize(p1HandBefore + 1);
 
-            // RF-01d: P2 tiene Banca → el motor señala que debe elegir nuevo Activo
-            // La banca de P2 sigue intacta (el reemplazo es manual)
+            // RF-01d/#407: P2 tiene Banca → AWAIT_REPLACEMENT pide al rival promover.
             assertThat(p2.getBench())
                     .as("RF-01d: la Banca de P2 conserva su Pokémon (pendiente de promoción)")
                     .contains(p2BenchCard);
+            assertThat(state.getCurrentPhase())
+                    .as("#407: la pausa entra en AWAIT_REPLACEMENT tras drenar AWAIT_PRIZE_SELECTION")
+                    .isEqualTo(TurnPhase.AWAIT_REPLACEMENT);
 
-            // ---- Promoción manual del Pokémon de Banca como nuevo Activo (RF-01d) ----
-            // El motor no automatiza esto: es una decisión del jugador.
-            p2.setActivePokemon(p2BenchCard);
-            p2.getBench().remove(p2BenchCard);
+            // ---- Promoción vía PromoteAction (#407) ----
+            engine.play(state, new PromoteAction(Player.TWO, 0));
 
             assertThat(p2.getActivePokemon())
                     .as("RF-01d: el Pokémon de Banca fue promovido como nuevo Activo de P2")
@@ -642,41 +652,37 @@ class MatchEngineIntegrationTest {
 
             Attack fireSpin = fireAttack();
 
-            // ---- KO #1: P1 ataca → P2 Activo KO → P1 toma premio 1 ----
+            // ---- KO #1: P1 ataca → AWAIT_PRIZE_SELECTION → TakePrize → AWAIT_REPLACEMENT
+            //              → Promote → arranca turno de P2.
             ValidationResult ko1Result = engine.play(state, new AttackAction(Player.ONE, fireSpin));
             assertThat(ko1Result.valid()).as("KO #1 — ataque válido").isTrue();
+            engine.play(state, new TakePrizeAction(Player.ONE, 0));
             assertThat(p1State.getPrizeCards()).as("KO #1 — P1 tiene 2 premios restantes").hasSize(2);
-            assertThat(p2State.getActivePokemon()).as("KO #1 — Activo de P2 fue KO").isNull();
+            engine.play(state, new PromoteAction(Player.TWO, 0)); // promueve p2Bench1
+            assertThat(p2State.getActivePokemon()).as("KO #1 — p2Bench1 promovido").isSameAs(p2Bench1);
 
-            // P2 promueve p2Bench1 a Activo (manual, RF-01d)
-            p2State.setActivePokemon(p2Bench1);
-            p2State.getBench().remove(p2Bench1);
-            engine.endTurn(state);
-
-            // ---- KO #2: P1 ataca → p2Bench1 KO → P1 toma premio 2 ----
-            // El turno ahora es P2's, así que necesitamos cambiar turno a P1 manualmente
-            // (endTurn ya pasó el turno al oponente — lo volvemos a P1 para el test)
+            // Manual flip a turno de P1 para forzar el siguiente ataque (la lógica de
+            // turno del rival no es lo que estamos testeando acá).
             state.setCurrentPlayer(Player.ONE);
             state.setCurrentPhase(TurnPhase.ATTACK);
             state.setTurnNumber(4);
 
+            // ---- KO #2 ----
             ValidationResult ko2Result = engine.play(state, new AttackAction(Player.ONE, fireSpin));
             assertThat(ko2Result.valid()).as("KO #2 — ataque válido").isTrue();
+            engine.play(state, new TakePrizeAction(Player.ONE, 0));
             assertThat(p1State.getPrizeCards()).as("KO #2 — P1 tiene 1 premio restante").hasSize(1);
-            assertThat(p2State.getActivePokemon()).as("KO #2 — Activo de P2 fue KO").isNull();
+            engine.play(state, new PromoteAction(Player.TWO, 0)); // promueve p2Bench2
+            assertThat(p2State.getActivePokemon()).as("KO #2 — p2Bench2 promovido").isSameAs(p2Bench2);
 
-            // P2 promueve p2Bench2 a Activo
-            p2State.setActivePokemon(p2Bench2);
-            p2State.getBench().remove(p2Bench2);
-            engine.endTurn(state);
-
-            // ---- KO #3: P1 ataca → p2Bench2 KO → P1 toma premio 3 → PRIZES_DEPLETED ----
             state.setCurrentPlayer(Player.ONE);
             state.setCurrentPhase(TurnPhase.ATTACK);
             state.setTurnNumber(6);
 
+            // ---- KO #3: P1 ataca y al tomar el premio queda sin premios → PRIZES_DEPLETED.
             ValidationResult ko3Result = engine.play(state, new AttackAction(Player.ONE, fireSpin));
             assertThat(ko3Result.valid()).as("KO #3 — ataque válido").isTrue();
+            engine.play(state, new TakePrizeAction(Player.ONE, 0));
 
             // RF-01f: P1 ya no tiene premios → victoria
             assertThat(p1State.getPrizeCards())
@@ -953,7 +959,7 @@ class MatchEngineIntegrationTest {
     class AwaitReplacementFlowTest {
 
         @Test
-        @DisplayName("#407 — KO con banca pausa en AWAIT_REPLACEMENT y registra al rival como pendiente")
+        @DisplayName("#407/#409 — KO con banca pausa primero en AWAIT_PRIZE_SELECTION (#409 > AWAIT_REPLACEMENT)")
         void play_should_enterAwaitReplacement_when_attackKnocksOutActiveAndBenchRemains() {
             CardInPlay p1Active = fireActive();
             CardInPlay p2Active = waterActive();   // 60 HP, weakness FIRE → KO con 80 daño
@@ -964,28 +970,40 @@ class MatchEngineIntegrationTest {
             ValidationResult result = engine.play(state, new AttackAction(Player.ONE, fireAttack()));
 
             assertThat(result.valid()).as("el ataque fue válido").isTrue();
+            // #409 — el flujo pausa primero en AWAIT_PRIZE_SELECTION (el atacante
+            // elige su carta de premio). El reemplazo del rival (AWAIT_REPLACEMENT)
+            // sigue después, sólo cuando la pila de premios se drene.
             assertThat(state.getCurrentPhase())
-                    .as("#407: el motor pausa en AWAIT_REPLACEMENT")
-                    .isEqualTo(TurnPhase.AWAIT_REPLACEMENT);
+                    .as("#409: pausa en AWAIT_PRIZE_SELECTION primero")
+                    .isEqualTo(TurnPhase.AWAIT_PRIZE_SELECTION);
+            assertThat(state.getPendingPrizeSelections())
+                    .as("#409: 1 premio pendiente de elegir")
+                    .isEqualTo(1);
             assertThat(state.getPendingPromotions())
-                    .as("#407: el rival queda registrado como pendiente de promover")
+                    .as("#407: el rival ya queda registrado (se materializa al drenar #409)")
                     .containsExactly(Player.TWO);
             assertThat(state.getCurrentPlayer())
-                    .as("#407: durante AWAIT_REPLACEMENT el turno NO se transfiere todavía")
+                    .as("durante la pausa el turno NO se transfiere")
                     .isEqualTo(Player.ONE);
             assertThat(state.getPlayers().get(Player.TWO).getActivePokemon())
-                    .as("#407: el activo del KO'd queda en null mientras se elige el reemplazo")
+                    .as("el activo del KO'd queda en null mientras se elige el reemplazo")
                     .isNull();
         }
 
         @Test
-        @DisplayName("#407 — PromoteAction válido cierra AWAIT_REPLACEMENT y arranca el turno del rival")
+        @DisplayName("#407/#409 — TakePrize → Promote retoma el flujo y arranca el turno del rival")
         void play_should_resumeFlow_when_pendingPromotionIsResolved() {
             CardInPlay p1Active = fireActive();
             CardInPlay p2Active = waterActive();
             CardInPlay p2Bench = waterBench();
             GameState state = buildStateAtMain(p1Active, p2Active, p2Bench, 2);
-            engine.play(state, new AttackAction(Player.ONE, fireAttack())); // → AWAIT
+            engine.play(state, new AttackAction(Player.ONE, fireAttack())); // → AWAIT_PRIZE_SELECTION
+
+            ValidationResult prizeResult = engine.play(state, new TakePrizeAction(Player.ONE, 0));
+            assertThat(prizeResult.valid()).as("#409: TakePrize válido").isTrue();
+            assertThat(state.getCurrentPhase())
+                    .as("#409 → #407: tras tomar el premio entramos a AWAIT_REPLACEMENT")
+                    .isEqualTo(TurnPhase.AWAIT_REPLACEMENT);
 
             ValidationResult promoteResult =
                     engine.play(state, new PromoteAction(Player.TWO, 0));
@@ -1003,7 +1021,7 @@ class MatchEngineIntegrationTest {
                     .as("#407: la banca ya no contiene al promovido")
                     .doesNotContain(p2Bench);
             assertThat(state.getCurrentPlayer())
-                    .as("#407: el turno pasa al rival una vez que la promoción se resuelve")
+                    .as("#407: el turno pasa al rival tras la promoción")
                     .isEqualTo(Player.TWO);
             assertThat(state.getCurrentPhase())
                     .as("#407: el rival arranca en MAIN tras DRAW automático")
@@ -1011,23 +1029,28 @@ class MatchEngineIntegrationTest {
         }
 
         @Test
-        @DisplayName("#407 — durante AWAIT_REPLACEMENT, ninguna acción del turn-holder se acepta")
+        @DisplayName("#407/#409 — durante las pausas ninguna acción del turn-holder se acepta excepto la esperada")
         void play_should_rejectAnyAction_when_awaitingReplacement() {
             CardInPlay p1Active = fireActive();
             CardInPlay p2Active = waterActive();
             CardInPlay p2Bench = waterBench();
             GameState state = buildStateAtMain(p1Active, p2Active, p2Bench, 2);
-            engine.play(state, new AttackAction(Player.ONE, fireAttack())); // → AWAIT
-            assertThat(state.getCurrentPhase()).isEqualTo(TurnPhase.AWAIT_REPLACEMENT);
+            engine.play(state, new AttackAction(Player.ONE, fireAttack())); // → AWAIT_PRIZE_SELECTION
+            assertThat(state.getCurrentPhase()).isEqualTo(TurnPhase.AWAIT_PRIZE_SELECTION);
 
-            ValidationResult attackAgain =
-                    engine.play(state, new AttackAction(Player.ONE, fireAttack()));
-            assertThat(attackAgain.valid())
-                    .as("#407: re-atacar durante AWAIT_REPLACEMENT debe ser rechazado")
+            assertThat(engine.play(state, new AttackAction(Player.ONE, fireAttack())).valid())
+                    .as("#409: re-atacar durante AWAIT_PRIZE_SELECTION debe ser rechazado")
+                    .isFalse();
+            assertThat(engine.play(state, new EndTurnAction(Player.ONE)).valid())
+                    .as("#409: EndTurnAction durante AWAIT_PRIZE_SELECTION debe ser rechazado")
                     .isFalse();
 
-            ValidationResult endTurn = engine.play(state, new EndTurnAction(Player.ONE));
-            assertThat(endTurn.valid())
+            engine.play(state, new TakePrizeAction(Player.ONE, 0));
+            assertThat(state.getCurrentPhase()).isEqualTo(TurnPhase.AWAIT_REPLACEMENT);
+            assertThat(engine.play(state, new AttackAction(Player.ONE, fireAttack())).valid())
+                    .as("#407: re-atacar durante AWAIT_REPLACEMENT debe ser rechazado")
+                    .isFalse();
+            assertThat(engine.play(state, new EndTurnAction(Player.ONE)).valid())
                     .as("#407: EndTurnAction durante AWAIT_REPLACEMENT debe ser rechazado")
                     .isFalse();
         }
@@ -1084,22 +1107,25 @@ class MatchEngineIntegrationTest {
         }
 
         @Test
-        @DisplayName("#407 — sin banca para promover el motor NO entra en AWAIT_REPLACEMENT (cierra por victoria)")
+        @DisplayName("#407/#409 — sin banca: AWAIT_PRIZE_SELECTION → TakePrize → victoria por OPPONENT_NO_POKEMON")
         void play_should_notEnterAwaitReplacement_when_noBenchToPromoteFrom() {
             CardInPlay p1Active = fireActive();
             CardInPlay p2Active = waterActive();
-            // P2 SIN banca: KO del activo + sin reemplazo → OPPONENT_NO_POKEMON, FINISHED.
             GameState state = buildStateAtMain(p1Active, p2Active, null, 2);
 
-            ValidationResult result = engine.play(state, new AttackAction(Player.ONE, fireAttack()));
-
-            assertThat(result.valid()).isTrue();
+            ValidationResult attackResult = engine.play(state, new AttackAction(Player.ONE, fireAttack()));
+            assertThat(attackResult.valid()).isTrue();
             assertThat(state.getPendingPromotions())
                     .as("#407: sin banca no hay nada que promover")
                     .isEmpty();
             assertThat(state.getCurrentPhase())
-                    .as("#407: sin AWAIT_REPLACEMENT — el flujo de fin de turno corre normal")
-                    .isNotEqualTo(TurnPhase.AWAIT_REPLACEMENT);
+                    .as("#409: el premio queda pendiente igual")
+                    .isEqualTo(TurnPhase.AWAIT_PRIZE_SELECTION);
+
+            // Al tomar el premio, no hay promociones pendientes → endTurnAndStartNext
+            // dispara BetweenTurnsState → victory check → FINISHED.
+            engine.play(state, new TakePrizeAction(Player.ONE, 0));
+
             assertThat(state.getMatchState())
                     .as("RF-01f: OPPONENT_NO_POKEMON marca la partida como FINISHED")
                     .isEqualTo(MatchState.FINISHED);
