@@ -95,7 +95,8 @@ describe('SettingsOverlay', () => {
       .triggerEventHandler('click');
     fixture.detectChanges();
 
-    expect(fixture.debugElement.query(By.css('[data-testid="username-form"]'))).toBeTruthy();
+    expect(fixture.debugElement.query(By.css('[data-testid="accordion-username"]'))).toBeTruthy();
+    expect(fixture.debugElement.query(By.css('[data-testid="accordion-password"]'))).toBeTruthy();
     expect(fixture.debugElement.query(By.css('[data-testid="logout"]'))).toBeTruthy();
   });
 
@@ -321,5 +322,120 @@ describe('SettingsOverlay', () => {
     fixture.detectChanges();
 
     expect(fixture.debugElement.query(By.css('[data-testid="username-error"]'))).toBeTruthy();
+  });
+
+  // ── Formulario cambiar contraseña ───────────────────────────────────────────
+
+  const openPasswordAccordion = (f: ComponentFixture<SettingsOverlay>) => {
+    goToAccount(f);
+    f.debugElement
+      .query(By.css('[data-testid="accordion-password"]'))
+      .triggerEventHandler('click');
+    f.detectChanges();
+  };
+
+  const fillPasswordForm = (
+    f: ComponentFixture<SettingsOverlay>,
+    current: string,
+    newPwd: string,
+    confirm: string,
+  ) => {
+    const get = (testid: string): HTMLInputElement =>
+      f.debugElement.query(By.css(`[data-testid="${testid}"]`)).nativeElement;
+
+    get('current-password-input').value = current;
+    get('current-password-input').dispatchEvent(new Event('input'));
+    get('new-password-input').value = newPwd;
+    get('new-password-input').dispatchEvent(new Event('input'));
+    get('confirm-password-input').value = confirm;
+    get('confirm-password-input').dispatchEvent(new Event('input'));
+    f.detectChanges();
+  };
+
+  it('shows the password form when clicking the password accordion header', () => {
+    openPasswordAccordion(fixture);
+    expect(fixture.debugElement.query(By.css('[data-testid="password-form"]'))).toBeTruthy();
+  });
+
+  it('disables the submit button when fields are empty', () => {
+    openPasswordAccordion(fixture);
+    const btn = fixture.debugElement.query(By.css('[data-testid="password-submit"]'));
+    expect(btn.componentInstance.disabled()).toBeTrue();
+  });
+
+  it('disables submit when new password is too short', () => {
+    openPasswordAccordion(fixture);
+    fillPasswordForm(fixture, 'old123', 'abc', 'abc');
+    const btn = fixture.debugElement.query(By.css('[data-testid="password-submit"]'));
+    expect(btn.componentInstance.disabled()).toBeTrue();
+  });
+
+  it('disables submit when passwords do not match', () => {
+    openPasswordAccordion(fixture);
+    fillPasswordForm(fixture, 'old123', 'newPass1', 'newPass2');
+    const btn = fixture.debugElement.query(By.css('[data-testid="password-submit"]'));
+    expect(btn.componentInstance.disabled()).toBeTrue();
+  });
+
+  it('shows mismatch error when confirmPassword is dirty and passwords differ', () => {
+    openPasswordAccordion(fixture);
+    fillPasswordForm(fixture, 'old123', 'newPass1', 'newPass2');
+    component['confirmPasswordCtrl'].markAsDirty();
+    fixture.detectChanges();
+    expect(fixture.debugElement.query(By.css('.settings-overlay__field-error'))).toBeTruthy();
+  });
+
+  it('toggles current password visibility', () => {
+    openPasswordAccordion(fixture);
+    const input: HTMLInputElement = fixture.debugElement.query(
+      By.css('[data-testid="current-password-input"]'),
+    ).nativeElement;
+    expect(input.type).toBe('password');
+    fixture.debugElement
+      .query(By.css('[data-testid="toggle-current-password"]'))
+      .triggerEventHandler('click');
+    fixture.detectChanges();
+    expect(input.type).toBe('text');
+  });
+
+  it('calls PATCH /api/v1/users/me/password and shows success message', () => {
+    openPasswordAccordion(fixture);
+    fillPasswordForm(fixture, 'oldPass1', 'newPass1', 'newPass1');
+
+    fixture.debugElement.query(By.css('[data-testid="password-form"]')).triggerEventHandler('ngSubmit', null);
+
+    const req = httpMock.expectOne('http://localhost:8080/api/v1/users/me/password');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ currentPassword: 'oldPass1', newPassword: 'newPass1' });
+    req.flush(null);
+    fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.css('[data-testid="password-success"]'))).toBeTruthy();
+  });
+
+  it('shows 401 error when current password is wrong', () => {
+    openPasswordAccordion(fixture);
+    fillPasswordForm(fixture, 'wrongPass', 'newPass1', 'newPass1');
+
+    fixture.debugElement.query(By.css('[data-testid="password-form"]')).triggerEventHandler('ngSubmit', null);
+
+    const req = httpMock.expectOne('http://localhost:8080/api/v1/users/me/password');
+    req.flush({ message: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+    fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.css('[data-testid="password-error401"]'))).toBeTruthy();
+  });
+
+  it('shows generic error on non-401 failure', () => {
+    openPasswordAccordion(fixture);
+    fillPasswordForm(fixture, 'oldPass1', 'newPass1', 'newPass1');
+
+    fixture.debugElement.query(By.css('[data-testid="password-form"]')).triggerEventHandler('ngSubmit', null);
+
+    const req = httpMock.expectOne('http://localhost:8080/api/v1/users/me/password');
+    req.flush({ message: 'Server error' }, { status: 500, statusText: 'Internal Server Error' });
+    fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.css('[data-testid="password-error"]'))).toBeTruthy();
   });
 });
