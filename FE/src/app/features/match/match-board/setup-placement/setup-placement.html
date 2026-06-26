@@ -22,7 +22,7 @@
           <div class="setup-placement__active-slot" data-testid="setup-placement-active">
             @if (activeCard(); as active) {
               <div class="setup-placement__card">
-                <img class="setup-placement__card-img" [src]="active.imageUrl" [alt]="active.name" />
+                <img class="setup-placement__card-img" [src]="active.imageUrlEs ?? active.imageUrl" [alt]="active.name" />
                 <span class="setup-placement__card-name">{{ active.name }}</span>
               </div>
             } @else {
@@ -40,7 +40,7 @@
               <div class="setup-placement__bench-slot">
                 @if (benchCards()[i]; as benchCard) {
                   <div class="setup-placement__card">
-                    <img class="setup-placement__card-img" [src]="benchCard.imageUrl" [alt]="benchCard.name" />
+                    <img class="setup-placement__card-img" [src]="benchCard.imageUrlEs ?? benchCard.imageUrl" [alt]="benchCard.name" />
                   </div>
                 } @else {
                   <gba-slot-empty ariaLabel="Slot de banca vacío" />
@@ -62,7 +62,7 @@
                 [attr.data-testid]="'setup-placement-card-' + card.id"
                 (click)="onCardTap(card)"
               >
-                <img class="setup-placement__card-img" [src]="card.imageUrl" [alt]="card.name" />
+                <img class="setup-placement__card-img" [src]="card.imageUrlEs ?? card.imageUrl" [alt]="card.name" />
                 <span class="setup-placement__card-name">{{ card.name }}</span>
               </button>
             } @empty {

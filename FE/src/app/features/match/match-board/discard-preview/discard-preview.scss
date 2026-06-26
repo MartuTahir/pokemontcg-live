@@ -1,0 +1,48 @@
+// Las cartas "flotan" sobre el backdrop del gba-modal: sin caja, sin borde,
+// sin background. Mismo principio que el preview de mano, solo que en grilla
+// para mostrar varias a la vez. Cada cell recibe una sombra suave para
+// reforzar la sensación de que la carta está flotando.
+
+.discard-preview__frame {
+  // Pre-scale: `gba-modal` aplica scale(1.5) al box; estos valores ya
+  // contemplan el render final dentro del viewport.
+  width: min(64vh, 80vw);
+  max-height: 56vh;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  border: none;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.discard-preview__empty {
+  margin: auto;
+  padding: var(--space-3);
+  text-align: center;
+  font-family: var(--font-pixel);
+  font-size: clamp(10px, 1.6vw, 13px);
+  color: var(--ink-faint);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.discard-preview__grid {
+  display: grid;
+  // Las columnas las decide el componente según count (ceil(sqrt(n))) para
+  // que la pila completa entre sin scroll y las cartas se achiquen parejo.
+  grid-template-columns: repeat(var(--discard-preview-cols, 1), minmax(0, 1fr));
+  gap: var(--space-1);
+  padding: var(--space-1);
+  // El frame impone alto máximo; el grid puede crecer hasta llenarlo.
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: start;
+}
+
+.discard-preview__cell {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 5 / 7;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+}

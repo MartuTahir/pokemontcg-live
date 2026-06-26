@@ -92,7 +92,8 @@ class EngineDomainContractTest {
                 .containsExactlyInAnyOrder(
                         // RF-01a interactive setup events (#349)
                         MatchEventType.COIN_FLIP_QUESTION,
-                        MatchEventType.MULLIGAN_DECLARED, MatchEventType.COIN_FLIP_RESOLVED,
+                        MatchEventType.MULLIGAN_DECLARED, MatchEventType.MULLIGAN_BONUS_DRAWN,
+                        MatchEventType.COIN_FLIP_RESOLVED,
                         MatchEventType.CHOOSE_STARTER_QUESTION,
                         MatchEventType.SETUP_PLACEMENT_START,
                         MatchEventType.MATCH_SETUP_COMPLETED,

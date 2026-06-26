@@ -24,7 +24,11 @@ export type MatchEndReason = 'PRIZES' | 'KNOCKOUT' | 'DECK_OUT' | 'SURRENDER' | 
 export type MatchStatusName = 'WAITING' | 'SETUP' | 'ACTIVE' | 'FINISHED';
 
 /** Fase del flujo interactivo de setup (RF-01a, #349). `null` fuera del setup. */
-export type SetupPhase = 'COIN_FLIP_PENDING' | 'CHOOSE_STARTER_PENDING' | 'PLACEMENT_PENDING';
+export type SetupPhase =
+  | 'COIN_FLIP_PENDING'
+  | 'CHOOSE_STARTER_PENDING'
+  | 'MULLIGAN_BONUS_PENDING'
+  | 'PLACEMENT_PENDING';
 
 /** Fase del turno (engine `TurnPhase` enum). */
 export type TurnPhaseName =
@@ -84,6 +88,8 @@ export interface MatchPlayerView {
   readonly deckCount: number;
   readonly discardPile: MatchCard[];
   readonly prizes: MatchPrizes;
+  /** Whether the player has already retreated their Active this turn (RF-01b: 1 per turn). */
+  readonly retreatedThisTurn: boolean;
 }
 
 /** Vista del oponente: mano oculta, solo `handCount` (RF-05 / RNF-05). */
@@ -145,6 +151,8 @@ export interface MatchState {
   readonly coinFlipChooserSlot: 1 | 2 | null;
   /** Slot (1|2) del ganador de la moneda. `null` hasta que se resuelva el flip. */
   readonly coinFlipWinnerSlot: 1 | 2 | null;
+  /** Max optional bonus cards the viewer may draw while setup waits for mulligan choice. */
+  readonly mulliganBonusAvailable: number | null;
   /**
    * `true` cuando el jugador autenticado ya envió `CONFIRM_PLACEMENT` pero el
    * rival aún no confirmó. `false` en cualquier otro estado (incluido cuando la

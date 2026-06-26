@@ -28,6 +28,7 @@ export const BOARD_EMPTY_FIXTURE: MatchState = {
     deckCount: 0,
     discardPile: [],
     prizes: { taken: 0, remaining: 6 },
+    retreatedThisTurn: false,
   },
   opponent: {
     active: null,
@@ -40,6 +41,7 @@ export const BOARD_EMPTY_FIXTURE: MatchState = {
   setupPhase: null,
   coinFlipChooserSlot: null,
   coinFlipWinnerSlot: null,
+  mulliganBonusAvailable: null,
   yourSetupConfirmed: false,
   sharedStadium: null,
   log: [],

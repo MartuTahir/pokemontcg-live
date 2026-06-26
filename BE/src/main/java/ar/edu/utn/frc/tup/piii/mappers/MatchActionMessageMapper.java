@@ -83,6 +83,8 @@ public class MatchActionMessageMapper {
                     throw new MalformedActionException("PLACE_BENCH_SETUP es una acción de setup.");
             case PlayerActionMessage.ConfirmPlacement ignored ->
                     throw new MalformedActionException("CONFIRM_PLACEMENT es una acción de setup.");
+            case PlayerActionMessage.MulliganBonus ignored ->
+                    throw new MalformedActionException("MULLIGAN_BONUS es una acción de setup.");
         };
     }
 

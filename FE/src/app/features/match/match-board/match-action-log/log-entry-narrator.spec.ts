@@ -182,6 +182,14 @@ describe('LogEntryNarrator', () => {
       expect(flatten(r)).toBe('Jero declaró mulligan');
     });
 
+    it('MULLIGAN_BONUS_DRAWN con cantidad', () => {
+      const r = narrate(
+        entry({ type: 'MULLIGAN_BONUS_DRAWN', player: 'ONE', cardsDrawn: 2 }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos robaste 2 cartas bonus por mulligan');
+    });
+
     it('MATCH_SETUP_COMPLETED texto fijo', () => {
       const r = narrate(entry({ type: 'MATCH_SETUP_COMPLETED' }), CTX_YOU_ONE);
       expect(flatten(r)).toBe('Preparación lista');

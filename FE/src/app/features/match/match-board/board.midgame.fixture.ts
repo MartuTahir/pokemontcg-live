@@ -68,12 +68,13 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
     turnNumber: 5,
   },
   you: {
-    active: inPlay(CHARMANDER, 20, [FIRE_ENERGY]),
+    active: inPlay(CHARMANDER, 2, [FIRE_ENERGY]),
     bench: [inPlay(BULBASAUR), inPlay(PIKACHU)],
     hand: [FIRE_ENERGY, FIRE_ENERGY, ENERGY_SEARCH, POTION, BULBASAUR],
     deckCount: 40,
     discardPile: [POTION, FIRE_ENERGY],
     prizes: { taken: 2, remaining: 4 },
+    retreatedThisTurn: false,
   },
   opponent: {
     active: inPlay(SQUIRTLE),
@@ -86,6 +87,7 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
   setupPhase: null,
   coinFlipChooserSlot: null,
   coinFlipWinnerSlot: null,
+  mulliganBonusAvailable: null,
   yourSetupConfirmed: false,
   sharedStadium: inPlay(CENTRO_POKEMON),
   log: [

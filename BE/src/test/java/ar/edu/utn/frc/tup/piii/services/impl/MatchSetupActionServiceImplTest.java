@@ -99,6 +99,12 @@ class MatchSetupActionServiceImplTest {
         return PlayerState.builder().hand(new ArrayList<>(Arrays.asList(cards))).build();
     }
 
+    private static void drawNForTest(PlayerState ps, int cards) {
+        for (int i = 0; i < cards && !ps.getDeckPile().isEmpty(); i++) {
+            ps.getHand().add(ps.getDeckPile().poll());
+        }
+    }
+
     private static GameState coinFlipState(Player chooser) {
         Map<Player, PlayerState> ps = new EnumMap<>(Player.class);
         ps.put(Player.ONE, PlayerState.builder().build());
@@ -752,8 +758,8 @@ class MatchSetupActionServiceImplTest {
     }
 
     @Test
-    @DisplayName("dealAndStartPlacement con 1 mulligan → oponente recibe +1 carta")
-    void dealAndStartPlacement_mulligan_opponentGetsBonus() {
+    @DisplayName("dealAndStartPlacement con 1 mulligan -> espera eleccion de bonus")
+    void dealAndStartPlacement_mulligan_waitsForBonusChoice() {
         // P1: primeras 7 cartas no-básicas → mulligan, luego 1 básico
         Deque<Card> p1Deck = new ArrayDeque<>();
         for (int i = 0; i < 7; i++) p1Deck.add(nonBasic("n-" + i));
@@ -772,8 +778,42 @@ class MatchSetupActionServiceImplTest {
 
         service.dealAndStartPlacement(MATCH_ID, state, Player.ONE);
 
-        // P2 recibe 7 cartas + 1 bonus (por el mulligan de P1) = 8
+        assertThat(state.getSetupPhase()).isEqualTo(SetupPhase.MULLIGAN_BONUS_PENDING);
+        assertThat(state.getSetupMulligans()).containsEntry(Player.ONE, 1);
+        assertThat(state.getPlayers().get(Player.TWO).getHand()).hasSize(7);
+        assertThat(state.getPlayers().get(Player.ONE).getPrizeCards()).isEmpty();
+        assertThat(state.getPlayers().get(Player.TWO).getPrizeCards()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("MULLIGAN_BONUS roba lo elegido y avanza a placement")
+    void mulliganBonus_validChoice_drawsAndStartsPlacement() {
+        Map<Player, Integer> mulligans = new EnumMap<>(Player.class);
+        mulligans.put(Player.ONE, 1);
+        mulligans.put(Player.TWO, 0);
+
+        Map<Player, PlayerState> ps = new EnumMap<>(Player.class);
+        ps.put(Player.ONE, psWithDeck(2, 18));
+        ps.put(Player.TWO, psWithDeck(2, 18));
+        drawNForTest(ps.get(Player.ONE), 7);
+        drawNForTest(ps.get(Player.TWO), 7);
+
+        GameState state = GameState.builder()
+                .matchState(MatchState.SETUP)
+                .setupPhase(SetupPhase.MULLIGAN_BONUS_PENDING)
+                .setupMulligans(mulligans)
+                .players(ps)
+                .build();
+        givenMatchSetup(state);
+
+        ActionExecutionResult result = service.handle(MATCH_ID, USER_TWO_ID,
+                new PlayerActionMessage.MulliganBonus(1));
+
+        assertThat(result).isInstanceOf(ActionExecutionResult.Accepted.class);
         assertThat(state.getPlayers().get(Player.TWO).getHand()).hasSize(8);
+        assertThat(state.getSetupPhase()).isEqualTo(SetupPhase.PLACEMENT_PENDING);
+        assertThat(state.getPlayers().get(Player.ONE).getPrizeCards()).hasSize(6);
+        assertThat(state.getPlayers().get(Player.TWO).getPrizeCards()).hasSize(6);
     }
 
     @Test
@@ -824,7 +864,9 @@ class MatchSetupActionServiceImplTest {
         assertThat(state.getPlayers().get(Player.ONE).getHand())
                 .extracting(Card::getId)
                 .contains("ex-0");
-        assertThat(state.getPlayers().get(Player.TWO).getHand()).hasSize(8);
+        assertThat(state.getSetupPhase()).isEqualTo(SetupPhase.MULLIGAN_BONUS_PENDING);
+        assertThat(state.getSetupMulligans()).containsEntry(Player.ONE, 1);
+        assertThat(state.getPlayers().get(Player.TWO).getHand()).hasSize(7);
     }
 
     @Test

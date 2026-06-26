@@ -1,0 +1,51 @@
+<gba-modal [open]="open()" label="Bono por mulligan del rival">
+  <section class="setup-mulligan-bonus" data-testid="setup-mulligan-bonus">
+    <gba-box variant="box">
+      <div class="setup-mulligan-bonus__content">
+        <p class="setup-mulligan-bonus__eyebrow">Preparación del combate</p>
+        <h2 class="setup-mulligan-bonus__title">
+          ¡A {{ opponentUsername() }} le tocó mulligan!
+        </h2>
+        <p class="setup-mulligan-bonus__body">
+          Podés robar hasta {{ max() ?? 0 }}
+          {{ (max() ?? 0) === 1 ? 'carta extra' : 'cartas extra' }} de tu mazo.
+        </p>
+
+        <div
+          class="setup-mulligan-bonus__options"
+          role="radiogroup"
+          aria-label="Cuántas cartas robar"
+        >
+          @for (n of options(); track n) {
+            <gba-button
+              [variant]="selected() === n ? 'primary' : 'standard'"
+              [attr.data-testid]="'setup-mulligan-bonus-opt-' + n"
+              [attr.aria-pressed]="selected() === n"
+              (pressed)="selectAmount(n)"
+            >{{ n }}</gba-button>
+          }
+        </div>
+
+        <div class="setup-mulligan-bonus__actions">
+          <gba-button
+            variant="primary"
+            data-testid="setup-mulligan-bonus-confirm"
+            (pressed)="onConfirm()"
+          >CONFIRMAR</gba-button>
+        </div>
+      </div>
+    </gba-box>
+  </section>
+</gba-modal>
+
+<gba-modal [open]="waiting()" label="Esperando al rival">
+  <section class="setup-mulligan-bonus" data-testid="setup-mulligan-bonus-waiting">
+    <gba-box variant="box">
+      <div class="setup-mulligan-bonus__content">
+        <p class="setup-mulligan-bonus__eyebrow">Preparación del combate</p>
+        <h2 class="setup-mulligan-bonus__title">Listo</h2>
+        <p class="setup-mulligan-bonus__body">Esperando…</p>
+      </div>
+    </gba-box>
+  </section>
+</gba-modal>

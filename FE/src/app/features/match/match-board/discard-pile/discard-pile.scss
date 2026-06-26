@@ -1,0 +1,99 @@
+:host {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: default;
+  outline: none;
+}
+
+:host(:not(.discard-pile--empty)) {
+  cursor: pointer;
+}
+
+:host(:not(.discard-pile--empty)):focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+// Ilusión de apilado: dos capas atrás del top card cuando hay cartas.
+:host(:not(.discard-pile--empty))::before,
+:host(:not(.discard-pile--empty))::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-btn);
+  background: var(--box-bg-top);
+  border: 2px solid var(--box-border);
+  box-shadow:
+    inset 0 0 0 1px var(--box-inner-border),
+    0 2px 0 var(--box-shadow-hard);
+  pointer-events: none;
+  z-index: 0;
+}
+
+:host(:not(.discard-pile--empty))::before {
+  transform: translate(3px, 3px);
+  opacity: 0.6;
+}
+
+:host(:not(.discard-pile--empty))::after {
+  transform: translate(1px, 1px);
+  opacity: 0.85;
+}
+
+.discard-pile__top {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.discard-pile__count {
+  position: absolute;
+  top: var(--space-1);
+  left: var(--space-1);
+  z-index: 2;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--box-bg-top);
+  color: var(--box-ink);
+  border: 2px solid var(--box-border);
+  box-shadow: 0 1px 0 var(--box-shadow-hard);
+  font-family: var(--font-pixel);
+  font-size: clamp(10px, 1.4vw, 14px);
+  line-height: 1;
+}
+
+// Hook para #402: pila resaltada como target válido.
+:host(.discard-pile--valid) {
+  animation: discard-pile-pulse 1200ms ease-in-out infinite;
+}
+
+:host(.discard-pile--invalid) {
+  opacity: 0.5;
+  filter: grayscale(0.6);
+}
+
+@keyframes discard-pile-pulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  50% {
+    filter: drop-shadow(0 0 8px var(--accent-gold));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.discard-pile--valid) {
+    animation: none;
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+  }
+}

@@ -47,6 +47,9 @@ public class MatchStateDto {
      */
     private boolean yourSetupConfirmed;
 
+    /** Maximum optional mulligan bonus cards the requesting player may draw now. */
+    private Integer mulliganBonusAvailable;
+
     /** Username of the requesting player (resolved by the service from the match roster). */
     private String yourUsername;
 

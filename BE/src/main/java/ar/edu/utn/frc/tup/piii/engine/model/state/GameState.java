@@ -83,4 +83,19 @@ public class GameState {
      * turn. Set during {@code CHOOSE_STARTER_PENDING}; {@code null} otherwise.
      */
     private Player coinFlipWinner;
+
+    /**
+     * Number of opening-hand mulligans declared by each player during setup.
+     * Used while {@link SetupPhase#MULLIGAN_BONUS_PENDING} waits for eligible
+     * opponents to choose optional bonus draws.
+     */
+    @Builder.Default
+    private Map<Player, Integer> setupMulligans = new EnumMap<>(Player.class);
+
+    /**
+     * Bonus-card choices submitted by each player during mulligan setup. The key
+     * is the player who may draw because their opponent mulliganed.
+     */
+    @Builder.Default
+    private Map<Player, Integer> setupMulliganBonusChoices = new EnumMap<>(Player.class);
 }

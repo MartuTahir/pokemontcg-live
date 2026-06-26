@@ -19,6 +19,7 @@ import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
@@ -103,9 +104,9 @@ public class DefaultGameEngine implements GameEngine {
             case PlaceBasicAction placeBasic -> placeBasic(state, placeBasic);
             case AttachEnergyAction attachEnergy -> attachEnergy(state, attachEnergy);
             case PromoteAction promote -> resolvePromotion(state, promote);
-            case EvolveAction evolve -> unsupported(evolve);
+            case EvolveAction evolveAction -> evolve(state, evolveAction);
             case UseAbilityAction useAbility -> unsupported(useAbility);
-            case RetreatAction retreat -> unsupported(retreat);
+            case RetreatAction retreat -> resolveRetreat(state, retreat);
         };
     }
 
@@ -201,6 +202,16 @@ public class DefaultGameEngine implements GameEngine {
         return ValidationResult.ok();
     }
 
+    private ValidationResult evolve(GameState state, EvolveAction action) {
+        PlayerState ps = state.getPlayers().get(action.actor());
+        ps.getHand().remove(action.evolutionCard());
+        CardInPlay target = resolveTargetSlot(ps, action.target());
+        target.setCard(action.evolutionCard());
+        target.getConditions().clear();
+        target.setEnteredPlayThisTurn(true);
+        return ValidationResult.ok();
+    }
+
     private ValidationResult attachEnergy(GameState state, AttachEnergyAction action) {
         PlayerState ps = state.getPlayers().get(action.actor());
         ps.getHand().remove(action.energyCard());
@@ -218,6 +229,25 @@ public class DefaultGameEngine implements GameEngine {
                 yield (i >= 0 && i < ps.getBench().size()) ? ps.getBench().get(i) : null;
             }
         };
+    }
+
+    private ValidationResult resolveRetreat(GameState state, RetreatAction action) {
+        PlayerState ps = state.getPlayers().get(action.actor());
+        CardInPlay active = ps.getActivePokemon();
+
+        for (Card energy : action.energiesToDiscard()) {
+            if (active.getAttachedEnergies().remove(energy)) {
+                ps.getDiscardPile().add(energy);
+            }
+        }
+
+        int benchIdx = action.replacement().benchIndex();
+        CardInPlay incoming = ps.getBench().get(benchIdx);
+        ps.getBench().set(benchIdx, active);
+        ps.setActivePokemon(incoming);
+        ps.setRetreatedThisTurn(true);
+
+        return ValidationResult.ok();
     }
 
     private static ValidationResult unsupported(PlayerAction action) {
