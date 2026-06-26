@@ -64,6 +64,13 @@ export class ActivePokemonCard {
   /** `true`: botones de ataque interactivos. `false`: lista read-only (sin botones). */
   readonly isPlayerOwned = input(false);
   readonly isMyTurn = input(false);
+  /**
+   * `true` solo cuando la partida está en juego (estado ACTIVE). Fuera de eso
+   * (WAITING/SETUP/FINISHED) NO se ofrecen ataques: el BE los rechazaría con
+   * "La partida no está en curso", y durante el SETUP el tap del activo es para
+   * colocar cartas, no para atacar.
+   */
+  readonly matchActive = input(false);
   /** Se reenvía tal cual al `<app-pokemon-slot>` interno. */
   readonly ariaLabel = input.required<string>();
 
@@ -117,6 +124,7 @@ export class ActivePokemonCard {
   /** Un ataque es jugable si es mío, es mi turno, no estoy bloqueado, alcanza la energía y no hay otra acción en vuelo. */
   protected canPlay(row: AttackRow): boolean {
     return (
+      this.matchActive() &&
       this.isPlayerOwned() &&
       this.isMyTurn() &&
       !this.blockingCondition() &&

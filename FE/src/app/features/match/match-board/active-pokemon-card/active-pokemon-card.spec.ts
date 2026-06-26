@@ -105,12 +105,16 @@ describe('ActivePokemonCard', () => {
     slot?: PokemonSlotView | null;
     isPlayerOwned?: boolean;
     isMyTurn?: boolean;
+    matchActive?: boolean;
   }): void {
     if ('slot' in inputs) fixture.componentRef.setInput('slot', inputs.slot);
     if ('isPlayerOwned' in inputs) {
       fixture.componentRef.setInput('isPlayerOwned', inputs.isPlayerOwned);
     }
     if ('isMyTurn' in inputs) fixture.componentRef.setInput('isMyTurn', inputs.isMyTurn);
+    // Por defecto la partida está ACTIVE: la mayoría de los casos prueban juego
+    // en curso. Los tests del gate de estado lo pasan explícito en false.
+    fixture.componentRef.setInput('matchActive', inputs.matchActive ?? true);
     fixture.detectChanges();
   }
 
@@ -187,6 +191,23 @@ describe('ActivePokemonCard', () => {
     expand();
     expect(component['attacksExpanded']()).toBeFalse();
     expect(attackRows().length).toBe(0);
+  });
+
+  // --- gate por estado de la partida (no atacar fuera de ACTIVE) --------------
+
+  it('no ofrece ataques cuando la partida no está activa (SETUP/WAITING)', () => {
+    setInputs({
+      slot: makeSlot({
+        attacks: [makeAttack({ energyCost: ['Lightning'] })],
+        attachedEnergies: [makeEnergy('lightning')],
+      }),
+      isPlayerOwned: true,
+      isMyTurn: true,
+      matchActive: false,
+    });
+    expand();
+    expect(attackRows().length).toBe(0);
+    expect(attackButtons().length).toBe(0);
   });
 
   // --- habilitación por turno ------------------------------------------------

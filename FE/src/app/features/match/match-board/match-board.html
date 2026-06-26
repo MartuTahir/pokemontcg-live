@@ -78,6 +78,7 @@
             [slot]="opponentActive()"
             [isPlayerOwned]="false"
             [isMyTurn]="false"
+            [matchActive]="matchStatus() === 'ACTIVE'"
             ariaLabel="Pokémon activo del rival"
           />
           <div
@@ -176,6 +177,7 @@
             [slot]="myActive()"
             [isPlayerOwned]="true"
             [isMyTurn]="isMyTurn()"
+            [matchActive]="matchStatus() === 'ACTIVE'"
             ariaLabel="Tu Pokémon activo"
           />
           <div

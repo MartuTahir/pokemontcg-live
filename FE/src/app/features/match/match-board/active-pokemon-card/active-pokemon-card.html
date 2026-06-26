@@ -11,7 +11,7 @@
     <app-pokemon-slot [slot]="slot()" [ariaLabel]="ariaLabel()" />
   </div>
 
-  @if (attacksExpanded() && hasAttacks()) {
+  @if (attacksExpanded() && hasAttacks() && matchActive()) {
     <div class="active-card__attacks" data-testid="active-card-attacks">
       <gba-box variant="box">
         <ul class="active-card__attack-list">

@@ -32,7 +32,7 @@ import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
 import { GbaStatusBadge } from '../../../shared/ui-gba/gba-status-badge/gba-status-badge';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
-import type { MatchState } from '../domain/match-state';
+import type { MatchState, MatchStatusName } from '../domain/match-state';
 import { ActivePokemonCard } from './active-pokemon-card/active-pokemon-card';
 import { MatchActionLog } from './match-action-log/match-action-log';
 import { MatchActionPanel } from './action-panel/action-panel';
@@ -123,6 +123,10 @@ export class MatchBoard {
     initialValue: [] as CardView[],
   });
   protected readonly isMyTurn = toSignal(this.facade.isMyTurn$, { initialValue: false });
+  /** Estado de alto nivel de la partida; los ataques solo se ofrecen en ACTIVE. */
+  protected readonly matchStatus = toSignal(this.facade.matchStatus$, {
+    initialValue: 'WAITING' as MatchStatusName,
+  });
 
   protected readonly setupPhase = toSignal(this.facade.setupPhase$, { initialValue: null });
 
