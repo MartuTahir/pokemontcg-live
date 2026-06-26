@@ -122,7 +122,7 @@ public class MatchServiceImpl implements MatchService {
      * {@link DeckInvalidException} (422) when it breaks a construction rule.
      */
     private DeckEntity requireValidOwnedDeck(Long deckId, Long userId) {
-        DeckEntity deck = deckRepository.findByIdAndUserId(deckId, userId)
+        DeckEntity deck = deckRepository.findByIdAndUserIdAndDeletedFalse(deckId, userId)
                 .orElseThrow(() -> new DeckNotFoundException(
                         "Mazo " + deckId + " no encontrado para este usuario."));
 

@@ -205,6 +205,18 @@ class DeckValidatorTest {
         assertThat(result.valid()).isTrue();
     }
 
+    @Test
+    void pokemonEx_satisfiesMinBasicRule() {
+        DeckComposition deck = Deck.builder()
+                .line("Venusaur-EX", CardType.POKEMON_EX, 1)
+                .basicEnergy("Water Energy", 59)
+                .build();
+
+        DeckValidationResult result = validator.validate(deck);
+
+        assertThat(result.valid()).isTrue();
+    }
+
     // --- combined --------------------------------------------------------
 
     @Test

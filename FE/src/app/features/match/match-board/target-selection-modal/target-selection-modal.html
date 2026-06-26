@@ -1,0 +1,47 @@
+<gba-modal [open]="open()" label="Seleccion de target" (closed)="onCancel()">
+  <gba-box class="tsm__box" variant="box">
+    <header class="tsm__header">
+      <h2 class="tsm__title" data-testid="tsm-title">Elegi un target</h2>
+      <gba-button
+        variant="ghost-close"
+        (pressed)="onCancel()"
+        data-testid="tsm-close"
+      >x</gba-button>
+    </header>
+
+    <p class="tsm__card-name" data-testid="tsm-card-name">Carta: {{ cardName() }}</p>
+
+    <div class="tsm__targets">
+      @for (target of targets(); track $index) {
+        <button
+          class="tsm__target"
+          [class.tsm__target--selected]="isSelected(target)"
+          [disabled]="!target.valid"
+          [title]="target.valid ? '' : (target.invalidReason ?? '')"
+          (click)="selectTarget(target)"
+          [attr.data-testid]="'tsm-target-' + $index"
+        >{{ target.label }}</button>
+      }
+    </div>
+
+    @if (allInvalid()) {
+      <p class="tsm__warning" data-testid="tsm-warning">
+        No hay targets disponibles para esta carta.
+      </p>
+    }
+
+    <div class="tsm__actions">
+      <gba-button
+        variant="standard"
+        (pressed)="onCancel()"
+        data-testid="tsm-cancel"
+      >Cancelar</gba-button>
+      <gba-button
+        variant="primary"
+        [disabled]="!selectedRef()"
+        (pressed)="onConfirm()"
+        data-testid="tsm-confirm"
+      >Confirmar</gba-button>
+    </div>
+  </gba-box>
+</gba-modal>

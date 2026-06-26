@@ -27,10 +27,54 @@
         >
           EDITAR
         </gba-button>
+        <gba-button
+          variant="danger"
+          [loading]="deleteLoading()"
+          (pressed)="requestDelete()"
+          data-testid="delete"
+        >
+          ELIMINAR
+        </gba-button>
         <gba-button (pressed)="back()" data-testid="back">REGRESAR</gba-button>
       </div>
     </div>
   }
+
+  <gba-confirm
+    [open]="deletePending()"
+    size="sm"
+    label="Eliminar mazo"
+    [title]="deleteSuccess() ? '¡Listo!' : (deleteError() ? 'No se puede eliminar' : '¿Eliminar mazo?')"
+    [body]="deleteSuccess() ? 'Tu mazo fue eliminado.' : (deleteError() ?? ('Estás por eliminar «' + (focused()?.name ?? '') + '». Esta acción no se puede deshacer.'))"
+    (closed)="cancelDelete()"
+    data-testid="delete-confirm"
+  >
+    <ng-container actions>
+      @if (deleteSuccess()) {
+        <gba-button
+          variant="primary"
+          (pressed)="cancelDelete()"
+          data-testid="delete-confirm-cancel"
+        >
+          OK
+        </gba-button>
+      } @else {
+        @if (!deleteError()) {
+          <gba-button
+            variant="danger"
+            [loading]="deleteLoading()"
+            (pressed)="confirmDelete()"
+            data-testid="delete-confirm-ok"
+          >
+            ELIMINAR
+          </gba-button>
+        }
+        <gba-button (pressed)="cancelDelete()" data-testid="delete-confirm-cancel">
+          {{ deleteError() ? 'CERRAR' : 'CANCELAR' }}
+        </gba-button>
+      }
+    </ng-container>
+  </gba-confirm>
 } @else {
   <div class="decks">
     @if (loading()) {

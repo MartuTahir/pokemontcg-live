@@ -1,47 +1,31 @@
 import { AsyncPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { combineLatest, map } from 'rxjs';
 
 import { MatchBoardFacadeService } from '../match-board.facade';
+import {
+  narrate,
+  type NarratedLogEntry,
+  type NarratorContext,
+} from './log-entry-narrator';
 
-/** Glifo por tipo de evento (pixel-font). Fallback `•` para tipos nuevos. */
-const EVENT_ICONS: Record<string, string> = {
-  TURN_STARTED: '▸',
-  ATTACK_RESOLVED: '⚔',
-  CONDITION_APPLIED: '☣',
-  KNOCKOUT: '✖',
-  PRIZE_TAKEN: '★',
-  MATCH_FINISHED: '🏁',
-  COIN_FLIP_RESOLVED: '◉',
-  MATCH_SETUP_COMPLETED: '✓',
-  MULLIGAN_DECLARED: '↺',
-  ATTACH_ENERGY: '⚡',
-  RETREAT: '↩',
-  PLAY_CARD: '＋',
-};
-
-/** Etiqueta legible por tipo de evento. Fallback al `eventType` crudo. */
-const EVENT_LABELS: Record<string, string> = {
-  TURN_STARTED: 'Empieza el turno',
-  ATTACK_RESOLVED: 'Ataque',
-  CONDITION_APPLIED: 'Condición especial',
-  KNOCKOUT: 'Pokémon debilitado',
-  PRIZE_TAKEN: 'Premio tomado',
-  MATCH_FINISHED: 'Fin de la partida',
-  COIN_FLIP_RESOLVED: 'Sorteo de inicio',
-  MATCH_SETUP_COMPLETED: 'Preparación lista',
-  MULLIGAN_DECLARED: 'Mulligan',
-  ATTACH_ENERGY: 'Energía adherida',
-  RETREAT: 'Retirada',
-  PLAY_CARD: 'Carta jugada',
-};
-
-const DEFAULT_ICON = '•';
+const AUTOSCROLL_THRESHOLD_PX = 32;
 
 /**
- * MB-07, Entregable 3 — Registro de eventos en vivo. Lista scrolleable que
- * consume `actionLog$` del {@link MatchBoardFacadeService}; cada fila lleva un
- * ícono según el tipo de evento. Presentacional: el origen del log es el
- * facade, esta pieza no toca el WebSocket ni `MatchState`.
+ * MB-07, Entregable 3 — Registro de eventos en vivo. Combina `actionLog$` con
+ * los usernames y `youSlot` del facade, narra cada evento con
+ * {@link LogEntryNarrator} (parsea el `payload` JSON) y muestra la lista
+ * scrolleable. Auto-scrollea al último item cuando llega un evento nuevo,
+ * salvo que el usuario esté leyendo arriba.
  */
 @Component({
   selector: 'app-match-action-log',
@@ -52,15 +36,46 @@ const DEFAULT_ICON = '•';
 })
 export class MatchActionLog {
   private readonly facade = inject(MatchBoardFacadeService);
+  private readonly container = viewChild<ElementRef<HTMLElement>>('container');
+  private readonly listEnd = viewChild<ElementRef<HTMLElement>>('listEnd');
 
-  /** Registro de la partida, ya mapeado a `ActionLogEntry`. */
-  readonly entries$ = this.facade.actionLog$;
+  protected readonly entries$ = combineLatest([
+    this.facade.actionLog$,
+    this.facade.myUsername$,
+    this.facade.opponentUsername$,
+    this.facade.youSlot$,
+  ]).pipe(
+    map(([entries, myUsername, opponentUsername, youSlot]) => {
+      const ctx: NarratorContext = { myUsername, opponentUsername, youSlot };
+      return entries.map((entry) => narrate(entry, ctx));
+    }),
+  );
 
-  protected icon(eventType: string): string {
-    return EVENT_ICONS[eventType] ?? DEFAULT_ICON;
+  private readonly entriesSignal = toSignal(this.entries$, {
+    initialValue: [] as NarratedLogEntry[],
+  });
+
+  private readonly entriesLength = computed(() => this.entriesSignal().length);
+
+  constructor() {
+    effect(() => {
+      // Se re-ejecuta cuando llega un entry nuevo.
+      this.entriesLength();
+      queueMicrotask(() => this.maybeScrollToEnd());
+    });
   }
 
-  protected label(eventType: string): string {
-    return EVENT_LABELS[eventType] ?? eventType;
+  private maybeScrollToEnd(): void {
+    const containerEl = this.container()?.nativeElement;
+    const endEl = this.listEnd()?.nativeElement;
+    if (!containerEl || !endEl) return;
+
+    const distanceFromBottom =
+      containerEl.scrollHeight - containerEl.scrollTop - containerEl.clientHeight;
+    if (distanceFromBottom > AUTOSCROLL_THRESHOLD_PX) {
+      // Usuario está leyendo arriba: no forzamos scroll.
+      return;
+    }
+    endEl.scrollIntoView({ block: 'end', behavior: 'smooth' });
   }
 }

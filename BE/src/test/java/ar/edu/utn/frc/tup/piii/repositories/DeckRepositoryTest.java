@@ -76,7 +76,7 @@ class DeckRepositoryTest {
         DeckEntity saved = persistDeckWithOneCard();
         em.flush();
 
-        List<DeckEntity> decks = deckRepository.findByUserId(saved.getUser().getId());
+        List<DeckEntity> decks = deckRepository.findByUserIdAndDeletedFalse(saved.getUser().getId());
 
         assertThat(decks).hasSize(1);
         assertThat(decks.get(0).getId()).isEqualTo(saved.getId());

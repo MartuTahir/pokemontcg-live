@@ -28,10 +28,13 @@ import org.springframework.web.socket.messaging.SessionSubscribeEvent;
  * perspective read the REST endpoint uses — a non-participant resolves to a
  * {@link MatchNotFoundException} and gets nothing (RNF-03).</p>
  *
- * <p>The full event log is intentionally dropped from the resend ({@code log}
- * is left {@code null}): it can be heavy and the client pulls history on demand
- * from its own REST endpoint ({@code GET /matches/{id}/log}, #126). The resend
- * is the board, not the history.</p>
+ * <p>The full event log is included so the registro panel (#387) recibe la
+ * historia completa en cada (re)conexión — sin esto, el cliente arrancaba con
+ * {@code log = null}, perdía los eventos del setup interactivo y el panel
+ * quedaba vacío hasta el siguiente broadcast. Para partidas largas, optimizar
+ * el tamaño del payload puede volver vía paginación, pero el plan original de
+ * "bajar el log por REST aparte" nunca se cableó en el FE y dejaba el registro
+ * desincronizado.</p>
  */
 @Component
 @RequiredArgsConstructor
@@ -71,11 +74,6 @@ public class MatchStateResubscribeListener {
     private void resendState(Long matchId, Long userId) {
         try {
             MatchStateDto state = perspectiveFilter.stateFor(matchId, userId);
-            // The reconnect resend carries the board, not the history: the full
-            // log can be heavy, so we drop it and let the client pull it on demand
-            // from GET /matches/{id}/log (#126). null signals "not included" (vs an
-            // empty list, which would read as "no events").
-            state.setLog(null);
             messagingTemplate.convertAndSendToUser(
                     String.valueOf(userId),
                     String.format(StompMatchStateNotifier.STATE_DESTINATION, matchId),

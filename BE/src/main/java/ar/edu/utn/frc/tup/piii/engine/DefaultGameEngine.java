@@ -21,6 +21,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.engine.turn.TurnManager;
 import ar.edu.utn.frc.tup.piii.engine.validation.RuleValidator;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
@@ -77,12 +78,27 @@ public class DefaultGameEngine implements GameEngine {
             return validation;
         }
         return switch (action) {
-            case AttackAction attack -> attackProcessor.process(state, attack);
+            case AttackAction attack -> {
+                // #391 — declarar un ataque desde MAIN entra a la fase de ATTACK.
+                // El validator ya autorizó tanto MAIN como ATTACK; acá materializamos
+                // la transición para que el estado refleje "estoy atacando".
+                if (state.getCurrentPhase() == TurnPhase.MAIN) {
+                    turnManager.advancePhase(state);
+                }
+                ValidationResult result = attackProcessor.process(state, attack);
+                if (result.valid()) {
+                    // #406 — atacar es la única vez por turno (RF-03), así que el
+                    // turno se cierra automáticamente tras un ataque válido. El gap
+                    // de "rival sin activo + con banca" lo cubre #407.
+                    endTurnAndStartNext(state);
+                }
+                yield result;
+            }
             case PlayTrainerAction trainer -> playTrainer(state, trainer);
             case EndTurnAction endTurnAction -> resolveEndTurn(state);
             case PlaceBasicAction placeBasic -> placeBasic(state, placeBasic);
             case AttachEnergyAction attachEnergy -> attachEnergy(state, attachEnergy);
-            case EvolveAction evolve -> unsupported(evolve);
+            case EvolveAction evolveAction -> evolve(state, evolveAction);
             case UseAbilityAction useAbility -> unsupported(useAbility);
             case RetreatAction retreat -> unsupported(retreat);
         };
@@ -119,11 +135,20 @@ public class DefaultGameEngine implements GameEngine {
     }
 
     private ValidationResult resolveEndTurn(GameState state) {
+        endTurnAndStartNext(state);
+        return ValidationResult.ok();
+    }
+
+    /**
+     * Cierra el turno actual y arranca el del rival cuando la partida sigue ACTIVA.
+     * Compartido entre {@code EndTurnAction} (jugador termina su turno explícito) y
+     * la rama de {@code AttackAction} de #406 (atacar cierra el turno automáticamente).
+     */
+    private void endTurnAndStartNext(GameState state) {
         endTurn(state);
         if (state.getMatchState() != MatchState.FINISHED) {
             startTurn(state);
         }
-        return ValidationResult.ok();
     }
 
     private ValidationResult placeBasic(GameState state, PlaceBasicAction action) {
@@ -137,6 +162,16 @@ public class DefaultGameEngine implements GameEngine {
                 .card(action.card())
                 .enteredPlayThisTurn(true)
                 .build());
+        return ValidationResult.ok();
+    }
+
+    private ValidationResult evolve(GameState state, EvolveAction action) {
+        PlayerState ps = state.getPlayers().get(action.actor());
+        ps.getHand().remove(action.evolutionCard());
+        CardInPlay target = resolveTargetSlot(ps, action.target());
+        target.setCard(action.evolutionCard());
+        target.getConditions().clear();
+        target.setEnteredPlayThisTurn(true);
         return ValidationResult.ok();
     }
 

@@ -97,11 +97,14 @@ public class DefaultRuleValidator implements RuleValidator {
     }
 
     /**
-     * An attack is legal only during {@link TurnPhase#ATTACK} and never on the
-     * starting player's first turn (RF-01b).
+     * An attack is legal during {@link TurnPhase#MAIN} or {@link TurnPhase#ATTACK} and
+     * never on the starting player's first turn (RF-01b). Declaring an attack from
+     * MAIN is the player-driven entry into the attack phase (#391); the engine
+     * auto-advances {@code MAIN → ATTACK} after this validator approves.
      */
     private ValidationResult validateAttackTiming(GameState state) {
-        if (state.getCurrentPhase() != TurnPhase.ATTACK) {
+        TurnPhase phase = state.getCurrentPhase();
+        if (phase != TurnPhase.MAIN && phase != TurnPhase.ATTACK) {
             return ValidationResult.invalid(
                     "No podés atacar ahora: el ataque solo es posible en la fase de ataque.");
         }
