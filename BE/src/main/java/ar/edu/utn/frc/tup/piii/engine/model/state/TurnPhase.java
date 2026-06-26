@@ -4,7 +4,11 @@ package ar.edu.utn.frc.tup.piii.engine.model.state;
  * Phases of a single turn, in strict order (State pattern, RNF-04).
  *
  * <p>Order and rules defined in RF-01b. The {@code TurnManager} controls the
- * transitions {@code DRAW -> MAIN -> ATTACK -> BETWEEN_TURNS}.</p>
+ * transitions {@code DRAW -> MAIN -> ATTACK -> BETWEEN_TURNS}. The
+ * {@link #AWAIT_REPLACEMENT} phase is a pause triggered when an Active Pokémon
+ * is Knocked Out and its owner still has a Bench to promote from (#407); it sits
+ * outside the linear order and resumes the previous flow once every owed
+ * promotion is satisfied.</p>
  */
 public enum TurnPhase {
 
@@ -18,5 +22,13 @@ public enum TurnPhase {
     ATTACK,
 
     /** Special conditions are processed, then KO and victory checks (RF-01b entre turnos). */
-    BETWEEN_TURNS
+    BETWEEN_TURNS,
+
+    /**
+     * One or both players must choose a new Active from their Bench after a KO
+     * (RF-01d). Until {@code GameState.pendingPromotions} drains, only
+     * {@code PromoteAction}s from those players are accepted; the turn flow
+     * resumes once all owed promotions are satisfied (#407).
+     */
+    AWAIT_REPLACEMENT
 }

@@ -59,9 +59,15 @@ class EngineDomainContractTest {
 
     @Test
     void turnPhase_declaresPhasesInStrictOrder_RF01b() {
+        // AWAIT_REPLACEMENT (#407) sits outside the linear DRAW→MAIN→ATTACK→
+        // BETWEEN_TURNS order — it's a pause inserted between phases when a KO
+        // leaves an Active slot empty with a Bench still standing — but it's
+        // still part of the enum vocabulary the rest of the engine must reason
+        // about, so we lock it at the tail.
         assertThat(TurnPhase.values())
                 .containsExactly(TurnPhase.DRAW, TurnPhase.MAIN,
-                        TurnPhase.ATTACK, TurnPhase.BETWEEN_TURNS);
+                        TurnPhase.ATTACK, TurnPhase.BETWEEN_TURNS,
+                        TurnPhase.AWAIT_REPLACEMENT);
     }
 
     @Test
@@ -103,6 +109,9 @@ class EngineDomainContractTest {
                         PlayerAction.Type.EVOLVE, PlayerAction.Type.ATTACH_ENERGY,
                         PlayerAction.Type.PLAY_TRAINER, PlayerAction.Type.USE_ABILITY,
                         PlayerAction.Type.RETREAT, PlayerAction.Type.ATTACK,
-                        PlayerAction.Type.END_TURN);
+                        PlayerAction.Type.END_TURN,
+                        // #407 — promoción tras KO, fuera de la tabla RF-01b
+                        // pero parte del vocabulario del engine.
+                        PlayerAction.Type.PROMOTE);
     }
 }

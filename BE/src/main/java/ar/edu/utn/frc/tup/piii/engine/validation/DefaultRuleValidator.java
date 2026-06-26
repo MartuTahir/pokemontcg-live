@@ -7,6 +7,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayerAction;
+import ar.edu.utn.frc.tup.piii.engine.action.PromoteAction;
 import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
@@ -51,11 +52,19 @@ public class DefaultRuleValidator implements RuleValidator {
             new PlayTrainerRuleValidator();
     private final ActionRuleValidator<RetreatAction> retreat = new RetreatRuleValidator();
     private final ActionRuleValidator<AttackAction> attackTarget = new AttackTargetRuleValidator();
+    private final ActionRuleValidator<PromoteAction> promote = new PromoteRuleValidator();
 
     @Override
     public ValidationResult validate(GameState state, PlayerAction action) {
-        // RF-03 — solo el jugador en turno puede actuar.
-        if (action.actor() != state.getCurrentPlayer()) {
+        // RF-03 — solo el jugador en turno puede actuar. Excepción #407: una
+        // PromoteAction la dispara el jugador KO'd (en pendingPromotions), que
+        // NO necesariamente es el turn-holder.
+        if (action.type() == PlayerAction.Type.PROMOTE) {
+            if (!state.getPendingPromotions().contains(action.actor())) {
+                return ValidationResult.invalid(
+                        "No te corresponde promover: tu Activo no fue derrotado.");
+            }
+        } else if (action.actor() != state.getCurrentPlayer()) {
             return ValidationResult.invalid(
                     "No es tu turno: esperá a que el oponente termine su turno.");
         }
@@ -76,6 +85,7 @@ public class DefaultRuleValidator implements RuleValidator {
             case PlayTrainerAction a  -> playTrainer.validate(state, a);
             case RetreatAction a      -> retreat.validate(state, a);
             case AttackAction a       -> attackTarget.validate(state, a);
+            case PromoteAction a      -> promote.validate(state, a);
             // #59 solo ubica el uso de habilidad en MAIN; las reglas por
             // habilidad (costo, restricciones, targets) quedan fuera de alcance.
             case UseAbilityAction a   -> ValidationResult.ok();
@@ -86,12 +96,35 @@ public class DefaultRuleValidator implements RuleValidator {
     // ---------- layer 1: turn / phase / ownership ----------
 
     private ValidationResult validatePhase(GameState state, PlayerAction action) {
+        // #407 — mientras el motor espera una promoción, solo aceptamos
+        // PromoteActions; cualquier otra acción queda bloqueada hasta que
+        // pendingPromotions drene.
+        if (state.getCurrentPhase() == TurnPhase.AWAIT_REPLACEMENT
+                && action.type() != PlayerAction.Type.PROMOTE) {
+            return ValidationResult.invalid(
+                    "Esperando elección de Pokémon de reemplazo: nadie puede actuar todavía.");
+        }
         if (action.type() == PlayerAction.Type.ATTACK) {
             return validateAttackTiming(state);
+        }
+        if (action.type() == PlayerAction.Type.PROMOTE) {
+            return validatePromoteTiming(state);
         }
         if (isMainPhaseAction(action.type()) && state.getCurrentPhase() != TurnPhase.MAIN) {
             return ValidationResult.invalid(
                     "Esa acción solo puede realizarse en la fase principal (MAIN) del turno.");
+        }
+        return ValidationResult.ok();
+    }
+
+    /**
+     * A {@code PromoteAction} is legal only during {@link TurnPhase#AWAIT_REPLACEMENT}
+     * (#407). When the engine is in any other phase the promotion has no role.
+     */
+    private ValidationResult validatePromoteTiming(GameState state) {
+        if (state.getCurrentPhase() != TurnPhase.AWAIT_REPLACEMENT) {
+            return ValidationResult.invalid(
+                    "Solo podés promover tras un KO, mientras el juego espera tu elección.");
         }
         return ValidationResult.ok();
     }
@@ -121,7 +154,7 @@ public class DefaultRuleValidator implements RuleValidator {
     private boolean isMainPhaseAction(PlayerAction.Type type) {
         return switch (type) {
             case PLACE_BASIC, EVOLVE, ATTACH_ENERGY, PLAY_TRAINER, USE_ABILITY, RETREAT -> true;
-            case ATTACK, END_TURN -> false;
+            case ATTACK, END_TURN, PROMOTE -> false;
         };
     }
 }
