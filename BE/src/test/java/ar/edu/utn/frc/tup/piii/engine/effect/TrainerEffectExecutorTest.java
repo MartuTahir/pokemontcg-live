@@ -238,9 +238,76 @@ class TrainerEffectExecutorTest {
         assertThat(result.valid()).isTrue();
         assertThat(current.getActivePokemon().getDamageCounters()).isEqualTo(2); // 8 - 6
         assertThat(current.getActivePokemon().getAttachedEnergies()).isEmpty();
-        assertThat(current.getDiscardPile()).extracting(Card::getId).containsExactly("xy1-90");
+        // El Objeto jugado también cae al descarte además de la energía que descarta su efecto (#412).
+        assertThat(current.getDiscardPile()).extracting(Card::getId)
+                .containsExactlyInAnyOrder("xy1-90", "xy1-128");
         assertThat(current.isSupporterPlayedThisTurn()).isFalse();
         assertThat(current.isStadiumPlayedThisTurn()).isFalse();
+    }
+
+    @Test
+    @DisplayName("#412 — Partidario (Sycamore) que está en la mano: sale de la mano y aparece UNA sola vez en descartes")
+    void execute_supporterInHand_leavesHandAndDiscardsOnce() {
+        PlayerState current = activePlayer();
+        Card sycamore = trainer("xy1-122", CardType.ENTRENADOR_PARTIDARIO);
+        current.setHand(new ArrayList<>(List.of(sycamore, card("xy1-10"), card("xy1-11"))));
+        current.setDeckPile(new ArrayDeque<>(deck(8)));
+        GameState state = gameWith(current, activePlayer());
+
+        executor.execute(state, sycamore);
+
+        assertThat(current.getHand()).doesNotContain(sycamore);
+        assertThat(current.getDiscardPile())
+                .as("aunque el efecto de Sycamore descarta toda la mano, la carta jugada no se duplica")
+                .filteredOn(c -> "xy1-122".equals(c.getId())).hasSize(1);
+        assertThat(current.getDiscardPile()).extracting(Card::getId)
+                .contains("xy1-122", "xy1-10", "xy1-11");
+    }
+
+    @Test
+    @DisplayName("#412 — Objeto jugado: sale de la mano y va al descarte")
+    void execute_item_leavesHandAndGoesToDiscard() {
+        PlayerState current = activePlayer();
+        Card potion = trainer("xy1-128", CardType.ENTRENADOR_OBJETO);
+        current.getActivePokemon().setDamageCounters(8);
+        current.getActivePokemon().setAttachedEnergies(new ArrayList<>(List.of(energy("xy1-90"))));
+        current.setHand(new ArrayList<>(List.of(potion)));
+        GameState state = gameWith(current, activePlayer());
+
+        executor.execute(state, potion);
+
+        assertThat(current.getHand()).isEmpty();
+        assertThat(current.getDiscardPile()).extracting(Card::getId).contains("xy1-128");
+    }
+
+    @Test
+    @DisplayName("#412 — Estadio jugado: sale de la mano, va al campo compartido y NO al descarte")
+    void execute_stadium_leavesHandNotDiscard() {
+        PlayerState current = activePlayer();
+        Card fairyGarden = trainer("xy1-117", CardType.ENTRENADOR_ESTADIO);
+        current.setHand(new ArrayList<>(List.of(fairyGarden)));
+        GameState state = gameWith(current, activePlayer());
+
+        executor.execute(state, fairyGarden);
+
+        assertThat(current.getHand()).isEmpty();
+        assertThat(current.getDiscardPile()).isEmpty();
+        assertThat(state.getSharedField().getCard()).isSameAs(fairyGarden);
+    }
+
+    @Test
+    @DisplayName("#412 — Herramienta jugada: sale de la mano, se adjunta y NO va al descarte")
+    void execute_tool_leavesHandNotDiscard() {
+        PlayerState current = activePlayer();
+        Card muscleBand = trainer("xy1-121", CardType.ENTRENADOR_HERRAMIENTA);
+        current.setHand(new ArrayList<>(List.of(muscleBand)));
+        GameState state = gameWith(current, activePlayer());
+
+        executor.execute(state, muscleBand);
+
+        assertThat(current.getHand()).isEmpty();
+        assertThat(current.getDiscardPile()).isEmpty();
+        assertThat(current.getActivePokemon().getAttachedTool()).isSameAs(muscleBand);
     }
 
     // ----- helpers -----
