@@ -34,5 +34,12 @@ public enum MatchEventType {
     MATCH_FINISHED,
     /** An energy card was moved from a Pokémon's attached energies to the owner's discard pile
      *  by an attack effect (#462). Degrades to type-only in the FE message mapper intentionally. */
-    ENERGY_DISCARDED
+    ENERGY_DISCARDED,
+    /** An attack effect dealt direct damage to a Benched Pokémon (#463, #464) — does not
+     *  trigger Weakness/Resistance. Carries who attacked, the receiving Pokémon name and HP dealt. */
+    BENCH_DAMAGED,
+    /** An attack effect made the attacker hurt itself (recoil, #463). Carries attacker name and HP. */
+    RECOIL_APPLIED,
+    /** An attack effect moved one or more damage counters between Pokémon (#464, Dark Corridor). */
+    DAMAGE_COUNTERS_MOVED
 }
