@@ -117,7 +117,7 @@ describe('PlayerHand (MB-03)', () => {
     expect(fixture.componentInstance.selectedCardId()).toBeNull();
   });
 
-  it('no emite cardSelected ni setea selección cuando disabled=true', () => {
+  it('emite cardSelected pero NO setea selección cuando disabled=true (preview permitido, jugar no)', () => {
     coarse._isCoarse.set(true);
     let selectedCount = 0;
     fixture.componentInstance.cardSelected.subscribe(() => selectedCount++);
@@ -127,8 +127,8 @@ describe('PlayerHand (MB-03)', () => {
     cardEls()[0].click();
     fixture.detectChanges();
 
-    expect(selectedCount).toBe(0);
-    expect(fixture.componentInstance.selectedCardId()).toBeNull();
+    expect(selectedCount).toBe(1); // preview sí se abre
+    expect(fixture.componentInstance.selectedCardId()).toBeNull(); // selección para jugar no se activa
   });
 
   it('onDrop traduce el evento del CDK a cardDroppedOnSlot con el slot del container', () => {

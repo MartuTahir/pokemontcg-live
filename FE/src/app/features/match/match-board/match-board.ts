@@ -37,6 +37,7 @@ import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-emp
 import { GbaStatusBadge } from '../../../shared/ui-gba/gba-status-badge/gba-status-badge';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import type { MatchState, MatchStatusName } from '../domain/match-state';
+import { ActiveCardModal } from './active-card-modal/active-card-modal';
 import { ActivePokemonCard } from './active-pokemon-card/active-pokemon-card';
 import { MatchActionLog } from './match-action-log/match-action-log';
 import { MatchActionPanel } from './action-panel/action-panel';
@@ -112,6 +113,7 @@ import {
     PlayerHand,
     PrizesZone,
     PokemonSlot,
+    ActiveCardModal,
     ActivePokemonCard,
   ],
   templateUrl: './match-board.html',
@@ -180,6 +182,11 @@ export class MatchBoard {
   protected readonly previewCard = signal<CardView | null>(null);
 
   protected readonly previewOpen = computed(() => this.previewCard() !== null);
+
+  /** Slot activo cuyo modal de ataques está abierto. `null` = cerrado. */
+  protected readonly activeCardSlot = signal<PokemonSlotView | null>(null);
+  protected readonly activeCardIsPlayer = signal(false);
+  protected readonly activeCardModalOpen = computed(() => this.activeCardSlot() !== null);
 
   /** Pila de descarte abierta en el preview (`null` = cerrado). */
   private readonly _openDiscard = signal<'player' | 'opponent' | null>(null);
@@ -421,6 +428,10 @@ export class MatchBoard {
     this.previewCard.set(card);
   }
 
+  protected onPreviewRequested(card: CardView): void {
+    this.previewCard.set(card);
+  }
+
   protected onHandDrop(event: HandDropEvent): void {
     this.dispatchFromCard(event.card, event.slot);
   }
@@ -598,21 +609,9 @@ export class MatchBoard {
     return top;
   });
 
-  /**
-   * Mientras dura la pausa visual #387 (la carta jugada se muestra sobre el
-   * tablero antes de "caer" al descarte), el BE ya incrementó la pila pero
-   * visualmente el top sigue siendo la carta previa. Restamos 1 al contador
-   * para que el badge no se adelante a la animación.
-   */
-  protected readonly visiblePlayerDiscardCount = computed(() => {
-    const real = this.playerDiscardPile().length;
-    const top = this.playerDiscardTop();
-    const played = this.playedTrainerCard();
-    if (top !== null && played !== null && top.id === played.id) {
-      return Math.max(0, real - 1);
-    }
-    return real;
-  });
+  protected readonly visiblePlayerDiscardCount = computed(() =>
+    this.playerDiscardPile().length,
+  );
 
   protected onTabChange(id: string): void {
     if (id === 'registro' || id === 'chat') {
@@ -629,6 +628,20 @@ export class MatchBoard {
 
   closePreview(): void {
     this.previewCard.set(null);
+  }
+
+  protected onPlayerActiveClicked(): void {
+    this.activeCardSlot.set(this.myActive());
+    this.activeCardIsPlayer.set(true);
+  }
+
+  protected onOpponentActiveClicked(): void {
+    this.activeCardSlot.set(this.opponentActive());
+    this.activeCardIsPlayer.set(false);
+  }
+
+  protected closeActiveCardModal(): void {
+    this.activeCardSlot.set(null);
   }
 
   // ---------------------------------------------------------------------------

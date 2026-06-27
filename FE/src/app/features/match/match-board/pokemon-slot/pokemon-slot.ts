@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 
 import type { ElementType } from '../../../../shared/models/card.model';
 import { GbaEnergyIcon } from '../../../../shared/ui-gba/gba-energy-icon/gba-energy-icon';
 import { GbaSlotEmpty } from '../../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
-import type { PokemonSlotView } from '../board.models';
+import type { CardView, PokemonSlotView } from '../board.models';
 import { normalizeElementType } from '../player-hand/hand-card/hand-card';
 
 /**
@@ -28,6 +28,8 @@ export class PokemonSlot {
   readonly slot = input<PokemonSlotView | null>(null);
   readonly ariaLabel = input.required<string>();
 
+  readonly previewRequested = output<CardView>();
+
   private readonly imageFailed = signal(false);
 
   protected readonly showImage = computed<boolean>(
@@ -45,5 +47,12 @@ export class PokemonSlot {
 
   protected onImageError(): void {
     this.imageFailed.set(true);
+  }
+
+  protected onCardClick(event: Event): void {
+    const s = this.slot();
+    if (!s) return;
+    event.stopPropagation();
+    this.previewRequested.emit(s.card);
   }
 }

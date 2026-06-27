@@ -108,8 +108,7 @@ export class PlayerHand {
    * carta como seleccionada para el siguiente tap sobre un slot.
    */
   protected onCardTapped(card: CardView): void {
-    if (this.disabled()) return;
-    if (this.pointerMode() === 'coarse') {
+    if (!this.disabled() && this.pointerMode() === 'coarse') {
       this._selectedCardId.set(card.id);
     }
     this.cardSelected.emit(card);
