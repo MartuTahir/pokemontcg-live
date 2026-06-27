@@ -74,6 +74,8 @@ export function kindToLabel(kind: string): string {
       return 'Fase 2';
     case 'POKEMON_EX':
       return 'EX';
+    case 'MEGA_EX':
+      return 'Mega EX';
     case 'ENERGIA_BASICA':
     case 'ENERGY':
       return 'Energía';

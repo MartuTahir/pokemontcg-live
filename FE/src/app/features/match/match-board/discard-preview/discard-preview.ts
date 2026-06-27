@@ -13,7 +13,8 @@ import { HandCard } from '../player-hand/hand-card/hand-card';
 /**
  * Panel modal con todas las cartas de una pila de descarte. Dos modos:
  *  - **Lectura**: `eligibleIds === null` — todas las cartas se muestran
- *    decorativas, sin interacción. Default (la pila es información pública).
+ *    decorativas. Al tocar una, se emite `previewRequested` para que el
+ *    padre abra el card-preview ampliado (#441).
  *  - **Selección** (#402, Max Revive): `eligibleIds` es un array con los ids
  *    de cartas elegibles. Las que están en la lista se resaltan y son
  *    clickeables; las demás se atenúan y no responden al puntero. Al tocar
@@ -38,7 +39,10 @@ export class DiscardPreview {
   readonly eligibleIds = input<readonly string[] | null>(null);
 
   readonly closed = output<void>();
+  /** #402 — emitido al elegir una carta elegible en modo selección. */
   readonly cardSelected = output<CardView>();
+  /** #441 — emitido al tocar una carta en modo lectura para abrir el preview ampliado. */
+  readonly previewRequested = output<CardView>();
 
   protected readonly orderedPile = computed<CardView[]>(() =>
     [...this.pile()].reverse(),
@@ -75,9 +79,16 @@ export class DiscardPreview {
     this.closed.emit();
   }
 
-  protected onCardTapped(card: CardView): void {
-    if (!this.selectionMode()) return;
-    if (!this.isEligible(card.id)) return;
-    this.cardSelected.emit(card);
+  /**
+   * En modo selección sólo emite si la carta es elegible. En modo lectura
+   * emite `previewRequested` para que el padre abra el card-preview ampliado.
+   */
+  protected onCardClick(card: CardView): void {
+    if (this.selectionMode()) {
+      if (!this.isEligible(card.id)) return;
+      this.cardSelected.emit(card);
+      return;
+    }
+    this.previewRequested.emit(card);
   }
 }

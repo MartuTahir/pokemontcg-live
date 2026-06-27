@@ -68,7 +68,7 @@
             (keydown.enter)="onSlotTapped(opponentBenchSlotId(i), $event)"
             (keydown.space)="onSlotTapped(opponentBenchSlotId(i), $event)"
           >
-            <app-pokemon-slot [slot]="opponentBench()[i] ?? null" ariaLabel="Banca del rival" />
+            <app-pokemon-slot [slot]="opponentBench()[i] ?? null" ariaLabel="Banca del rival" (previewRequested)="onPreviewRequested($event)" />
           </div>
         }
       </div>
@@ -92,10 +92,8 @@
         >
           <app-active-pokemon-card
             [slot]="opponentActive()"
-            [isPlayerOwned]="false"
-            [isMyTurn]="false"
-            [matchActive]="matchStatus() === 'ACTIVE'"
             ariaLabel="Pokémon activo del rival"
+            (slotClicked)="onOpponentActiveClicked()"
           />
           <div
             class="match-board__status-stack"
@@ -193,13 +191,8 @@
         >
           <app-active-pokemon-card
             [slot]="myActive()"
-            [isPlayerOwned]="true"
-            [isMyTurn]="isMyTurn()"
-            [matchActive]="matchStatus() === 'ACTIVE'"
-            [retreatedThisTurn]="myRetreatedThisTurn()"
-            [bench]="myBench()"
             ariaLabel="Tu Pokémon activo"
-            (retreatBenchSelectRequested)="onRetreatBenchSelectRequested($event)"
+            (slotClicked)="onPlayerActiveClicked()"
           />
           <div
             class="match-board__status-stack"
@@ -270,7 +263,7 @@
             (keydown.enter)="onSlotTapped(playerBenchSlotId(i), $event)"
             (keydown.space)="onSlotTapped(playerBenchSlotId(i), $event)"
           >
-            <app-pokemon-slot [slot]="myBench()[i] ?? null" ariaLabel="Tu banca" />
+            <app-pokemon-slot [slot]="myBench()[i] ?? null" ariaLabel="Tu banca" (previewRequested)="onPreviewRequested($event)" />
           </div>
         }
       </div>
@@ -326,7 +319,7 @@
           [card]="card"
         />
       } @else {
-        <app-pokemon-slot [slot]="sharedStadium()" ariaLabel="Estadio compartido" />
+        <app-pokemon-slot [slot]="sharedStadium()" ariaLabel="Estadio compartido" (previewRequested)="onPreviewRequested($event)" />
       }
     </div>
   </div>
@@ -442,6 +435,21 @@
     (closed)="closePreview()"
   />
 
+  <!-- #441 — Modal de la carta activa (arte + ataques). Se monta aquí, fuera
+       del overflow:hidden del board, para que el overlay position:fixed de
+       gba-modal cubra todo el viewport sin quedar recortado. -->
+  <app-active-card-modal
+    [open]="activeCardModalOpen()"
+    [slot]="activeCardSlot()"
+    [isPlayerOwned]="activeCardIsPlayer()"
+    [isMyTurn]="isMyTurn()"
+    [matchActive]="matchStatus() === 'ACTIVE'"
+    [retreatedThisTurn]="myRetreatedThisTurn()"
+    [bench]="myBench()"
+    (closed)="closeActiveCardModal()"
+    (retreatBenchSelectRequested)="onRetreatBenchSelectRequested($event)"
+  />
+
   <app-discard-preview
     [open]="discardPreviewOpen()"
     [pile]="activeDiscardPile()"
@@ -449,6 +457,7 @@
     [eligibleIds]="discardEligibleIds()"
     (closed)="onDiscardPreviewClosed()"
     (cardSelected)="onDiscardCardSelected($event)"
+    (previewRequested)="onPreviewRequested($event)"
   />
 
   <!-- MB-11 (#308): pantalla de fin de partida. Se auto-activa cuando el facade

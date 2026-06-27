@@ -28,15 +28,13 @@
 
 .discard-preview__grid {
   display: grid;
-  // Las columnas las decide el componente según count (ceil(sqrt(n))) para
-  // que la pila completa entre sin scroll y las cartas se achiquen parejo.
-  grid-template-columns: repeat(var(--discard-preview-cols, 1), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--discard-preview-cols, 4), minmax(0, 1fr));
   gap: var(--space-1);
   padding: var(--space-1);
-  // El frame impone alto máximo; el grid puede crecer hasta llenarlo.
   flex: 1 1 auto;
   min-height: 0;
   align-content: start;
+  overflow-y: auto;
 }
 
 .discard-preview__cell {

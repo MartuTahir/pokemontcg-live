@@ -68,12 +68,13 @@ export interface CardResponseDto {
     attacks?: Array<AttackResponseDto>;
 }
 export namespace CardResponseDto {
-    export type TypeEnum = 'POKEMON_BASICO' | 'POKEMON_FASE_1' | 'POKEMON_FASE_2' | 'POKEMON_EX' | 'ENERGIA_BASICA' | 'ENERGIA_ESPECIAL' | 'ENTRENADOR_OBJETO' | 'ENTRENADOR_PARTIDARIO' | 'ENTRENADOR_ESTADIO' | 'ENTRENADOR_HERRAMIENTA';
+    export type TypeEnum = 'POKEMON_BASICO' | 'POKEMON_FASE_1' | 'POKEMON_FASE_2' | 'POKEMON_EX' | 'MEGA_EX' | 'ENERGIA_BASICA' | 'ENERGIA_ESPECIAL' | 'ENTRENADOR_OBJETO' | 'ENTRENADOR_PARTIDARIO' | 'ENTRENADOR_ESTADIO' | 'ENTRENADOR_HERRAMIENTA';
     export const TypeEnum = {
         PokemonBasico: 'POKEMON_BASICO' as TypeEnum,
         PokemonFase1: 'POKEMON_FASE_1' as TypeEnum,
         PokemonFase2: 'POKEMON_FASE_2' as TypeEnum,
         PokemonEx: 'POKEMON_EX' as TypeEnum,
+        MegaEx: 'MEGA_EX' as TypeEnum,
         EnergiaBasica: 'ENERGIA_BASICA' as TypeEnum,
         EnergiaEspecial: 'ENERGIA_ESPECIAL' as TypeEnum,
         EntrenadorObjeto: 'ENTRENADOR_OBJETO' as TypeEnum,

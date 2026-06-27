@@ -21,8 +21,11 @@
             [class.discard-preview__cell--eligible]="selectionMode() && isEligible(card.id)"
             [class.discard-preview__cell--disabled]="selectionMode() && !isEligible(card.id)"
             role="listitem"
+            tabindex="0"
             [card]="card"
-            (click)="onCardTapped(card)"
+            (click)="onCardClick(card)"
+            (keydown.enter)="onCardClick(card)"
+            (keydown.space)="onCardClick(card)"
           />
         }
       </div>
