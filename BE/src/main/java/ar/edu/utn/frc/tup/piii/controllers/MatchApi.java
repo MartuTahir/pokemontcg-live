@@ -248,9 +248,12 @@ public interface MatchApi {
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Lista de cartas elegibles (puede ser vacía)"),
-            @ApiResponse(responseCode = "400", description = "La carta no es de modo deck"),
-            @ApiResponse(responseCode = "403", description = "La carta no está en la mano del jugador"),
-            @ApiResponse(responseCode = "404", description = "Partida no encontrada o usuario no participante")
+            @ApiResponse(responseCode = "400", description = "La carta no es de modo deck",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))),
+            @ApiResponse(responseCode = "403", description = "La carta no está en la mano del jugador",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))),
+            @ApiResponse(responseCode = "404", description = "Partida no encontrada o usuario no participante",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class)))
     })
     List<CardDto> getEligibleDeckCards(Long id, String trainerCardId);
 }

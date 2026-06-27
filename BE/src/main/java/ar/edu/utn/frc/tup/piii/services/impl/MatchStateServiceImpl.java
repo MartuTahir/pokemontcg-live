@@ -306,6 +306,7 @@ public class MatchStateServiceImpl implements MatchStateService {
         return type == CardType.POKEMON_BASICO
                 || type == CardType.POKEMON_FASE_1
                 || type == CardType.POKEMON_FASE_2
-                || type == CardType.POKEMON_EX;
+                || type == CardType.POKEMON_EX
+                || type == CardType.MEGA_EX;
     }
 }
