@@ -95,9 +95,65 @@
   }
 }
 
+// #409 — slots clickeables durante AWAIT_PRIZE_SELECTION: borde amarillo
+// pulsante para indicar que el jugador puede elegir. Mismo lenguaje que el
+// highlight de slots target del board (`match-board__target-slot--valid`).
+button.prizes-zone__slot--selectable {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.prizes-zone__slot--selectable {
+  // Borde + glow amarillo pulsante. Pseudo `::after` para no chocar con el
+  // contenido (las dos caras) y compartir el lenguaje del board.
+  z-index: 2;
+}
+
+.prizes-zone__slot--selectable::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: calc(var(--radius-btn) + 3px);
+  border: 2px solid var(--accent-yellow);
+  box-shadow:
+    0 0 0 2px var(--box-bg-top),
+    0 0 0 4px var(--accent-yellow),
+    0 0 14px var(--accent-gold);
+  pointer-events: none;
+  animation: prizes-zone-selectable-pulse 1000ms ease-in-out infinite alternate;
+}
+
+.prizes-zone__slot--selectable:hover::after,
+.prizes-zone__slot--selectable:focus-visible::after {
+  box-shadow:
+    0 0 0 3px var(--box-bg-top),
+    0 0 0 5px var(--accent-gold),
+    0 0 22px var(--accent-yellow);
+  animation-duration: 480ms;
+}
+
+.prizes-zone__slot--selectable:focus-visible {
+  outline: none;
+}
+
+@keyframes prizes-zone-selectable-pulse {
+  from {
+    transform: scale(0.985);
+  }
+  to {
+    transform: scale(1.04);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .prizes-zone__face,
-  .prizes-zone__slot--flipping {
+  .prizes-zone__slot--flipping,
+  .prizes-zone__slot--selectable::after {
     transition: none;
     animation: none;
   }

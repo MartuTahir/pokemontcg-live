@@ -21,4 +21,8 @@ public class UpdateUsernameRequest {
     @Pattern(regexp = "\\S+", message = "El username no puede contener espacios")
     @Schema(description = "Nuevo username", example = "ash_ketchum")
     private String username;
+
+    @NotBlank(message = "La contraseña actual no puede estar vacía")
+    @Schema(description = "Contraseña actual, requerida para confirmar la identidad", example = "miContrasena123")
+    private String currentPassword;
 }

@@ -35,7 +35,9 @@ import java.util.List;
         @JsonSubTypes.Type(value = PlayerActionMessage.UseAbility.class, name = "USE_ABILITY"),
         @JsonSubTypes.Type(value = PlayerActionMessage.Retreat.class, name = "RETREAT"),
         @JsonSubTypes.Type(value = PlayerActionMessage.Attack.class, name = "ATTACK"),
-        @JsonSubTypes.Type(value = PlayerActionMessage.EndTurn.class, name = "END_TURN")
+        @JsonSubTypes.Type(value = PlayerActionMessage.EndTurn.class, name = "END_TURN"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.Promote.class, name = "PROMOTE"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.TakePrize.class, name = "TAKE_PRIZE")
 })
 public sealed interface PlayerActionMessage
         permits PlayerActionMessage.ChooseSide,
@@ -51,7 +53,9 @@ public sealed interface PlayerActionMessage
                 PlayerActionMessage.UseAbility,
                 PlayerActionMessage.Retreat,
                 PlayerActionMessage.Attack,
-                PlayerActionMessage.EndTurn {
+                PlayerActionMessage.EndTurn,
+                PlayerActionMessage.Promote,
+                PlayerActionMessage.TakePrize {
 
     /** Stable short name of the variant — handy for logging and the rejected payload. */
     String typeName();
@@ -104,6 +108,23 @@ public sealed interface PlayerActionMessage
     /** {@code {"type":"END_TURN"}} — the only payload-less action. */
     record EndTurn() implements PlayerActionMessage {
         @Override public String typeName() { return "END_TURN"; }
+    }
+
+    /**
+     * {@code {"type":"PROMOTE","benchIndex":n}} — promueve un Pokémon de la banca
+     * al puesto activo tras un KO (fase AWAIT_REPLACEMENT, #407).
+     */
+    record Promote(int benchIndex) implements PlayerActionMessage {
+        @Override public String typeName() { return "PROMOTE"; }
+    }
+
+    /**
+     * {@code {"type":"TAKE_PRIZE","prizeIndex":n}} — el atacante elige cuál
+     * carta de su pila de premios reclamar tras un KO (fase
+     * AWAIT_PRIZE_SELECTION, #409). El BE valida y mueve la carta a la mano.
+     */
+    record TakePrize(int prizeIndex) implements PlayerActionMessage {
+        @Override public String typeName() { return "TAKE_PRIZE"; }
     }
 
     // ---- Setup actions (RF-01a interactive, #349) ------------------------------

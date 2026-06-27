@@ -6,6 +6,7 @@ import { environment } from '../../../environments/environment';
 
 export interface UpdateUsernameRequest {
   username: string;
+  currentPassword: string;
 }
 
 export interface UserResponse {
@@ -27,9 +28,10 @@ export class UserService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/api/v1/users`;
 
-  changeUsername(newUsername: string): Observable<UserResponse> {
+  changeUsername(newUsername: string, currentPassword: string): Observable<UserResponse> {
     return this.http.patch<UserResponse>(`${this.baseUrl}/me`, {
       username: newUsername,
+      currentPassword,
     } satisfies UpdateUsernameRequest);
   }
 

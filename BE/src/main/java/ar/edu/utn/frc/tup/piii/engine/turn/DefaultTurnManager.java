@@ -69,6 +69,15 @@ public class DefaultTurnManager implements TurnManager, TurnContext {
         if (state.getMatchState() == MatchState.FINISHED) {
             return;
         }
+        // #407 / #409 — si onEnter detectó KOs por status effects, la fase
+        // pudo quedar en AWAIT_PRIZE_SELECTION (atacante elige premio) o
+        // AWAIT_REPLACEMENT (KO'd elige reemplazo). En cualquiera de los dos
+        // casos no transferimos el turno: el handler del action correspondiente
+        // resume el flujo.
+        if (state.getCurrentPhase() == TurnPhase.AWAIT_REPLACEMENT
+                || state.getCurrentPhase() == TurnPhase.AWAIT_PRIZE_SELECTION) {
+            return;
+        }
         passTurnToOpponent(state);
     }
 
@@ -94,6 +103,8 @@ public class DefaultTurnManager implements TurnManager, TurnContext {
             case MAIN -> MainState.INSTANCE;
             case ATTACK -> AttackState.INSTANCE;
             case BETWEEN_TURNS -> BetweenTurnsState.INSTANCE;
+            case AWAIT_REPLACEMENT -> AwaitReplacementState.INSTANCE;
+            case AWAIT_PRIZE_SELECTION -> AwaitPrizeSelectionState.INSTANCE;
         };
     }
 

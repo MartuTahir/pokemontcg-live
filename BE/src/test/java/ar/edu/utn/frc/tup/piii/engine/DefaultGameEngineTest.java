@@ -19,6 +19,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
+import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
@@ -405,8 +406,20 @@ class DefaultGameEngineTest {
         PlayerState one = state.getPlayers().get(Player.ONE);
         assertThat(two.getActivePokemon()).isNull();          // Active slot cleared
         assertThat(two.getDiscardPile()).contains(defender.getCard());
-        assertThat(one.getPrizeCards()).isEmpty();            // prize taken...
-        assertThat(one.getHand()).hasSize(1);                 // ...into hand
+        // #409 — el premio NO se autotomA; queda elegible para que el atacante
+        // elija (TakePrizeAction). pendingPrizeSelections cuenta el premio.
+        assertThat(one.getPrizeCards())
+                .as("#409: la pila de premios queda intacta hasta TakePrize")
+                .isNotEmpty();
+        assertThat(one.getHand())
+                .as("#409: la mano del atacante no se toca hasta TakePrize")
+                .isEmpty();
+        assertThat(state.getPendingPrizeSelections())
+                .as("#409: 1 premio queda pendiente de elegir")
+                .isEqualTo(1);
+        assertThat(state.getCurrentPhase())
+                .as("#409: el flujo pausa en AWAIT_PRIZE_SELECTION (premios > reemplazo)")
+                .isEqualTo(TurnPhase.AWAIT_PRIZE_SELECTION);
         assertThat(two.getBench()).isNotEmpty();              // still owes a new Active
     }
 
@@ -447,11 +460,12 @@ class DefaultGameEngineTest {
 
         engine.play(state, action);
 
+        // #409 — tras el ataque solo se publican ATTACK_RESOLVED + KNOCKOUT.
+        // El PRIZE_TAKEN se difiere a la resolución de TakePrizeAction.
         assertThat(received).extracting(MatchEvent::type)
                 .containsExactly(
                         MatchEventType.ATTACK_RESOLVED,
-                        MatchEventType.KNOCKOUT,
-                        MatchEventType.PRIZE_TAKEN);
+                        MatchEventType.KNOCKOUT);
         AttackResolvedEvent attackEvent = (AttackResolvedEvent) received.get(0);
         assertThat(attackEvent.attacker()).isEqualTo(Player.ONE);
         assertThat(attackEvent.defenderDamage()).isEqualTo(60);
@@ -459,7 +473,15 @@ class DefaultGameEngineTest {
         assertThat(koEvent.owner()).isEqualTo(Player.TWO);
         assertThat(koEvent.fromActive()).isTrue();
         assertThat(koEvent.awaitingReplacement()).isTrue();
-        PrizeTakenEvent prizeEvent = (PrizeTakenEvent) received.get(2);
+
+        // Cuando el atacante despacha TakePrizeAction, ahí sí emitimos PRIZE_TAKEN.
+        TakePrizeAction takePrize = new TakePrizeAction(Player.ONE, 0);
+        when(ruleValidator.validate(state, takePrize)).thenReturn(ValidationResult.ok());
+        engine.play(state, takePrize);
+
+        assertThat(received).extracting(MatchEvent::type)
+                .endsWith(MatchEventType.PRIZE_TAKEN);
+        PrizeTakenEvent prizeEvent = (PrizeTakenEvent) received.get(received.size() - 1);
         assertThat(prizeEvent.taker()).isEqualTo(Player.ONE);
     }
 

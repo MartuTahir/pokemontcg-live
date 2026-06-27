@@ -14,6 +14,7 @@ import {
   EvolveCommand,
   PlaceBasicCommand,
   PlayTrainerCommand,
+  PromoteCommand,
   type PlayerActionCommand,
 } from '../application/commands';
 import { BOARD_EMPTY_FIXTURE } from './board.empty.fixture';
@@ -79,6 +80,10 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   youSlot$: of(1 as 1 | 2),
   coinFlipChooserSlot$: of(null),
   coinFlipWinnerSlot$: of(null),
+  youNeedsReplacement$: of(false),
+  opponentNeedsReplacement$: of(false),
+  youNeedsPrizeSelection$: of(false),
+  opponentNeedsPrizeSelection$: of(false),
   myRetreatedThisTurn$: of(false),
   leaveMatch: jasmine.createSpy('leaveMatch'),
 };
@@ -153,6 +158,10 @@ class StubFacade {
   readonly youSlot$ = of(1 as 1 | 2);
   readonly coinFlipChooserSlot$ = of(null);
   readonly coinFlipWinnerSlot$ = of(null);
+  readonly youNeedsReplacement$ = new BehaviorSubject<boolean>(false);
+  readonly opponentNeedsReplacement$ = new BehaviorSubject<boolean>(false);
+  readonly youNeedsPrizeSelection$ = new BehaviorSubject<boolean>(false);
+  readonly opponentNeedsPrizeSelection$ = new BehaviorSubject<boolean>(false);
   readonly myRetreatedThisTurn$ = new BehaviorSubject<boolean>(false);
   readonly leaveMatch = jasmine.createSpy('leaveMatch');
 }
@@ -1276,6 +1285,97 @@ describe('validSlotsForCard', () => {
   });
 });
 
+describe('MatchBoard (MB-??) — bench replacement (AWAIT_REPLACEMENT)', () => {
+  let fixture: ComponentFixture<MatchBoard>;
+  let facade: StubFacade;
+  let actions: StubPlayerActions;
+
+  function setup(overrides: Partial<MatchBoardFacadeService> = {}): void {
+    facade = new StubFacade();
+    actions = new StubPlayerActions();
+    TestBed.configureTestingModule({
+      imports: [MatchBoard],
+      providers: [
+        { provide: MatchBoardFacadeService, useValue: { ...facade, ...overrides } },
+        { provide: PlayerActionService, useValue: actions },
+        { provide: PointerCoarseDetector, useValue: new FakeCoarseDetector() },
+        { provide: MatchService, useValue: new StubMatchService() },
+        { provide: MatchStateService, useValue: new StubMatchState() },
+        { provide: GbaToastService, useValue: new StubToasts() },
+      ],
+    });
+    fixture = TestBed.createComponent(MatchBoard);
+    fixture.detectChanges();
+  }
+
+  function el(testId: string): HTMLElement | null {
+    return fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
+  }
+
+  it('cuando youNeedsReplacement$ es true, los bench slots ocupados son validos', () => {
+    const bench = [makePokemonSlot(), null, makePokemonSlot(), null, null] as (PokemonSlotView | null)[];
+    setup({
+      youNeedsReplacement$: of(true),
+      opponentNeedsReplacement$: of(false),
+      myBench$: of(bench),
+    });
+
+    const slot0 = fixture.nativeElement.querySelector('[data-slot="player-bench-0"]') as HTMLElement;
+    const slot1 = fixture.nativeElement.querySelector('[data-slot="player-bench-1"]') as HTMLElement;
+    const slot2 = fixture.nativeElement.querySelector('[data-slot="player-bench-2"]') as HTMLElement;
+
+    expect(slot0.dataset['targetState']).toBe('valid');
+    expect(slot1.dataset['targetState']).toBe('invalid');
+    expect(slot2.dataset['targetState']).toBe('valid');
+  });
+
+  it('cuando youNeedsReplacement$ es true, tap en bench slot ocupado despacha PromoteCommand', () => {
+    const bench = [makePokemonSlot(), null, null, null, null] as (PokemonSlotView | null)[];
+    setup({
+      youNeedsReplacement$: of(true),
+      opponentNeedsReplacement$: of(false),
+      myBench$: of(bench),
+    });
+
+    const slot0 = fixture.nativeElement.querySelector('[data-slot="player-bench-0"]') as HTMLElement;
+    slot0.click();
+    fixture.detectChanges();
+
+    expect(actions.dispatch).toHaveBeenCalledTimes(1);
+    const command = actions.dispatch.calls.mostRecent().args[0] as PlayerActionCommand;
+    expect(command).toBeInstanceOf(PromoteCommand);
+    expect(command.action).toEqual({ type: 'PROMOTE', benchIndex: 0 });
+  });
+
+  it('cuando youNeedsReplacement$ es true, handDisabled es true', () => {
+    setup({
+      youNeedsReplacement$: of(true),
+      opponentNeedsReplacement$: of(false),
+    });
+
+    expect(fixture.componentInstance['handDisabled']()).toBeTrue();
+  });
+
+  it('cuando opponentNeedsReplacement$ es true, el banner del rival se muestra', () => {
+    setup({
+      youNeedsReplacement$: of(false),
+      opponentNeedsReplacement$: of(true),
+    });
+
+    expect(el('match-board-opponent-replacing')).not.toBeNull();
+    expect(el('match-board-opponent-replacing')?.textContent).toContain('rival');
+  });
+
+  it('cuando opponentNeedsReplacement$ es true, handDisabled es true', () => {
+    setup({
+      youNeedsReplacement$: of(false),
+      opponentNeedsReplacement$: of(true),
+    });
+
+    expect(fixture.componentInstance['handDisabled']()).toBeTrue();
+  });
+});
+
 describe('buildSetupCommand', () => {
   function basicCard(id = 'b1'): CardView {
     return makeCard({ id, kind: 'POKEMON_BASICO' });
@@ -1328,6 +1428,95 @@ describe('buildSetupCommand', () => {
   it('ENTRENADOR_OBJETO → player-tool retorna null (no trainers en setup)', () => {
     const trainer = makeCard({ kind: 'ENTRENADOR_OBJETO' });
     expect(buildSetupCommand(trainer, 'player-tool')).toBeNull();
+  });
+});
+
+describe('MatchBoard — bench replacement (AWAIT_REPLACEMENT / #407)', () => {
+  let fixture: ComponentFixture<MatchBoard>;
+  let actions: StubPlayerActions;
+
+  function setupWith(overrides: Partial<MatchBoardFacadeService> = {}): void {
+    actions = new StubPlayerActions();
+    TestBed.configureTestingModule({
+      imports: [MatchBoard],
+      providers: [
+        { provide: MatchBoardFacadeService, useValue: { ...NULL_FACADE, ...overrides } },
+        { provide: PlayerActionService, useValue: actions },
+        { provide: PointerCoarseDetector, useValue: new FakeCoarseDetector() },
+        { provide: MatchService, useValue: new StubMatchService() },
+        { provide: MatchStateService, useValue: new StubMatchState() },
+        { provide: GbaToastService, useValue: new StubToasts() },
+      ],
+    });
+    fixture = TestBed.createComponent(MatchBoard);
+    fixture.detectChanges();
+  }
+
+  function el(testId: string): HTMLElement | null {
+    return fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
+  }
+
+  it('cuando youNeedsReplacement$ es true, los bench slots ocupados son válidos', () => {
+    const bench = [makePokemonSlot(), null, makePokemonSlot(), null, null] as (PokemonSlotView | null)[];
+    setupWith({
+      youNeedsReplacement$: of(true),
+      opponentNeedsReplacement$: of(false),
+      myBench$: of(bench),
+    });
+
+    const slot0 = fixture.nativeElement.querySelector('[data-slot="player-bench-0"]') as HTMLElement;
+    const slot1 = fixture.nativeElement.querySelector('[data-slot="player-bench-1"]') as HTMLElement;
+    const slot2 = fixture.nativeElement.querySelector('[data-slot="player-bench-2"]') as HTMLElement;
+
+    expect(slot0.dataset['targetState']).toBe('valid');
+    expect(slot1.dataset['targetState']).toBe('invalid');
+    expect(slot2.dataset['targetState']).toBe('valid');
+  });
+
+  it('cuando youNeedsReplacement$ es true, tap en bench slot ocupado despacha PromoteCommand', () => {
+    const bench = [makePokemonSlot(), null, null, null, null] as (PokemonSlotView | null)[];
+    setupWith({
+      youNeedsReplacement$: of(true),
+      opponentNeedsReplacement$: of(false),
+      myBench$: of(bench),
+    });
+
+    const slot0 = fixture.nativeElement.querySelector('[data-slot="player-bench-0"]') as HTMLElement;
+    slot0.click();
+    fixture.detectChanges();
+
+    expect(actions.dispatch).toHaveBeenCalledTimes(1);
+    const command = actions.dispatch.calls.mostRecent().args[0] as PlayerActionCommand;
+    expect(command).toBeInstanceOf(PromoteCommand);
+    expect(command.action).toEqual({ type: 'PROMOTE', benchIndex: 0 });
+  });
+
+  it('cuando youNeedsReplacement$ es true, handDisabled es true', () => {
+    setupWith({
+      youNeedsReplacement$: of(true),
+      opponentNeedsReplacement$: of(false),
+    });
+
+    expect(fixture.componentInstance['handDisabled']()).toBeTrue();
+  });
+
+  it('cuando opponentNeedsReplacement$ es true, el banner del rival se muestra', () => {
+    setupWith({
+      youNeedsReplacement$: of(false),
+      opponentNeedsReplacement$: of(true),
+    });
+
+    expect(el('match-board-opponent-replacing')).not.toBeNull();
+    expect(el('match-board-opponent-replacing')?.textContent).toContain('rival');
+  });
+
+  it('cuando opponentNeedsReplacement$ es true, handDisabled es true', () => {
+    setupWith({
+      youNeedsReplacement$: of(false),
+      opponentNeedsReplacement$: of(true),
+    });
+
+    expect(fixture.componentInstance['handDisabled']()).toBeTrue();
   });
 });
 

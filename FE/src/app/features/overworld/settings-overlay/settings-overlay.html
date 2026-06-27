@@ -48,15 +48,53 @@
         @switch (activeSection()) {
           @case ('sound') {
             <h2 class="settings-overlay__subtitle">♪ Sonido</h2>
+
             <div class="settings-overlay__row">
-              <span class="settings-overlay__label">Sonido del juego</span>
+              <span class="settings-overlay__label">Música</span>
               <gba-button
                 [attr.aria-pressed]="sound.enabled()"
                 (pressed)="toggleSound()"
                 data-testid="sound-toggle"
               >{{ sound.enabled() ? 'Activado' : 'Desactivado' }}</gba-button>
             </div>
-            <p class="settings-overlay__hint">El control de volumen llegará pronto.</p>
+
+            <div class="settings-overlay__row">
+              <span class="settings-overlay__label">Volumen</span>
+              <div class="settings-overlay__volume">
+                <input
+                  type="range"
+                  class="settings-overlay__slider"
+                  min="0" max="1" step="0.05"
+                  [value]="sound.volume()"
+                  (input)="onVolumeChange($event)"
+                  aria-label="Volumen de música"
+                  data-testid="volume-slider"
+                />
+                <span class="settings-overlay__volume-value" aria-live="polite">{{ volumePercent() }}%</span>
+              </div>
+            </div>
+
+            @if (sound.enabled()) {
+              <p class="settings-overlay__label">Tema musical</p>
+              <ul class="settings-overlay__tracks" role="listbox" aria-label="Seleccionar tema musical">
+                @for (track of sound.tracks; track track.id) {
+                  <li role="option" [attr.aria-selected]="sound.currentTrack().id === track.id">
+                    <button
+                      class="settings-overlay__track-btn"
+                      [class.settings-overlay__track-btn--active]="sound.currentTrack().id === track.id"
+                      (click)="sound.setTrack(track.id)"
+                      [attr.data-testid]="'track-' + track.id"
+                      type="button"
+                    >
+                      <span class="settings-overlay__cursor" aria-hidden="true">
+                        {{ sound.currentTrack().id === track.id ? '▶' : '' }}
+                      </span>
+                      {{ track.label }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
           }
           @case ('controls') {
             <h2 class="settings-overlay__subtitle">✦ Controles</h2>
@@ -101,13 +139,6 @@
                         placeholder="3–20 sin espacios"
                         data-testid="username-input"
                       />
-                      <gba-button
-                        type="submit"
-                        variant="primary"
-                        [disabled]="usernameForm.invalid || submitState() === 'loading'"
-                        [loading]="submitState() === 'loading'"
-                        data-testid="username-submit"
-                      >Confirmar</gba-button>
                     </div>
 
                     @if (newUsernameCtrl.dirty) {
@@ -129,6 +160,55 @@
                         </p>
                       }
                     }
+
+                    <!-- Confirmación de identidad -->
+                    <label class="settings-overlay__inline-label" for="usernameCurrentPassword">
+                      Contraseña actual
+                    </label>
+                    <div class="settings-overlay__inline-row settings-overlay__inline-row--password">
+                      <input
+                        id="usernameCurrentPassword"
+                        class="settings-overlay__input settings-overlay__input--inline"
+                        [type]="showUsernamePassword() ? 'text' : 'password'"
+                        formControlName="currentPassword"
+                        autocomplete="current-password"
+                        placeholder="Confirmá con tu contraseña"
+                        data-testid="username-current-password-input"
+                      />
+                      <button
+                        type="button"
+                        class="settings-overlay__eye-btn"
+                        (click)="toggleUsernamePassword()"
+                        [attr.aria-label]="showUsernamePassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                        data-testid="toggle-username-password"
+                      >
+                        @if (showUsernamePassword()) {
+                          <svg class="settings-overlay__eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                            <line x1="1" y1="1" x2="23" y2="23"/>
+                          </svg>
+                        } @else {
+                          <svg class="settings-overlay__eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                          </svg>
+                        }
+                      </button>
+                    </div>
+                    @if (usernamePasswordCtrl.dirty && usernamePasswordCtrl.hasError('required')) {
+                      <p class="settings-overlay__field-error" role="alert">
+                        Necesitás tu contraseña para confirmar el cambio.
+                      </p>
+                    }
+
+                    <gba-button
+                      type="submit"
+                      variant="primary"
+                      class="settings-overlay__submit"
+                      [disabled]="usernameForm.invalid || submitState() === 'loading'"
+                      [loading]="submitState() === 'loading'"
+                      data-testid="username-submit"
+                    >Confirmar</gba-button>
                   </form>
 
                   @if (submitState() === 'success') {
@@ -138,6 +218,10 @@
                   } @else if (submitState() === 'error409') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="username-error409">
                       Ese nombre ya está en uso, entrenador. Probá con otro.
+                    </p>
+                  } @else if (submitState() === 'error400') {
+                    <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="username-error400">
+                      La contraseña actual no es correcta, entrenador.
                     </p>
                   } @else if (submitState() === 'error') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="username-error">
@@ -319,4 +403,28 @@
     }
 
   </gba-box>
+
+  <gba-confirm
+    [open]="passwordConfirmPending()"
+    size="sm"
+    label="Confirmar cambio de contraseña"
+    title="Cambiar contraseña"
+    body="¿Estás seguro que quieres cambiar a esta contraseña?"
+    (closed)="cancelPasswordChange()"
+    data-testid="password-confirm"
+  >
+    <ng-container actions>
+      <gba-button
+        variant="primary"
+        [loading]="passwordSubmitState() === 'loading'"
+        (pressed)="confirmPasswordChange()"
+        data-testid="password-confirm-ok"
+      >CONFIRMAR</gba-button>
+      <gba-button
+        variant="standard"
+        (pressed)="cancelPasswordChange()"
+        data-testid="password-confirm-cancel"
+      >CANCELAR</gba-button>
+    </ng-container>
+  </gba-confirm>
 </div>

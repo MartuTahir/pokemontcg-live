@@ -55,6 +55,8 @@ describe('MatchChatService', () => {
         deckCount: 0,
         discardPile: [],
         prizes: { taken: 0, remaining: 6 },
+        needsActiveReplacement: false,
+        needsPrizeSelection: false,
         retreatedThisTurn: false,
       },
       opponent: {
@@ -64,6 +66,8 @@ describe('MatchChatService', () => {
         deckCount: 0,
         discardPile: [],
         prizes: { taken: 0, remaining: 6 },
+        needsActiveReplacement: false,
+        needsPrizeSelection: false,
       },
       sharedStadium: null,
       log: [],

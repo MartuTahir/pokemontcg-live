@@ -1,5 +1,5 @@
-import { Injectable, inject } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Injectable, effect, inject } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Observable, combineLatest } from 'rxjs';
 import { distinctUntilChanged, filter, map, mergeMap, pairwise, startWith } from 'rxjs/operators';
 
@@ -113,7 +113,7 @@ export class MatchBoardFacadeService {
   );
 
   readonly isMyTurn$: Observable<boolean> = this.select(
-    (s) => s.currentTurn.player === s.youSlot,
+    (s) => s.currentTurn.player === s.youSlot && s.currentTurn.phase !== 'AWAIT_REPLACEMENT',
     false,
   );
   readonly matchStatus$: Observable<MatchStatus> = this.select<MatchStatus>((s) => s.state, 'WAITING');
@@ -226,6 +226,31 @@ export class MatchBoardFacadeService {
     null,
   );
 
+  readonly youNeedsReplacement$: Observable<boolean> = this.select(
+    (s) => s.you.needsActiveReplacement,
+    false,
+  );
+
+  readonly opponentNeedsReplacement$: Observable<boolean> = this.select(
+    (s) => s.opponent.needsActiveReplacement,
+    false,
+  );
+
+  /** #409 — `true` cuando es a vos a quien le toca elegir la carta de premio. */
+  readonly youNeedsPrizeSelection$: Observable<boolean> = this.select(
+    (s) => s.you.needsPrizeSelection,
+    false,
+  );
+
+  /** #409 — `true` cuando el rival está eligiendo su carta de premio. */
+  readonly opponentNeedsPrizeSelection$: Observable<boolean> = this.select(
+    (s) => s.opponent.needsPrizeSelection,
+    false,
+  );
+
+  private _prevYouNeedsReplacement = false;
+  private _prevYouNeedsPrizeSelection = false;
+
   constructor() {
     // Entregable 2: cada rechazo del backend dispara un toast de error.
     this.matchState.errors$
@@ -236,6 +261,27 @@ export class MatchBoardFacadeService {
         }
         this.toasts.show(rejection.reason, 'error');
       });
+
+    const youNeedsReplacement = toSignal(this.youNeedsReplacement$, { initialValue: false });
+    effect(() => {
+      const current = youNeedsReplacement();
+      if (current && !this._prevYouNeedsReplacement) {
+        this.toasts.show('Tu Pokémon fue derrotado. Elegí uno de tu banca para continuar.', 'warning');
+      }
+      this._prevYouNeedsReplacement = current;
+    });
+
+    // #409 — disparamos un toast info cuando le toca a este jugador elegir su
+    // carta de premio. Solo en la transición a `true` para no spamear el toast
+    // mientras la pausa dura.
+    const youNeedsPrize = toSignal(this.youNeedsPrizeSelection$, { initialValue: false });
+    effect(() => {
+      const current = youNeedsPrize();
+      if (current && !this._prevYouNeedsPrizeSelection) {
+        this.toasts.show('¡KO! Elegí una carta de premio.', 'info');
+      }
+      this._prevYouNeedsPrizeSelection = current;
+    });
   }
 
   /**
