@@ -10,8 +10,8 @@
  *    PLAY_CARD vía WS. El placeholder `{name}` se reemplaza por el nombre del
  *    Pokémon/Carta target cuando aplica.
  *  - `side` (solo `mode: 'board'`): qué lado del tablero acepta el target. La
- *    eligibilidad fina (sin doble tool, requiere energía, etc.) sigue viviendo
- *    en `buildTrainerTargetOptions` de `match-board.ts`.
+ *    eligibilidad fina (sin doble tool, requiere energía, etc.) vive en
+ *    `trainerTargetInvalidReason` de `match-board.ts`.
  *
  * Cuando se sume soporte para nuevas cartas, agregar la entrada acá y la lógica
  * de eligibilidad correspondiente.

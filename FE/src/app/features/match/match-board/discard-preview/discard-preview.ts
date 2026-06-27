@@ -11,14 +11,14 @@ import type { CardView } from '../board.models';
 import { HandCard } from '../player-hand/hand-card/hand-card';
 
 /**
- * Panel modal con todas las cartas de una pila de descarte. Solo lectura por
- * defecto (la pila es información pública). Las cartas se muestran con la más
- * reciente primero.
- *
- * Hook para #402 (no implementado todavía): cuando llegue, `eligibleIds` pasa
- * de `null` a un array con los ids elegibles y el componente entra en modo
- * selección — las inelegibles se vuelven opacas, las elegibles emiten
- * `cardSelected` al tocarlas.
+ * Panel modal con todas las cartas de una pila de descarte. Dos modos:
+ *  - **Lectura**: `eligibleIds === null` — todas las cartas se muestran
+ *    decorativas, sin interacción. Default (la pila es información pública).
+ *  - **Selección** (#402, Max Revive): `eligibleIds` es un array con los ids
+ *    de cartas elegibles. Las que están en la lista se resaltan y son
+ *    clickeables; las demás se atenúan y no responden al puntero. Al tocar
+ *    una elegible se emite `cardSelected`. Las más recientes se muestran
+ *    primero.
  */
 @Component({
   selector: 'app-discard-preview',
@@ -31,16 +31,35 @@ export class DiscardPreview {
   readonly open = input<boolean>(false);
   readonly pile = input<readonly CardView[]>([]);
   readonly ownerLabel = input<string>('jugador');
+  /**
+   * `null` = preview de solo lectura. Array (incluso vacío) = modo selección;
+   * sólo las cartas cuyo id esté en la lista responden al click.
+   */
+  readonly eligibleIds = input<readonly string[] | null>(null);
 
   readonly closed = output<void>();
+  readonly cardSelected = output<CardView>();
 
   protected readonly orderedPile = computed<CardView[]>(() =>
     [...this.pile()].reverse(),
   );
 
-  protected readonly title = computed(
-    () => `Descarte de ${this.ownerLabel()} (${this.pile().length})`,
+  protected readonly title = computed(() => {
+    const base = `Descarte de ${this.ownerLabel()} (${this.pile().length})`;
+    return this.eligibleIds() === null ? base : `${base} — elegí una carta`;
+  });
+
+  protected readonly selectionMode = computed<boolean>(
+    () => this.eligibleIds() !== null,
   );
+
+  private readonly eligibleSet = computed<ReadonlySet<string>>(
+    () => new Set(this.eligibleIds() ?? []),
+  );
+
+  protected isEligible(cardId: string): boolean {
+    return this.eligibleSet().has(cardId);
+  }
 
   /**
    * Cantidad de columnas para que TODAS las cartas entren en pantalla sin
@@ -54,5 +73,11 @@ export class DiscardPreview {
 
   protected onClose(): void {
     this.closed.emit();
+  }
+
+  protected onCardTapped(card: CardView): void {
+    if (!this.selectionMode()) return;
+    if (!this.isEligible(card.id)) return;
+    this.cardSelected.emit(card);
   }
 }

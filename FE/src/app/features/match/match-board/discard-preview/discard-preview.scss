@@ -46,3 +46,35 @@
   aspect-ratio: 5 / 7;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
 }
+
+// Modo selección (#402, Max Revive): las elegibles pulsan en dorado y son
+// clickeables; las no elegibles se atenúan y se bloquea el puntero.
+.discard-preview__cell--eligible {
+  cursor: pointer;
+  animation: discard-preview-pulse 1200ms ease-in-out infinite;
+}
+
+.discard-preview__cell--disabled {
+  opacity: 0.35;
+  filter: grayscale(0.7) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+  pointer-events: none;
+}
+
+@keyframes discard-preview-pulse {
+  0%, 100% {
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+  }
+  50% {
+    filter:
+      drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55))
+      drop-shadow(0 0 10px var(--accent-gold));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discard-preview__cell--eligible {
+    animation: none;
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+  }
+}

@@ -40,11 +40,10 @@ import { ActivePokemonCard } from './active-pokemon-card/active-pokemon-card';
 import { MatchActionLog } from './match-action-log/match-action-log';
 import { MatchActionPanel } from './action-panel/action-panel';
 import { MatchChatPanel } from './chat-panel/match-chat-panel';
-import type { CardView, PokemonSlotView, TargetOption } from './board.models';
+import type { CardView, PokemonSlotView } from './board.models';
 import { CardPreview } from './card-preview/card-preview';
 import { DiscardPile } from './discard-pile/discard-pile';
 import { DiscardPreview } from './discard-preview/discard-preview';
-import { MatchTargetSelectionModal } from './target-selection-modal/target-selection-modal';
 import { MatchBoardFacadeService } from './match-board.facade';
 import { PokemonSlot } from './pokemon-slot/pokemon-slot';
 import { MatchHpBar } from './hp-bar/hp-bar';
@@ -57,7 +56,7 @@ import { MatchPlayerProfile } from './player-profile/player-profile';
 import { HandCard } from './player-hand/hand-card/hand-card';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
 import { PrizesZone } from './prizes-zone/prizes-zone';
-import { renderTrainerToast } from './trainer-effect-catalog';
+import { renderTrainerToast, TRAINER_EFFECT_CATALOG, type TargetMode } from './trainer-effect-catalog';
 import { MatchChatService } from './match-chat.service';
 import {
   activeSlotId,
@@ -108,7 +107,6 @@ import {
     MulliganOverlay,
     MatchActionLog,
     MatchActionPanel,
-    MatchTargetSelectionModal,
     MatchChatPanel,
     PlayerHand,
     PrizesZone,
@@ -177,6 +175,20 @@ export class MatchBoard {
   protected readonly openDiscard = this._openDiscard.asReadonly();
 
   protected readonly discardPreviewOpen = computed(() => this._openDiscard() !== null);
+
+  /**
+   * #402 — Trainer en curso con target en el tablero. Mientras está set, el
+   * board entra en modo selección: las clases CSS `valid`/`invalid` se aplican
+   * a los slots según el catálogo de la carta y el click despacha el comando.
+   */
+  private readonly _pendingBoardTargetTrainer = signal<CardView | null>(null);
+
+  /**
+   * #402 — Trainer en curso con target en el descarte propio (Max Revive). Al
+   * estar set, el slot del descarte propio pulsa y la preview se abre en modo
+   * selección con sólo las Pokémon eligibles.
+   */
+  private readonly _pendingDiscardTargetTrainer = signal<CardView | null>(null);
 
   protected readonly activeDiscardPile = computed<CardView[]>(() => {
     const which = this._openDiscard();
@@ -280,6 +292,21 @@ export class MatchBoard {
    * slots ocupados.
    */
   protected readonly normalizedValidTargets = computed(() => {
+    // #402 — Si hay un Trainer pendiente de target en el tablero, ese pedido
+    // pisa cualquier otro highlight (drag/hover/evolución/retirada): los slots
+    // que cumplen el contrato del catálogo se prenden y todos los demás
+    // quedan en `invalid` para que el click claramente caiga en el correcto.
+    const pendingTrainer = this._pendingBoardTargetTrainer();
+    if (pendingTrainer !== null) {
+      return normalizeSlotIds(
+        boardTargetSlotsForTrainer(pendingTrainer, {
+          myActive: this.myActive(),
+          myBench: this.myBench(),
+          opponentActive: this.opponentActive(),
+          opponentBench: this.opponentBench(),
+        }),
+      );
+    }
     const dragging = this._draggingCard();
     const hovered = this._hoveredCard();
     const active = dragging ?? hovered;
@@ -290,6 +317,20 @@ export class MatchBoard {
       }
       if (isPokemonEvolution(active.kind.toUpperCase())) {
         return normalizeSlotIds(validEvolutionSlots(active, this.myActive(), this.myBench()));
+      }
+      // #402 — Al arrastrar un Trainer con `mode: 'board'`, prendemos los
+      // slots elegibles del lado que toca antes incluso de soltar para que el
+      // usuario sepa adónde puede ir.
+      const draggingSpec = TRAINER_EFFECT_CATALOG[active.id];
+      if (draggingSpec?.mode === 'board') {
+        return normalizeSlotIds(
+          boardTargetSlotsForTrainer(active, {
+            myActive: this.myActive(),
+            myBench: this.myBench(),
+            opponentActive: this.opponentActive(),
+            opponentBench: this.opponentBench(),
+          }),
+        );
       }
       const rawSlots = validSlotsForCard(active.kind);
       const filtered = filterSlotsByBoardState(
@@ -371,6 +412,14 @@ export class MatchBoard {
   protected onTargetSelectionEscape(event: Event): void {
     if (!(event instanceof KeyboardEvent)) return;
     let handled = false;
+    if (this._pendingDiscardTargetTrainer() !== null) {
+      this.exitDiscardTargetMode();
+      handled = true;
+    }
+    if (this._pendingBoardTargetTrainer() !== null) {
+      this.exitBoardTargetMode();
+      handled = true;
+    }
     if (this.previewOpen()) {
       this.previewCard.set(null);
       handled = true;
@@ -394,12 +443,28 @@ export class MatchBoard {
     const insideHand = target instanceof Element && target.closest('app-player-hand') !== null;
     const insideTargetSlot =
       target instanceof Element && target.closest('.match-board__target-slot') !== null;
+    const insideDiscardPile =
+      target instanceof Element && target.closest('app-discard-pile') !== null;
+    const insideDiscardPreview =
+      target instanceof Element && target.closest('app-discard-preview') !== null;
 
     if (!insideHand && !insideTargetSlot) {
       this.playerHandRef()?.clearSelection();
     }
 
-    if (this.targetHighlightsActive() && !insideTargetSlot) {
+    // #402 — Click fuera del board/descarte cancela el modo selección de
+    // Trainer en curso (board o discard). El click DENTRO de un slot/carta
+    // se maneja en sus handlers específicos (no cancelar dos veces).
+    const inAnyValidTarget = insideTargetSlot || insideDiscardPile || insideDiscardPreview;
+    if (this._pendingBoardTargetTrainer() !== null && !inAnyValidTarget) {
+      this.exitBoardTargetMode();
+    }
+    if (this._pendingDiscardTargetTrainer() !== null && !inAnyValidTarget) {
+      this.exitDiscardTargetMode();
+    }
+
+    if (this.targetHighlightsActive() && !insideTargetSlot
+        && this._pendingBoardTargetTrainer() === null) {
       this.cancelTargetSelection();
     }
   }
@@ -447,10 +512,66 @@ export class MatchBoard {
   }
 
   protected onDiscardPreviewClosed(): void {
+    // #402 — Cerrar la preview durante un Max Revive pendiente cancela la
+    // selección (la carta vuelve a la mano). Sin pendiente, el slot se
+    // limpia normalmente.
+    if (this._pendingDiscardTargetTrainer() !== null) {
+      this.exitDiscardTargetMode();
+      return;
+    }
     this._openDiscard.set(null);
   }
 
+  /**
+   * #402 — El usuario eligió una carta del descarte propio como target del
+   * Trainer en curso (Max Revive). Despacha el PLAY_TRAINER con el
+   * `discardTargetCardId` correspondiente y cierra el modo selección.
+   */
+  protected onDiscardCardSelected(card: CardView): void {
+    const pending = this._pendingDiscardTargetTrainer();
+    if (pending === null) return;
+    this.showPlayedTrainer(pending, 'player-tool');
+    this.actions.dispatch(new PlayTrainerCommand(pending.id, [], card.id));
+    this._pendingDiscardTargetTrainer.set(null);
+    this._openDiscard.set(null);
+  }
+
+  /**
+   * #402 — Estado visual del slot del descarte propio durante un Max Revive
+   * pendiente: pulsa en dorado para indicar dónde tocar.
+   */
+  protected readonly playerDiscardPileTargetState = computed<'valid' | null>(() =>
+    this._pendingDiscardTargetTrainer() !== null ? 'valid' : null,
+  );
+
+  /**
+   * #402 — Ids de cartas elegibles cuando la preview corresponde al descarte
+   * propio Y hay un Trainer discard-mode en curso. `null` en cualquier otro
+   * caso, que en el componente significa "modo lectura".
+   */
+  protected readonly discardEligibleIds = computed<readonly string[] | null>(() => {
+    const pending = this._pendingDiscardTargetTrainer();
+    if (pending === null) return null;
+    if (this._openDiscard() !== 'player') return null;
+    return discardEligibleIdsForTrainer(pending, this.playerDiscardPile());
+  });
+
   protected onSlotTapped(slot: SlotId, event: Event): void {
+    // #402 — Trainer board-mode en curso: si el slot está dentro de los
+    // eligibles, despacha el PLAY_TRAINER con ese target; si no, ignora
+    // (el highlight ya muestra que no es válido).
+    const pendingTrainer = this._pendingBoardTargetTrainer();
+    if (pendingTrainer !== null) {
+      if (!this.validTargetSet().has(slot)) return;
+      const ref = slotIdToBoardTargetRef(slot, this.youSlot());
+      if (ref === null) return;
+      event.stopPropagation();
+      this.showPlayedTrainer(pendingTrainer, 'player-tool');
+      this.actions.dispatch(new PlayTrainerCommand(pendingTrainer.id, [ref]));
+      this._pendingBoardTargetTrainer.set(null);
+      return;
+    }
+
     if (this._retreatBenchTargets().length > 0 && this.validTargetSet().has(slot)) {
       event.stopPropagation();
       const benchIndex = parseBenchIndex(slot);
@@ -483,8 +604,25 @@ export class MatchBoard {
       return;
     }
 
-    if (requiresTrainerTarget(card)) {
-      this.openTargetModal(card);
+    const mode = trainerTargetMode(card);
+
+    if (mode === 'board') {
+      // #402 — Si soltaron la carta directamente sobre un slot eligible,
+      // despachamos sin pasar por el modo de selección (atajo de UX). Si
+      // cayó en un slot inválido o en `player-tool` (drop genérico),
+      // entramos al modo highlight + click.
+      const directRef = slotIdToBoardTargetRef(slot, this.youSlot());
+      if (directRef !== null && this.isBoardTargetSlotForCard(card, slot)) {
+        this.showPlayedTrainer(card, slot);
+        this.actions.dispatch(new PlayTrainerCommand(card.id, [directRef]));
+        return;
+      }
+      this.enterBoardTargetMode(card);
+      return;
+    }
+
+    if (mode === 'discard') {
+      this.enterDiscardTargetMode(card);
       return;
     }
 
@@ -494,6 +632,64 @@ export class MatchBoard {
       this.showPlayedTrainer(card, slot);
     }
     this.actions.dispatch(command);
+  }
+
+  /**
+   * #402 — `true` cuando `slot` está dentro de los targets elegibles del
+   * Trainer board-mode `card` para el estado actual del tablero.
+   */
+  private isBoardTargetSlotForCard(card: CardView, slot: SlotId): boolean {
+    const slots = boardTargetSlotsForTrainer(card, {
+      myActive: this.myActive(),
+      myBench: this.myBench(),
+      opponentActive: this.opponentActive(),
+      opponentBench: this.opponentBench(),
+    });
+    return slots.includes(slot);
+  }
+
+  /**
+   * #402 — Entra al modo "elegí target en el tablero": guarda la carta como
+   * pendiente y la oculta de la mano para que sea claro que está en cola.
+   * Los highlights se activan automáticamente vía `normalizedValidTargets`.
+   */
+  private enterBoardTargetMode(card: CardView): void {
+    this.exitDiscardTargetMode();
+    this.previewCard.set(null);
+    this.playerHandRef()?.clearSelection();
+    this.hideHandCard(card.id);
+    this._pendingBoardTargetTrainer.set(card);
+  }
+
+  private exitBoardTargetMode(): void {
+    const pending = this._pendingBoardTargetTrainer();
+    if (pending === null) return;
+    this.restoreHandCard(pending.id);
+    this._pendingBoardTargetTrainer.set(null);
+  }
+
+  /**
+   * #402 — Entra al modo "elegí carta del descarte" (Max Revive): oculta la
+   * carta, marca la pila como target activo y auto-abre la preview en modo
+   * selección con los ids elegibles.
+   */
+  private enterDiscardTargetMode(card: CardView): void {
+    this.exitBoardTargetMode();
+    this.previewCard.set(null);
+    this.playerHandRef()?.clearSelection();
+    this.hideHandCard(card.id);
+    this._pendingDiscardTargetTrainer.set(card);
+    this._openDiscard.set('player');
+  }
+
+  private exitDiscardTargetMode(): void {
+    const pending = this._pendingDiscardTargetTrainer();
+    if (pending === null) return;
+    this.restoreHandCard(pending.id);
+    this._pendingDiscardTargetTrainer.set(null);
+    if (this._openDiscard() === 'player') {
+      this._openDiscard.set(null);
+    }
   }
 
   protected onConfirmPlacement(): void {
@@ -616,46 +812,6 @@ export class MatchBoard {
     this.sidePanelOpen.update((open) => !open);
   }
 
-  // ---------------------------------------------------------------------------
-  // Target selection modal (MB-10) — arma targets visibles y confirma PLAY_TRAINER.
-  // ---------------------------------------------------------------------------
-  readonly targetModalOpen = signal(false);
-  readonly targetModalCardName = signal('');
-  readonly targetModalTargets = signal<TargetOption[]>([]);
-  private readonly pendingTargetTrainer = signal<CardView | null>(null);
-
-  private openTargetModal(card: CardView): void {
-    this.pendingTargetTrainer.set(card);
-    this.targetModalCardName.set(card.name);
-    this.targetModalTargets.set(buildTrainerTargetOptions({
-      card,
-      youSlot: this.youSlot(),
-      myActive: this.myActive(),
-      myBench: this.myBench(),
-    }));
-    this.previewCard.set(null);
-    this.playerHandRef()?.clearSelection();
-    this.targetModalOpen.set(true);
-  }
-
-  onTargetSelected(target: TargetRef): void {
-    const card = this.pendingTargetTrainer();
-    this.closeTargetModal();
-    if (card === null) return;
-    this.showPlayedTrainer(card, 'player-tool');
-    this.actions.dispatch(new PlayTrainerCommand(card.id, [target]));
-  }
-
-  onTargetModalCancelled(): void {
-    this.closeTargetModal();
-  }
-
-  private closeTargetModal(): void {
-    this.targetModalOpen.set(false);
-    this.targetModalCardName.set('');
-    this.targetModalTargets.set([]);
-    this.pendingTargetTrainer.set(null);
-  }
 
   private showPlayedTrainer(card: CardView, slot: SlotId): void {
     this.clearPlayedTrainerTimer();
@@ -793,69 +949,15 @@ export function buildHandCommand(
   return null;
 }
 
-export function requiresTrainerTarget(card: CardView): boolean {
-  const kind = card.kind.toUpperCase();
-  return kind === 'ENTRENADOR_HERRAMIENTA' || TARGETED_TRAINER_IDS.has(card.id);
+/**
+ * #402 — Mode del catálogo de cartas de Entrenador. Devuelve `null` cuando la
+ * carta no está catalogada (las cartas no implementadas siguen el flujo
+ * histórico de `buildHandCommand`).
+ */
+export function trainerTargetMode(card: CardView): TargetMode | null {
+  return TRAINER_EFFECT_CATALOG[card.id]?.mode ?? null;
 }
 
-interface TrainerTargetBuildInput {
-  readonly card: CardView;
-  readonly youSlot: 1 | 2;
-  readonly myActive: PokemonSlotView | null;
-  readonly myBench: readonly (PokemonSlotView | null)[];
-}
-
-export function buildTrainerTargetOptions(input: TrainerTargetBuildInput): TargetOption[] {
-  if (!requiresTrainerTarget(input.card)) return [];
-
-  const active = ownTargetOption({
-    card: input.card,
-    label: 'Tu activo',
-    youSlot: input.youSlot,
-    position: { slot: 'ACTIVE', benchIndex: 0 },
-    pokemon: input.myActive,
-  });
-
-  const bench = BOARD_BENCH_INDEXES.map((index) =>
-    ownTargetOption({
-      card: input.card,
-      label: `Tu banca ${index + 1}`,
-      youSlot: input.youSlot,
-      position: { slot: 'BENCH', benchIndex: index },
-      pokemon: input.myBench[index] ?? null,
-    }),
-  );
-
-  return [active, ...bench];
-}
-
-function ownTargetOption(input: {
-  readonly card: CardView;
-  readonly label: string;
-  readonly youSlot: 1 | 2;
-  readonly position: BoardPosition;
-  readonly pokemon: PokemonSlotView | null;
-}): TargetOption {
-  const ref: TargetRef = { ownerSlot: input.youSlot, position: input.position };
-  const pokemon = input.pokemon;
-
-  if (pokemon === null) {
-    return {
-      ref,
-      label: `${input.label} - vacio`,
-      valid: false,
-      invalidReason: 'No hay Pokemon en ese slot.',
-    };
-  }
-
-  const invalidReason = trainerTargetInvalidReason(input.card, pokemon);
-  return {
-    ref,
-    label: `${input.label} - ${pokemon.card.name}`,
-    valid: invalidReason === null,
-    invalidReason: invalidReason ?? undefined,
-  };
-}
 
 function trainerTargetInvalidReason(card: CardView, pokemon: PokemonSlotView): string | null {
   const kind = card.kind.toUpperCase();
@@ -872,7 +974,89 @@ function trainerTargetInvalidReason(card: CardView, pokemon: PokemonSlotView): s
     return 'Ese Pokemon no tiene Energia unida.';
   }
 
+  // xy1-129 — Team Flare Grunt: descarta una Energía del Pokémon Activo rival.
+  // Solo aplica si el target tiene energía adjunta para descartar.
+  if (card.id === 'xy1-129' && pokemon.energyCount === 0) {
+    return 'Ese Pokemon no tiene Energia para descartar.';
+  }
+
   return null;
+}
+
+/**
+ * #402 — Slots elegibles para una carta de Entrenador con `mode: 'board'`.
+ * Lee el lado (self/opponent) del catálogo y filtra por elegibilidad fina.
+ */
+export interface BoardTargetingState {
+  readonly myActive: PokemonSlotView | null;
+  readonly myBench: readonly (PokemonSlotView | null)[];
+  readonly opponentActive: PokemonSlotView | null;
+  readonly opponentBench: readonly (PokemonSlotView | null)[];
+}
+
+export function boardTargetSlotsForTrainer(
+  card: CardView,
+  state: BoardTargetingState,
+): readonly SlotId[] {
+  const spec = TRAINER_EFFECT_CATALOG[card.id];
+  if (spec?.mode !== 'board') return [];
+  const side = spec.side ?? 'self';
+  const owner: 'player' | 'opponent' = side === 'self' ? 'player' : 'opponent';
+  const active = side === 'self' ? state.myActive : state.opponentActive;
+  const bench = side === 'self' ? state.myBench : state.opponentBench;
+
+  const slots: SlotId[] = [];
+  if (active !== null && trainerTargetInvalidReason(card, active) === null) {
+    slots.push(activeSlotId(owner));
+  }
+  BOARD_BENCH_INDEXES.forEach((index) => {
+    const slot = bench[index] ?? null;
+    if (slot !== null && trainerTargetInvalidReason(card, slot) === null) {
+      slots.push(benchSlotId(owner, index));
+    }
+  });
+  return slots;
+}
+
+/**
+ * #402 — Mapea un `SlotId` del board (activo o banca, propio o rival) a un
+ * `TargetRef` que el BE entiende. Devuelve `null` para slots que no son
+ * targets válidos de Pokémon (tool, estadio).
+ */
+export function slotIdToBoardTargetRef(slot: SlotId, youSlot: 1 | 2): TargetRef | null {
+  if (slot === 'shared-stadium' || slot === 'player-tool' || slot === 'opponent-tool') {
+    return null;
+  }
+  const isPlayer = slot.startsWith('player-');
+  const owner: 1 | 2 = isPlayer ? youSlot : ((youSlot === 1 ? 2 : 1) as 1 | 2);
+  if (slot === 'player-active' || slot === 'opponent-active') {
+    return { ownerSlot: owner, position: { slot: 'ACTIVE', benchIndex: 0 } };
+  }
+  const benchMatch = slot.match(/-bench-(\d)$/);
+  if (benchMatch) {
+    return {
+      ownerSlot: owner,
+      position: { slot: 'BENCH', benchIndex: Number(benchMatch[1]) },
+    };
+  }
+  return null;
+}
+
+/**
+ * #402 — Ids de cartas del descarte propio elegibles como target. Para Max
+ * Revive solo cuentan las Pokémon. Otras cartas con `mode: 'discard'` deberán
+ * extender el switch cuando se implementen.
+ */
+export function discardEligibleIdsForTrainer(
+  card: CardView,
+  pile: readonly CardView[],
+): readonly string[] {
+  if (card.id === 'xy1-120') {
+    return pile
+      .filter((c) => c.kind.toUpperCase().startsWith('POKEMON_'))
+      .map((c) => c.id);
+  }
+  return [];
 }
 
 /**
@@ -923,7 +1107,6 @@ const PLAYER_POKEMON_SLOTS: readonly SlotId[] = [
   'player-bench-4',
 ];
 
-const TARGETED_TRAINER_IDS = new Set(['xy1-115', 'xy1-116', 'xy1-128']);
 
 export const PLAYED_TRAINER_VISIBLE_MS = 3000;
 

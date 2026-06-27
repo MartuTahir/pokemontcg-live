@@ -285,6 +285,7 @@
           data-testid="match-board-player-discard"
           [topCard]="visiblePlayerDiscardTop()"
           [count]="visiblePlayerDiscardCount()"
+          [targetState]="playerDiscardPileTargetState()"
           ariaLabel="Tu descarte"
           (pressed)="onPlayerDiscardPressed()"
         />
@@ -433,19 +434,13 @@
     (closed)="closePreview()"
   />
 
-  <app-target-selection-modal
-    [open]="targetModalOpen()"
-    [cardName]="targetModalCardName()"
-    [targets]="targetModalTargets()"
-    (targetSelected)="onTargetSelected($event)"
-    (cancelled)="onTargetModalCancelled()"
-  />
-
   <app-discard-preview
     [open]="discardPreviewOpen()"
     [pile]="activeDiscardPile()"
     [ownerLabel]="activeDiscardOwnerLabel()"
+    [eligibleIds]="discardEligibleIds()"
     (closed)="onDiscardPreviewClosed()"
+    (cardSelected)="onDiscardCardSelected($event)"
   />
 
   <!-- MB-11 (#308): pantalla de fin de partida. Se auto-activa cuando el facade

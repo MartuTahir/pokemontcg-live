@@ -99,6 +99,8 @@ export interface AttachEnergyAction extends BasePlayerAction<'ATTACH_ENERGY'> {
 export interface PlayTrainerAction extends BasePlayerAction<'PLAY_TRAINER'> {
   readonly trainerCardId: string;
   readonly targets: readonly TargetRef[];
+  /** Id de la carta del descarte propio elegida por el jugador (#402: Max Revive). */
+  readonly discardTargetCardId?: string;
 }
 
 export interface UseAbilityAction extends BasePlayerAction<'USE_ABILITY'> {

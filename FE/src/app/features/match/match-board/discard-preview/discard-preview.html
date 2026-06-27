@@ -1,6 +1,7 @@
 <gba-modal [open]="open()" [label]="title()" (closed)="onClose()">
   <div
     class="discard-preview__frame"
+    [class.discard-preview__frame--selecting]="selectionMode()"
     data-testid="discard-preview-frame"
   >
     @if (orderedPile().length === 0) {
@@ -17,8 +18,11 @@
         @for (card of orderedPile(); track card.id) {
           <app-hand-card
             class="discard-preview__cell"
+            [class.discard-preview__cell--eligible]="selectionMode() && isEligible(card.id)"
+            [class.discard-preview__cell--disabled]="selectionMode() && !isEligible(card.id)"
             role="listitem"
             [card]="card"
+            (click)="onCardTapped(card)"
           />
         }
       </div>

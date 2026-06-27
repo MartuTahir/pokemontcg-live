@@ -22,10 +22,12 @@ import type { CardView, PokemonSlotView } from './board.models';
 import {
   MatchBoard,
   PLAYED_TRAINER_VISIBLE_MS,
+  boardTargetSlotsForTrainer,
   buildHandCommand,
   buildSetupCommand,
-  buildTrainerTargetOptions,
-  requiresTrainerTarget,
+  discardEligibleIdsForTrainer,
+  slotIdToBoardTargetRef,
+  trainerTargetMode,
   validEvolutionSlots,
   validSlotsForCard,
 } from './match-board';
@@ -610,7 +612,7 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     expect(el('discard-pile-top')).toBeNull();
   }));
 
-  it('abre el modal de target para un Entrenador que requiere selección', () => {
+  it('#402 — drop en player-tool con un Trainer board-mode entra a modo selección (sin despachar)', () => {
     const card = makeCard({ id: 'xy1-128', name: 'Super Potion', kind: 'ENTRENADOR_OBJETO' });
     facade.myActivePokemon$.next(makePokemonSlot({ energyCount: 1 }));
     fixture.detectChanges();
@@ -619,21 +621,17 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     fixture.detectChanges();
 
     expect(actions.dispatch).not.toHaveBeenCalled();
-    expect(fixture.componentInstance.targetModalOpen()).toBeTrue();
-    expect(fixture.componentInstance.targetModalCardName()).toBe('Super Potion');
-    expect(fixture.componentInstance.targetModalTargets().length).toBe(6);
+    // El highlight de slot válido lo conduce normalizedValidTargets — el active
+    // queda como target válido porque tiene energía.
+    expect(fixture.componentInstance['validTargetSet']().has('player-active')).toBeTrue();
   });
 
-  it('confirmar target envía PLAY_TRAINER con el TargetRef seleccionado', () => {
+  it('#402 — drop directo en un slot válido despacha PLAY_TRAINER sin pasar por modo selección', () => {
     const card = makeCard({ id: 'xy1-128', name: 'Super Potion', kind: 'ENTRENADOR_OBJETO' });
     facade.myActivePokemon$.next(makePokemonSlot({ energyCount: 1 }));
     fixture.detectChanges();
 
-    fixture.componentInstance['onHandDrop']({ card, slot: 'player-tool' });
-    fixture.componentInstance.onTargetSelected({
-      ownerSlot: 1,
-      position: { slot: 'ACTIVE', benchIndex: 0 },
-    });
+    fixture.componentInstance['onHandDrop']({ card, slot: 'player-active' });
 
     expect(actions.dispatch).toHaveBeenCalledTimes(1);
     const command = actions.dispatch.calls.mostRecent().args[0] as PlayerActionCommand;
@@ -643,19 +641,76 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
       trainerCardId: 'xy1-128',
       targets: [{ ownerSlot: 1, position: { slot: 'ACTIVE', benchIndex: 0 } }],
     });
-    expect(fixture.componentInstance.targetModalOpen()).toBeFalse();
   });
 
-  it('cancelar el modal no despacha acción', () => {
-    const card = makeCard({ id: 'xy1-115', name: 'Cassius', kind: 'ENTRENADOR_PARTIDARIO' });
-    facade.myActivePokemon$.next(makePokemonSlot());
+  it('#402 — click en slot válido durante modo selección dispara PLAY_TRAINER y limpia el pending', () => {
+    const card = makeCard({ id: 'xy1-128', name: 'Super Potion', kind: 'ENTRENADOR_OBJETO' });
+    facade.myActivePokemon$.next(makePokemonSlot({ energyCount: 1 }));
+    setHand([card]);
     fixture.detectChanges();
 
     fixture.componentInstance['onHandDrop']({ card, slot: 'player-tool' });
-    fixture.componentInstance.onTargetModalCancelled();
+    fixture.detectChanges();
+
+    fixture.componentInstance['onSlotTapped']('player-active', new Event('click'));
+
+    expect(actions.dispatch).toHaveBeenCalledTimes(1);
+    const command = actions.dispatch.calls.mostRecent().args[0] as PlayerActionCommand;
+    expect(command).toBeInstanceOf(PlayTrainerCommand);
+    expect(command.action.type === 'PLAY_TRAINER' && command.action.targets[0]).toEqual({
+      ownerSlot: 1,
+      position: { slot: 'ACTIVE', benchIndex: 0 },
+    });
+  });
+
+  it('#402 — ESC cancela el modo selección y devuelve la carta a la mano', () => {
+    const card = makeCard({ id: 'xy1-115', name: 'Cassius', kind: 'ENTRENADOR_PARTIDARIO' });
+    facade.myActivePokemon$.next(makePokemonSlot());
+    setHand([card]);
+    fixture.detectChanges();
+
+    fixture.componentInstance['onHandDrop']({ card, slot: 'player-tool' });
+    fixture.detectChanges();
+    expect(fixture.componentInstance['validTargetSet']().has('player-active')).toBeTrue();
+
+    fixture.componentInstance['onTargetSelectionEscape'](
+      new KeyboardEvent('keydown', { key: 'Escape' }),
+    );
+    fixture.detectChanges();
 
     expect(actions.dispatch).not.toHaveBeenCalled();
-    expect(fixture.componentInstance.targetModalOpen()).toBeFalse();
+    expect(fixture.componentInstance['validTargetSet']().has('player-active')).toBeFalse();
+    expect(handCardEls().length).toBe(1);
+  });
+
+  it('#402 — Trainer discard-mode (Max Revive) abre el preview con eligibleIds y despacha al elegir', () => {
+    const trainer = makeCard({ id: 'xy1-120', name: 'Max Revive', kind: 'ENTRENADOR_OBJETO' });
+    const pokemonInDiscard = makeCard({ id: 'xy1-1', name: 'Bulbasaur', kind: 'POKEMON_BASICO' });
+    const trainerInDiscard = makeCard({ id: 'xy1-99', name: 'Other', kind: 'ENTRENADOR_OBJETO' });
+    facade.myDiscardPile$.next([trainerInDiscard, pokemonInDiscard]);
+    setHand([trainer]);
+    fixture.detectChanges();
+
+    fixture.componentInstance['onHandDrop']({ card: trainer, slot: 'player-tool' });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance['discardPreviewOpen']()).toBeTrue();
+    expect(fixture.componentInstance['discardEligibleIds']()).toEqual(['xy1-1']);
+    expect(fixture.componentInstance['playerDiscardPileTargetState']()).toBe('valid');
+
+    fixture.componentInstance['onDiscardCardSelected'](pokemonInDiscard);
+
+    expect(actions.dispatch).toHaveBeenCalledTimes(1);
+    const command = actions.dispatch.calls.mostRecent().args[0] as PlayerActionCommand;
+    expect(command).toBeInstanceOf(PlayTrainerCommand);
+    expect(command.action).toEqual({
+      type: 'PLAY_TRAINER',
+      trainerCardId: 'xy1-120',
+      targets: [],
+      discardTargetCardId: 'xy1-1',
+    });
+    expect(fixture.componentInstance['discardPreviewOpen']()).toBeFalse();
+    expect(fixture.componentInstance['playerDiscardPileTargetState']()).toBeNull();
   });
 
   it('no despacha si la combinación carta-slot no mapea a un command', () => {
@@ -1075,57 +1130,100 @@ describe('buildHandCommand', () => {
   });
 });
 
-describe('trainer target helpers', () => {
+describe('trainer target helpers (#402)', () => {
   const baseCard = (overrides: Partial<CardView>): CardView => makeCard(overrides);
-
-  it('marca Herramientas y Entrenadores XY1 con target como requiresTarget', () => {
-    expect(requiresTrainerTarget(baseCard({ id: 'xy1-119', kind: 'ENTRENADOR_HERRAMIENTA' })))
-      .toBeTrue();
-    expect(requiresTrainerTarget(baseCard({ id: 'xy1-115', kind: 'ENTRENADOR_PARTIDARIO' })))
-      .toBeTrue();
-    expect(requiresTrainerTarget(baseCard({ id: 'xy1-127', kind: 'ENTRENADOR_PARTIDARIO' })))
-      .toBeFalse();
+  const baseState = () => ({
+    myActive: null,
+    myBench: [] as readonly (PokemonSlotView | null)[],
+    opponentActive: null,
+    opponentBench: [] as readonly (PokemonSlotView | null)[],
   });
 
-  it('arma targets propios con ownerSlot real y deshabilita slots vacíos', () => {
-    const options = buildTrainerTargetOptions({
-      card: baseCard({ id: 'xy1-115', kind: 'ENTRENADOR_PARTIDARIO' }),
-      youSlot: 2,
-      myActive: makePokemonSlot({ card: makeCard({ name: 'Pikachu' }) }),
-      myBench: [null],
-    });
-
-    expect(options[0]).toEqual(jasmine.objectContaining({
-      label: 'Tu activo - Pikachu',
-      valid: true,
-      ref: { ownerSlot: 2, position: { slot: 'ACTIVE', benchIndex: 0 } },
-    }));
-    expect(options[1].valid).toBeFalse();
-    expect(options[1].invalidReason).toContain('No hay Pokemon');
+  it('trainerTargetMode lee el catálogo y devuelve null para cartas sin clasificar', () => {
+    expect(trainerTargetMode(baseCard({ id: 'xy1-128' }))).toBe('board');
+    expect(trainerTargetMode(baseCard({ id: 'xy1-120' }))).toBe('discard');
+    expect(trainerTargetMode(baseCard({ id: 'xy1-122' }))).toBe('none');
+    expect(trainerTargetMode(baseCard({ id: 'no-existe' }))).toBeNull();
   });
 
-  it('deshabilita Super Potion si el Pokémon no tiene Energía unida', () => {
-    const options = buildTrainerTargetOptions({
-      card: baseCard({ id: 'xy1-128', kind: 'ENTRENADOR_OBJETO' }),
-      youSlot: 1,
-      myActive: makePokemonSlot({ energyCount: 0 }),
-      myBench: [],
-    });
+  it('boardTargetSlotsForTrainer lista slots propios elegibles para Super Potion', () => {
+    const slots = boardTargetSlotsForTrainer(
+      baseCard({ id: 'xy1-128', kind: 'ENTRENADOR_OBJETO' }),
+      {
+        ...baseState(),
+        myActive: makePokemonSlot({ energyCount: 1 }),
+        myBench: [null, makePokemonSlot({ energyCount: 2 })],
+      },
+    );
 
-    expect(options[0].valid).toBeFalse();
-    expect(options[0].invalidReason).toBe('Ese Pokemon no tiene Energia unida.');
+    expect(slots).toContain('player-active');
+    expect(slots).toContain('player-bench-1');
+    expect(slots).not.toContain('player-bench-0');
   });
 
-  it('deshabilita Herramientas si el Pokémon ya tiene Herramienta', () => {
-    const options = buildTrainerTargetOptions({
-      card: baseCard({ id: 'xy1-121', kind: 'ENTRENADOR_HERRAMIENTA' }),
-      youSlot: 1,
-      myActive: makePokemonSlot({ attachedTool: makeCard({ id: 'tool-old' }) }),
-      myBench: [],
-    });
+  it('boardTargetSlotsForTrainer mira el lado rival cuando side="opponent" (Team Flare Grunt)', () => {
+    const slots = boardTargetSlotsForTrainer(
+      baseCard({ id: 'xy1-129', kind: 'ENTRENADOR_PARTIDARIO' }),
+      {
+        ...baseState(),
+        opponentActive: makePokemonSlot({ energyCount: 2 }),
+        opponentBench: [makePokemonSlot({ energyCount: 0 })],
+      },
+    );
 
-    expect(options[0].valid).toBeFalse();
-    expect(options[0].invalidReason).toBe('Ese Pokemon ya tiene una Herramienta.');
+    expect(slots).toContain('opponent-active');
+    expect(slots).not.toContain('opponent-bench-0');
+    expect(slots).not.toContain('player-active');
+  });
+
+  it('boardTargetSlotsForTrainer filtra Herramientas según attachedTool', () => {
+    const slots = boardTargetSlotsForTrainer(
+      baseCard({ id: 'xy1-121', kind: 'ENTRENADOR_HERRAMIENTA' }),
+      {
+        ...baseState(),
+        myActive: makePokemonSlot({ attachedTool: makeCard({ id: 'tool-x' }) }),
+        myBench: [makePokemonSlot({ attachedTool: null })],
+      },
+    );
+
+    expect(slots).not.toContain('player-active');
+    expect(slots).toContain('player-bench-0');
+  });
+
+  it('slotIdToBoardTargetRef mapea slots a TargetRef con ownerSlot correcto', () => {
+    expect(slotIdToBoardTargetRef('player-active', 2)).toEqual({
+      ownerSlot: 2,
+      position: { slot: 'ACTIVE', benchIndex: 0 },
+    });
+    expect(slotIdToBoardTargetRef('opponent-bench-3', 1)).toEqual({
+      ownerSlot: 2,
+      position: { slot: 'BENCH', benchIndex: 3 },
+    });
+    expect(slotIdToBoardTargetRef('shared-stadium', 1)).toBeNull();
+    expect(slotIdToBoardTargetRef('player-tool', 1)).toBeNull();
+  });
+
+  it('discardEligibleIdsForTrainer (Max Revive): solo Pokémon de la pila', () => {
+    const eligible = discardEligibleIdsForTrainer(
+      baseCard({ id: 'xy1-120', kind: 'ENTRENADOR_OBJETO' }),
+      [
+        makeCard({ id: 'pok-1', kind: 'POKEMON_BASICO' }),
+        makeCard({ id: 'energy', kind: 'ENERGIA_BASICA' }),
+        makeCard({ id: 'trainer', kind: 'ENTRENADOR_OBJETO' }),
+        makeCard({ id: 'pok-2', kind: 'POKEMON_FASE_1' }),
+      ],
+    );
+
+    expect(eligible).toEqual(['pok-1', 'pok-2']);
+  });
+
+  it('discardEligibleIdsForTrainer devuelve [] para cartas no discard-mode', () => {
+    expect(
+      discardEligibleIdsForTrainer(
+        baseCard({ id: 'xy1-128' }),
+        [makeCard({ id: 'pok-1', kind: 'POKEMON_BASICO' })],
+      ),
+    ).toEqual([]);
   });
 });
 
