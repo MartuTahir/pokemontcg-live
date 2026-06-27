@@ -30,6 +30,7 @@ export const BOARD_EMPTY_FIXTURE: MatchState = {
     prizes: { taken: 0, remaining: 6 },
     needsActiveReplacement: false,
     needsPrizeSelection: false,
+    needsForcedSwitch: false,
     retreatedThisTurn: false,
   },
   opponent: {
@@ -41,6 +42,7 @@ export const BOARD_EMPTY_FIXTURE: MatchState = {
     prizes: { taken: 0, remaining: 6 },
     needsActiveReplacement: false,
     needsPrizeSelection: false,
+    needsForcedSwitch: false,
   },
   setupPhase: null,
   coinFlipChooserSlot: null,
@@ -48,6 +50,7 @@ export const BOARD_EMPTY_FIXTURE: MatchState = {
   mulliganBonusAvailable: null,
   yourSetupConfirmed: false,
   sharedStadium: null,
+  pendingDeckSearch: null,
   log: [],
   winner: null,
   endReason: null,

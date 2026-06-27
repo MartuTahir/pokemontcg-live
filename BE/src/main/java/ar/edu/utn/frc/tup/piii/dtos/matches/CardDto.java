@@ -28,4 +28,5 @@ public class CardDto {
     private String imageUrl;
     private String imageUrlEs;
     private List<AttackDto> attacks;
+    private List<AbilityDto> abilities;
 }

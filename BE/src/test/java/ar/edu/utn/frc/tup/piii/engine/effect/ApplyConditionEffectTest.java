@@ -52,6 +52,19 @@ class ApplyConditionEffectTest {
     }
 
     @Test
+    @DisplayName("Targets ajenos al dominio de status conditions explotan")
+    void rejectsNonStatusTarget() {
+        AttackContext ctx = context(
+                CardInPlay.builder().build(), CardInPlay.builder().build());
+        ApplyConditionEffect effect = new ApplyConditionEffect(
+                statusEffects(), Target.OWN_ACTIVE, StatusCondition.ENVENENADO);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> effect.applyPostDamage(ctx))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("OWN_ACTIVE");
+    }
+
+    @Test
     @DisplayName("applySelections y applyCancelModifiers son no-op para esta leaf")
     void otherHooks_areNoOp() {
         CardInPlay attacker = CardInPlay.builder().build();

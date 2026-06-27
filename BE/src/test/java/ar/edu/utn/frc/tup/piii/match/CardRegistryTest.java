@@ -10,6 +10,8 @@ import static org.mockito.Mockito.when;
 
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgAttackDto;
 import ar.edu.utn.frc.tup.piii.clients.tcgdex.dto.TcgDexAttackDto;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Ability;
+import ar.edu.utn.frc.tup.piii.engine.model.card.AbilityType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
@@ -189,6 +191,52 @@ class CardRegistryTest {
             Card card = registry.forId("xy1-133");
 
             assertThat(card.getAttacks()).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("Ability mapping (T6 / S5/S8)")
+    class AbilityMapping {
+
+        @Test
+        void toAbilitiesRoundTrip() throws Exception {
+            // S5: serialize a classified ability → store in entity → from(entity) → ability intact.
+            String abilitiesJson = fixtureMapper.writeValueAsString(List.of(
+                    new java.util.LinkedHashMap<String, Object>() {{
+                        put("name", "Mystical Fire");
+                        put("text", "Discard a [R] Energy.");
+                        put("abilityType", "ACTIVATED");
+                    }}));
+            CardEntity entity = venusaur("xy1-26");
+            entity.setAbilitiesJson(abilitiesJson);
+            when(cardRepository.findById("xy1-26")).thenReturn(Optional.of(entity));
+
+            Card card = registry.forId("xy1-26");
+
+            assertThat(card.getAbilities()).hasSize(1);
+            Ability ability = card.getAbilities().get(0);
+            assertThat(ability.getName()).isEqualTo("Mystical Fire");
+            assertThat(ability.getText()).isEqualTo("Discard a [R] Energy.");
+            assertThat(ability.getAbilityType()).isEqualTo(AbilityType.ACTIVATED);
+        }
+
+        @Test
+        void nullAbilitiesJsonYieldsEmptyUnmodifiableList() {
+            // S8: NULL abilities_json → List.of() with no NPE.
+            CardEntity entity = CardEntity.builder()
+                    .id("xy1-133")
+                    .name("Grass Energy")
+                    .type(CardType.ENERGIA_BASICA)
+                    .abilitiesJson(null)
+                    .build();
+            when(cardRepository.findById("xy1-133")).thenReturn(Optional.of(entity));
+
+            Card card = registry.forId("xy1-133");
+
+            assertThat(card.getAbilities()).isNotNull().isEmpty();
+            assertThatThrownBy(() -> card.getAbilities().add(
+                    Ability.builder().name("x").text("y").abilityType(AbilityType.PASSIVE).build()))
+                    .isInstanceOf(UnsupportedOperationException.class);
         }
     }
 

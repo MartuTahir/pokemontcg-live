@@ -6,11 +6,15 @@ import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+import ar.edu.utn.frc.tup.piii.engine.modifier.DamageReductionModifier;
+import ar.edu.utn.frc.tup.piii.engine.modifier.ParryOnAttackModifier;
+import ar.edu.utn.frc.tup.piii.engine.modifier.PreventDamageModifier;
 
 /**
  * Step 6 of RF-01c. Computes the final damage of the attack in this order:
- * base → attacker modifiers (Muscle Band) → x2 weakness (cancelled by Shadow
- * Circle when the defender has Darkness Energy) → -20 resistance (min 0) →
+ * base → conditional attack bonus ({@code extraBaseDamage}, #466) → attacker
+ * modifiers (Muscle Band) → x2 weakness (cancelled by Shadow Circle when the
+ * defender has Darkness Energy) → -20 resistance (min 0) →
  * defender modifiers (Hard Charm, floor 0) → round down to a multiple of 10.
  * Writes the result to {@link AttackContext#setDamage(int)} and never aborts
  * the chain (effect-only attacks with no base damage flow through to step 7).
@@ -32,22 +36,52 @@ public class CalculateDamageHandler implements AttackHandler {
 
     @Override
     public void handle(AttackContext ctx) {
+        // 1. Parry
+        if (ctx.getDefender().hasModifierOfType(ParryOnAttackModifier.class)) {
+            ParryOnAttackModifier parry = ctx.getDefender().findModifier(ParryOnAttackModifier.class).get();
+            if (parry.coinFlipper().flip()) {
+                ctx.setDamage(0);
+                return;
+            }
+        }
+
+        // 2. Prevent
+        if (ctx.getDefender().hasModifierOfType(PreventDamageModifier.class)) {
+            ctx.setDamage(0);
+            return;
+        }
+
         Integer base = ctx.getAttack().getBaseDamage();
         int damage = base == null ? 0 : base;
+        // The attack's own conditional bonus (#466) is part of its damage, so it
+        // joins the base before Weakness doubles the result, matching the TCG
+        // ordering where "does more damage" effects feed the x2. It is added
+        // before the defender's damage reduction (#470) so "+X more" raises the
+        // amount the reduction then bites into.
+        damage += ctx.getExtraBaseDamage();
+
+        // 3. Reduce
+        if (ctx.getDefender().hasModifierOfType(DamageReductionModifier.class)) {
+            int amount = ctx.getDefender().findModifier(DamageReductionModifier.class).get().amount();
+            damage = Math.max(0, damage - amount);
+        }
+
         if (damage > 0) {
             damage += attackerToolBonus(ctx);
         }
-        if (defenderIsWeakToAttacker(ctx) && !weaknessCancelledByStadium(ctx)) {
+        if (defenderIsWeakToAttacker(ctx) && !weaknessCancelledByStadium(ctx)
+                && !weaknessCancelled(ctx)) {
             damage *= 2;
         }
-        if (defenderResistsAttacker(ctx)) {
+        if (defenderResistsAttacker(ctx) && !resistanceCancelled(ctx)) {
             damage = Math.max(0, damage - RESISTANCE_DAMAGE_REDUCTION);
         }
-        if (damage > 0) {
+        if (damage > 0 && !ctx.isAllDefenderEffectsCancelled()) {
             damage = Math.max(0, damage - defenderToolReduction(ctx));
         }
         ctx.setDamage((damage / DAMAGE_COUNTER_HP) * DAMAGE_COUNTER_HP);
     }
+
 
     private boolean defenderIsWeakToAttacker(AttackContext ctx) {
         ElementType attackerType = ctx.getAttacker().getCard().getElementType();
@@ -59,6 +93,18 @@ public class CalculateDamageHandler implements AttackHandler {
         ElementType attackerType = ctx.getAttacker().getCard().getElementType();
         ElementType defenderResistance = ctx.getDefender().getCard().getResistanceType();
         return defenderResistance != null && defenderResistance == attackerType;
+    }
+
+    /** Weakness is cancelled for this attack (#469) by an explicit Weakness
+     *  cancel or a blanket "any effects on the defender" cancel. */
+    private static boolean weaknessCancelled(AttackContext ctx) {
+        return ctx.isWeaknessCancelled() || ctx.isAllDefenderEffectsCancelled();
+    }
+
+    /** Resistance is cancelled for this attack (#469) by an explicit Resistance
+     *  cancel or a blanket "any effects on the defender" cancel. */
+    private static boolean resistanceCancelled(AttackContext ctx) {
+        return ctx.isResistanceCancelled() || ctx.isAllDefenderEffectsCancelled();
     }
 
     private int attackerToolBonus(AttackContext ctx) {

@@ -76,6 +76,7 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
     prizes: { taken: 2, remaining: 4 },
     needsActiveReplacement: false,
     needsPrizeSelection: false,
+    needsForcedSwitch: false,
     retreatedThisTurn: false,
   },
   opponent: {
@@ -87,6 +88,7 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
     prizes: { taken: 1, remaining: 5 },
     needsActiveReplacement: false,
     needsPrizeSelection: false,
+    needsForcedSwitch: false,
   },
   setupPhase: null,
   coinFlipChooserSlot: null,
@@ -94,6 +96,7 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
   mulliganBonusAvailable: null,
   yourSetupConfirmed: false,
   sharedStadium: inPlay(CENTRO_POKEMON),
+  pendingDeckSearch: null,
   log: [
     {
       seq: 1,

@@ -45,7 +45,7 @@ class GameStateCodecTest {
         CardRegistry cardRegistry = mock(CardRegistry.class);
         when(cardRegistry.forId(anyString()))
                 .thenAnswer(invocation -> registry.get(invocation.<String>getArgument(0)));
-        codec = new GameStateCodec(new ObjectMapper(), new GameStateSnapshotMapper(cardRegistry));
+        codec = new GameStateCodec(new ObjectMapper(), new GameStateSnapshotMapper(cardRegistry, () -> true));
     }
 
     private Card card(String id) {
@@ -134,6 +134,53 @@ class GameStateCodecTest {
             assertThat(back.getConditions())
                     .containsExactly(StatusCondition.ENVENENADO, StatusCondition.PARALIZADO);
             assertThat(back.isEnteredPlayThisTurn()).isTrue();
+        }
+
+        @Test
+        void preservesActiveModifiersBoardState() {
+            CardInPlay active = CardInPlay.builder()
+                    .card(card("xy1-1"))
+                    .build();
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.PreventDamageModifier(Player.ONE, 1));
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.DamageReductionModifier(30, Player.TWO, 2));
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.DisableAttackModifier(Player.ONE, 1));
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.DisableRetreatModifier(Player.TWO, 1));
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.DisableAbilityModifier(Player.ONE, 1));
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.ReuseLockModifier("Darkness Blade", Player.TWO, 1));
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.ParryOnAttackModifier(() -> true, Player.ONE, 1));
+
+            PlayerState board = PlayerState.builder().activePokemon(active).build();
+            GameState original = activeStateWith(board, emptyBoard());
+
+            GameState backState = codec.deserialize(codec.serialize(original));
+            CardInPlay back = backState.getPlayers().get(Player.ONE).getActivePokemon();
+
+            assertThat(back.getActiveModifiers()).hasSize(7);
+            
+            assertThat(back.getActiveModifiers().get(0)).isInstanceOf(ar.edu.utn.frc.tup.piii.engine.modifier.PreventDamageModifier.class);
+            assertThat(back.getActiveModifiers().get(0).owner()).isEqualTo(Player.ONE);
+            assertThat(back.getActiveModifiers().get(0).turnsRemaining()).isEqualTo(1);
+
+            assertThat(back.getActiveModifiers().get(1)).isInstanceOf(ar.edu.utn.frc.tup.piii.engine.modifier.DamageReductionModifier.class);
+            assertThat(((ar.edu.utn.frc.tup.piii.engine.modifier.DamageReductionModifier) back.getActiveModifiers().get(1)).amount()).isEqualTo(30);
+
+            assertThat(back.getActiveModifiers().get(5)).isInstanceOf(ar.edu.utn.frc.tup.piii.engine.modifier.ReuseLockModifier.class);
+            assertThat(((ar.edu.utn.frc.tup.piii.engine.modifier.ReuseLockModifier) back.getActiveModifiers().get(5)).attackName()).isEqualTo("Darkness Blade");
+
+            assertThat(back.getActiveModifiers().get(6)).isInstanceOf(ar.edu.utn.frc.tup.piii.engine.modifier.ParryOnAttackModifier.class);
+            assertThat(((ar.edu.utn.frc.tup.piii.engine.modifier.ParryOnAttackModifier) back.getActiveModifiers().get(6)).coinFlipper()).isNotNull();
+        }
+
+        @Test
+        void deserializesLegacySnapshotWithoutActiveModifiers() {
+            String json = "{\"cardId\":\"xy1-1\",\"damageCounters\":2,\"attachedEnergyIds\":[],\"attachedToolId\":null,\"conditions\":[],\"enteredPlayThisTurn\":false}";
+            ObjectMapper mapper = new ObjectMapper();
+            try {
+                CardInPlaySnapshot snapshot = mapper.readValue(json, CardInPlaySnapshot.class);
+                assertThat(snapshot.getActiveModifiers()).isNotNull().isEmpty();
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
         }
 
         @Test

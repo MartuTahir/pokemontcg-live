@@ -44,5 +44,9 @@ public record MatchEventMessage(
         /** Why the match ended (#452: MATCH_FINISHED event). VictoryReason enum name. */
         String endReason,
         /** Round number for SUDDEN_DEATH_ROUND_START event. */
-        Integer roundNumber) {
+        Integer roundNumber,
+        /** Name of the healed Pokémon (#460: HEALED event). */
+        String healedCardName,
+        /** HP restored to the healed Pokémon (#460: HEALED event). Always multiple of 10. */
+        Integer healed) {
 }
