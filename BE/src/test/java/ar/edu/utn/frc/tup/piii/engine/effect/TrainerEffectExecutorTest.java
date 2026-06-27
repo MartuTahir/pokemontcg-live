@@ -8,6 +8,10 @@ import ar.edu.utn.frc.tup.piii.engine.effect.trainer.FairyGardenEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.MuscleBandEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.ProfessorSycamoreEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.SuperPotionEffect;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.event.PlayCardEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
@@ -37,6 +41,7 @@ import org.junit.jupiter.api.Test;
 class TrainerEffectExecutorTest {
 
     private TrainerEffectExecutor executor;
+    private RecordingEventPublisher publisher;
 
     @BeforeEach
     void setUp() {
@@ -45,7 +50,8 @@ class TrainerEffectExecutorTest {
                 new SuperPotionEffect(),
                 new MuscleBandEffect(),
                 new FairyGardenEffect()));
-        executor = new TrainerEffectExecutor(registry);
+        publisher = new RecordingEventPublisher();
+        executor = new TrainerEffectExecutor(registry, publisher);
     }
 
     @Test
@@ -201,7 +207,8 @@ class TrainerEffectExecutorTest {
     void execute_forwardsEffectContextToStrategy() {
         ContextRecordingStrategy recording = new ContextRecordingStrategy();
         TrainerEffectExecutor recordingExecutor =
-                new TrainerEffectExecutor(new DefaultTrainerEffectRegistry(List.of(recording)));
+                new TrainerEffectExecutor(new DefaultTrainerEffectRegistry(List.of(recording)),
+                        new RecordingEventPublisher());
         GameState state = gameWith(activePlayer(), activePlayer());
         EffectContext context = EffectContext.of(TargetRef.bench(Player.ONE, 0));
 
@@ -217,7 +224,8 @@ class TrainerEffectExecutorTest {
     void execute_withoutContext_usesNone() {
         ContextRecordingStrategy recording = new ContextRecordingStrategy();
         TrainerEffectExecutor recordingExecutor =
-                new TrainerEffectExecutor(new DefaultTrainerEffectRegistry(List.of(recording)));
+                new TrainerEffectExecutor(new DefaultTrainerEffectRegistry(List.of(recording)),
+                        new RecordingEventPublisher());
         GameState state = gameWith(activePlayer(), activePlayer());
 
         recordingExecutor.execute(state, trainer("xy1-999", CardType.ENTRENADOR_OBJETO));
@@ -310,6 +318,43 @@ class TrainerEffectExecutorTest {
         assertThat(current.getActivePokemon().getAttachedTool()).isSameAs(muscleBand);
     }
 
+    @Test
+    @DisplayName("#402 — publica PLAY_CARD con el id de la carta tras jugarla y el nombre del Pokémon objetivo")
+    void execute_publishesPlayCardEvent() {
+        PlayerState current = activePlayer();
+        current.setActivePokemon(CardInPlay.builder()
+                .card(Card.builder().id("xy1-1").name("Charmander").build())
+                .build());
+        current.getActivePokemon().setDamageCounters(8);
+        current.getActivePokemon().setAttachedEnergies(new ArrayList<>(List.of(energy("xy1-90"))));
+        GameState state = gameWith(current, activePlayer());
+
+        executor.execute(state, trainer("xy1-128", CardType.ENTRENADOR_OBJETO),
+                EffectContext.of(TargetRef.active(Player.ONE)));
+
+        PlayCardEvent event = (PlayCardEvent) publisher.events.stream()
+                .filter(PlayCardEvent.class::isInstance).findFirst().orElseThrow();
+        assertThat(event.actor()).isEqualTo(Player.ONE);
+        assertThat(event.cardId()).isEqualTo("xy1-128");
+        assertThat(event.targetCardName()).isEqualTo("Charmander");
+    }
+
+    @Test
+    @DisplayName("#402 — la narración del PLAY_CARD para cartas sin target deja `targetCardName` en null")
+    void execute_targetlessCard_publishesEventWithoutTargetName() {
+        PlayerState current = activePlayer();
+        current.setHand(new ArrayList<>(List.of(card("xy1-10"), card("xy1-11"))));
+        current.setDeckPile(new ArrayDeque<>(deck(8)));
+        GameState state = gameWith(current, activePlayer());
+
+        executor.execute(state, trainer("xy1-122", CardType.ENTRENADOR_PARTIDARIO));
+
+        PlayCardEvent event = (PlayCardEvent) publisher.events.stream()
+                .filter(PlayCardEvent.class::isInstance).findFirst().orElseThrow();
+        assertThat(event.cardId()).isEqualTo("xy1-122");
+        assertThat(event.targetCardName()).isNull();
+    }
+
     // ----- helpers -----
 
     /** Trainer strategy double that captures the context the executor hands it (#101). */
@@ -324,6 +369,21 @@ class TrainerEffectExecutorTest {
         @Override
         public void apply(GameState state, EffectContext context) {
             this.received = context;
+        }
+    }
+
+    /** Test double that captures every event published by the executor (#402). */
+    private static final class RecordingEventPublisher implements MatchEventPublisher {
+        final List<MatchEvent> events = new ArrayList<>();
+
+        @Override
+        public void register(MatchEventListener listener) {
+            // not used by these tests
+        }
+
+        @Override
+        public void publish(MatchEvent event) {
+            events.add(event);
         }
     }
 

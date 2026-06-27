@@ -56,6 +56,7 @@ import { MatchPlayerProfile } from './player-profile/player-profile';
 import { HandCard } from './player-hand/hand-card/hand-card';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
 import { PrizesZone } from './prizes-zone/prizes-zone';
+import { renderTrainerToast } from './trainer-effect-catalog';
 import { MatchChatService } from './match-chat.service';
 import {
   activeSlotId,
@@ -200,6 +201,16 @@ export class MatchBoard {
         if (rejection.actionType === 'PLAY_TRAINER') {
           this.rollbackPlayedTrainerVisual();
         }
+      });
+
+    // #402 — narración de Trainers jugados: el BE manda PLAY_CARD con el id de
+    // la carta y el nombre del Pokémon objetivo (o null para 'none'). Buscamos
+    // la línea en el catálogo y la pintamos como toast info.
+    this.facade.playCardEvent$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => {
+        const text = renderTrainerToast(event.cardId, event.targetCardName);
+        if (text !== null) this.toasts.show(text, 'info');
       });
 
     effect((onCleanup) => {

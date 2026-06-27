@@ -22,5 +22,8 @@ public enum MatchEventType {
     CONDITION_APPLIED,
     KNOCKOUT,
     PRIZE_TAKEN,
+    /** A Trainer/Item/Stadium/Tool card was played (#402). Carries the played card id
+     *  and, when the effect targeted a Pokémon or a discard card, its name. */
+    PLAY_CARD,
     MATCH_FINISHED
 }

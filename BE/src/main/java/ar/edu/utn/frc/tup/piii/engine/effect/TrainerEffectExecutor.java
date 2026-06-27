@@ -2,6 +2,8 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.event.PlayCardEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
@@ -35,9 +37,11 @@ import java.util.Optional;
 public class TrainerEffectExecutor {
 
     private final TrainerEffectRegistry registry;
+    private final MatchEventPublisher eventPublisher;
 
-    public TrainerEffectExecutor(TrainerEffectRegistry registry) {
+    public TrainerEffectExecutor(TrainerEffectRegistry registry, MatchEventPublisher eventPublisher) {
         this.registry = registry;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -80,9 +84,28 @@ public class TrainerEffectExecutor {
         // el efecto y otra por recordPlay). Removerla acá deja a recordPlay sólo el
         // destino. Mismo criterio de hand-removal que placeBasic()/attachEnergy().
         state.getPlayers().get(state.getCurrentPlayer()).getHand().remove(trainerCard);
+        // Capturamos el nombre del target ANTES de aplicar el efecto (#402): algunos
+        // efectos mueven o descartan el Pokémon (Cassius), así que después de apply
+        // la referencia ya no existe en la pizarra.
+        String targetName = resolveTargetName(state, context);
         strategy.get().apply(state, context);
         recordPlay(state, trainerCard, context);
+        eventPublisher.publish(new PlayCardEvent(state.getCurrentPlayer(), trainerCard.getId(), targetName));
         return ValidationResult.ok();
+    }
+
+    /**
+     * Resolves the human-readable name of the card the player targeted, for the
+     * {@link PlayCardEvent} narration (#402). Tries the board first (Super Potion,
+     * Muscle Band, ...) and falls back to the discard pile (Max Revive). Returns
+     * {@code null} for effects that target nothing.
+     */
+    private static String resolveTargetName(GameState state, EffectContext context) {
+        return context.resolvePrimary(state)
+                .map(CardInPlay::getCard)
+                .map(Card::getName)
+                .or(() -> context.resolveDiscardTarget(state).map(Card::getName))
+                .orElse(null);
     }
 
     /**
