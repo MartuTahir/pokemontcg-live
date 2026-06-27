@@ -110,23 +110,19 @@ const signObjects = (): ObjectInteractableSpec[] =>
 /** Dialogs for Pewter doors that block entry — dissuade without hinting at missing features. */
 const DOOR_DIALOGS: Record<string, DialogPayload> = {
   museo_door: {
-    speaker: 'Puerta',
-    lines: [
-      'El museo del Prof. Hernán. Un santuario de los patrones de diseño que ningún parcial pudo doblegar.',
-    ],
+    speaker: '',
+    lines: ['El museo del Prof. Hernán. Adentro duermen los patrones de diseño que cambiaron el curso de los parciales.'],
   },
-  casa1_door: {
-    speaker: 'Puerta',
-    lines: [
-      'Acá vive el Prof. Santoro. Está corrigiendo los parciales de MSI — mejor no interrumpirle la concentración.',
-    ],
+  santoro_house: {
+    speaker: '',
+    lines: ['Es la casa de Santoro. Debe andar con los parciales de MSI — mejor no interrumpir.'],
   },
   mart_door: {
-    speaker: 'Puerta',
-    lines: ['El dueño salió a cazar Pokémon para reponer stock. Volvé pronto.'],
+    speaker: 'Cartel',
+    lines: ['El dueño salió a cazar Pokémon. Volvé pronto.'],
   },
-  casa2_door: {
-    speaker: 'Puerta',
+  home: {
+    speaker: 'Mamá',
     lines: ['¿Volvés a casa tan pronto? ¡Tu aventura recién empieza!'],
   },
 };

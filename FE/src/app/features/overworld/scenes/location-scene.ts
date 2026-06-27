@@ -17,9 +17,9 @@ const NPC_POOL_KEY = 'npcPool';
 
 /** Bouncing ▼ indicator constants (#478). */
 const INDICATOR_CHAR = '▼';
-const INDICATOR_OFFSET_Y = 30;
-const INDICATOR_BOUNCE_PX = 7;
-const INDICATOR_DURATION_MS = 420;
+const INDICATOR_OFFSET_Y = 22;
+const INDICATOR_BOUNCE_PX = 4;
+const INDICATOR_DURATION_MS = 650;
 
 /** A Tiled object with real extent (a rectangle) rather than a point marker. */
 function isRect(obj: { width?: number; height?: number }): boolean {
@@ -641,18 +641,23 @@ export abstract class LocationScene extends Phaser.Scene {
    * disappear permanently (e.g. after a one-shot onboarding interaction).
    */
   private createBounceIndicator(x: number, y: number): Phaser.GameObjects.Text {
+    // Round to integers to avoid sub-pixel blur on the pixel-art canvas.
+    const rx = Math.round(x);
+    const ry = Math.round(y);
+
     const arrow = this.add
-      .text(x, y, INDICATOR_CHAR, {
+      .text(rx, ry, INDICATOR_CHAR, {
         fontFamily: '"Silkscreen", monospace',
-        fontSize: '8px',
-        color: '#ffcb05',
+        fontSize: '10px',
+        color: '#ffffff',
+        resolution: 2,
       })
       .setOrigin(0.5, 1)
-      .setDepth(y + 999);
+      .setDepth(ry + 999);
 
     this.tweens.add({
       targets: arrow,
-      y: y - INDICATOR_BOUNCE_PX,
+      y: ry - INDICATOR_BOUNCE_PX,
       duration: INDICATOR_DURATION_MS,
       ease: 'Sine.easeInOut',
       yoyo: true,

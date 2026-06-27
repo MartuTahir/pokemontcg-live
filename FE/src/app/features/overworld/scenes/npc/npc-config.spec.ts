@@ -122,7 +122,9 @@ describe('NPC config (FD-13 wiring)', () => {
   });
 
   it('wires each blocked door to a dissuasion dialog', () => {
-    const doors = PEWTER_NPCS.objects.filter((o) => o.object.endsWith('_door'));
+    const doors = PEWTER_NPCS.objects.filter(
+      (o) => ['museo_door', 'santoro_house', 'mart_door', 'home'].includes(o.object),
+    );
     expect(doors.length).toBe(4);
 
     const rec = fakeBridge();
