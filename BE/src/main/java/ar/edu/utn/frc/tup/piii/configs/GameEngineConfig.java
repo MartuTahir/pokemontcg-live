@@ -77,6 +77,8 @@ import ar.edu.utn.frc.tup.piii.engine.effect.Target;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.DrawUntilHandSizeEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.SwapActiveWithNamedCardInHandEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.CassiusEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.EvosodaEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.FairyGardenEffect;
