@@ -20,6 +20,9 @@ public enum MatchEventType {
     TURN_STARTED,
     ATTACK_RESOLVED,
     CONDITION_APPLIED,
+    /** An attack effect drew one or more cards from the attacker's deck into
+     *  their hand (#461). Carries who drew and how many. */
+    CARD_DRAWN,
     KNOCKOUT,
     PRIZE_TAKEN,
     /** A Trainer/Item/Stadium/Tool card was played (#402). Carries the played card id
