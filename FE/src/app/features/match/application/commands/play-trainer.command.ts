@@ -6,8 +6,8 @@ import type { PlayerActionCommand } from './player-action-command';
  * (`PlayerActionMessage.PlayTrainer`, #216).
  *
  * `discardTargetCardId` es opcional y solo lo usan las cartas que apuntan al
- * descarte propio (#402: Max Revive). El resto de las cartas dejan ese campo
- * en `undefined` y el wire lo omite.
+ * descarte propio (#402: Max Revive). `deckTargetCardIds` es opcional y solo
+ * lo usan las cartas que eligen del mazo (#445: Great Ball / Professor's Letter).
  */
 export class PlayTrainerCommand implements PlayerActionCommand {
   readonly action: PlayerActionMessage;
@@ -16,12 +16,14 @@ export class PlayTrainerCommand implements PlayerActionCommand {
     trainerCardId: string,
     targets: readonly TargetRef[],
     discardTargetCardId?: string,
+    deckTargetCardIds?: readonly string[],
   ) {
     this.action = {
       type: 'PLAY_TRAINER',
       trainerCardId,
       targets,
       ...(discardTargetCardId !== undefined ? { discardTargetCardId } : {}),
+      ...(deckTargetCardIds?.length ? { deckTargetCardIds } : {}),
     };
   }
 

@@ -28,9 +28,12 @@ import ar.edu.utn.frc.tup.piii.services.MatchChatService;
 import ar.edu.utn.frc.tup.piii.services.MatchService;
 import ar.edu.utn.frc.tup.piii.services.MatchStateNotifier;
 import ar.edu.utn.frc.tup.piii.services.MatchStateService;
+import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
 import ar.edu.utn.frc.tup.piii.services.exceptions.CannotJoinOwnMatchException;
+import ar.edu.utn.frc.tup.piii.services.exceptions.CardNotInHandException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckInvalidException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.DeckNotFoundException;
+import ar.edu.utn.frc.tup.piii.services.exceptions.InvalidTrainerCardIdException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.MatchFullException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.MatchNotFoundException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.MatchNotInProgressException;
@@ -346,6 +349,62 @@ class MatchControllerTest {
         mockMvc.perform(post("/api/v1/matches/5/surrender"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
+    }
+
+    // ---- GET /{id}/deck/eligible ----------------------------------------
+
+    @Test
+    void getEligibleDeckCards_greatBall_returns200WithList() throws Exception {
+        CardDto pikachu = CardDto.builder().id("xy1-5").name("Pikachu").type("POKEMON_BASICO").build();
+        when(matchStateService.getEligibleDeckCards(1L, USER_ID, "xy1-118"))
+                .thenReturn(List.of(pikachu));
+
+        mockMvc.perform(get("/api/v1/matches/1/deck/eligible")
+                        .param("trainerCardId", "xy1-118"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("xy1-5"))
+                .andExpect(jsonPath("$[0].name").value("Pikachu"));
+    }
+
+    @Test
+    void getEligibleDeckCards_noEligible_returns200EmptyList() throws Exception {
+        when(matchStateService.getEligibleDeckCards(1L, USER_ID, "xy1-123"))
+                .thenReturn(List.of());
+
+        mockMvc.perform(get("/api/v1/matches/1/deck/eligible")
+                        .param("trainerCardId", "xy1-123"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void getEligibleDeckCards_invalidTrainerCard_returns400() throws Exception {
+        when(matchStateService.getEligibleDeckCards(1L, USER_ID, "xy1-122"))
+                .thenThrow(new InvalidTrainerCardIdException("La carta 'xy1-122' no es de modo deck."));
+
+        mockMvc.perform(get("/api/v1/matches/1/deck/eligible")
+                        .param("trainerCardId", "xy1-122"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getEligibleDeckCards_cardNotInHand_returns403() throws Exception {
+        when(matchStateService.getEligibleDeckCards(1L, USER_ID, "xy1-118"))
+                .thenThrow(new CardNotInHandException("La carta 'xy1-118' no está en tu mano."));
+
+        mockMvc.perform(get("/api/v1/matches/1/deck/eligible")
+                        .param("trainerCardId", "xy1-118"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void getEligibleDeckCards_matchNotFound_returns404() throws Exception {
+        when(matchStateService.getEligibleDeckCards(99L, USER_ID, "xy1-118"))
+                .thenThrow(new MatchNotFoundException("Partida 99 no encontrada."));
+
+        mockMvc.perform(get("/api/v1/matches/99/deck/eligible")
+                        .param("trainerCardId", "xy1-118"))
+                .andExpect(status().isNotFound());
     }
 
     // -----------------------------------------------------------------

@@ -20,16 +20,17 @@ export const MAX_COPIES = 4;
 
 const BASIC_ENERGY = 'ENERGIA_BASICA';
 const BASIC_POKEMON = 'POKEMON_BASICO';
+const POKEMON_EX = 'POKEMON_EX';
 
 /** Total cards across all lines. */
 export function totalCards(lines: readonly DraftLine[]): number {
   return lines.reduce((sum, line) => sum + line.quantity, 0);
 }
 
-/** Total Basic Pokémon copies in the draft (RF-04: at least 1). */
+/** Total Basic Pokémon or Pokémon EX copies in the draft (RF-04: at least 1). */
 export function basicPokemonCount(lines: readonly DraftLine[]): number {
   return lines
-    .filter((line) => line.card.type === BASIC_POKEMON)
+    .filter((line) => line.card.type === BASIC_POKEMON || line.card.type === POKEMON_EX)
     .reduce((sum, line) => sum + line.quantity, 0);
 }
 
@@ -106,7 +107,7 @@ export function validateDraft(lines: readonly DraftLine[]): DeckViolation[] {
   if (basicPokemonCount(lines) === 0) {
     violations.push({
       rule: 'MIN_ONE_BASIC',
-      message: 'El mazo no tiene ningún Pokémon Básico: agregá al menos 1 para poder empezar una partida.',
+      message: 'El mazo no tiene ningún Pokémon Básico o Pokémon EX: agregá al menos 1 para poder empezar una partida.',
     });
   }
 
