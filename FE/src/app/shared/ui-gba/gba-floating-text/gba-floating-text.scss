@@ -1,0 +1,64 @@
+// #502 — Valor flotante de feedback. Cero HEX: color por tokens del DS.
+
+:host {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 9;
+}
+
+.gba-floating-text {
+  --fx: var(--ink-medium);
+
+  font-family: var(--font-mono);
+  font-size: clamp(1.4rem, 5vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--fx);
+  text-shadow:
+    0 2px 0 var(--box-bg-top),
+    0 0 8px color-mix(in srgb, var(--fx) 65%, transparent);
+  opacity: 0;
+  animation: floating-text-rise 800ms ease-out both;
+}
+
+.gba-floating-text--damage {
+  --fx: var(--color-danger);
+}
+
+.gba-floating-text--heal {
+  --fx: var(--color-success);
+}
+
+.gba-floating-text--neutral {
+  --fx: var(--ink-medium);
+}
+
+@keyframes floating-text-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(30%) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1.1);
+  }
+  35% {
+    transform: translateY(-6%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-60%) scale(1);
+  }
+}
+
+// Reduced-motion: sin desplazamiento; el número aparece estático (flash mínimo).
+@media (prefers-reduced-motion: reduce) {
+  .gba-floating-text {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

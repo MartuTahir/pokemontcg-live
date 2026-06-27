@@ -234,6 +234,27 @@
     </div>
   </section>
 
+  <section class="playground__section" aria-labelledby="ds-floating-text">
+    <h2 id="ds-floating-text" class="playground__heading">gba-floating-text</h2>
+    <p class="playground__hint">
+      #502 · feedback de valor flotante (daño/curación) que sube y se desvanece
+      sobre un slot. Se monta dentro de un contenedor <code>position: relative</code>;
+      <code>damage → --color-danger</code>, <code>heal → --color-success</code>.
+    </p>
+    <div class="playground__row">
+      <gba-button (pressed)="playFloating('damage')">Daño −40</gba-button>
+      <gba-button (pressed)="playFloating('heal')">Curación +30</gba-button>
+      <gba-button (pressed)="playFloating('neutral')">Neutral ×2</gba-button>
+      <div class="playground__floating-demo">
+        <gba-floating-text
+          [value]="floatingValue()"
+          [tone]="floatingTone()"
+          [playing]="floatingPlaying()"
+        />
+      </div>
+    </div>
+  </section>
+
   <!-- Stack global: una sola instancia escucha la cola del GbaToastService. -->
   <gba-toast />
 </main>

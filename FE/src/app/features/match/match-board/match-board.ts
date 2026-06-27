@@ -71,6 +71,10 @@ import {
   StatusEffectOverlay,
 } from './status-effect-overlay/status-effect-overlay';
 import {
+  FLOATING_TEXT_DURATION_MS,
+  GbaFloatingText,
+} from '../../../shared/ui-gba/gba-floating-text/gba-floating-text';
+import {
   activeSlotId,
   benchSlotId,
   BOARD_BENCH_INDEXES,
@@ -128,6 +132,7 @@ import {
     ActiveCardModal,
     ActivePokemonCard,
     StatusEffectOverlay,
+    GbaFloatingText,
   ],
   templateUrl: './match-board.html',
   styleUrl: './match-board.scss',
@@ -257,6 +262,13 @@ export class MatchBoard {
   } | null>(null);
   private statusEffectClearHandle: ReturnType<typeof setTimeout> | null = null;
 
+  // #502 — feedback de daño (−N) por lado: el golpe al defensor y el recoil del
+  // atacante pueden coexistir, así que cada activo tiene su propio signal/timer.
+  protected readonly playerDamage = signal<number | null>(null);
+  protected readonly opponentDamage = signal<number | null>(null);
+  private playerDamageClearHandle: ReturnType<typeof setTimeout> | null = null;
+  private opponentDamageClearHandle: ReturnType<typeof setTimeout> | null = null;
+
   protected readonly discardPreviewOpen = computed(() => this._openDiscard() !== null);
 
   /**
@@ -302,6 +314,7 @@ export class MatchBoard {
   constructor() {
     this.destroyRef.onDestroy(() => this.clearPlayedTrainerTimer());
     this.destroyRef.onDestroy(() => this.clearStatusEffectTimer());
+    this.destroyRef.onDestroy(() => this.clearDamageFeedbackTimers());
 
     this.matchState.errors$
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -321,6 +334,10 @@ export class MatchBoard {
           this.statusEffectClearHandle = null;
         }, STATUS_EFFECT_DURATION_MS[effectCue.condition] + 50);
       });
+
+    this.facade.damageFeedback$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((cue) => this.setDamageFeedback(cue.target, cue.amount));
 
     // #402 — narración de Trainers jugados: el BE manda PLAY_CARD con el id de
     // la carta y el nombre del Pokémon objetivo (o null para 'none'). Buscamos
@@ -945,6 +962,14 @@ export class MatchBoard {
     const effectCue = this.statusEffect();
     return effectCue?.target === 'opponent' ? effectCue.condition : null;
   });
+  protected readonly playerDamageText = computed(() => {
+    const amount = this.playerDamage();
+    return amount === null ? null : `−${amount}`;
+  });
+  protected readonly opponentDamageText = computed(() => {
+    const amount = this.opponentDamage();
+    return amount === null ? null : `−${amount}`;
+  });
 
   // ---------------------------------------------------------------------------
   // Side panel — tabs Registro/Chat.
@@ -1056,6 +1081,39 @@ export class MatchBoard {
     if (this.statusEffectClearHandle !== null) {
       clearTimeout(this.statusEffectClearHandle);
       this.statusEffectClearHandle = null;
+    }
+  }
+
+  /**
+   * #502 — Muestra el `−N` sobre el activo del lado dado y lo limpia tras la
+   * animación. Reinicia el timer si llega otro golpe al mismo lado (re-trigger).
+   */
+  private setDamageFeedback(side: 'player' | 'opponent', amount: number): void {
+    if (side === 'player') {
+      if (this.playerDamageClearHandle !== null) clearTimeout(this.playerDamageClearHandle);
+      this.playerDamage.set(amount);
+      this.playerDamageClearHandle = setTimeout(() => {
+        this.playerDamage.set(null);
+        this.playerDamageClearHandle = null;
+      }, FLOATING_TEXT_DURATION_MS + 50);
+    } else {
+      if (this.opponentDamageClearHandle !== null) clearTimeout(this.opponentDamageClearHandle);
+      this.opponentDamage.set(amount);
+      this.opponentDamageClearHandle = setTimeout(() => {
+        this.opponentDamage.set(null);
+        this.opponentDamageClearHandle = null;
+      }, FLOATING_TEXT_DURATION_MS + 50);
+    }
+  }
+
+  private clearDamageFeedbackTimers(): void {
+    if (this.playerDamageClearHandle !== null) {
+      clearTimeout(this.playerDamageClearHandle);
+      this.playerDamageClearHandle = null;
+    }
+    if (this.opponentDamageClearHandle !== null) {
+      clearTimeout(this.opponentDamageClearHandle);
+      this.opponentDamageClearHandle = null;
     }
   }
 

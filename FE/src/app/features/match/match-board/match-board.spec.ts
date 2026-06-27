@@ -39,7 +39,7 @@ import { MatchBoardFacadeService } from './match-board.facade';
 import { PointerCoarseDetector } from './player-hand/pointer-coarse-detector';
 import type { SlotId } from './target-slot';
 import type { TurnPhaseName } from '../domain/match-state';
-import type { StatusEffectCue } from './match-board.facade';
+import type { DamageFeedbackCue, StatusEffectCue } from './match-board.facade';
 
 /**
  * Stubs por default para `MatchBoardFacadeService` cuando un describe no quiere
@@ -89,6 +89,7 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   myRetreatedThisTurn$: of(false),
   suddenDeathRound$: new Subject<number>(),
   statusEffect$: new Subject<StatusEffectCue>(),
+  damageFeedback$: new Subject<DamageFeedbackCue>(),
   leaveMatch: jasmine.createSpy('leaveMatch'),
 };
 
@@ -169,6 +170,7 @@ class StubFacade {
   readonly myRetreatedThisTurn$ = new BehaviorSubject<boolean>(false);
   readonly suddenDeathRound$ = new Subject<number>();
   readonly statusEffect$ = new Subject<StatusEffectCue>();
+  readonly damageFeedback$ = new Subject<DamageFeedbackCue>();
   readonly leaveMatch = jasmine.createSpy('leaveMatch');
 }
 

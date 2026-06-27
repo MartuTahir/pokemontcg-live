@@ -401,6 +401,11 @@
   .match-board__target-slot--valid::after {
     animation: none;
   }
+
+  // #502 — sin shake; queda sólo el flash rojo del `::before` como cue mínimo.
+  .match-board__slot--hit {
+    animation: none;
+  }
 }
 
 .match-board__slot--pile {
@@ -431,6 +436,35 @@
   // así no desborda la celda central cuando el browser está poco alto.
   width: clamp(81px, min(13.2vw, 15.4vh), 132px);
   aspect-ratio: 5 / 7;
+}
+
+// #502 — feedback de impacto: shake corto + flash rojo cuando el activo recibe
+// daño (familia daño/recoil de #458). Usa `::before` para no pisar el `::after`
+// del highlight de target. Cero HEX: el flash se construye con --color-danger.
+.match-board__slot--hit {
+  animation: match-board-hit-shake 300ms ease-in-out;
+}
+
+.match-board__slot--hit::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 3px var(--color-danger);
+  pointer-events: none;
+  z-index: 7;
+  animation: match-board-hit-flash 300ms ease-out;
+}
+
+@keyframes match-board-hit-shake {
+  0%,
+  100% { transform: translateX(0); }
+  30% { transform: translateX(-5%); }
+  70% { transform: translateX(4%); }
+}
+
+@keyframes match-board-hit-flash {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 // Zona activa del jugador: sobreescribe las CSS vars de gba-slot-empty para

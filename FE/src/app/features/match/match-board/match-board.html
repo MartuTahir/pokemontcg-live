@@ -78,6 +78,7 @@
           [attr.data-target-state]="targetState(opponentActiveSlotId)"
           [class.match-board__target-slot--valid]="isValidTarget(opponentActiveSlotId)"
           [class.match-board__target-slot--invalid]="isInvalidTarget(opponentActiveSlotId)"
+          [class.match-board__slot--hit]="opponentDamage() !== null"
           tabindex="0"
           (cdkDropListDropped)="onBoardSlotDrop($event)"
           (click)="onSlotTapped(opponentActiveSlotId, $event)"
@@ -100,6 +101,11 @@
           <app-status-effect-overlay
             [condition]="opponentStatusEffect()"
             [playing]="opponentStatusEffect() !== null"
+          />
+          <gba-floating-text
+            [value]="opponentDamageText()"
+            tone="damage"
+            [playing]="opponentDamageText() !== null"
           />
         </div>
         <app-hp-bar
@@ -181,6 +187,7 @@
           [attr.data-target-state]="targetState(playerActiveSlotId)"
           [class.match-board__target-slot--valid]="isValidTarget(playerActiveSlotId)"
           [class.match-board__target-slot--invalid]="isInvalidTarget(playerActiveSlotId)"
+          [class.match-board__slot--hit]="playerDamage() !== null"
           tabindex="0"
           (cdkDropListDropped)="onBoardSlotDrop($event)"
           (click)="onSlotTapped(playerActiveSlotId, $event)"
@@ -203,6 +210,11 @@
           <app-status-effect-overlay
             [condition]="playerStatusEffect()"
             [playing]="playerStatusEffect() !== null"
+          />
+          <gba-floating-text
+            [value]="playerDamageText()"
+            tone="damage"
+            [playing]="playerDamageText() !== null"
           />
         </div>
         <div
