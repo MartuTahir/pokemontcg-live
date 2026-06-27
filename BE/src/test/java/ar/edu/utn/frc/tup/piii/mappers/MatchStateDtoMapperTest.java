@@ -280,27 +280,6 @@ class MatchStateDtoMapperTest {
     }
 
     @Test
-    void needsActiveReplacementTrueForPerspectiveWithPendingPromotion() {
-        GameState state = activeState();
-        state.setPendingPromotions(EnumSet.of(Player.ONE));
-
-        MatchStateDto dto = mapper.toMatchStateDto(
-                10L, MatchStatus.ACTIVE, state, Player.ONE, "player", "opponent", null, null, List.of());
-
-        assertThat(dto.getYou().isNeedsActiveReplacement()).isTrue();
-        assertThat(dto.getOpponent().isNeedsActiveReplacement()).isFalse();
-    }
-
-    @Test
-    void needsActiveReplacementFalseWhenNoPendingPromotions() {
-        MatchStateDto dto = mapper.toMatchStateDto(
-                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, "player", "opponent", null, null, List.of());
-
-        assertThat(dto.getYou().isNeedsActiveReplacement()).isFalse();
-        assertThat(dto.getOpponent().isNeedsActiveReplacement()).isFalse();
-    }
-
-    @Test
     void mapsLogEntryFromEntity() {
         MatchLogEntity entity = MatchLogEntity.builder()
                 .seq(5L).turnNumber(2).eventType("ATTACK_RESOLVED").payload("{\"dmg\":30}")

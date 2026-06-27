@@ -33,6 +33,7 @@ export class DiscardPreview {
   readonly ownerLabel = input<string>('jugador');
 
   readonly closed = output<void>();
+  readonly previewRequested = output<CardView>();
 
   protected readonly orderedPile = computed<CardView[]>(() =>
     [...this.pile()].reverse(),
@@ -54,5 +55,9 @@ export class DiscardPreview {
 
   protected onClose(): void {
     this.closed.emit();
+  }
+
+  protected onCardClick(card: CardView): void {
+    this.previewRequested.emit(card);
   }
 }

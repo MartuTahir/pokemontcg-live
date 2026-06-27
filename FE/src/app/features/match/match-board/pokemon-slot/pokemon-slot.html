@@ -1,5 +1,14 @@
 @if (slot(); as pokemon) {
-  <div class="pokemon-slot" [attr.aria-label]="ariaLabel()" data-testid="pokemon-slot-occupied">
+  <div
+    class="pokemon-slot"
+    [attr.aria-label]="ariaLabel()"
+    data-testid="pokemon-slot-occupied"
+    role="button"
+    tabindex="0"
+    (click)="onCardClick($event)"
+    (keydown.enter)="onCardClick($event)"
+    (keydown.space)="onCardClick($event)"
+  >
     @if (showImage()) {
       <img
         class="pokemon-slot__image"
