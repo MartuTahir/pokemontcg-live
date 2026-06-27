@@ -28,6 +28,8 @@ export const BOARD_EMPTY_FIXTURE: MatchState = {
     deckCount: 0,
     discardPile: [],
     prizes: { taken: 0, remaining: 6 },
+    needsActiveReplacement: false,
+    needsPrizeSelection: false,
     retreatedThisTurn: false,
   },
   opponent: {
@@ -37,6 +39,8 @@ export const BOARD_EMPTY_FIXTURE: MatchState = {
     deckCount: 0,
     discardPile: [],
     prizes: { taken: 0, remaining: 6 },
+    needsActiveReplacement: false,
+    needsPrizeSelection: false,
   },
   setupPhase: null,
   coinFlipChooserSlot: null,

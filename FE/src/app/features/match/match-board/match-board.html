@@ -11,6 +11,12 @@
   >
     <!-- Board grid 3×3 mirror espejo 180°. -->
 
+    @if (opponentNeedsReplacement()) {
+      <p class="match-board__notice" data-testid="match-board-opponent-replacing">
+        El rival fue derrotado y está eligiendo su nuevo Pokémon activo…
+      </p>
+    }
+
     <div
       class="match-board__pokeball"
       data-testid="match-board-pokeball"
@@ -147,6 +153,8 @@
           data-testid="match-board-player-prizes"
           [remaining]="playerPrizeCount()"
           ariaLabel="Tus premios"
+          [selectable]="youNeedsPrizeSelection()"
+          (prizeSelected)="onPrizeSelected($event)"
         />
       </div>
       <app-player-profile
