@@ -702,6 +702,23 @@
   // El botón NO se mueve cuando el panel está abierto — siempre en right:0 top:50%.
 }
 
+// Tablet (640–1023.98px): ajustes específicos sobre el layout de ≤1023.98px.
+// Va después de ese bloque para ganar el cascade en el rango tablet (mobile
+// ≤639.98 es disjunto, no interfiere).
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  // Estadio al extremo izquierdo del tablero (igual criterio que mobile), en
+  // vez del left calc de desktop que lo empuja hacia el centro.
+  .match-board__stadium-slot {
+    left: var(--space-2);
+  }
+
+  // La mano se solapa con los botones de acción (grid-row 2). La bajamos 30px
+  // sumándolos al translate que la sube, para despejar los botones.
+  .match-board__hand {
+    transform: translateY(calc(-38% + 30px));
+  }
+}
+
 
 
 // Mobile (<640px): layout vertical apilado COMPRIMIDO sin scroll (decisión de
