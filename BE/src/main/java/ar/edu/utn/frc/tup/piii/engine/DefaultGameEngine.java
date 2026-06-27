@@ -434,16 +434,29 @@ public class DefaultGameEngine implements GameEngine {
         PlayerState ps = state.getPlayers().get(action.actor());
         ps.getHand().remove(action.evolutionCard());
         CardInPlay target = resolveTargetSlot(ps, action.target());
-        target.setCard(action.evolutionCard());
-        target.getConditions().clear();
-        target.setEnteredPlayThisTurn(true);
+        applyEvolutionToSlot(target, action.evolutionCard(), ps);
+        return ValidationResult.ok();
+    }
+
+    /**
+     * Mutates {@code slot} in-place: swaps the card, clears status conditions,
+     * marks the slot as having entered play this turn, and fires
+     * {@link PassiveAbilityRegistry#fireOnEnterPlay} so passive hooks trigger.
+     *
+     * <p>Called from both {@link #evolve} (normal hand-evolution) and the
+     * {@code EVOLVE_FROM_DECK} branch of {@link #resolveDeckSearch} (Inkay's
+     * Upside-Down Evolution, #505).</p>
+     */
+    private void applyEvolutionToSlot(CardInPlay slot, Card evolutionCard, PlayerState ps) {
+        slot.setCard(evolutionCard);
+        slot.getConditions().clear();
+        slot.setEnteredPlayThisTurn(true);
         // Sweet Veil sweep: if the evolution card has a passive onEnterPlay hook (#506).
         PassiveContext ctx = PassiveContext.builder()
                 .attackerSide(ps)
                 .eventPublisher(eventPublisher)
                 .build();
-        passiveRegistry.fireOnEnterPlay(ctx, target);
-        return ValidationResult.ok();
+        passiveRegistry.fireOnEnterPlay(ctx, slot);
     }
 
     private ValidationResult attachEnergy(GameState state, AttachEnergyAction action) {

@@ -57,6 +57,7 @@ import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryReason;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryResult;
 import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveContext;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
@@ -546,6 +547,40 @@ class DefaultGameEngineTest {
         assertThat(((SuddenDeathRoundStartEvent) sdEvents.get(1)).roundNumber()).isEqualTo(2);
     }
 
+    // --- evolution -----------------------------------------------------------
+
+    /**
+     * Regression lock for T10: evolve() must always fire passiveRegistry.fireOnEnterPlay()
+     * on the target slot after swapping the card. This test ensures the extracted
+     * applyEvolutionToSlot() helper preserves the existing behavior.
+     */
+    @Test
+    void applyEvolutionToSlotFiresOnEnterPlayPassives() {
+        CardInPlay slot = inPlay(pokemon("inkay", 60));
+        Card evolutionCard = Card.builder().id("malamar-1").name("Malamar")
+                .type(CardType.POKEMON_FASE_1).hp(90).build();
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(Player.ONE, PlayerState.builder()
+                .activePokemon(slot)
+                .hand(new ArrayList<>(List.of(evolutionCard)))
+                .build());
+        players.put(Player.TWO, PlayerState.builder()
+                .activePokemon(inPlay(pokemon("opp", 60)))
+                .build());
+        GameState state = GameState.builder()
+                .currentPlayer(Player.ONE)
+                .players(players)
+                .build();
+        EvolveAction action = new EvolveAction(Player.ONE, evolutionCard, BoardPosition.active());
+        PassiveAbilityRegistry spyRegistry = spy(new PassiveAbilityRegistry(Map.of()));
+        DefaultGameEngine eng = engineWithPassiveRegistry(spyRegistry);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        eng.play(state, action);
+
+        verify(spyRegistry).fireOnEnterPlay(any(PassiveContext.class), eq(slot));
+    }
+
     // --- fixtures ------------------------------------------------------------
 
     private static Card pokemonWithAbility(
@@ -574,6 +609,20 @@ class DefaultGameEngineTest {
      * State with ONE to move; ONE holds one prize, TWO has a Benched Pokémon so
      * a KO of its Active leaves it owing a replacement.
      */
+    private DefaultGameEngine engineWithPassiveRegistry(PassiveAbilityRegistry registry) {
+        return new DefaultGameEngine(
+                ruleValidator,
+                mock(AttackProcessor.class),
+                trainerEffectExecutor,
+                new AbilityEffectRegistry(Map.of()),
+                turnManager,
+                victoryConditionChecker,
+                new DefaultMatchEventPublisher(),
+                boardResetter,
+                mock(ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler.class),
+                registry);
+    }
+
     private DefaultGameEngine engineWithAbilityRegistry(AbilityEffectRegistry registry) {
         return engineWithAbilityRegistry(registry, new DefaultMatchEventPublisher());
     }
