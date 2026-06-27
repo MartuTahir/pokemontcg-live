@@ -598,21 +598,9 @@ export class MatchBoard {
     return top;
   });
 
-  /**
-   * Mientras dura la pausa visual #387 (la carta jugada se muestra sobre el
-   * tablero antes de "caer" al descarte), el BE ya incrementó la pila pero
-   * visualmente el top sigue siendo la carta previa. Restamos 1 al contador
-   * para que el badge no se adelante a la animación.
-   */
-  protected readonly visiblePlayerDiscardCount = computed(() => {
-    const real = this.playerDiscardPile().length;
-    const top = this.playerDiscardTop();
-    const played = this.playedTrainerCard();
-    if (top !== null && played !== null && top.id === played.id) {
-      return Math.max(0, real - 1);
-    }
-    return real;
-  });
+  protected readonly visiblePlayerDiscardCount = computed(() =>
+    this.playerDiscardPile().length,
+  );
 
   protected onTabChange(id: string): void {
     if (id === 'registro' || id === 'chat') {

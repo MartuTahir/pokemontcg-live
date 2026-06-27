@@ -42,15 +42,7 @@ export class DiscardPreview {
     () => `Descarte de ${this.ownerLabel()} (${this.pile().length})`,
   );
 
-  /**
-   * Cantidad de columnas para que TODAS las cartas entren en pantalla sin
-   * scroll, achicándose proporcionalmente a medida que la pila crece.
-   * `ceil(sqrt(n))` da una grilla cuadrada-ish: 1→1, 4→2, 9→3, 16→4, 25→5,
-   * 36→6, 49→7, 60→8. El frame impone alto máximo y `1fr` reparte el ancho.
-   */
-  protected readonly gridColumns = computed<number>(() =>
-    Math.max(1, Math.ceil(Math.sqrt(this.pile().length))),
-  );
+  protected readonly gridColumns = 4;
 
   protected onClose(): void {
     this.closed.emit();
