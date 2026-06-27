@@ -14,6 +14,8 @@ import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Ability;
+import ar.edu.utn.frc.tup.piii.engine.model.card.AbilityType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 
@@ -105,10 +107,30 @@ public class DefaultRuleValidator implements RuleValidator {
     }
 
     private ValidationResult validateAbility(GameState state, UseAbilityAction action) {
-        ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState ps = ValidatorSupport.playerStateOf(state, action.actor());
+        ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState ps =
+                ValidatorSupport.playerStateOf(state, action.actor());
+        if (ps == null) {
+            return ValidationResult.invalid("No board found for ability actor.");
+        }
         CardInPlay card = ValidatorSupport.resolveTarget(ps, action.source());
-        if (card != null && card.hasModifierOfType(ar.edu.utn.frc.tup.piii.engine.modifier.DisableAbilityModifier.class)) {
+        if (card == null) {
+            return ValidationResult.invalid("No Pokemon found at ability source.");
+        }
+        if (card.hasModifierOfType(ar.edu.utn.frc.tup.piii.engine.modifier.DisableAbilityModifier.class)) {
             return ValidationResult.invalid("Ability disabled this turn.");
+        }
+        Ability ability = card.getCard().getAbilities().stream()
+                .filter(a -> a.getName().equals(action.abilityId()))
+                .findFirst()
+                .orElse(null);
+        if (ability == null) {
+            return ValidationResult.invalid("Ability " + action.abilityId() + " does not exist on this Pokemon.");
+        }
+        if (ability.getAbilityType() != AbilityType.ACTIVATED) {
+            return ValidationResult.invalid("Only activated abilities can be used.");
+        }
+        if (card.getAbilitiesUsedThisTurn().contains(action.abilityId())) {
+            return ValidationResult.invalid("Ability already used this turn.");
         }
         return ValidationResult.ok();
     }

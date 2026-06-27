@@ -15,6 +15,8 @@ import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Ability;
+import ar.edu.utn.frc.tup.piii.engine.model.card.AbilityType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
@@ -891,49 +893,121 @@ class DefaultRuleValidatorTest {
     }
 
     @Nested
-    @DisplayName("usar Habilidad (#59: solo se exige fase MAIN)")
+    @DisplayName("usar Habilidad (#504: activated abilities)")
     class UseAbility {
 
         @Test
-        @DisplayName("USE_ABILITY en fase MAIN → válida (reglas por habilidad fuera de #59)")
-        void useAbilityInMain_isValid() {
-            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
+        @DisplayName("USE_ABILITY en fase MAIN con ability ACTIVATED -> valida")
+        void useAbilityInMainWithActivatedAbility_isValid() {
+            CardInPlay active = inPlayWithAbility("Mystical Fire", AbilityType.ACTIVATED);
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, active);
 
             ValidationResult result = validator.validate(state,
-                    new UseAbilityAction(Player.ONE, BoardPosition.active(), "intimidate"));
+                    new UseAbilityAction(Player.ONE, BoardPosition.active(), "Mystical Fire"));
 
             assertThat(result.valid()).isTrue();
         }
 
         @Test
-        @DisplayName("USE_ABILITY fuera de MAIN → inválida (capa de fase)")
+        @DisplayName("USE_ABILITY fuera de MAIN -> invalida (capa de fase)")
         void useAbilityOutsideMain_isInvalid() {
-            GameState state = game(TurnPhase.ATTACK, Player.ONE, Player.ONE, 3);
+            CardInPlay active = inPlayWithAbility("Mystical Fire", AbilityType.ACTIVATED);
+            GameState state = gameWithActive(TurnPhase.ATTACK, Player.ONE, Player.ONE, 3, active);
 
             ValidationResult result = validator.validate(state,
-                    new UseAbilityAction(Player.ONE, BoardPosition.active(), "intimidate"));
+                    new UseAbilityAction(Player.ONE, BoardPosition.active(), "Mystical Fire"));
 
             assertThat(result.valid()).isFalse();
         }
 
         @Test
+        @DisplayName("source sin Pokemon rechaza USE_ABILITY")
+        void sourceWithoutPokemon_isInvalid() {
+            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state,
+                    new UseAbilityAction(Player.ONE, BoardPosition.active(), "Mystical Fire"));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("No Pokemon");
+        }
+
+        @Test
+        @DisplayName("ability inexistente en la carta rechaza USE_ABILITY")
+        void missingAbility_isInvalid() {
+            CardInPlay active = inPlayWithAbility("Mystical Fire", AbilityType.ACTIVATED);
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, active);
+
+            ValidationResult result = validator.validate(state,
+                    new UseAbilityAction(Player.ONE, BoardPosition.active(), "Stance Change"));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("does not exist");
+        }
+
+        @Test
+        @DisplayName("ability PASSIVE rechaza USE_ABILITY")
+        void passiveAbility_isInvalid() {
+            CardInPlay active = inPlayWithAbility("Sweet Veil", AbilityType.PASSIVE);
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, active);
+
+            ValidationResult result = validator.validate(state,
+                    new UseAbilityAction(Player.ONE, BoardPosition.active(), "Sweet Veil"));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("activated");
+        }
+
+        @Test
+        @DisplayName("ability ya usada en el turno rechaza USE_ABILITY")
+        void abilityAlreadyUsedThisTurn_isInvalid() {
+            CardInPlay active = inPlayWithAbility("Mystical Fire", AbilityType.ACTIVATED);
+            active.getAbilitiesUsedThisTurn().add("Mystical Fire");
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, active);
+
+            ValidationResult result = validator.validate(state,
+                    new UseAbilityAction(Player.ONE, BoardPosition.active(), "Mystical Fire"));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("already used");
+        }
+
+        @Test
         @DisplayName("DisableAbilityModifier en el target impide usar habilidad")
         void targetHasDisableAbilityModifier_isInvalid() {
-            CardInPlay active = healthyActive();
+            CardInPlay active = inPlayWithAbility("Mystical Fire", AbilityType.ACTIVATED);
             active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.DisableAbilityModifier(Player.ONE, 1));
             GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, active);
 
             ValidationResult result = validator.validate(state,
-                    new UseAbilityAction(Player.ONE, BoardPosition.active(), "intimidate"));
+                    new UseAbilityAction(Player.ONE, BoardPosition.active(), "Mystical Fire"));
 
             assertThat(result.valid()).isFalse();
             assertThat(result.errorMessage()).contains("disabled");
         }
     }
-
     // ====================================================================
     // helpers
     // ====================================================================
+
+    private static CardInPlay inPlayWithAbility(String abilityName, AbilityType abilityType) {
+        Card card = Card.builder()
+                .id("ability-card")
+                .name("ability-card")
+                .type(CardType.POKEMON_BASICO)
+                .hp(60)
+                .abilities(List.of(Ability.builder()
+                        .name(abilityName)
+                        .text("ability text")
+                        .abilityType(abilityType)
+                        .build()))
+                .build();
+        return CardInPlay.builder()
+                .card(card)
+                .attachedEnergies(new ArrayList<>())
+                .conditions(new ArrayList<>())
+                .build();
+    }
 
     private static GameState game(TurnPhase phase, Player current, Player starting, int turnNumber) {
         Map<Player, PlayerState> players = new EnumMap<>(Player.class);

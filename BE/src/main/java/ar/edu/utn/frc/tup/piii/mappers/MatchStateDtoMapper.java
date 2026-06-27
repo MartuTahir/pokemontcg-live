@@ -244,10 +244,7 @@ public class MatchStateDtoMapper {
                 .conditions(inPlay.getConditions().stream().map(Enum::name).toList())
                 .enteredPlayThisTurn(inPlay.isEnteredPlayThisTurn())
                 .activeModifiers(modifiers)
-                // Belt-and-braces: explicitly set an empty mutable list so #504 can append
-                // ability names per turn. @Builder.Default on CardInPlayDto already covers
-                // the builder path; this explicit set guards against any future Lombok quirk.
-                .abilitiesUsedThisTurn(new ArrayList<>())
+                .abilitiesUsedThisTurn(new ArrayList<>(inPlay.getAbilitiesUsedThisTurn()))
                 .build();
     }
 

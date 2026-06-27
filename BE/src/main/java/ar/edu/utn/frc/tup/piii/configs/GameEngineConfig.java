@@ -18,6 +18,8 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.ConfusionCheckHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.DamageModifiersHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.PostDamageEffectsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
+import ar.edu.utn.frc.tup.piii.engine.effect.AbilityEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.AbilityEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.ApplyConditionEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttachDestination;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttachEnergyEffect;
@@ -75,6 +77,8 @@ import ar.edu.utn.frc.tup.piii.engine.effect.Target;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.DrawUntilHandSizeEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.SwapActiveWithNamedCardInHandEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.CassiusEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.EvosodaEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.FairyGardenEffect;
@@ -523,6 +527,11 @@ public class GameEngineConfig {
         ));
     }
 
+    @Bean
+    public AbilityEffectRegistry abilityEffectRegistry() {
+        return new AbilityEffectRegistry(Map.<String, AbilityEffectStrategy>of());
+    }
+
     private static ApplyConditionEffect applyCondition(
             StatusEffectManager statusEffects, Target target, StatusCondition condition) {
         return new ApplyConditionEffect(statusEffects, target, condition);
@@ -692,6 +701,7 @@ public class GameEngineConfig {
     public GameEngine gameEngine(RuleValidator ruleValidator,
                                  AttackProcessor attackProcessor,
                                  TrainerEffectExecutor trainerEffectExecutor,
+                                 AbilityEffectRegistry abilityEffectRegistry,
                                  TurnManager turnManager,
                                  VictoryConditionChecker victoryConditionChecker,
                                  MatchEventPublisher matchEventPublisher,
@@ -701,6 +711,7 @@ public class GameEngineConfig {
                 ruleValidator,
                 attackProcessor,
                 trainerEffectExecutor,
+                abilityEffectRegistry,
                 turnManager,
                 victoryConditionChecker,
                 matchEventPublisher,
