@@ -195,6 +195,137 @@ describe('LogEntryNarrator', () => {
       expect(flatten(r)).toBe('Preparación lista');
     });
 
+    it('CARD_DRAWN propio en plural', () => {
+      const r = narrate(
+        entry({ type: 'CARD_DRAWN', player: 'ONE', cardsDrawn: 3 }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos robaste 3 cartas');
+    });
+
+    it('CARD_DRAWN del rival en singular', () => {
+      const r = narrate(
+        entry({ type: 'CARD_DRAWN', player: 'TWO', cardsDrawn: 1 }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Jero robó 1 carta');
+    });
+
+    it('HEALED propio con nombre del Pokémon', () => {
+      const r = narrate(
+        entry({
+          type: 'HEALED',
+          player: 'ONE',
+          healedCardName: 'Skitty',
+          healed: 20,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Tu Skitty se curó (+20 PS)');
+    });
+
+    it('HEALED del rival con nombre del Pokémon', () => {
+      const r = narrate(
+        entry({
+          type: 'HEALED',
+          player: 'TWO',
+          healedCardName: 'Vivillon',
+          healed: 30,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('El Vivillon del rival se curó (+30 PS)');
+    });
+
+    it('HEALED sin nombre cae al genérico con actor', () => {
+      const r = narrate(
+        entry({
+          type: 'HEALED',
+          player: 'ONE',
+          healedCardName: null,
+          healed: 10,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos curaste un Pokémon (+10 PS)');
+    });
+
+    it('ENERGY_DISCARDED propio con tipo', () => {
+      const r = narrate(
+        entry({ type: 'ENERGY_DISCARDED', player: 'ONE', energyType: 'FIRE' }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Tu Pokémon perdió una energía (Fuego)');
+    });
+
+    it('ENERGY_DISCARDED del rival sin tipo', () => {
+      const r = narrate(
+        entry({ type: 'ENERGY_DISCARDED', player: 'TWO', energyType: null }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Jero perdió una energía de su Pokémon');
+    });
+
+    it('BENCH_DAMAGED propio con targetCardName', () => {
+      const r = narrate(
+        entry({ type: 'BENCH_DAMAGED', player: 'ONE', targetCardName: 'Bulbasaur', amount: 30 }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos golpeaste a Bulbasaur (banca rival) — 30 de daño');
+    });
+
+    it('BENCH_DAMAGED del rival sin nombre', () => {
+      const r = narrate(
+        entry({ type: 'BENCH_DAMAGED', player: 'TWO', targetCardName: null, amount: 20 }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Jero golpeó a un Pokémon de la banca rival — 20 de daño');
+    });
+
+    it('RECOIL_APPLIED propio con nombre del atacante', () => {
+      const r = narrate(
+        entry({ type: 'RECOIL_APPLIED', player: 'ONE', targetCardName: 'Pikachu', amount: 10 }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Tu Pikachu se hizo daño a sí mismo (+10)');
+    });
+
+    it('RECOIL_APPLIED del rival con nombre', () => {
+      const r = narrate(
+        entry({ type: 'RECOIL_APPLIED', player: 'TWO', targetCardName: 'Charizard', amount: 30 }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('El Charizard del rival se hizo daño a sí mismo (+30)');
+    });
+
+    it('DAMAGE_COUNTERS_MOVED con from y to', () => {
+      const r = narrate(
+        entry({
+          type: 'DAMAGE_COUNTERS_MOVED',
+          player: 'ONE',
+          fromCardName: 'Gengar',
+          toCardName: 'Aegislash',
+          count: 2,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos moviste 2 contadores de daño de Gengar a Aegislash');
+    });
+
+    it('DAMAGE_COUNTERS_MOVED en singular', () => {
+      const r = narrate(
+        entry({
+          type: 'DAMAGE_COUNTERS_MOVED',
+          player: 'TWO',
+          fromCardName: 'Bulbasaur',
+          toCardName: 'Charmander',
+          count: 1,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Jero movió 1 contador de daño de Bulbasaur a Charmander');
+    });
+
     it('SURRENDER: si me rendí yo', () => {
       const r = narrate(entry({ type: 'SURRENDER', surrenderedBy: 1 }), CTX_YOU_ONE);
       expect(flatten(r)).toBe('Vos te rendiste');

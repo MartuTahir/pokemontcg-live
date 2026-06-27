@@ -2,14 +2,18 @@ package ar.edu.utn.frc.tup.piii.mappers;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.BenchDamagedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CardDrawnEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.DamageCountersMovedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ChooseStarterQuestionEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipQuestionEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.EnergyDiscardedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.HealedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.RecoilAppliedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MulliganBonusDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MulliganDeclaredEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PlayCardEvent;
@@ -54,6 +58,40 @@ public class MatchEventMessageMapper {
             return message
                     .player(wire(draw.attacker()))
                     .cardsDrawn(draw.cardsDrawn())
+                    .build();
+        }
+        if (event instanceof BenchDamagedEvent bench) {
+            Card target = bench.targetCard();
+            return message
+                    .player(wire(bench.attacker()))
+                    .targetCardName(target == null ? null : target.getName())
+                    .amount(bench.amount())
+                    .build();
+        }
+        if (event instanceof RecoilAppliedEvent recoil) {
+            Card attacker = recoil.attackerCard();
+            return message
+                    .player(wire(recoil.attacker()))
+                    .targetCardName(attacker == null ? null : attacker.getName())
+                    .amount(recoil.amount())
+                    .build();
+        }
+        if (event instanceof DamageCountersMovedEvent move) {
+            Card from = move.fromCard();
+            Card to = move.toCard();
+            return message
+                    .player(wire(move.attacker()))
+                    .fromCardName(from == null ? null : from.getName())
+                    .toCardName(to == null ? null : to.getName())
+                    .count(move.count())
+                    .build();
+        }
+        if (event instanceof EnergyDiscardedEvent discard) {
+            Card energy = discard.energyCard();
+            return message
+                    .player(wire(discard.owner()))
+                    .energyType(energy == null || energy.getElementType() == null
+                            ? null : energy.getElementType().name())
                     .build();
         }
         if (event instanceof HealedEvent heal) {

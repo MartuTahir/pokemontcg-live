@@ -2,10 +2,15 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.BenchDamagedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
@@ -17,6 +22,15 @@ import org.junit.jupiter.api.Test;
 
 class BenchTargetDamageEffectTest {
 
+    private static final MatchEventPublisher NO_EVENTS = mock(MatchEventPublisher.class);
+
+    private static final class RecordingPublisher implements MatchEventPublisher {
+        private final List<MatchEvent> events = new ArrayList<>();
+
+        @Override public void register(MatchEventListener listener) { /* unused */ }
+        @Override public void publish(MatchEvent event) { events.add(event); }
+    }
+
     // ── Happy path ───────────────────────────────────────────────────────────
 
     @Test
@@ -27,7 +41,7 @@ class BenchTargetDamageEffectTest {
         AttackContext ctx = context(pokemon(100), pokemon(100), List.of(), List.of(bench0, bench1),
                 List.of(TargetRef.bench(Player.TWO, 1)));
 
-        new BenchTargetDamageEffect(30).applyPostDamage(ctx);
+        new BenchTargetDamageEffect(NO_EVENTS, 30).applyPostDamage(ctx);
 
         assertThat(bench0.getDamageCounters()).isZero();
         assertThat(bench1.getDamageCounters()).isEqualTo(3);
@@ -43,7 +57,7 @@ class BenchTargetDamageEffectTest {
         AttackContext ctx = context(attacker, defender, List.of(ownBench), List.of(oppBench),
                 List.of(TargetRef.bench(Player.TWO, 0)));
 
-        new BenchTargetDamageEffect(30).applyPostDamage(ctx);
+        new BenchTargetDamageEffect(NO_EVENTS, 30).applyPostDamage(ctx);
 
         assertThat(attacker.getDamageCounters()).isZero();
         assertThat(defender.getDamageCounters()).isZero();
@@ -58,7 +72,7 @@ class BenchTargetDamageEffectTest {
         AttackContext ctx = context(pokemon(100), pokemon(100), List.of(), List.of(bench0),
                 List.of(TargetRef.bench(Player.TWO, 0)));
 
-        new BenchTargetDamageEffect(10).applyPostDamage(ctx);
+        new BenchTargetDamageEffect(NO_EVENTS, 10).applyPostDamage(ctx);
 
         assertThat(bench0.getDamageCounters()).isEqualTo(1);
     }
@@ -71,7 +85,7 @@ class BenchTargetDamageEffectTest {
         CardInPlay bench0 = pokemon(80);
         AttackContext ctx = context(pokemon(100), pokemon(100), List.of(), List.of(bench0), List.of());
 
-        new BenchTargetDamageEffect(30).applyPostDamage(ctx);
+        new BenchTargetDamageEffect(NO_EVENTS, 30).applyPostDamage(ctx);
 
         assertThat(bench0.getDamageCounters()).isZero();
     }
@@ -83,7 +97,7 @@ class BenchTargetDamageEffectTest {
         AttackContext ctx = context(pokemon(100), defender, List.of(), List.of(),
                 List.of(TargetRef.active(Player.TWO)));
 
-        new BenchTargetDamageEffect(30).applyPostDamage(ctx);
+        new BenchTargetDamageEffect(NO_EVENTS, 30).applyPostDamage(ctx);
 
         assertThat(defender.getDamageCounters()).isZero();
     }
@@ -94,7 +108,7 @@ class BenchTargetDamageEffectTest {
         AttackContext ctx = context(pokemon(100), pokemon(100), List.of(), List.of(pokemon(80)),
                 List.of(TargetRef.bench(Player.TWO, 5)));
 
-        new BenchTargetDamageEffect(30).applyPostDamage(ctx);
+        new BenchTargetDamageEffect(NO_EVENTS, 30).applyPostDamage(ctx);
         // no exception, no effect
     }
 
@@ -104,8 +118,35 @@ class BenchTargetDamageEffectTest {
         AttackContext ctx = context(pokemon(100), pokemon(100), List.of(), List.of(),
                 List.of(TargetRef.bench(Player.TWO, 0)));
 
-        new BenchTargetDamageEffect(30).applyPostDamage(ctx);
+        new BenchTargetDamageEffect(NO_EVENTS, 30).applyPostDamage(ctx);
         // no exception
+    }
+
+    @Test
+    @DisplayName("emite BenchDamagedEvent con atacante, carta target y amount (#501)")
+    void emitsBenchDamagedEvent() {
+        RecordingPublisher events = new RecordingPublisher();
+        Card bulbasaurCard = Card.builder().id("xy1-1").name("Bulbasaur").hp(60).build();
+        CardInPlay bench0 = CardInPlay.builder().card(bulbasaurCard).damageCounters(0).build();
+        AttackContext ctx = context(pokemon(100), pokemon(100), List.of(), List.of(bench0),
+                List.of(TargetRef.bench(Player.TWO, 0)));
+        ctx.setAttackerOwner(Player.ONE);
+
+        new BenchTargetDamageEffect(events, 30).applyPostDamage(ctx);
+
+        assertThat(events.events).containsExactly(
+                new BenchDamagedEvent(Player.ONE, bulbasaurCard, 30));
+    }
+
+    @Test
+    @DisplayName("no emite evento cuando el target no resuelve")
+    void doesNotEmitWhenTargetMissing() {
+        RecordingPublisher events = new RecordingPublisher();
+        AttackContext ctx = context(pokemon(100), pokemon(100), List.of(), List.of(), List.of());
+
+        new BenchTargetDamageEffect(events, 30).applyPostDamage(ctx);
+
+        assertThat(events.events).isEmpty();
     }
 
     @Test
@@ -115,7 +156,7 @@ class BenchTargetDamageEffectTest {
         AttackContext ctx = context(pokemon(100), pokemon(100), List.of(), List.of(bench0),
                 List.of(TargetRef.bench(Player.TWO, 0)));
 
-        BenchTargetDamageEffect effect = new BenchTargetDamageEffect(30);
+        BenchTargetDamageEffect effect = new BenchTargetDamageEffect(NO_EVENTS, 30);
         effect.applySelections(ctx);
         effect.applyCancelModifiers(ctx);
 
@@ -127,16 +168,16 @@ class BenchTargetDamageEffectTest {
     @Test
     @DisplayName("constructor rechaza amount no múltiplo de 10")
     void constructor_rejectsNonMultipleOfTen() {
-        assertThatThrownBy(() -> new BenchTargetDamageEffect(15))
+        assertThatThrownBy(() -> new BenchTargetDamageEffect(NO_EVENTS, 15))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     @DisplayName("constructor rechaza amount cero o negativo")
     void constructor_rejectsZeroOrNegative() {
-        assertThatThrownBy(() -> new BenchTargetDamageEffect(0))
+        assertThatThrownBy(() -> new BenchTargetDamageEffect(NO_EVENTS, 0))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new BenchTargetDamageEffect(-30))
+        assertThatThrownBy(() -> new BenchTargetDamageEffect(NO_EVENTS, -30))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

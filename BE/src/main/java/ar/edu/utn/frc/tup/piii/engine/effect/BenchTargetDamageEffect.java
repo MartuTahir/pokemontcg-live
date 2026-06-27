@@ -3,6 +3,8 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.BenchDamagedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import java.util.List;
 
@@ -24,19 +26,24 @@ import java.util.List;
  * <p>XY1 representative: Venusaur-EX "Jungle Hammer" — "This attack does 30
  * damage to 1 of your opponent's Benched Pokémon." Composed with
  * {@link HealEffect} in the registry because Jungle Hammer also heals the
- * attacker.</p>
+ * attacker. Publishes a {@code BENCH_DAMAGED} event on every actual hit (#501).</p>
  */
 public final class BenchTargetDamageEffect implements AttackEffectStrategy {
 
     private static final int HP_PER_COUNTER = 10;
 
+    private final MatchEventPublisher events;
     private final int amount;
 
-    public BenchTargetDamageEffect(int amount) {
+    public BenchTargetDamageEffect(MatchEventPublisher events, int amount) {
+        if (events == null) {
+            throw new IllegalArgumentException("events must not be null");
+        }
         if (amount <= 0 || amount % HP_PER_COUNTER != 0) {
             throw new IllegalArgumentException(
                     "amount must be a positive multiple of 10, got: " + amount);
         }
+        this.events = events;
         this.amount = amount;
     }
 
@@ -51,6 +58,7 @@ public final class BenchTargetDamageEffect implements AttackEffectStrategy {
             return;
         }
         target.setDamageCounters(target.getDamageCounters() + amount / HP_PER_COUNTER);
+        events.publish(new BenchDamagedEvent(ctx.getAttackerOwner(), target.getCard(), amount));
     }
 
     private static CardInPlay resolveOppBench(TargetRef ref, AttackContext ctx) {
