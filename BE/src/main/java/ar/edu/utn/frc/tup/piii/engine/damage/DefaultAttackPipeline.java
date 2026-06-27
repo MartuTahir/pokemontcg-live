@@ -1,11 +1,5 @@
 package ar.edu.utn.frc.tup.piii.engine.damage;
 
-import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
-import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
-import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
-import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
-import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
-import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,23 +22,18 @@ public class DefaultAttackPipeline implements AttackPipeline {
     }
 
     @Override
-    public AttackContext resolveContext(
-            CardInPlay attacker, CardInPlay defender, Attack attack,
-            List<TargetRef> selectedTargets, StadiumInPlay activeStadium,
-            Player attackerOwner, List<CardInPlay> attackerBench,
-            List<CardInPlay> oppBench,
-            PlayerState attackerSide, PlayerState defenderSide) {
+    public AttackContext resolveContext(AttackContextInputs inputs) {
         AttackContext ctx = AttackContext.builder()
-                .attacker(attacker)
-                .defender(defender)
-                .attack(attack)
-                .selectedTargets(selectedTargets)
-                .activeStadium(activeStadium)
-                .attackerOwner(attackerOwner)
-                .attackerBench(attackerBench == null ? new ArrayList<>() : new ArrayList<>(attackerBench))
-                .oppBench(oppBench == null ? new ArrayList<>() : new ArrayList<>(oppBench))
-                .attackerSide(attackerSide)
-                .defenderSide(defenderSide)
+                .attacker(inputs.getAttacker())
+                .defender(inputs.getDefender())
+                .attack(inputs.getAttack())
+                .selectedTargets(inputs.getSelectedTargets())
+                .activeStadium(inputs.getActiveStadium())
+                .attackerOwner(inputs.getAttackerOwner())
+                .attackerBench(new ArrayList<>(inputs.getAttackerBench()))
+                .oppBench(new ArrayList<>(inputs.getOppBench()))
+                .attackerSide(inputs.getAttackerSide())
+                .defenderSide(inputs.getDefenderSide())
                 .build();
 
         for (AttackHandler handler : handlers) {
