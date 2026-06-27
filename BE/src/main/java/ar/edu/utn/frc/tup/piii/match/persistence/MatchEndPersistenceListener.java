@@ -157,7 +157,12 @@ public class MatchEndPersistenceListener implements MatchEventListener {
             return;
         }
         match.setStatus(MatchStatus.FINISHED);
-        match.setEndReason(toEndReason(event.reason()));
+        // If the match went through any sudden-death round, the final endReason is
+        // SUDDEN_DEATH regardless of which specific condition the winner triggered.
+        MatchEndReason endReason = match.getSuddenDeathRounds() > 0
+                ? MatchEndReason.SUDDEN_DEATH
+                : toEndReason(event.reason());
+        match.setEndReason(endReason);
         match.setFinishedAt(LocalDateTime.now());
         match.setWinner(resolveWinnerUser(matchId, event.winner()));
         matchRepository.save(match);
@@ -171,7 +176,10 @@ public class MatchEndPersistenceListener implements MatchEventListener {
             case PRIZES_DEPLETED -> MatchEndReason.PRIZES;
             case OPPONENT_NO_POKEMON -> MatchEndReason.KNOCKOUT;
             case DECK_OUT -> MatchEndReason.DECK_OUT;
-            case SUDDEN_DEATH -> MatchEndReason.SUDDEN_DEATH;
+            // SUDDEN_DEATH is intercepted by DefaultGameEngine before MatchFinishedEvent
+            // is published; it never reaches this mapper. Handled via suddenDeathRounds > 0
+            // check in persist() instead.
+            case SUDDEN_DEATH -> null;
         };
     }
 

@@ -150,21 +150,21 @@ class MatchEndPersistenceListenerTest {
     }
 
     @Test
-    @DisplayName("VictoryReason.SUDDEN_DEATH → endReason=SUDDEN_DEATH (después de fix en toEndReason)")
-    void onFinished_suddenDeathReason_persistsSuddenDeathEndReason() {
+    @DisplayName("Ganador definitivo tras rounds de muerte súbita → endReason=SUDDEN_DEATH aunque el evento traiga PRIZES_DEPLETED")
+    void onFinished_afterSuddenDeathRounds_persistsSuddenDeathEndReason() {
         givenActiveTransaction();
         MatchContext.set(MATCH_ID);
         MatchEntity match = new MatchEntity();
         match.setStatus(MatchStatus.ACTIVE);
+        match.setSuddenDeathRounds(1);
         when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.of(match));
 
-        listener.onMatchEvent(new MatchFinishedEvent(null, VictoryReason.SUDDEN_DEATH));
+        listener.onMatchEvent(new MatchFinishedEvent(Player.ONE, VictoryReason.PRIZES_DEPLETED));
 
         ArgumentCaptor<MatchEntity> saved = ArgumentCaptor.forClass(MatchEntity.class);
         verify(matchRepository).save(saved.capture());
         assertThat(saved.getValue().getStatus()).isEqualTo(MatchStatus.FINISHED);
         assertThat(saved.getValue().getEndReason()).isEqualTo(MatchEndReason.SUDDEN_DEATH);
-        assertThat(saved.getValue().getWinner()).isNull();
     }
 
     @Test

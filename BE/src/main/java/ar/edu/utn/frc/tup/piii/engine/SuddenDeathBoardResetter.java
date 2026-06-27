@@ -19,7 +19,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
  *   <li>Collect each benched Pokémon card + attachments → deck</li>
  *   <li>Collect prize cards → deck</li>
  *   <li>Collect hand → deck</li>
- *   <li>Discard pile stays untouched</li>
+ *   <li>Discard pile stays untouched (game-rules.md §RF-SD only lists cards "en juego"; discards intentionally kept)</li>
  *   <li>Shuffle deck via {@link DeckShuffler}</li>
  *   <li>Draw 1 card from top as the single prize card</li>
  *   <li>Reset per-turn flags</li>
