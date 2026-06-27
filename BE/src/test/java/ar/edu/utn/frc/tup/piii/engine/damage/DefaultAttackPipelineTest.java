@@ -70,7 +70,7 @@ class DefaultAttackPipelineTest {
         AttackHandler readsTargets = ctx -> ctx.setDamage(ctx.getSelectedTargets().size() * 10);
 
         AttackContext ctx = new DefaultAttackPipeline(List.of(readsTargets))
-                .resolveContext(null, null, ATTACK, targets, null, null, List.of());
+                .resolveContext(null, null, ATTACK, targets, null, null, List.of(), List.of());
 
         assertThat(ctx.getSelectedTargets()).isEqualTo(targets);
         assertThat(ctx.getDamage()).isEqualTo(10);
