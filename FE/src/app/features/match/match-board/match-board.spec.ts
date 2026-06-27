@@ -78,6 +78,8 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   coinFlipWinnerSlot$: of(null),
   youNeedsReplacement$: of(false),
   opponentNeedsReplacement$: of(false),
+  youNeedsPrizeSelection$: of(false),
+  opponentNeedsPrizeSelection$: of(false),
   myRetreatedThisTurn$: of(false),
   leaveMatch: jasmine.createSpy('leaveMatch'),
 };
@@ -153,6 +155,8 @@ class StubFacade {
   readonly coinFlipWinnerSlot$ = of(null);
   readonly youNeedsReplacement$ = new BehaviorSubject<boolean>(false);
   readonly opponentNeedsReplacement$ = new BehaviorSubject<boolean>(false);
+  readonly youNeedsPrizeSelection$ = new BehaviorSubject<boolean>(false);
+  readonly opponentNeedsPrizeSelection$ = new BehaviorSubject<boolean>(false);
   readonly myRetreatedThisTurn$ = new BehaviorSubject<boolean>(false);
   readonly leaveMatch = jasmine.createSpy('leaveMatch');
 }
@@ -1206,9 +1210,9 @@ describe('MatchBoard (MB-??) — bench replacement (AWAIT_REPLACEMENT)', () => {
   it('cuando youNeedsReplacement$ es true, los bench slots ocupados son validos', () => {
     const bench = [makePokemonSlot(), null, makePokemonSlot(), null, null] as (PokemonSlotView | null)[];
     setup({
-      youNeedsReplacement$: of(true) as any,
-      opponentNeedsReplacement$: of(false) as any,
-      myBench$: of(bench) as any,
+      youNeedsReplacement$: of(true),
+      opponentNeedsReplacement$: of(false),
+      myBench$: of(bench),
     });
 
     const slot0 = fixture.nativeElement.querySelector('[data-slot="player-bench-0"]') as HTMLElement;
@@ -1223,9 +1227,9 @@ describe('MatchBoard (MB-??) — bench replacement (AWAIT_REPLACEMENT)', () => {
   it('cuando youNeedsReplacement$ es true, tap en bench slot ocupado despacha PromoteCommand', () => {
     const bench = [makePokemonSlot(), null, null, null, null] as (PokemonSlotView | null)[];
     setup({
-      youNeedsReplacement$: of(true) as any,
-      opponentNeedsReplacement$: of(false) as any,
-      myBench$: of(bench) as any,
+      youNeedsReplacement$: of(true),
+      opponentNeedsReplacement$: of(false),
+      myBench$: of(bench),
     });
 
     const slot0 = fixture.nativeElement.querySelector('[data-slot="player-bench-0"]') as HTMLElement;
@@ -1240,8 +1244,8 @@ describe('MatchBoard (MB-??) — bench replacement (AWAIT_REPLACEMENT)', () => {
 
   it('cuando youNeedsReplacement$ es true, handDisabled es true', () => {
     setup({
-      youNeedsReplacement$: of(true) as any,
-      opponentNeedsReplacement$: of(false) as any,
+      youNeedsReplacement$: of(true),
+      opponentNeedsReplacement$: of(false),
     });
 
     expect(fixture.componentInstance['handDisabled']()).toBeTrue();
@@ -1249,8 +1253,8 @@ describe('MatchBoard (MB-??) — bench replacement (AWAIT_REPLACEMENT)', () => {
 
   it('cuando opponentNeedsReplacement$ es true, el banner del rival se muestra', () => {
     setup({
-      youNeedsReplacement$: of(false) as any,
-      opponentNeedsReplacement$: of(true) as any,
+      youNeedsReplacement$: of(false),
+      opponentNeedsReplacement$: of(true),
     });
 
     expect(el('match-board-opponent-replacing')).not.toBeNull();
@@ -1259,8 +1263,8 @@ describe('MatchBoard (MB-??) — bench replacement (AWAIT_REPLACEMENT)', () => {
 
   it('cuando opponentNeedsReplacement$ es true, handDisabled es true', () => {
     setup({
-      youNeedsReplacement$: of(false) as any,
-      opponentNeedsReplacement$: of(true) as any,
+      youNeedsReplacement$: of(false),
+      opponentNeedsReplacement$: of(true),
     });
 
     expect(fixture.componentInstance['handDisabled']()).toBeTrue();

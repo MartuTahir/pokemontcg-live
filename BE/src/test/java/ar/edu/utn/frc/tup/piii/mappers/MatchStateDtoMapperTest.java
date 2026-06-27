@@ -280,6 +280,50 @@ class MatchStateDtoMapperTest {
     }
 
     @Test
+    void needsPrizeSelectionTrueForCurrentPlayerWithPendingPrizes() {
+        GameState state = activeState();
+        state.setPendingPrizeSelections(1);
+        state.setCurrentPlayer(Player.ONE);
+
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.ONE, "player", "opponent", null, null, List.of());
+
+        assertThat(dto.getYou().isNeedsPrizeSelection())
+                .as("#409: el atacante (currentPlayer) ve needsPrizeSelection=true")
+                .isTrue();
+        assertThat(dto.getOpponent().isNeedsPrizeSelection())
+                .as("#409: el rival informa que el atacante está eligiendo premio")
+                .isFalse();
+    }
+
+    @Test
+    void needsPrizeSelectionFalseForDefenderEvenWithPendingPrizes() {
+        // #409: el premio lo gana el atacante (currentPlayer), no el KO'd.
+        GameState state = activeState();
+        state.setPendingPrizeSelections(1);
+        state.setCurrentPlayer(Player.ONE);
+
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.TWO, "player", "opponent", null, null, List.of());
+
+        assertThat(dto.getYou().isNeedsPrizeSelection())
+                .as("#409: el defensor nunca debe needsPrizeSelection")
+                .isFalse();
+        assertThat(dto.getOpponent().isNeedsPrizeSelection())
+                .as("#409: el defensor SÍ ve que el rival está eligiendo")
+                .isTrue();
+    }
+
+    @Test
+    void needsPrizeSelectionFalseWhenNoPendingPrizes() {
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, "player", "opponent", null, null, List.of());
+
+        assertThat(dto.getYou().isNeedsPrizeSelection()).isFalse();
+        assertThat(dto.getOpponent().isNeedsPrizeSelection()).isFalse();
+    }
+
+    @Test
     void mapsLogEntryFromEntity() {
         MatchLogEntity entity = MatchLogEntity.builder()
                 .seq(5L).turnNumber(2).eventType("ATTACK_RESOLVED").payload("{\"dmg\":30}")

@@ -75,6 +75,7 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
     discardPile: [POTION, FIRE_ENERGY],
     prizes: { taken: 2, remaining: 4 },
     needsActiveReplacement: false,
+    needsPrizeSelection: false,
     retreatedThisTurn: false,
   },
   opponent: {
@@ -85,6 +86,7 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
     discardPile: [POTION],
     prizes: { taken: 1, remaining: 5 },
     needsActiveReplacement: false,
+    needsPrizeSelection: false,
   },
   setupPhase: null,
   coinFlipChooserSlot: null,

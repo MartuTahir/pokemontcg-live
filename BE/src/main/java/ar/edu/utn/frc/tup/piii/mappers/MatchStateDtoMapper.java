@@ -74,8 +74,12 @@ public class MatchStateDtoMapper {
                 .yourSetupConfirmed(perspectiveState != null && perspectiveState.isSetupConfirmed())
                 .mulliganBonusAvailable(mulliganBonusAvailable(state, perspective))
                 .currentTurn(toCurrentTurn(state))
-                .you(toPlayerView(perspectiveState, state.getPendingPromotions().contains(perspective)))
-                .opponent(toOpponentView(state.getPlayers().get(perspective.opponent()), state.getPendingPromotions().contains(perspective.opponent())))
+                .you(toPlayerView(perspectiveState,
+                        state.getPendingPromotions().contains(perspective),
+                        needsPrizeSelection(state, perspective)))
+                .opponent(toOpponentView(state.getPlayers().get(perspective.opponent()),
+                        state.getPendingPromotions().contains(perspective.opponent()),
+                        needsPrizeSelection(state, perspective.opponent())))
                 .sharedStadium(toSharedStadium(state.getSharedField()))
                 .build();
     }
@@ -98,7 +102,8 @@ public class MatchStateDtoMapper {
                 .build();
     }
 
-    private PlayerViewDto toPlayerView(PlayerState board, boolean needsActiveReplacement) {
+    private PlayerViewDto toPlayerView(PlayerState board, boolean needsActiveReplacement,
+                                       boolean needsPrizeSelection) {
         if (board == null) {
             return emptyPlayerView();
         }
@@ -110,10 +115,12 @@ public class MatchStateDtoMapper {
                 .discardPile(toCardDtos(board.getDiscardPile()))
                 .prizes(toPrizes(board.getPrizeCards().size()))
                 .needsActiveReplacement(needsActiveReplacement)
+                .needsPrizeSelection(needsPrizeSelection)
                 .build();
     }
 
-    private OpponentViewDto toOpponentView(PlayerState board, boolean needsActiveReplacement) {
+    private OpponentViewDto toOpponentView(PlayerState board, boolean needsActiveReplacement,
+                                           boolean needsPrizeSelection) {
         if (board == null) {
             return emptyOpponentView();
         }
@@ -125,7 +132,18 @@ public class MatchStateDtoMapper {
                 .discardPile(toCardDtos(board.getDiscardPile()))
                 .prizes(toPrizes(board.getPrizeCards().size()))
                 .needsActiveReplacement(needsActiveReplacement)
+                .needsPrizeSelection(needsPrizeSelection)
                 .build();
+    }
+
+    /**
+     * #409 — the prize claim belongs to the player who just caused the KO (the
+     * {@code currentPlayer}). The defender never owes a prize selection, even
+     * if {@code pendingPrizeSelections > 0}.
+     */
+    private static boolean needsPrizeSelection(GameState state, Player perspective) {
+        return state.getPendingPrizeSelections() > 0
+                && state.getCurrentPlayer() == perspective;
     }
 
     private CardInPlayDto toSharedStadium(StadiumInPlay stadium) {

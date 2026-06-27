@@ -23,6 +23,7 @@ import { PlaceBenchSetupCommand } from '../application/commands/place-bench-setu
 import { PlaceBasicCommand } from '../application/commands/place-basic.command';
 import { PlayTrainerCommand } from '../application/commands/play-trainer.command';
 import { PromoteCommand } from '../application/commands/promote.command';
+import { TakePrizeCommand } from '../application/commands/take-prize.command';
 import { RetreatCommand } from '../application/commands/retreat.command';
 import { PlayerActionService } from '../application/player-action.service';
 import { MatchService } from '../../../core/services/match.service';
@@ -141,6 +142,10 @@ export class MatchBoard {
   protected readonly isMyTurn = toSignal(this.facade.isMyTurn$, { initialValue: false });
   protected readonly youNeedsReplacement = toSignal(this.facade.youNeedsReplacement$, { initialValue: false });
   protected readonly opponentNeedsReplacement = toSignal(this.facade.opponentNeedsReplacement$, { initialValue: false });
+  /** #409 — `true` cuando le toca a este jugador elegir su carta de premio. */
+  protected readonly youNeedsPrizeSelection = toSignal(this.facade.youNeedsPrizeSelection$, { initialValue: false });
+  /** #409 — `true` cuando el rival está eligiendo su carta de premio. */
+  protected readonly opponentNeedsPrizeSelection = toSignal(this.facade.opponentNeedsPrizeSelection$, { initialValue: false });
   /** Estado de alto nivel de la partida; los ataques solo se ofrecen en ACTIVE. */
   protected readonly matchStatus = toSignal(this.facade.matchStatus$, {
     initialValue: 'WAITING' as MatchStatusName,
@@ -164,6 +169,9 @@ export class MatchBoard {
   protected readonly handDisabled = computed(() => {
     if (this.actions.pending()) return true;
     if (this.youNeedsReplacement() || this.opponentNeedsReplacement()) return true;
+    // #409 — cualquier pausa de selección de premio (mía o del rival) bloquea
+    // el resto de las acciones hasta que se resuelva.
+    if (this.youNeedsPrizeSelection() || this.opponentNeedsPrizeSelection()) return true;
     if (this.isPlacementPending()) return false;
     return !this.isMyTurn();
   });
@@ -445,6 +453,17 @@ export class MatchBoard {
 
   protected onDiscardPreviewClosed(): void {
     this._openDiscard.set(null);
+  }
+
+  /**
+   * #409 — el jugador tapeó una carta de su pila de premios durante
+   * `AWAIT_PRIZE_SELECTION`. Despachamos el comando con el índice lógico
+   * que emitió `<app-prizes-zone>`. La validación (rango + ownership +
+   * fase) la hace el BE; si el index es inválido, viene `ACTION_REJECTED`.
+   */
+  protected onPrizeSelected(prizeIndex: number): void {
+    if (!this.youNeedsPrizeSelection()) return;
+    this.actions.dispatch(new TakePrizeCommand(prizeIndex));
   }
 
   protected onSlotTapped(slot: SlotId, event: Event): void {

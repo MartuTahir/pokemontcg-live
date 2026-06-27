@@ -32,6 +32,7 @@ export const PLAYER_ACTION_TYPES = [
   'ATTACK',
   'END_TURN',
   'PROMOTE',
+  'TAKE_PRIZE',
 ] as const;
 
 export type PlayerActionType = (typeof PLAYER_ACTION_TYPES)[number];
@@ -123,6 +124,15 @@ export interface PromoteAction extends BasePlayerAction<'PROMOTE'> {
   readonly benchIndex: number;
 }
 
+/**
+ * #409 — el atacante elige cuál carta de su pila de premios reclamar después
+ * de causar un KO. El índice es la posición visual que el jugador tapeó; el
+ * orden físico de la pila viaja oculto desde el setup.
+ */
+export interface TakePrizeAction extends BasePlayerAction<'TAKE_PRIZE'> {
+  readonly prizeIndex: number;
+}
+
 /** Unión discriminada — type-safe contra el sealed del BE. */
 export type PlayerActionMessage =
   | ChooseSideAction
@@ -139,7 +149,8 @@ export type PlayerActionMessage =
   | RetreatAction
   | AttackAction
   | EndTurnAction
-  | PromoteAction;
+  | PromoteAction
+  | TakePrizeAction;
 
 /** Type guard runtime — útil para descartar payloads con `type` desconocido. */
 export function isPlayerActionType(value: unknown): value is PlayerActionType {

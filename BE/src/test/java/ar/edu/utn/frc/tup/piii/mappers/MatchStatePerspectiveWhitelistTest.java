@@ -114,7 +114,10 @@ class MatchStatePerspectiveWhitelistTest {
                 .containsExactlyInAnyOrder("active", "bench", "handCount", "deckCount", "discardPile", "prizes",
                         // #407 — needsActiveReplacement es un boolean derivado de
                         // pendingPromotions; no expone cartas privadas del rival.
-                        "needsActiveReplacement");
+                        "needsActiveReplacement",
+                        // #409 — needsPrizeSelection es un boolean derivado de
+                        // pendingPrizeSelections; las cartas siguen face-down.
+                        "needsPrizeSelection");
     }
 
     @Test
