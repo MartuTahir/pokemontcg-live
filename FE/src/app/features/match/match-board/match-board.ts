@@ -965,7 +965,7 @@ const TARGETED_TRAINER_IDS = new Set(['xy1-115', 'xy1-116', 'xy1-128']);
 export const PLAYED_TRAINER_VISIBLE_MS = 3000;
 
 function isPokemonEvolution(kind: string): boolean {
-  return kind === 'POKEMON_FASE_1' || kind === 'POKEMON_FASE_2';
+  return kind === 'POKEMON_FASE_1' || kind === 'POKEMON_FASE_2' || kind === 'MEGA_EX';
 }
 
 function isBasicPokemonKind(kind: string): boolean {
