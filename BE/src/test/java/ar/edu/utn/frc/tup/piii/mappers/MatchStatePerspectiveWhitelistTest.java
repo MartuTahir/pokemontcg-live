@@ -55,8 +55,14 @@ class MatchStatePerspectiveWhitelistTest {
             // RF-01a interactive setup fields (#349) — surfaced in MatchStateDto
             "setupPhase", "coinFlipChooser", "coinFlipWinner");
 
-    /** Only needed for the turn-1 DRAW exception; never surfaced. */
-    private static final Set<String> GAME_STATE_INTERNAL = Set.of("startingPlayer");
+    /**
+     * Engine-internal fields the mapper consumes but never serialises raw:
+     * {@code startingPlayer} (turn-1 DRAW exception) and the mulligan-bonus
+     * setup counters (#349), which are surfaced only as the perspective-filtered
+     * {@code mulliganBonusAvailable} count, never as the raw per-player maps.
+     */
+    private static final Set<String> GAME_STATE_INTERNAL = Set.of(
+            "startingPlayer", "setupMulligans", "setupMulliganBonusChoices");
 
     /** Everything on an in-play Pokémon is public (both boards are visible). */
     private static final Set<String> CARD_IN_PLAY_PUBLIC = Set.of(
