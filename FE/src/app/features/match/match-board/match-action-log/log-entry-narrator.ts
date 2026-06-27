@@ -43,6 +43,7 @@ const GENERIC_LABELS: Record<MatchEventType, string> = {
   MATCH_SETUP_COMPLETED: 'Preparación lista',
   PLAY_CARD: 'Jugaron una carta de Entrenador',
   SURRENDER: 'Un jugador se rindió',
+  SUDDEN_DEATH_ROUND_START: 'Ronda de muerte súbita',
 };
 
 type Payload = Record<string, unknown>;
@@ -132,6 +133,8 @@ function segmentsFor(
       return playCardSegments(p, ctx);
     case 'SURRENDER':
       return surrenderSegments(p, ctx);
+    case 'SUDDEN_DEATH_ROUND_START':
+      return [text('Muerte súbita — ronda '), numberSeg(String(p['roundNumber'] ?? '?'))];
   }
 }
 
