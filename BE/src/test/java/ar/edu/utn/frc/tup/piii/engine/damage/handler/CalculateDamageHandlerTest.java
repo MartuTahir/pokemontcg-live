@@ -100,6 +100,53 @@ class CalculateDamageHandlerTest {
         assertThat(ctx.getDamage()).isEqualTo(20);
     }
 
+    // --- conditional attack bonus (#466) ---------------------------------
+
+    @Test
+    @DisplayName("#466 extraBaseDamage — se suma a la base sin debilidad ni resistencia")
+    void handle_whenExtraBaseDamageSet_addsItToBase() {
+        AttackContext ctx = neutralContext(30);
+        ctx.setExtraBaseDamage(30);
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isEqualTo(60);
+    }
+
+    @Test
+    @DisplayName("#466 extraBaseDamage — el bono se duplica junto con la base cuando hay debilidad")
+    void handle_whenExtraBaseDamageAndWeakness_doublesBaseAndBonusTogether() {
+        AttackContext ctx = matchupContext(50, ElementType.FIRE, ElementType.FIRE, null);
+        ctx.setExtraBaseDamage(20);
+
+        handler.handle(ctx);
+
+        // (50 + 20) * 2 = 140
+        assertThat(ctx.getDamage()).isEqualTo(140);
+    }
+
+    @Test
+    @DisplayName("#466 extraBaseDamage — se aplica antes de la resistencia (− 20)")
+    void handle_whenExtraBaseDamageAndResistance_subtractsAfterBonus() {
+        AttackContext ctx = matchupContext(30, ElementType.FIRE, null, ElementType.FIRE);
+        ctx.setExtraBaseDamage(20);
+
+        handler.handle(ctx);
+
+        // (30 + 20) − 20 = 30
+        assertThat(ctx.getDamage()).isEqualTo(30);
+    }
+
+    @Test
+    @DisplayName("#466 extraBaseDamage — sin bono (0) el daño es la base impresa")
+    void handle_whenExtraBaseDamageIsZero_keepsBaseDamage() {
+        AttackContext ctx = neutralContext(40);
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isEqualTo(40);
+    }
+
     // --- passive Trainer effects (#119) ----------------------------------
 
     @Test
