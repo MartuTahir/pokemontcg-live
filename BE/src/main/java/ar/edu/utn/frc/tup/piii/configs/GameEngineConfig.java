@@ -21,6 +21,7 @@ import ar.edu.utn.frc.tup.piii.engine.effect.AttachDestination;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttachEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
+import ar.edu.utn.frc.tup.piii.engine.effect.CancelDefenderModifiersEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DealDamageEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DrawCardsEffect;
@@ -343,7 +344,16 @@ public class GameEngineConfig {
                 // Phantump "Astonish" (xy1-54): shuffle 1 random card from opponent's hand into deck.
                 Map.entry("Astonish", shuffleRandomFromHand(Target.DEFENDER, deckShuffler, picker)),
                 // Talonflame "Devastating Wind" (xy1-28): opponent shuffles hand -> deck, draws 4.
-                Map.entry("Devastating Wind", shuffleHandIntoDeckAndDraw(Target.DEFENDER, 4, deckShuffler))
+                Map.entry("Devastating Wind", shuffleHandIntoDeckAndDraw(Target.DEFENDER, 4, deckShuffler)),
+                // -------- Cancel weakness/resistance family (#469) -----------
+                // Mist Slash (Greninja xy1-41): damage ignores Weakness, Resistance and any defender effect.
+                Map.entry("Mist Slash",   cancelModifiers(false, false, true)),
+                // Rock Tumble (Dugtrio xy1-59) / Puncture (Inkay/Malamar) / Buster Swing (Aegislash xy1-85):
+                // damage ignores Resistance. NOTE: Rhyperior "Rock Wrecker" (W+R) is deferred to #470 — it
+                // also forbids attacking next turn (turn-spanning), so it lands there as a composite.
+                Map.entry("Rock Tumble",  cancelModifiers(false, true, false)),
+                Map.entry("Puncture",     cancelModifiers(false, true, false)),
+                Map.entry("Buster Swing", cancelModifiers(false, true, false))
         ));
     }
 
@@ -362,6 +372,11 @@ public class GameEngineConfig {
 
     private static DealDamageEffect dealDamage(Target target, int amount) {
         return new DealDamageEffect(target, amount);
+    }
+
+    private static CancelDefenderModifiersEffect cancelModifiers(
+            boolean cancelWeakness, boolean cancelResistance, boolean cancelAll) {
+        return new CancelDefenderModifiersEffect(cancelWeakness, cancelResistance, cancelAll);
     }
 
     private static DrawCardsEffect drawCards(MatchEventPublisher events, int amount) {
