@@ -1,27 +1,80 @@
 @if (focused(); as deck) {
-  <div class="decks-detail" data-testid="deck-detail">
-    <header class="decks-detail__header">
-      <h2 class="decks-detail__title">{{ deck.name }}</h2>
-      <span class="decks-detail__meta">{{ deckTotal(deck) }} cartas</span>
-    </header>
+  @if (focusedCard(); as card) {
+    <div class="decks-detail decks-detail--card" data-testid="card-detail">
+      <app-card-detail [card]="card" />
+      <div class="decks-detail__footer">
+        <gba-button (pressed)="clearFocusedCard()" data-testid="detail-back">← Volver</gba-button>
+      </div>
+    </div>
+  } @else {
+    <div class="decks-detail" data-testid="deck-detail">
+      <header class="decks-detail__header">
+        <h2 class="decks-detail__title">{{ deck.name }}</h2>
+        <span class="decks-detail__meta">{{ deckTotal(deck) }} cartas</span>
+      </header>
 
-    <div class="decks-detail__grid">
-      @for (line of deck.lines; track line.card.id) {
-        <app-card-cell [card]="line.card" [quantity]="line.quantity" />
+      <div class="decks-detail__grid">
+        @for (line of deck.lines; track line.card.id) {
+          <app-card-cell [card]="line.card" [quantity]="line.quantity" (pressed)="focusCard($event)" />
+        }
+      </div>
+
+      <div class="decks-detail__footer">
+        <gba-button
+          variant="primary"
+          (pressed)="editFocused()"
+          data-testid="edit"
+        >
+          EDITAR
+        </gba-button>
+        <gba-button
+          variant="danger"
+          [loading]="deleteLoading()"
+          (pressed)="requestDelete()"
+          data-testid="delete"
+        >
+          ELIMINAR
+        </gba-button>
+        <gba-button (pressed)="back()" data-testid="back">REGRESAR</gba-button>
+      </div>
+    </div>
+  }
+
+  <gba-confirm
+    [open]="deletePending()"
+    size="sm"
+    label="Eliminar mazo"
+    [title]="deleteSuccess() ? '¡Listo!' : (deleteError() ? 'No se puede eliminar' : '¿Eliminar mazo?')"
+    [body]="deleteSuccess() ? 'Tu mazo fue eliminado.' : (deleteError() ?? ('Estás por eliminar «' + (focused()?.name ?? '') + '». Esta acción no se puede deshacer.'))"
+    (closed)="cancelDelete()"
+    data-testid="delete-confirm"
+  >
+    <ng-container actions>
+      @if (deleteSuccess()) {
+        <gba-button
+          variant="primary"
+          (pressed)="cancelDelete()"
+          data-testid="delete-confirm-cancel"
+        >
+          OK
+        </gba-button>
+      } @else {
+        @if (!deleteError()) {
+          <gba-button
+            variant="danger"
+            [loading]="deleteLoading()"
+            (pressed)="confirmDelete()"
+            data-testid="delete-confirm-ok"
+          >
+            ELIMINAR
+          </gba-button>
+        }
+        <gba-button (pressed)="cancelDelete()" data-testid="delete-confirm-cancel">
+          {{ deleteError() ? 'CERRAR' : 'CANCELAR' }}
+        </gba-button>
       }
-    </div>
-
-    <div class="decks-detail__footer">
-      <gba-button
-        variant="primary"
-        (pressed)="editFocused()"
-        data-testid="edit"
-      >
-        EDITAR
-      </gba-button>
-      <gba-button (pressed)="back()" data-testid="back">REGRESAR</gba-button>
-    </div>
-  </div>
+    </ng-container>
+  </gba-confirm>
 } @else {
   <div class="decks">
     @if (loading()) {

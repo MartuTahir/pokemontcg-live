@@ -58,12 +58,15 @@ class MatchStateResubscribeListenerTest {
     }
 
     @Test
-    @DisplayName("El reenvío de reconexión omite el log completo (lo trae el REST #126)")
-    void resend_dropsFullLog() {
+    @DisplayName("El reenvío de reconexión incluye el log completo (#387 lo consume el registro)")
+    void resend_keepsFullLog() {
+        List<LogEntryDto> log = List.of(
+                LogEntryDto.builder().seq(1L).eventType("COIN_FLIP_QUESTION").build(),
+                LogEntryDto.builder().seq(2L).eventType("TURN_STARTED").build());
         MatchStateDto state = MatchStateDto.builder()
                 .matchId(MATCH_ID)
                 .state("ACTIVE")
-                .log(List.of(LogEntryDto.builder().seq(1L).eventType("TURN_STARTED").build()))
+                .log(log)
                 .build();
         when(perspectiveFilter.stateFor(MATCH_ID, USER_ID)).thenReturn(state);
 
@@ -73,8 +76,8 @@ class MatchStateResubscribeListenerTest {
         verify(messagingTemplate)
                 .convertAndSendToUser(eq(String.valueOf(USER_ID)), eq(SENT_DESTINATION), sent.capture());
         assertThat(sent.getValue().getLog())
-                .as("la reconexión no debe reenviar el log entero")
-                .isNull();
+                .as("la reconexión debe reenviar el log completo para el registro #387")
+                .isEqualTo(log);
     }
 
     @Test

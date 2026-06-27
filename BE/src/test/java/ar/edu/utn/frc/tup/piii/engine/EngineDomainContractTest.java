@@ -59,9 +59,15 @@ class EngineDomainContractTest {
 
     @Test
     void turnPhase_declaresPhasesInStrictOrder_RF01b() {
+        // AWAIT_REPLACEMENT (#407) y AWAIT_PRIZE_SELECTION (#409) viven fuera
+        // del orden lineal DRAW→MAIN→ATTACK→BETWEEN_TURNS — son pausas
+        // insertadas en el flujo cuando un KO deja un slot vacío o cuando el
+        // atacante debe elegir su carta de premio. Las lockeamos al final.
         assertThat(TurnPhase.values())
                 .containsExactly(TurnPhase.DRAW, TurnPhase.MAIN,
-                        TurnPhase.ATTACK, TurnPhase.BETWEEN_TURNS);
+                        TurnPhase.ATTACK, TurnPhase.BETWEEN_TURNS,
+                        TurnPhase.AWAIT_REPLACEMENT,
+                        TurnPhase.AWAIT_PRIZE_SELECTION);
     }
 
     @Test
@@ -84,8 +90,12 @@ class EngineDomainContractTest {
     void matchEventType_declaresObservableEvents_RF06() {
         assertThat(MatchEventType.values())
                 .containsExactlyInAnyOrder(
-                        // RF-01a setup events (#303)
-                        MatchEventType.MULLIGAN_DECLARED, MatchEventType.COIN_FLIP_RESOLVED,
+                        // RF-01a interactive setup events (#349)
+                        MatchEventType.COIN_FLIP_QUESTION,
+                        MatchEventType.MULLIGAN_DECLARED, MatchEventType.MULLIGAN_BONUS_DRAWN,
+                        MatchEventType.COIN_FLIP_RESOLVED,
+                        MatchEventType.CHOOSE_STARTER_QUESTION,
+                        MatchEventType.SETUP_PLACEMENT_START,
                         MatchEventType.MATCH_SETUP_COMPLETED,
                         MatchEventType.TURN_STARTED,
                         MatchEventType.ATTACK_RESOLVED, MatchEventType.CONDITION_APPLIED,
@@ -100,6 +110,10 @@ class EngineDomainContractTest {
                         PlayerAction.Type.EVOLVE, PlayerAction.Type.ATTACH_ENERGY,
                         PlayerAction.Type.PLAY_TRAINER, PlayerAction.Type.USE_ABILITY,
                         PlayerAction.Type.RETREAT, PlayerAction.Type.ATTACK,
-                        PlayerAction.Type.END_TURN);
+                        PlayerAction.Type.END_TURN,
+                        // #407 — promoción tras KO.
+                        PlayerAction.Type.PROMOTE,
+                        // #409 — selección de carta de premio tras KO.
+                        PlayerAction.Type.TAKE_PRIZE);
     }
 }

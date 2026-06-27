@@ -2,6 +2,8 @@ package ar.edu.utn.frc.tup.piii.clients.pokemontcg;
 
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgCardDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgTypeValueDto;
+import ar.edu.utn.frc.tup.piii.clients.tcgdex.TcgDexClient;
+import ar.edu.utn.frc.tup.piii.clients.tcgdex.dto.TcgDexAttackDto;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
@@ -43,11 +45,13 @@ public class PokemonTcgCardMapper {
     private static final String SUPERTYPE_POKEMON = "Pokémon";
     private static final String SUPERTYPE_TRAINER = "Trainer";
     private static final String SUPERTYPE_ENERGY = "Energy";
+    private static final String TCGDEX_CDN = "https://assets.tcgdex.net";
 
     /** xy1 never ships more than one weakness/resistance entry; beyond this we persist only the first and warn. */
     private static final int MAX_PERSISTED_TYPE_ENTRIES = 1;
 
     private final ObjectMapper objectMapper;
+    private final TcgDexClient tcgDexClient;
 
     /**
      * @throws IllegalArgumentException if required fields are missing or the
@@ -75,8 +79,10 @@ public class PokemonTcgCardMapper {
                 .resistanceType(firstElementOrWarn(dto.resistances(), "resistances", dto.id()))
                 .retreatCost(dto.convertedRetreatCost())
                 .imageUrl(dto.images() == null ? null : dto.images().large())
+                .imageUrlEs(buildSpanishImageUrl(dto.set().id(), dto.number()))
                 .setCode(dto.set().id())
                 .cardNumber(dto.number())
+                .attacksJsonEs(serializeSpanishAttacks(dto.id()))
                 .build();
     }
 
@@ -221,6 +227,24 @@ public class PokemonTcgCardMapper {
     private static void requireNonBlank(String value, String field) {
         if (isBlank(value)) {
             throw new IllegalArgumentException(field + " is required");
+        }
+    }
+
+    private static String buildSpanishImageUrl(String setCode, String cardNumber) {
+        if (isBlank(setCode) || isBlank(cardNumber)) return null;
+        return TCGDEX_CDN + "/es/xy/" + setCode + "/" + cardNumber + "/high.webp";
+    }
+
+    private String serializeSpanishAttacks(String cardId) {
+        List<TcgDexAttackDto> attacks = tcgDexClient.fetchAttacks(cardId);
+        if (attacks.isEmpty()) {
+            return null;
+        }
+        try {
+            return objectMapper.writeValueAsString(attacks);
+        } catch (JsonProcessingException ex) {
+            log.warn("Failed to serialize Spanish attacks for card {}: {}", cardId, ex.getMessage());
+            return null;
         }
     }
 }

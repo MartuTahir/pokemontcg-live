@@ -15,6 +15,7 @@ import type { LoginRequest } from '../../../../core/api/generated';
 import { AuthService } from '../../../../core/services/auth.service';
 import { GbaBox } from '../../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
+import { GbaPasswordInput } from '../../../../shared/ui-gba/gba-password-input/gba-password-input';
 
 /**
  * Login screen (issue #142, restyled to the GBA design system in #236).
@@ -28,7 +29,7 @@ import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
  */
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, RouterLink, GbaBox, GbaButton],
+  imports: [ReactiveFormsModule, RouterLink, GbaBox, GbaButton, GbaPasswordInput],
   templateUrl: './login-page.html',
   styleUrl: './login-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

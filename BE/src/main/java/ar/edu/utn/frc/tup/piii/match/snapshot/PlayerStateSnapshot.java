@@ -27,4 +27,5 @@ public class PlayerStateSnapshot {
     private boolean retreatedThisTurn;
     private boolean supporterPlayedThisTurn;
     private boolean stadiumPlayedThisTurn;
+    private boolean setupConfirmed;
 }

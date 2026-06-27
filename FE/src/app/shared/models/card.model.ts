@@ -42,6 +42,18 @@ export const ELEMENT_TYPES = [
 
 export type ElementType = (typeof ELEMENT_TYPES)[number];
 
+const VALID_ELEMENT_TYPES = new Set<string>(ELEMENT_TYPES);
+
+/**
+ * Normaliza un símbolo de energía crudo a `ElementType`. Acepta cualquier case
+ * (el wire del match manda `'fire'`; los costos impresos del set vienen como
+ * `'Fire'`) y cae a `COLORLESS` ante un valor no reconocido.
+ */
+export function normalizeElementType(raw: string): ElementType {
+  const upper = raw.toUpperCase();
+  return (VALID_ELEMENT_TYPES.has(upper) ? upper : 'COLORLESS') as ElementType;
+}
+
 /**
  * An attack printed on a Pokémon card. `cost` holds the raw energy-symbol
  * strings as printed (e.g. `["Grass","Colorless"]`); it is display-only and is
@@ -53,6 +65,10 @@ export interface Attack {
   /** Raw printed damage, e.g. "30", "30+", "" for effect-only attacks. */
   damage?: string;
   text?: string;
+  /** Spanish attack name from TCGDex; null when unavailable. */
+  nameEs?: string;
+  /** Spanish effect text from TCGDex; null when unavailable. */
+  textEs?: string;
 }
 
 /** A card definition as served by the backend (immutable; not a runtime instance). */
@@ -71,6 +87,8 @@ export interface Card {
   resistanceType?: ElementType;
   retreatCost?: number;
   imageUrl: string;
+  /** Spanish image URL from TCGDex; null when cardNumber is absent. Falls back to imageUrl. */
+  imageUrlEs?: string;
   setCode: string;
   cardNumber?: string;
 }

@@ -1,0 +1,92 @@
+<gba-modal
+  [open]="open()"
+  label="Coloca tu Pokémon activo"
+>
+  <section class="setup-placement" data-testid="setup-placement">
+    <gba-box variant="box">
+      <div class="setup-placement__content">
+        <header class="setup-placement__header">
+          <p class="setup-placement__eyebrow">Preparación del combate</p>
+          <h2 class="setup-placement__title">Colocá tu equipo</h2>
+          <div class="setup-placement__timer" data-testid="setup-placement-timer">
+            <span class="setup-placement__timer-value">{{ secondsLeft() }}</span>
+            <span class="setup-placement__timer-label">s</span>
+          </div>
+        </header>
+
+        <!-- Slot activo + banca ya colocados -->
+        <div class="setup-placement__zone">
+          <p class="setup-placement__zone-label">
+            Pokémon activo <span class="setup-placement__required">*obligatorio</span>
+          </p>
+          <div class="setup-placement__active-slot" data-testid="setup-placement-active">
+            @if (activeCard(); as active) {
+              <div class="setup-placement__card">
+                <img class="setup-placement__card-img" [src]="active.imageUrlEs ?? active.imageUrl" [alt]="active.name" />
+                <span class="setup-placement__card-name">{{ active.name }}</span>
+              </div>
+            } @else {
+              <gba-slot-empty ariaLabel="Slot activo vacío" />
+            }
+          </div>
+        </div>
+
+        <div class="setup-placement__zone">
+          <p class="setup-placement__zone-label">
+            Banca <span class="setup-placement__optional">(opcional, máx 5)</span>
+          </p>
+          <div class="setup-placement__bench" data-testid="setup-placement-bench">
+            @for (i of benchIndexes; track i) {
+              <div class="setup-placement__bench-slot">
+                @if (benchCards()[i]; as benchCard) {
+                  <div class="setup-placement__card">
+                    <img class="setup-placement__card-img" [src]="benchCard.imageUrlEs ?? benchCard.imageUrl" [alt]="benchCard.name" />
+                  </div>
+                } @else {
+                  <gba-slot-empty ariaLabel="Slot de banca vacío" />
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Mano: solo Básicos disponibles -->
+        <div class="setup-placement__zone">
+          <p class="setup-placement__zone-label">Tu mano — Básicos disponibles</p>
+          <div class="setup-placement__hand" data-testid="setup-placement-hand">
+            @for (card of availableBasics(); track card.id) {
+              <button
+                type="button"
+                class="setup-placement__hand-card"
+                [disabled]="!activeCard() ? false : !canAddToBench()"
+                [attr.data-testid]="'setup-placement-card-' + card.id"
+                (click)="onCardTap(card)"
+              >
+                <img class="setup-placement__card-img" [src]="card.imageUrlEs ?? card.imageUrl" [alt]="card.name" />
+                <span class="setup-placement__card-name">{{ card.name }}</span>
+              </button>
+            } @empty {
+              <p class="setup-placement__empty-hand">
+                @if (activeCard()) {
+                  No quedan Básicos para la banca.
+                } @else {
+                  Sin Básicos en mano — el servidor realizará el mulligan automáticamente.
+                }
+              </p>
+            }
+          </div>
+        </div>
+
+        <p class="setup-placement__hint">
+          @if (!activeCard()) {
+            Tocá un Básico para colocarlo como activo.
+          } @else if (canAddToBench()) {
+            Tocá un Básico para añadirlo a la banca.
+          } @else {
+            Banca completa. Esperando al rival…
+          }
+        </p>
+      </div>
+    </gba-box>
+  </section>
+</gba-modal>

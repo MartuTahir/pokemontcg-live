@@ -17,6 +17,7 @@ import ar.edu.utn.frc.tup.piii.repositories.match.MatchPlayerRepository;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchRepository;
 import ar.edu.utn.frc.tup.piii.services.ActionExecutionResult;
 import ar.edu.utn.frc.tup.piii.services.MatchActionService;
+import ar.edu.utn.frc.tup.piii.services.MatchSetupActionService;
 import ar.edu.utn.frc.tup.piii.services.MatchStateNotifier;
 import ar.edu.utn.frc.tup.piii.services.MatchStateService;
 import ar.edu.utn.frc.tup.piii.services.exceptions.MalformedActionException;
@@ -41,6 +42,7 @@ public class MatchActionServiceImpl implements MatchActionService {
     private final MatchActionMessageMapper actionMapper;
     private final GameEngine gameEngine;
     private final MatchStateNotifier stateNotifier;
+    private final MatchSetupActionService setupActionService;
 
     @Override
     public ActionExecutionResult execute(Long matchId, Long userId, PlayerActionMessage message) {
@@ -58,6 +60,11 @@ public class MatchActionServiceImpl implements MatchActionService {
         if (participant.isEmpty()) {
             return reject(ErrorCode.NOT_PARTICIPANT,
                     "No sos jugador de la partida " + matchId + ".", actionType);
+        }
+
+        // Route setup actions to MatchSetupActionService when match is in SETUP.
+        if (match.getStatus() == MatchStatus.SETUP && isSetupAction(message)) {
+            return setupActionService.handle(matchId, userId, message);
         }
 
         if (match.getStatus() != MatchStatus.ACTIVE) {
@@ -106,6 +113,15 @@ public class MatchActionServiceImpl implements MatchActionService {
     }
 
     // ---- helpers -----------------------------------------------------------
+
+    private static boolean isSetupAction(PlayerActionMessage message) {
+        return message instanceof PlayerActionMessage.ChooseSide
+                || message instanceof PlayerActionMessage.ChooseStarter
+                || message instanceof PlayerActionMessage.PlaceActiveSetup
+                || message instanceof PlayerActionMessage.PlaceBenchSetup
+                || message instanceof PlayerActionMessage.ConfirmPlacement
+                || message instanceof PlayerActionMessage.MulliganBonus;
+    }
 
     private static ActionExecutionResult reject(ErrorCode code, String reason, String actionType) {
         return new ActionExecutionResult.Rejected(code, reason, actionType);

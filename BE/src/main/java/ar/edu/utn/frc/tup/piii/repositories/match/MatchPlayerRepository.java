@@ -13,6 +13,8 @@ public interface MatchPlayerRepository extends JpaRepository<MatchPlayerEntity, 
 
     List<MatchPlayerEntity> findByMatchId(Long matchId);
 
+    boolean existsByDeck_Id(Long deckId);
+
     /**
      * Lobby listing for {@code GET /matches/open}: the creator row (one per
      * match) of every match in the given status. The {@link EntityGraph} fetches

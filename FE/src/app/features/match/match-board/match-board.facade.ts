@@ -1,20 +1,25 @@
-import { Injectable, inject } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Observable } from 'rxjs';
+import { Injectable, effect, inject } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Observable, combineLatest } from 'rxjs';
 import { distinctUntilChanged, map } from 'rxjs/operators';
 
 import { MatchStateService } from '../../../core/services/match-state.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
+import { isChatErrorCode } from '../domain/action-rejected';
+import type { MatchEvent, MulliganDeclaredEvent } from '../domain/match-event';
 import type {
   MatchCard,
   MatchCardInPlay,
   MatchEndReason,
   MatchLogEntry,
   MatchState,
+  PlayerSlot,
+  SetupPhase,
   TurnPhaseName,
   MatchWinner,
 } from '../domain/match-state';
 import type {
+  AttackView,
   ActionLogEntry,
   CardView,
   MatchOutcome,
@@ -44,35 +49,64 @@ export class MatchBoardFacadeService {
   /** Último `MatchState` recibido como stream (`null` antes del primer frame). */
   private readonly state$: Observable<MatchState | null> = toObservable(this.matchState.state);
 
+  /** Log acumulado de eventos públicos del Observer (#218) como stream. */
+  private readonly events$: Observable<MatchEvent[]> = toObservable(this.matchState.events);
+
   readonly myHand$: Observable<CardView[]> = this.select(
     (s) => s.you.hand.map(toCardView),
     [],
+  );
+  readonly myDiscardTop$: Observable<CardView | null> = this.select(
+    (s) => toDiscardTop(s.you.discardPile),
+    null,
   );
   readonly myActivePokemon$: Observable<PokemonSlotView | null> = this.select(
     (s) => toSlotView(s.you.active),
     null,
   );
-  readonly myBench$: Observable<PokemonSlotView[]> = this.select(
-    (s) => s.you.bench.map(toSlotViewNonNull),
+  readonly myBench$: Observable<(PokemonSlotView | null)[]> = this.select(
+    (s) => s.you.bench.map(toSlotView),
     [],
   );
   readonly myPrizeCount$: Observable<number> = this.select((s) => s.you.prizes.remaining, 0);
+  readonly opponentPrizeCount$: Observable<number> = this.select(
+    (s) => s.opponent.prizes.remaining,
+    0,
+  );
+  readonly myDeckCount$: Observable<number> = this.select((s) => s.you.deckCount, 0);
+  readonly opponentDeckCount$: Observable<number> = this.select((s) => s.opponent.deckCount, 0);
 
   readonly opponentActivePokemon$: Observable<PokemonSlotView | null> = this.select(
     (s) => toSlotView(s.opponent.active),
     null,
   );
-  readonly opponentBench$: Observable<PokemonSlotView[]> = this.select(
-    (s) => s.opponent.bench.map(toSlotViewNonNull),
+  readonly opponentBench$: Observable<(PokemonSlotView | null)[]> = this.select(
+    (s) => s.opponent.bench.map(toSlotView),
     [],
   );
   readonly opponentHandCount$: Observable<number> = this.select((s) => s.opponent.handCount, 0);
+  readonly opponentDiscardTop$: Observable<CardView | null> = this.select(
+    (s) => toDiscardTop(s.opponent.discardPile),
+    null,
+  );
+
+  readonly myDiscardPile$: Observable<CardView[]> = this.select(
+    (s) => s.you.discardPile.map(toCardView),
+    [],
+  );
+  readonly opponentDiscardPile$: Observable<CardView[]> = this.select(
+    (s) => s.opponent.discardPile.map(toCardView),
+    [],
+  );
 
   readonly isMyTurn$: Observable<boolean> = this.select(
-    (s) => s.currentTurn.player === s.youSlot,
+    (s) => s.currentTurn.player === s.youSlot && s.currentTurn.phase !== 'AWAIT_REPLACEMENT',
     false,
   );
   readonly matchStatus$: Observable<MatchStatus> = this.select<MatchStatus>((s) => s.state, 'WAITING');
+
+  /** Slot propio (1|2) del jugador autenticado — estable durante toda la partida. */
+  readonly youSlot$: Observable<1 | 2> = this.select((s) => s.youSlot, 1 as 1 | 2);
 
   /** `true` una vez que la partida cerró (`FINISHED`). MB-11 gatea el overlay con esto. */
   readonly isMatchFinished$: Observable<boolean> = this.select((s) => s.state === 'FINISHED', false);
@@ -90,7 +124,73 @@ export class MatchBoardFacadeService {
   /** Razón de cierre (`PRIZES`/`KNOCKOUT`/`DECK_OUT`/`SURRENDER`) o `null` si sigue en juego. */
   readonly matchEndReason$: Observable<MatchEndReason> = this.select((s) => s.endReason, null);
 
+  /** Fase del setup interactivo (RF-01a, #349). `null` cuando no está en SETUP. */
+  readonly setupPhase$: Observable<SetupPhase | null> = this.select(
+    (s) => s.setupPhase ?? null,
+    null,
+  );
+
+  /** Slot (1|2) del jugador que elige cara/sello. `null` fuera de COIN_FLIP_PENDING. */
+  readonly coinFlipChooserSlot$: Observable<1 | 2 | null> = this.select(
+    (s) => s.coinFlipChooserSlot ?? null,
+    null,
+  );
+
+  /** Slot (1|2) del ganador del flip. `null` hasta que se resuelva. */
+  readonly coinFlipWinnerSlot$: Observable<1 | 2 | null> = this.select(
+    (s) => s.coinFlipWinnerSlot ?? null,
+    null,
+  );
+
+  /**
+   * `true` cuando el jugador ya confirmó su listo en PLACEMENT_PENDING pero el
+   * rival aún no lo hizo. Permite al tablero mostrar "Esperando al rival...".
+   */
+  readonly setupConfirmed$: Observable<boolean> = this.select(
+    (s) => s.yourSetupConfirmed ?? false,
+    false,
+  );
+
+  readonly mulliganBonusAvailable$: Observable<number | null> = this.select(
+    (s) => s.mulliganBonusAvailable ?? null,
+    null,
+  );
+
+  /**
+   * Mulligans declarados que afectan al viewer (#395): los eventos
+   * `MULLIGAN_DECLARED` cuyo `player` coincide con el slot propio. El overlay
+   * los muestra de a uno (con la mano revelada que volvió al mazo).
+   */
+  readonly myMulligansDeclared$: Observable<MulliganDeclaredEvent[]> = combineLatest([
+    this.events$,
+    this.youSlot$,
+  ]).pipe(
+    map(([events, youSlot]) =>
+      events.filter(
+        (event): event is MulliganDeclaredEvent =>
+          event.type === 'MULLIGAN_DECLARED' && playerToSlot(event.player) === youSlot,
+      ),
+    ),
+    distinctUntilChanged(equalByValue),
+  );
+
   readonly actionLog$: Observable<ActionLogEntry[]> = this.select((s) => s.log.map(toLogEntry), []);
+
+  /**
+   * Whether the authenticated player has already retreated their Active this
+   * turn (RF-01b: 1 retreat per turn). Drives the disabled state of the
+   * Retreat button in `ActivePokemonCard` without a backend roundtrip.
+   */
+  readonly myRetreatedThisTurn$: Observable<boolean> = this.select(
+    (s) => s.you.retreatedThisTurn,
+    false,
+  );
+
+  /** Estadio compartido en juego, o `null` si no hay ninguno. MB-04b (#335). */
+  readonly sharedStadium$: Observable<PokemonSlotView | null> = this.select(
+    (s) => toSlotView(s.sharedStadium),
+    null,
+  );
 
   /** Username del jugador autenticado, resuelto por el BE desde el roster (#328). */
   readonly myUsername$: Observable<string> = this.select((s) => s.yourUsername, 'Tú');
@@ -113,11 +213,62 @@ export class MatchBoardFacadeService {
     null,
   );
 
+  readonly youNeedsReplacement$: Observable<boolean> = this.select(
+    (s) => s.you.needsActiveReplacement,
+    false,
+  );
+
+  readonly opponentNeedsReplacement$: Observable<boolean> = this.select(
+    (s) => s.opponent.needsActiveReplacement,
+    false,
+  );
+
+  /** #409 — `true` cuando es a vos a quien le toca elegir la carta de premio. */
+  readonly youNeedsPrizeSelection$: Observable<boolean> = this.select(
+    (s) => s.you.needsPrizeSelection,
+    false,
+  );
+
+  /** #409 — `true` cuando el rival está eligiendo su carta de premio. */
+  readonly opponentNeedsPrizeSelection$: Observable<boolean> = this.select(
+    (s) => s.opponent.needsPrizeSelection,
+    false,
+  );
+
+  private _prevYouNeedsReplacement = false;
+  private _prevYouNeedsPrizeSelection = false;
+
   constructor() {
     // Entregable 2: cada rechazo del backend dispara un toast de error.
     this.matchState.errors$
       .pipe(takeUntilDestroyed())
-      .subscribe((rejection) => this.toasts.show(rejection.reason, 'error'));
+      .subscribe((rejection) => {
+        if (isChatErrorCode(rejection.errorCode)) {
+          return;
+        }
+        this.toasts.show(rejection.reason, 'error');
+      });
+
+    const youNeedsReplacement = toSignal(this.youNeedsReplacement$, { initialValue: false });
+    effect(() => {
+      const current = youNeedsReplacement();
+      if (current && !this._prevYouNeedsReplacement) {
+        this.toasts.show('Tu Pokémon fue derrotado. Elegí uno de tu banca para continuar.', 'warning');
+      }
+      this._prevYouNeedsReplacement = current;
+    });
+
+    // #409 — disparamos un toast info cuando le toca a este jugador elegir su
+    // carta de premio. Solo en la transición a `true` para no spamear el toast
+    // mientras la pausa dura.
+    const youNeedsPrize = toSignal(this.youNeedsPrizeSelection$, { initialValue: false });
+    effect(() => {
+      const current = youNeedsPrize();
+      if (current && !this._prevYouNeedsPrizeSelection) {
+        this.toasts.show('¡KO! Elegí una carta de premio.', 'info');
+      }
+      this._prevYouNeedsPrizeSelection = current;
+    });
   }
 
   /**
@@ -149,13 +300,53 @@ export function toCardView(card: MatchCard): CardView {
     id: card.id,
     name: card.name,
     kind: card.type,
-    elementType: card.elementType,
+    elementType: card.elementType ?? '',
     hp: card.hp,
     weaknessType: card.weaknessType,
     resistanceType: card.resistanceType,
     retreatCost: card.retreatCost,
     evolvesFrom: card.evolvesFrom,
+    imageUrl: card.imageUrl || cardImageUrl(card.id),
+    imageUrlEs: card.imageUrlEs,
+    attacks: card.attacks?.map(toAttackView) ?? [],
   };
+}
+
+function toDiscardTop(discardPile: readonly MatchCard[]): CardView | null {
+  const top = discardPile.at(-1);
+  return top ? toCardView(top) : null;
+}
+
+/**
+ * Deriva la URL del arte XY1 (pokemontcg.io) desde el id de carta
+ * (`{set}-{number}` → `https://images.pokemontcg.io/{set}/{number}.png`).
+ * Pura y exportada para reusarse donde solo se tiene el id (p. ej. la mano
+ * revelada del mulligan, #395), no el `CardView` completo.
+ */
+export function cardImageUrl(id: string): string {
+  const dashIndex = id.lastIndexOf('-');
+  if (dashIndex === -1) return '';
+  const set = id.slice(0, dashIndex);
+  const number = id.slice(dashIndex + 1);
+  return `https://images.pokemontcg.io/${set}/${number}.png`;
+}
+
+function toAttackView(attack: MatchCard['attacks'][number]): AttackView {
+  return {
+    name: attack.name,
+    baseDamage: attack.baseDamage,
+    energyCost: [...attack.energyCost],
+    effectText: attack.effectText,
+  };
+}
+
+/**
+ * Converts backend damage counters to HP points.
+ * The backend places one counter per 10 HP of damage dealt (RF-01c/RF-01d),
+ * so the view layer must multiply before displaying or computing remaining HP.
+ */
+export function countersToHp(counters: number): number {
+  return counters * 10;
 }
 
 export function toSlotView(inPlay: MatchCardInPlay | null): PokemonSlotView | null {
@@ -164,12 +355,12 @@ export function toSlotView(inPlay: MatchCardInPlay | null): PokemonSlotView | nu
 
 function toSlotViewNonNull(inPlay: MatchCardInPlay): PokemonSlotView {
   const maxHp = inPlay.card.hp;
-  const currentHp = maxHp === null ? null : Math.max(0, maxHp - inPlay.damageCounters);
+  const currentHp = maxHp === null ? null : Math.max(0, maxHp - countersToHp(inPlay.damageCounters));
   return {
     card: toCardView(inPlay.card),
     maxHp,
     currentHp,
-    damage: inPlay.damageCounters,
+    damage: countersToHp(inPlay.damageCounters),
     attachedEnergies: inPlay.attachedEnergies.map(toCardView),
     energyCount: inPlay.attachedEnergies.length,
     attachedTool: inPlay.attachedTool ? toCardView(inPlay.attachedTool) : null,
@@ -201,6 +392,11 @@ export function resolveOutcome(winner: MatchWinner, youSlot: 1 | 2): MatchOutcom
     return 'TIE';
   }
   return winner === youSlot ? 'WIN' : 'LOSE';
+}
+
+/** Convierte el `PlayerSlot` del wire (`'ONE'`/`'TWO'`) al slot numérico (`1`/`2`). */
+function playerToSlot(player: PlayerSlot): 1 | 2 {
+  return player === 'ONE' ? 1 : 2;
 }
 
 /** Igualdad estructural barata para `distinctUntilChanged` (frames pequeños). */

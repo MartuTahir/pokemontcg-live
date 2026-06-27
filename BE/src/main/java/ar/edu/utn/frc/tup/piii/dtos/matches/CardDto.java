@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.dtos.matches;
 
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -24,4 +25,7 @@ public class CardDto {
     private String resistanceType;
     private Integer retreatCost;
     private String evolvesFrom;
+    private String imageUrl;
+    private String imageUrlEs;
+    private List<AttackDto> attacks;
 }

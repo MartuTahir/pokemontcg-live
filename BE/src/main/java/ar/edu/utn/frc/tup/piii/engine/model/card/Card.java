@@ -60,6 +60,12 @@ public class Card {
     /** Energy count required to retreat; {@code null} for non-Pokémon cards. */
     private final Integer retreatCost;
 
+    /** Public image URL from pokemontcg.io (English), used by client-facing match views. */
+    private final String imageUrl;
+
+    /** Spanish image URL from TCGDex; null when cardNumber was absent at import time. */
+    private final String imageUrlEs;
+
     /** Attacks printed on the card; empty for non-Pokémon cards. */
     private final List<Attack> attacks;
 
@@ -67,7 +73,7 @@ public class Card {
     @SuppressWarnings("PMD.NullAssignment") // null (vs vacío) se preserva a propósito; ver comentario abajo.
     public Card(String id, String name, CardType type, String evolvesFrom, ElementType elementType,
                 Integer hp, ElementType weaknessType, ElementType resistanceType, Integer retreatCost,
-                List<Attack> attacks) {
+                String imageUrl, String imageUrlEs, List<Attack> attacks) {
         this.id = id;
         this.name = name;
         this.type = type;
@@ -77,6 +83,8 @@ public class Card {
         this.weaknessType = weaknessType;
         this.resistanceType = resistanceType;
         this.retreatCost = retreatCost;
+        this.imageUrl = imageUrl;
+        this.imageUrlEs = imageUrlEs;
         // Defensive copy: a shared Flyweight must not be mutable through the list
         // the caller passed in; getAttacks() returns an unmodifiable view. null is
         // preserved (vs. empty) to keep existing behaviour unchanged.

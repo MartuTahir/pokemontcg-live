@@ -43,6 +43,11 @@ public class GameStateSnapshotMapper {
                 .turnNumber(state.getTurnNumber())
                 .players(players)
                 .sharedField(toStadiumSnapshot(state.getSharedField()))
+                .setupPhase(state.getSetupPhase())
+                .coinFlipChooser(state.getCoinFlipChooser())
+                .coinFlipWinner(state.getCoinFlipWinner())
+                .setupMulligans(copyPlayerIntMap(state.getSetupMulligans()))
+                .setupMulliganBonusChoices(copyPlayerIntMap(state.getSetupMulliganBonusChoices()))
                 .build();
     }
 
@@ -57,7 +62,20 @@ public class GameStateSnapshotMapper {
                 .turnNumber(snapshot.getTurnNumber())
                 .players(players)
                 .sharedField(toStadium(snapshot.getSharedField()))
+                .setupPhase(snapshot.getSetupPhase())
+                .coinFlipChooser(snapshot.getCoinFlipChooser())
+                .coinFlipWinner(snapshot.getCoinFlipWinner())
+                .setupMulligans(copyPlayerIntMap(snapshot.getSetupMulligans()))
+                .setupMulliganBonusChoices(copyPlayerIntMap(snapshot.getSetupMulliganBonusChoices()))
                 .build();
+    }
+
+    private static Map<Player, Integer> copyPlayerIntMap(Map<Player, Integer> source) {
+        Map<Player, Integer> copy = new EnumMap<>(Player.class);
+        if (source != null) {
+            copy.putAll(source);
+        }
+        return copy;
     }
 
     private PlayerStateSnapshot toPlayerSnapshot(PlayerState board) {
@@ -72,6 +90,7 @@ public class GameStateSnapshotMapper {
                 .retreatedThisTurn(board.isRetreatedThisTurn())
                 .supporterPlayedThisTurn(board.isSupporterPlayedThisTurn())
                 .stadiumPlayedThisTurn(board.isStadiumPlayedThisTurn())
+                .setupConfirmed(board.isSetupConfirmed())
                 .build();
     }
 
@@ -88,6 +107,7 @@ public class GameStateSnapshotMapper {
                 .retreatedThisTurn(snapshot.isRetreatedThisTurn())
                 .supporterPlayedThisTurn(snapshot.isSupporterPlayedThisTurn())
                 .stadiumPlayedThisTurn(snapshot.isStadiumPlayedThisTurn())
+                .setupConfirmed(snapshot.isSetupConfirmed())
                 .build();
     }
 

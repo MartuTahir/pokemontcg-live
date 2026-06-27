@@ -15,6 +15,14 @@
 export type OwnerSlot = 1 | 2;
 
 export const PLAYER_ACTION_TYPES = [
+  // Setup actions (RF-01a, #349)
+  'CHOOSE_SIDE',
+  'CHOOSE_STARTER',
+  'PLACE_ACTIVE_SETUP',
+  'PLACE_BENCH_SETUP',
+  'CONFIRM_PLACEMENT',
+  'MULLIGAN_BONUS',
+  // In-game actions
   'PLACE_BASIC',
   'EVOLVE',
   'ATTACH_ENERGY',
@@ -23,6 +31,8 @@ export const PLAYER_ACTION_TYPES = [
   'RETREAT',
   'ATTACK',
   'END_TURN',
+  'PROMOTE',
+  'TAKE_PRIZE',
 ] as const;
 
 export type PlayerActionType = (typeof PLAYER_ACTION_TYPES)[number];
@@ -46,8 +56,36 @@ interface BasePlayerAction<T extends PlayerActionType> {
   readonly type: T;
 }
 
+// ---- Setup actions (RF-01a, #349) -------------------------------------------
+
+export interface ChooseSideAction extends BasePlayerAction<'CHOOSE_SIDE'> {
+  readonly side: 'HEADS' | 'TAILS';
+}
+
+export interface ChooseStarterAction extends BasePlayerAction<'CHOOSE_STARTER'> {
+  readonly choice: 'SELF' | 'OPPONENT';
+}
+
+export interface PlaceActiveSetupAction extends BasePlayerAction<'PLACE_ACTIVE_SETUP'> {
+  readonly cardId: string;
+}
+
+export interface PlaceBenchSetupAction extends BasePlayerAction<'PLACE_BENCH_SETUP'> {
+  readonly cardId: string;
+  readonly benchIndex: number;
+}
+
+export type ConfirmPlacementAction = BasePlayerAction<'CONFIRM_PLACEMENT'>;
+
+export interface MulliganBonusAction extends BasePlayerAction<'MULLIGAN_BONUS'> {
+  readonly cardsToDraw: number;
+}
+
+// ---- In-game actions ---------------------------------------------------------
+
 export interface PlaceBasicAction extends BasePlayerAction<'PLACE_BASIC'> {
   readonly cardId: string;
+  readonly benchIndex: number;
 }
 
 export interface EvolveAction extends BasePlayerAction<'EVOLVE'> {
@@ -82,8 +120,27 @@ export interface AttackAction extends BasePlayerAction<'ATTACK'> {
 
 export type EndTurnAction = BasePlayerAction<'END_TURN'>;
 
+export interface PromoteAction extends BasePlayerAction<'PROMOTE'> {
+  readonly benchIndex: number;
+}
+
+/**
+ * #409 — el atacante elige cuál carta de su pila de premios reclamar después
+ * de causar un KO. El índice es la posición visual que el jugador tapeó; el
+ * orden físico de la pila viaja oculto desde el setup.
+ */
+export interface TakePrizeAction extends BasePlayerAction<'TAKE_PRIZE'> {
+  readonly prizeIndex: number;
+}
+
 /** Unión discriminada — type-safe contra el sealed del BE. */
 export type PlayerActionMessage =
+  | ChooseSideAction
+  | ChooseStarterAction
+  | PlaceActiveSetupAction
+  | PlaceBenchSetupAction
+  | ConfirmPlacementAction
+  | MulliganBonusAction
   | PlaceBasicAction
   | EvolveAction
   | AttachEnergyAction
@@ -91,7 +148,9 @@ export type PlayerActionMessage =
   | UseAbilityAction
   | RetreatAction
   | AttackAction
-  | EndTurnAction;
+  | EndTurnAction
+  | PromoteAction
+  | TakePrizeAction;
 
 /** Type guard runtime — útil para descartar payloads con `type` desconocido. */
 export function isPlayerActionType(value: unknown): value is PlayerActionType {

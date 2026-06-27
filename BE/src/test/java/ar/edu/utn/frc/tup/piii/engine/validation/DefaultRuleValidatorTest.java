@@ -83,16 +83,30 @@ class DefaultRuleValidatorTest {
             GameState state = game(TurnPhase.ATTACK, Player.ONE, Player.ONE, 3);
 
             ValidationResult result = validator.validate(state,
-                    new PlaceBasicAction(Player.ONE, basicPokemon("pikachu")));
+                    new PlaceBasicAction(Player.ONE, basicPokemon("pikachu"), 0));
 
             assertThat(result.valid()).isFalse();
             assertThat(result.errorMessage()).isNotBlank();
         }
 
         @Test
-        @DisplayName("RF-01b — atacar fuera de la fase ATTACK (en MAIN) → inválida")
-        void attackOutsideAttackPhase_isInvalid() {
+        @DisplayName("#391 — atacar en MAIN ya es válido: el engine auto-avanza a ATTACK")
+        void attackInMainPhase_isValid() {
+            // Turno 3, jugador en turno con activo sano. Tras #391, MAIN ya no rechaza:
+            // declarar un ataque desde MAIN es la entrada player-driven a la fase ATTACK.
             GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    healthyActive());
+
+            ValidationResult result = validator.validate(state, new AttackAction(Player.ONE, sampleAttack()));
+
+            assertThat(result.valid()).isTrue();
+            assertThat(result.errorMessage()).isNull();
+        }
+
+        @Test
+        @DisplayName("#391 — atacar fuera de MAIN/ATTACK (e.g. BETWEEN_TURNS) sigue siendo inválido")
+        void attackOutsideMainOrAttackPhase_isInvalid() {
+            GameState state = gameWithActive(TurnPhase.BETWEEN_TURNS, Player.ONE, Player.ONE, 3,
                     healthyActive());
 
             ValidationResult result = validator.validate(state, new AttackAction(Player.ONE, sampleAttack()));
@@ -151,7 +165,18 @@ class DefaultRuleValidatorTest {
             GameState state = gameWithBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, 2);
 
             ValidationResult result = validator.validate(state,
-                    new PlaceBasicAction(Player.ONE, basicPokemon("squirtle")));
+                    new PlaceBasicAction(Player.ONE, basicPokemon("squirtle"), 2));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Banca con espacio + Pok\u00e9mon-EX \u2192 v\u00e1lida porque cuenta como B\u00e1sico")
+        void benchHasSpaceAndCardIsPokemonEx_isValid() {
+            GameState state = gameWithBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, 2);
+
+            ValidationResult result = validator.validate(state,
+                    new PlaceBasicAction(Player.ONE, card("venusaur-ex", CardType.POKEMON_EX), 2));
 
             assertThat(result.valid()).isTrue();
         }
@@ -162,7 +187,7 @@ class DefaultRuleValidatorTest {
             GameState state = gameWithBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, 5);
 
             ValidationResult result = validator.validate(state,
-                    new PlaceBasicAction(Player.ONE, basicPokemon("squirtle")));
+                    new PlaceBasicAction(Player.ONE, basicPokemon("squirtle"), 0));
 
             assertThat(result.valid()).isFalse();
             assertThat(result.errorMessage()).contains("Banca");
@@ -174,7 +199,7 @@ class DefaultRuleValidatorTest {
             GameState state = gameWithBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, 0);
             Card phase1 = card("ivysaur", CardType.POKEMON_FASE_1);
 
-            ValidationResult result = validator.validate(state, new PlaceBasicAction(Player.ONE, phase1));
+            ValidationResult result = validator.validate(state, new PlaceBasicAction(Player.ONE, phase1, 0));
 
             assertThat(result.valid()).isFalse();
             assertThat(result.errorMessage()).contains("Básicos");
@@ -198,13 +223,57 @@ class DefaultRuleValidatorTest {
     class Evolve {
 
         @Test
-        @DisplayName("Después del primer turno, target en juego desde antes → válida")
+        @DisplayName("Después del primer turno, target en juego desde antes, evolvesFrom coincide → válida")
         void targetSettledAndAfterFirstTurn_isValid() {
+            CardInPlay settled = settledActive(); // card name = "pikachu"
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, settled);
+
+            ValidationResult result = validator.validate(state,
+                    new EvolveAction(Player.ONE,
+                            evolutionCard("raichu", CardType.POKEMON_FASE_1, "pikachu"),
+                            BoardPosition.active()));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("evolvesFrom no coincide con el nombre del Pokémon en el slot → inválida")
+        void evolvesFromDoesNotMatchTargetName_isInvalid() {
+            CardInPlay settled = settledActive(); // card name = "pikachu"
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, settled);
+
+            ValidationResult result = validator.validate(state,
+                    new EvolveAction(Player.ONE,
+                            evolutionCard("ivysaur", CardType.POKEMON_FASE_1, "bulbasaur"),
+                            BoardPosition.active()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("no puede evolucionar");
+        }
+
+        @Test
+        @DisplayName("evolvesFrom null en la carta de evolución → inválida")
+        void evolvesFromNullInEvolutionCard_isInvalid() {
             CardInPlay settled = settledActive();
             GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, settled);
 
             ValidationResult result = validator.validate(state,
-                    new EvolveAction(Player.ONE, card("ivysaur", CardType.POKEMON_FASE_1),
+                    new EvolveAction(Player.ONE, card("unknown", CardType.POKEMON_FASE_1),
+                            BoardPosition.active()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("no puede evolucionar");
+        }
+
+        @Test
+        @DisplayName("evolvesFrom case-insensitive coincide con el nombre del target → válida")
+        void evolvesFromMatchesCaseInsensitive_isValid() {
+            CardInPlay settled = settledActive(); // card name = "pikachu"
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, settled);
+
+            ValidationResult result = validator.validate(state,
+                    new EvolveAction(Player.ONE,
+                            evolutionCard("raichu", CardType.POKEMON_FASE_1, "PIKACHU"),
                             BoardPosition.active()));
 
             assertThat(result.valid()).isTrue();
@@ -827,6 +896,10 @@ class DefaultRuleValidatorTest {
 
     private static Card card(String id, CardType type) {
         return Card.builder().id(id).name(id).type(type).build();
+    }
+
+    private static Card evolutionCard(String id, CardType type, String evolvesFrom) {
+        return Card.builder().id(id).name(id).type(type).evolvesFrom(evolvesFrom).build();
     }
 
     private static Card energyCard(CardType type) {

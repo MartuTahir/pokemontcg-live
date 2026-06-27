@@ -1,0 +1,72 @@
+<div class="active-card">
+  <div
+    class="active-card__slot"
+    role="button"
+    tabindex="0"
+    [attr.aria-expanded]="attacksExpanded()"
+    (click)="toggleExpand()"
+    (keydown.enter)="toggleExpand()"
+    (keydown.space)="toggleExpand()"
+  >
+    <app-pokemon-slot [slot]="slot()" [ariaLabel]="ariaLabel()" />
+  </div>
+
+  @if (attacksExpanded() && hasAttacks() && matchActive()) {
+    <div class="active-card__attacks" data-testid="active-card-attacks">
+      <gba-box variant="box">
+        <ul class="active-card__attack-list">
+          @for (row of rows(); track row.attack.name) {
+            <li class="active-card__attack" data-testid="active-card-attack">
+              <span class="active-card__attack-cost" aria-hidden="true">
+                @for (icon of row.costIcons; track $index) {
+                  <gba-energy-icon
+                    class="active-card__cost-icon"
+                    [class.active-card__cost-icon--missing]="icon.missing"
+                    [type]="icon.type"
+                    size="sm"
+                  />
+                }
+              </span>
+
+              @if (isPlayerOwned()) {
+                <gba-button
+                  class="active-card__attack-btn"
+                  data-testid="active-card-attack-btn"
+                  variant="standard"
+                  [class.active-card__attack-btn--disabled]="!canPlay(row)"
+                  [attr.aria-disabled]="!canPlay(row)"
+                  (click)="$event.stopPropagation()"
+                  (pressed)="onAttack(row)"
+                >
+                  {{ row.attack.name }}
+                </gba-button>
+              } @else {
+                <span class="active-card__attack-name">{{ row.attack.name }}</span>
+              }
+
+              @if (row.attack.baseDamage !== null) {
+                <span class="active-card__attack-damage">{{ row.attack.baseDamage }}</span>
+              }
+            </li>
+          }
+        </ul>
+
+        @if (isPlayerOwned()) {
+          <div class="active-card__retreat-zone" data-testid="active-card-retreat-zone">
+            <gba-button
+              class="active-card__retreat-btn"
+              [class.active-card__retreat-btn--disabled]="!canRetreat()"
+              [attr.aria-disabled]="!canRetreat()"
+              data-testid="active-card-retreat-btn"
+              variant="standard"
+              (click)="$event.stopPropagation()"
+              (pressed)="onRetreat()"
+            >
+              Retreat
+            </gba-button>
+          </div>
+        }
+      </gba-box>
+    </div>
+  }
+</div>

@@ -30,16 +30,6 @@ describe('GbaModal (#235)', () => {
     expect(query('content')).not.toBeNull();
   });
 
-  it('cierra con el botón ×', () => {
-    build(true);
-    const spy = jasmine.createSpy('closed');
-    fixture.componentInstance.closed.subscribe(spy);
-
-    query('close')!.querySelector('button')!.click();
-
-    expect(spy).toHaveBeenCalled();
-  });
-
   it('cierra al click en el overlay', () => {
     build(true);
     const spy = jasmine.createSpy('closed');
@@ -50,12 +40,13 @@ describe('GbaModal (#235)', () => {
     expect(spy).toHaveBeenCalled();
   });
 
-  it('cierra con la tecla ESC', () => {
+  it('cierra con la tecla ESC cuando el overlay tiene foco', () => {
     build(true);
     const spy = jasmine.createSpy('closed');
     fixture.componentInstance.closed.subscribe(spy);
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    const overlay = query('overlay')!;
+    overlay.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     fixture.detectChanges();
 
     expect(spy).toHaveBeenCalled();

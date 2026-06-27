@@ -1,0 +1,62 @@
+// MB-04b — Slot del tablero con Pokémon o placeholder.
+// El tamaño lo define el contenedor padre (.match-board__slot).
+// Sin HEX literales — todo vía var(--token).
+
+:host {
+  display: contents;
+}
+
+.pokemon-slot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-btn);
+  overflow: hidden;
+}
+
+// Arte XY1: ocupa todo el slot manteniendo la proporción de la carta.
+.pokemon-slot__image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  border-radius: var(--radius-btn);
+}
+
+// Fallback cuando la imagen no está disponible o falla la carga.
+.pokemon-slot__fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  width: 100%;
+  height: 100%;
+}
+
+.pokemon-slot__name {
+  font-family: var(--font-pixel);
+  font-size: var(--font-xs);
+  color: var(--ink-strong);
+  text-align: center;
+  word-break: break-word;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+// Íconos de energías adheridas — esquina inferior izquierda.
+.pokemon-slot__energies {
+  position: absolute;
+  bottom: var(--space-1);
+  left: var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: 80%;
+}

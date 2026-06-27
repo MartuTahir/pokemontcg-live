@@ -21,6 +21,35 @@ public class MatchStateDto {
     private Long matchId;
     private String state;
 
+    /**
+     * Current sub-phase of the interactive setup (RF-01a, #349):
+     * {@code "COIN_FLIP_PENDING"}, {@code "CHOOSE_STARTER_PENDING"} or
+     * {@code "PLACEMENT_PENDING"}. {@code null} when the match is not in SETUP.
+     */
+    private String setupPhase;
+
+    /**
+     * Slot number of the player who must choose heads or tails during
+     * {@code COIN_FLIP_PENDING}. {@code null} otherwise.
+     */
+    private Integer coinFlipChooserSlot;
+
+    /**
+     * Slot number of the coin-flip winner who decides who starts during
+     * {@code CHOOSE_STARTER_PENDING}. {@code null} otherwise.
+     */
+    private Integer coinFlipWinnerSlot;
+
+    /**
+     * {@code true} when the requesting player has already sent {@code CONFIRM_PLACEMENT}
+     * during {@code PLACEMENT_PENDING} but the match has not activated yet (waiting for
+     * the other player to confirm). {@code false} in every other state.
+     */
+    private boolean yourSetupConfirmed;
+
+    /** Maximum optional mulligan bonus cards the requesting player may draw now. */
+    private Integer mulliganBonusAvailable;
+
     /** Username of the requesting player (resolved by the service from the match roster). */
     private String yourUsername;
 

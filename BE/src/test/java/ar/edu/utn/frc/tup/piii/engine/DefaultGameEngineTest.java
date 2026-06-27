@@ -19,6 +19,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
+import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
@@ -48,6 +49,9 @@ import ar.edu.utn.frc.tup.piii.engine.validation.RuleValidator;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryReason;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryResult;
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
+import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -178,6 +182,68 @@ class DefaultGameEngineTest {
 
         assertThat(result.valid()).isTrue();
         verify(turnManager).endTurn(state);
+        verify(turnManager).startTurn(state);
+        verify(turnManager).advancePhase(state);
+    }
+
+    @Test
+    void endTurnAction_matchAlreadyFinished_skipsStartTurn() {
+        GameState state = stateWith(inPlay(pokemon("att", 60)), inPlay(pokemon("def", 60)));
+        state.setMatchState(MatchState.FINISHED);
+        PlayerAction action = new ar.edu.utn.frc.tup.piii.engine.action.EndTurnAction(Player.ONE);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        engine.play(state, action);
+
+        verify(turnManager).endTurn(state);
+        verify(turnManager, never()).startTurn(state);
+        verify(turnManager, never()).advancePhase(state);
+    }
+
+    @Test
+    void startTurn_delegatesToTurnManagerAndAdvancesPhase() {
+        GameState state = stateWith(inPlay(pokemon("att", 60)), inPlay(pokemon("def", 60)));
+
+        engine.startTurn(state);
+
+        verify(turnManager).startTurn(state);
+        verify(turnManager).advancePhase(state);
+    }
+
+    @Test
+    void placeBasicAction_movesCardFromHandToBench() {
+        Card basic = Card.builder().id("b1").name("Bulbasaur").type(CardType.POKEMON_BASICO).build();
+        GameState state = stateWith(inPlay(pokemon("att", 60)), inPlay(pokemon("def", 60)));
+        PlayerState ps = state.getPlayers().get(Player.ONE);
+        ps.getHand().add(basic);
+        PlaceBasicAction action = new PlaceBasicAction(Player.ONE, basic, 2);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(ps.getHand()).doesNotContain(basic);
+        assertThat(ps.getBench().get(2)).isNotNull();
+        assertThat(ps.getBench().get(2).getCard()).isSameAs(basic);
+        assertThat(ps.getBench().get(2).isEnteredPlayThisTurn()).isTrue();
+    }
+
+    @Test
+    void attachEnergyAction_attachesToActiveAndSetsFlag() {
+        Card energy = Card.builder().id("e1").name("Fire Energy").type(CardType.ENERGIA_BASICA).build();
+        CardInPlay attacker = inPlay(pokemon("att", 60));
+        GameState state = stateWith(attacker, inPlay(pokemon("def", 60)));
+        PlayerState ps = state.getPlayers().get(Player.ONE);
+        ps.getHand().add(energy);
+        AttachEnergyAction action = new AttachEnergyAction(Player.ONE, energy, BoardPosition.active());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(ps.getHand()).doesNotContain(energy);
+        assertThat(attacker.getAttachedEnergies()).contains(energy);
+        assertThat(ps.isEnergyAttachedThisTurn()).isTrue();
     }
 
     @ParameterizedTest
@@ -195,14 +261,105 @@ class DefaultGameEngineTest {
         verifyNoInteractions(damageCalculator, trainerEffectExecutor, turnManager);
     }
 
+    @Test
+    void evolveAction_swapsCardClearsConditionsAndMarksEnteredThisTurn() {
+        Card weedle = Card.builder().id("weedle").name("Weedle").hp(40).build();
+        Card kakuna = Card.builder().id("kakuna").name("Kakuna").hp(80).evolvesFrom("Weedle").build();
+        CardInPlay active = inPlay(weedle);
+        active.getConditions().add(ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition.ENVENENADO);
+        GameState state = stateWith(active, inPlay(pokemon("def", 60)));
+        PlayerState ps = state.getPlayers().get(Player.ONE);
+        ps.getHand().add(kakuna);
+        EvolveAction action = new EvolveAction(Player.ONE, kakuna, BoardPosition.active());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(ps.getHand()).doesNotContain(kakuna);
+        assertThat(active.getCard()).isSameAs(kakuna);
+        assertThat(active.getConditions()).isEmpty();
+        assertThat(active.isEnteredPlayThisTurn()).isTrue();
+    }
+
     private static Stream<PlayerAction> unsupportedActions() {
-        Card card = Card.builder().id("c").name("c").build();
         return Stream.of(
-                new PlaceBasicAction(Player.ONE, card),
-                new EvolveAction(Player.ONE, card, BoardPosition.active()),
-                new AttachEnergyAction(Player.ONE, card, BoardPosition.active()),
-                new RetreatAction(Player.ONE, BoardPosition.active(), List.of()),
                 new UseAbilityAction(Player.ONE, BoardPosition.active(), "ability-1"));
+    }
+
+    // --- retreat -------------------------------------------------------------
+
+    @Test
+    void retreatAction_swapsActiveWithBenchPokemon() {
+        CardInPlay original = inPlay(pokemon("charmander", 70));
+        CardInPlay benched = inPlay(pokemon("bulbasaur", 70));
+        GameState state = stateWith(original, inPlay(pokemon("squirtle", 70)));
+        PlayerState ps = state.getPlayers().get(Player.ONE);
+        ps.getBench().add(null);
+        ps.getBench().add(benched);
+        RetreatAction action = new RetreatAction(Player.ONE, BoardPosition.bench(1), List.of());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(ps.getActivePokemon()).isSameAs(benched);
+        assertThat(ps.getBench().get(1)).isSameAs(original);
+    }
+
+    @Test
+    void retreatAction_discardsChosenEnergiesFromActive() {
+        Card fireEnergy = Card.builder().id("e1").name("Fire Energy").type(CardType.ENERGIA_BASICA).build();
+        Card waterEnergy = Card.builder().id("e2").name("Water Energy").type(CardType.ENERGIA_BASICA).build();
+        CardInPlay active = inPlay(pokemon("charizard", 120));
+        active.getAttachedEnergies().add(fireEnergy);
+        active.getAttachedEnergies().add(waterEnergy);
+        GameState state = stateWith(active, inPlay(pokemon("squirtle", 70)));
+        PlayerState ps = state.getPlayers().get(Player.ONE);
+        CardInPlay benched = inPlay(pokemon("bulbasaur", 70));
+        ps.getBench().add(benched);
+        RetreatAction action = new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of(fireEnergy));
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        engine.play(state, action);
+
+        assertThat(active.getAttachedEnergies()).doesNotContain(fireEnergy);
+        assertThat(active.getAttachedEnergies()).contains(waterEnergy);
+        assertThat(ps.getDiscardPile()).contains(fireEnergy);
+        assertThat(ps.getDiscardPile()).doesNotContain(waterEnergy);
+    }
+
+    @Test
+    void retreatAction_setsRetreatedThisTurnFlag() {
+        CardInPlay active = inPlay(pokemon("pikachu", 60));
+        GameState state = stateWith(active, inPlay(pokemon("squirtle", 70)));
+        PlayerState ps = state.getPlayers().get(Player.ONE);
+        ps.getBench().add(inPlay(pokemon("raichu", 90)));
+        RetreatAction action = new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        assertThat(ps.isRetreatedThisTurn()).isFalse();
+        engine.play(state, action);
+        assertThat(ps.isRetreatedThisTurn()).isTrue();
+    }
+
+    @Test
+    void retreatAction_zeroCostSwapsWithoutTouchingEnergies() {
+        Card energy = Card.builder().id("e1").name("Fire Energy").type(CardType.ENERGIA_BASICA).build();
+        CardInPlay active = inPlay(pokemon("jigglypuff", 60));
+        active.getAttachedEnergies().add(energy);
+        GameState state = stateWith(active, inPlay(pokemon("squirtle", 70)));
+        PlayerState ps = state.getPlayers().get(Player.ONE);
+        CardInPlay benched = inPlay(pokemon("clefairy", 60));
+        ps.getBench().add(benched);
+        RetreatAction action = new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        engine.play(state, action);
+
+        assertThat(ps.getActivePokemon()).isSameAs(benched);
+        assertThat(active.getAttachedEnergies()).containsExactly(energy);
+        assertThat(ps.getDiscardPile()).isEmpty();
     }
 
     // --- attack flow ---------------------------------------------------------
@@ -249,8 +406,20 @@ class DefaultGameEngineTest {
         PlayerState one = state.getPlayers().get(Player.ONE);
         assertThat(two.getActivePokemon()).isNull();          // Active slot cleared
         assertThat(two.getDiscardPile()).contains(defender.getCard());
-        assertThat(one.getPrizeCards()).isEmpty();            // prize taken...
-        assertThat(one.getHand()).hasSize(1);                 // ...into hand
+        // #409 — el premio NO se autotomA; queda elegible para que el atacante
+        // elija (TakePrizeAction). pendingPrizeSelections cuenta el premio.
+        assertThat(one.getPrizeCards())
+                .as("#409: la pila de premios queda intacta hasta TakePrize")
+                .isNotEmpty();
+        assertThat(one.getHand())
+                .as("#409: la mano del atacante no se toca hasta TakePrize")
+                .isEmpty();
+        assertThat(state.getPendingPrizeSelections())
+                .as("#409: 1 premio queda pendiente de elegir")
+                .isEqualTo(1);
+        assertThat(state.getCurrentPhase())
+                .as("#409: el flujo pausa en AWAIT_PRIZE_SELECTION (premios > reemplazo)")
+                .isEqualTo(TurnPhase.AWAIT_PRIZE_SELECTION);
         assertThat(two.getBench()).isNotEmpty();              // still owes a new Active
     }
 
@@ -291,11 +460,12 @@ class DefaultGameEngineTest {
 
         engine.play(state, action);
 
+        // #409 — tras el ataque solo se publican ATTACK_RESOLVED + KNOCKOUT.
+        // El PRIZE_TAKEN se difiere a la resolución de TakePrizeAction.
         assertThat(received).extracting(MatchEvent::type)
                 .containsExactly(
                         MatchEventType.ATTACK_RESOLVED,
-                        MatchEventType.KNOCKOUT,
-                        MatchEventType.PRIZE_TAKEN);
+                        MatchEventType.KNOCKOUT);
         AttackResolvedEvent attackEvent = (AttackResolvedEvent) received.get(0);
         assertThat(attackEvent.attacker()).isEqualTo(Player.ONE);
         assertThat(attackEvent.defenderDamage()).isEqualTo(60);
@@ -303,7 +473,15 @@ class DefaultGameEngineTest {
         assertThat(koEvent.owner()).isEqualTo(Player.TWO);
         assertThat(koEvent.fromActive()).isTrue();
         assertThat(koEvent.awaitingReplacement()).isTrue();
-        PrizeTakenEvent prizeEvent = (PrizeTakenEvent) received.get(2);
+
+        // Cuando el atacante despacha TakePrizeAction, ahí sí emitimos PRIZE_TAKEN.
+        TakePrizeAction takePrize = new TakePrizeAction(Player.ONE, 0);
+        when(ruleValidator.validate(state, takePrize)).thenReturn(ValidationResult.ok());
+        engine.play(state, takePrize);
+
+        assertThat(received).extracting(MatchEvent::type)
+                .endsWith(MatchEventType.PRIZE_TAKEN);
+        PrizeTakenEvent prizeEvent = (PrizeTakenEvent) received.get(received.size() - 1);
         assertThat(prizeEvent.taker()).isEqualTo(Player.ONE);
     }
 

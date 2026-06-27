@@ -30,6 +30,8 @@ function card(
     resistanceType: null,
     retreatCost: null,
     evolvesFrom: null,
+    imageUrl: `https://images.pokemontcg.io/xy1/${id}_hires.png`,
+    attacks: [],
   };
 }
 
@@ -66,12 +68,15 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
     turnNumber: 5,
   },
   you: {
-    active: inPlay(CHARMANDER, 20, [FIRE_ENERGY]),
+    active: inPlay(CHARMANDER, 2, [FIRE_ENERGY]),
     bench: [inPlay(BULBASAUR), inPlay(PIKACHU)],
     hand: [FIRE_ENERGY, FIRE_ENERGY, ENERGY_SEARCH, POTION, BULBASAUR],
     deckCount: 40,
     discardPile: [POTION, FIRE_ENERGY],
     prizes: { taken: 2, remaining: 4 },
+    needsActiveReplacement: false,
+    needsPrizeSelection: false,
+    retreatedThisTurn: false,
   },
   opponent: {
     active: inPlay(SQUIRTLE),
@@ -80,7 +85,14 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
     deckCount: 42,
     discardPile: [POTION],
     prizes: { taken: 1, remaining: 5 },
+    needsActiveReplacement: false,
+    needsPrizeSelection: false,
   },
+  setupPhase: null,
+  coinFlipChooserSlot: null,
+  coinFlipWinnerSlot: null,
+  mulliganBonusAvailable: null,
+  yourSetupConfirmed: false,
   sharedStadium: inPlay(CENTRO_POKEMON),
   log: [
     {

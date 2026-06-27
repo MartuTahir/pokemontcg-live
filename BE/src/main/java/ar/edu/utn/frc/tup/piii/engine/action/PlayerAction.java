@@ -28,7 +28,9 @@ public sealed interface PlayerAction
                 UseAbilityAction,
                 RetreatAction,
                 AttackAction,
-                EndTurnAction {
+                EndTurnAction,
+                PromoteAction,
+                TakePrizeAction {
 
     /**
      * Categories of player action, aligned with the RF-01b action table. Kept
@@ -45,7 +47,9 @@ public sealed interface PlayerAction
         USE_ABILITY,
         RETREAT,
         ATTACK,
-        END_TURN
+        END_TURN,
+        PROMOTE,
+        TAKE_PRIZE
     }
 
     /** @return the player attempting the action */

@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.mappers;
 
+import ar.edu.utn.frc.tup.piii.dtos.matches.AttackDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CardInPlayDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CurrentTurnDto;
@@ -9,11 +10,14 @@ import ar.edu.utn.frc.tup.piii.dtos.matches.OpponentViewDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.PlayerViewDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.PrizesDto;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.SetupPhase;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchLogEntity;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchStatus;
 import java.util.List;
@@ -63,10 +67,20 @@ public class MatchStateDtoMapper {
             return dto.you(emptyPlayerView()).opponent(emptyOpponentView()).build();
         }
 
+        PlayerState perspectiveState = state.getPlayers().get(perspective);
         return dto
+                .setupPhase(state.getSetupPhase() == null ? null : state.getSetupPhase().name())
+                .coinFlipChooserSlot(slotOrNull(state.getCoinFlipChooser()))
+                .coinFlipWinnerSlot(slotOrNull(state.getCoinFlipWinner()))
+                .yourSetupConfirmed(perspectiveState != null && perspectiveState.isSetupConfirmed())
+                .mulliganBonusAvailable(mulliganBonusAvailable(state, perspective))
                 .currentTurn(toCurrentTurn(state))
-                .you(toPlayerView(state.getPlayers().get(perspective)))
-                .opponent(toOpponentView(state.getPlayers().get(perspective.opponent())))
+                .you(toPlayerView(perspectiveState,
+                        needsActiveReplacement(state, perspective),
+                        needsPrizeSelection(state, perspective)))
+                .opponent(toOpponentView(state.getPlayers().get(perspective.opponent()),
+                        needsActiveReplacement(state, perspective.opponent()),
+                        needsPrizeSelection(state, perspective.opponent())))
                 .sharedStadium(toSharedStadium(state.getSharedField()))
                 .build();
     }
@@ -89,7 +103,8 @@ public class MatchStateDtoMapper {
                 .build();
     }
 
-    private PlayerViewDto toPlayerView(PlayerState board) {
+    private PlayerViewDto toPlayerView(PlayerState board, boolean needsActiveReplacement,
+                                       boolean needsPrizeSelection) {
         if (board == null) {
             return emptyPlayerView();
         }
@@ -100,10 +115,13 @@ public class MatchStateDtoMapper {
                 .deckCount(board.getDeckPile().size())
                 .discardPile(toCardDtos(board.getDiscardPile()))
                 .prizes(toPrizes(board.getPrizeCards().size()))
+                .needsActiveReplacement(needsActiveReplacement)
+                .needsPrizeSelection(needsPrizeSelection)
                 .build();
     }
 
-    private OpponentViewDto toOpponentView(PlayerState board) {
+    private OpponentViewDto toOpponentView(PlayerState board, boolean needsActiveReplacement,
+                                           boolean needsPrizeSelection) {
         if (board == null) {
             return emptyOpponentView();
         }
@@ -114,7 +132,31 @@ public class MatchStateDtoMapper {
                 .deckCount(board.getDeckPile().size())
                 .discardPile(toCardDtos(board.getDiscardPile()))
                 .prizes(toPrizes(board.getPrizeCards().size()))
+                .needsActiveReplacement(needsActiveReplacement)
+                .needsPrizeSelection(needsPrizeSelection)
                 .build();
+    }
+
+    /**
+     * #409 — the prize claim belongs to the player who just caused the KO (the
+     * {@code currentPlayer}). The defender never owes a prize selection, even
+     * if {@code pendingPrizeSelections > 0}.
+     */
+    private static boolean needsPrizeSelection(GameState state, Player perspective) {
+        return state.getPendingPrizeSelections() > 0
+                && state.getCurrentPlayer() == perspective;
+    }
+
+    /**
+     * #407/#409 — la UI del defensor solo debe activarse cuando la fase es
+     * efectivamente AWAIT_REPLACEMENT. Durante AWAIT_PRIZE_SELECTION ya está
+     * en {@code pendingPromotions}, pero el validator del engine rechaza
+     * cualquier PROMOTE hasta drenar la pila de premios. Sin este gate el FE
+     * activaba la UI antes de tiempo y los taps morían con un toast de error.
+     */
+    private static boolean needsActiveReplacement(GameState state, Player perspective) {
+        return state.getCurrentPhase() == TurnPhase.AWAIT_REPLACEMENT
+                && state.getPendingPromotions().contains(perspective);
     }
 
     private CardInPlayDto toSharedStadium(StadiumInPlay stadium) {
@@ -160,7 +202,33 @@ public class MatchStateDtoMapper {
                 .resistanceType(name(card.getResistanceType()))
                 .retreatCost(card.getRetreatCost())
                 .evolvesFrom(card.getEvolvesFrom())
+                .imageUrl(card.getImageUrl())
+                .imageUrlEs(card.getImageUrlEs())
+                .attacks(toAttackDtos(card.getAttacks()))
                 .build();
+    }
+
+    private List<AttackDto> toAttackDtos(List<Attack> attacks) {
+        if (attacks == null || attacks.isEmpty()) {
+            return List.of();
+        }
+        return attacks.stream().map(this::toAttackDto).toList();
+    }
+
+    private AttackDto toAttackDto(Attack attack) {
+        return AttackDto.builder()
+                .name(attack.getName())
+                .baseDamage(attack.getBaseDamage())
+                .energyCost(toEnergyCostNames(attack))
+                .effectText(attack.getEffectText())
+                .build();
+    }
+
+    private List<String> toEnergyCostNames(Attack attack) {
+        if (attack.getEnergyCost() == null || attack.getEnergyCost().isEmpty()) {
+            return List.of();
+        }
+        return attack.getEnergyCost().stream().map(Enum::name).toList();
     }
 
     private PrizesDto toPrizes(int remaining) {
@@ -186,6 +254,20 @@ public class MatchStateDtoMapper {
 
     private int slotNumber(Player player) {
         return player == Player.ONE ? 1 : 2;
+    }
+
+    private Integer slotOrNull(Player player) {
+        return player == null ? null : slotNumber(player);
+    }
+
+    private Integer mulliganBonusAvailable(GameState state, Player perspective) {
+        if (state.getSetupPhase() == SetupPhase.MULLIGAN_BONUS_PENDING) {
+            int available = state.getSetupMulligans().getOrDefault(perspective.opponent(), 0);
+            return available > 0 && !state.getSetupMulliganBonusChoices().containsKey(perspective)
+                    ? available
+                    : null;
+        }
+        return null;
     }
 
     private String name(Enum<?> value) {

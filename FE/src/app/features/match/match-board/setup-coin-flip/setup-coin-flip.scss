@@ -1,0 +1,64 @@
+.setup-coin-flip {
+  display: flex;
+  justify-content: center;
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    max-width: 22rem;
+    text-align: center;
+  }
+
+  &__eyebrow {
+    margin: 0;
+    font-family: var(--font-pixel);
+    font-size: var(--font-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--font-pixel);
+    font-size: var(--font-xl);
+    color: var(--box-ink);
+  }
+
+  &__body {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--font-sm);
+    color: var(--ink-medium);
+  }
+
+  &__timer {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    color: var(--accent-gold);
+  }
+
+  &__timer-value {
+    font-family: var(--font-pixel);
+    font-size: var(--font-2xl);
+    line-height: 1;
+    min-width: 2ch;
+    text-align: right;
+  }
+
+  &__timer-label {
+    font-family: var(--font-pixel);
+    font-size: var(--font-sm);
+    color: var(--ink-faint);
+  }
+
+  &__actions {
+    display: flex;
+    gap: var(--space-3);
+    justify-content: center;
+    margin-top: var(--space-2);
+  }
+}

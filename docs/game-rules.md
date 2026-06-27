@@ -12,16 +12,43 @@ Núcleo del motor. **Todo se valida y ejecuta en el backend, sin excepciones.**
 
 ### RF-01a) Preparación de la partida
 
-1. Ambos jugadores barajan sus mazos y roban **7 cartas iniciales**.
-2. **Mulligan** — si un jugador no tiene ningún **Pokémon Básico** en su mano inicial:
-   - Debe mostrar su mano al rival.
-   - Baraja y vuelve a robar 7 cartas.
-   - Por cada mulligan que declare un jugador, su oponente puede robar **1 carta adicional**.
-   - Se repite hasta que ambos tengan al menos un Básico.
-3. Cada jugador coloca su **Pokémon Activo** boca abajo y hasta **5 Pokémon Básicos en Banca**, también boca abajo.
-4. Cada jugador toma las primeras **6 cartas** de su mazo y las coloca boca abajo como sus **cartas de Premio**.
-5. Se lanza una moneda para determinar quién comienza.
-6. Ambos jugadores revelan sus Pokémon y comienza la partida.
+El flujo de preparación ocurre en este orden estricto:
+
+#### Paso 1 — Coin flip para definir el jugador inicial
+
+1. El backend selecciona **aleatoriamente** a uno de los dos jugadores para que elija cara o cruz.
+2. El jugador seleccionado tiene **15 segundos** para elegir `CARA` o `CRUZ`. Si no responde en tiempo, el backend elige por él aleatoriamente.
+3. Se lanza la moneda.
+4. Si la moneda cayó del **mismo lado que el jugador eligió** → ese jugador decide si **empieza él o el rival**.
+5. Si la moneda cayó del **lado contrario** → el **otro jugador** decide quién empieza.
+6. El jugador que decide tiene **15 segundos** para responder. Si no responde, el backend elige aleatoriamente.
+7. Queda definido el **jugador inicial** para el turno 1.
+
+#### Paso 2 — Reparto inicial
+
+1. Ambos jugadores barajan sus mazos.
+2. Cada jugador roba **7 cartas iniciales**.
+3. Cada jugador recibe sus **6 cartas de Premio** (tomadas del tope del mazo, boca abajo).
+
+#### Paso 3 — Mulligan
+
+Si un jugador **no tiene ningún Pokémon Básico** en su mano de 7 cartas:
+- El backend notifica a ambos jugadores que ese jugador declaró **mulligan**.
+- El jugador sin Básico devuelve su mano al mazo, rebaraja y roba 7 cartas nuevas.
+- Por cada mulligan declarado, el **oponente puede robar 1 carta adicional** (notificado vía WS).
+- Se repite hasta que ambos jugadores tengan al menos un Pokémon Básico en mano.
+
+#### Paso 4 — Colocación del Pokémon Activo
+
+1. Ambos jugadores reciben sus manos y deben colocar **obligatoriamente** al menos un **Pokémon Básico** como Pokémon Activo.
+2. Opcionalmente pueden colocar hasta **5 Pokémon Básicos en Banca**.
+3. Los jugadores tienen **30 segundos** para realizar la colocación. Si un jugador no coloca un Activo en tiempo, el backend lo coloca automáticamente con el primer Básico disponible en su mano.
+4. Cuando **ambos jugadores** tienen un Pokémon Activo colocado, la preparación finaliza.
+
+#### Paso 5 — Inicio de la partida
+
+- Comienza el turno 1 con el **jugador definido en el Paso 1**.
+- Se aplica la regla: el jugador que empieza **no roba carta en su primer turno** (RF-01b).
 
 ### RF-01b) Estructura del turno
 

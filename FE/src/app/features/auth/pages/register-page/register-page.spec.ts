@@ -113,6 +113,29 @@ describe('RegisterPage (#142 · restyle GBA #237)', () => {
     expect(element<HTMLInputElement>('username')!.value).toBe('');
   });
 
+  it('los toggles de contraseña y confirmación son independientes', () => {
+    configure();
+    build();
+
+    const passwordInput = element<HTMLInputElement>('password')!;
+    const confirmInput = element<HTMLInputElement>('confirm')!;
+
+    expect(passwordInput.type).toBe('password');
+    expect(confirmInput.type).toBe('password');
+
+    element<HTMLButtonElement>('toggle-password')!.click();
+    fixture.detectChanges();
+
+    expect(passwordInput.type).toBe('text');
+    expect(confirmInput.type).toBe('password');
+
+    element<HTMLButtonElement>('toggle-confirm')!.click();
+    fixture.detectChanges();
+
+    expect(passwordInput.type).toBe('text');
+    expect(confirmInput.type).toBe('text');
+  });
+
   it('no llama a register si el formulario está incompleto', () => {
     configure();
 

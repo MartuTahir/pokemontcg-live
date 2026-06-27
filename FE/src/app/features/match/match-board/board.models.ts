@@ -6,6 +6,7 @@
  */
 
 import type { MatchStatusName } from '../domain/match-state';
+import type { TargetRef } from '../domain/player-action';
 
 /**
  * Estado de alto nivel de la partida que el tablero consume. Alias del
@@ -22,6 +23,14 @@ export type MatchStatus = MatchStatusName;
  */
 export type MatchOutcome = 'WIN' | 'LOSE' | 'TIE';
 
+/** Ataque listo para render: copia estable del wire de match. */
+export interface AttackView {
+  readonly name: string;
+  readonly baseDamage: number | null;
+  readonly energyCost: string[];
+  readonly effectText: string | null;
+}
+
 /** Carta lista para render: todo lo que la UI necesita, sin acceder al wire. */
 export interface CardView {
   readonly id: string;
@@ -34,6 +43,11 @@ export interface CardView {
   readonly resistanceType: string | null;
   readonly retreatCost: number | null;
   readonly evolvesFrom: string | null;
+  /** Arte XY1 de la carta en inglés. El componente cae al placeholder si falla la carga. */
+  readonly imageUrl: string;
+  /** Arte en español (TCGDex); absent si no disponible. */
+  readonly imageUrlEs?: string | null;
+  readonly attacks: AttackView[];
 }
 
 /**
@@ -54,6 +68,17 @@ export interface PokemonSlotView {
   /** Condiciones especiales activas (`ENVENENADO`, `DORMIDO`, …). */
   readonly conditions: string[];
   readonly enteredPlayThisTurn: boolean;
+}
+
+/**
+ * Opción de target para el modal de selección (MB-10). El padre arma esta
+ * lista y la pasa al componente; este no conoce las reglas de validez.
+ */
+export interface TargetOption {
+  readonly ref: TargetRef;
+  readonly label: string;
+  readonly valid: boolean;
+  readonly invalidReason?: string;
 }
 
 /** Entrada del registro lista para el panel `<match-action-log>` (Entregable 3). */

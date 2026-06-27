@@ -1,7 +1,9 @@
 package ar.edu.utn.frc.tup.piii.engine.model.state;
 
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -50,4 +52,61 @@ public class GameState {
      * receives the card when a new Stadium replaces it (#100).
      */
     private StadiumInPlay sharedField;
+
+    /**
+     * Players who owe a new Active after a Knock Out (RF-01d, #407). Populated
+     * by the {@code KnockoutResolver} consumers ({@code AttackProcessor},
+     * {@code BetweenTurnsState}) when the resolver reports
+     * {@code awaitingActiveReplacement}; drained by {@code PromoteAction}
+     * handlers. Non-empty while {@link #currentPhase} is
+     * {@link TurnPhase#AWAIT_REPLACEMENT}.
+     */
+    @Builder.Default
+    private Set<Player> pendingPromotions = EnumSet.noneOf(Player.class);
+
+    /**
+     * How many Prize cards the {@code currentPlayer} still owes a choice for after
+     * causing one or more KOs (RF-01f, #409). Populated by the
+     * {@code AttackProcessor} / {@code BetweenTurnsState} based on the
+     * {@code KnockoutOutcome}; drained by {@code TakePrizeAction} handlers. While
+     * positive, {@link #currentPhase} is {@link TurnPhase#AWAIT_PRIZE_SELECTION}
+     * and the prize cards stay face-down in the wire (no leak).
+     */
+    @Builder.Default
+    private int pendingPrizeSelections = 0;
+
+    // --- RF-01a interactive setup fields (#349) --------------------------------
+
+    /**
+     * Current sub-phase of the interactive setup flow. {@code null} when the
+     * match is not in {@link MatchState#SETUP}.
+     */
+    private SetupPhase setupPhase;
+
+    /**
+     * Player randomly selected to choose heads or tails at the start of setup.
+     * Set during {@code COIN_FLIP_PENDING}; {@code null} otherwise.
+     */
+    private Player coinFlipChooser;
+
+    /**
+     * Player who won the coin flip and therefore decides who takes the first
+     * turn. Set during {@code CHOOSE_STARTER_PENDING}; {@code null} otherwise.
+     */
+    private Player coinFlipWinner;
+
+    /**
+     * Number of opening-hand mulligans declared by each player during setup.
+     * Used while {@link SetupPhase#MULLIGAN_BONUS_PENDING} waits for eligible
+     * opponents to choose optional bonus draws.
+     */
+    @Builder.Default
+    private Map<Player, Integer> setupMulligans = new EnumMap<>(Player.class);
+
+    /**
+     * Bonus-card choices submitted by each player during mulligan setup. The key
+     * is the player who may draw because their opponent mulliganed.
+     */
+    @Builder.Default
+    private Map<Player, Integer> setupMulliganBonusChoices = new EnumMap<>(Player.class);
 }

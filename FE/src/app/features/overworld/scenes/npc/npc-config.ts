@@ -1,4 +1,4 @@
-import { GameBridge } from '../../../../core/services/game-bridge';
+import { DialogPayload, GameBridge } from '../../../../core/services/game-bridge';
 import { Direction } from '../player/direction';
 
 import { NpcContext } from './npc-context';
@@ -66,26 +66,28 @@ export const PROFESOR_DIALOG = {
  * sign object's name. Tono de voz GBA (docs/design-system.md): voseo, cálido,
  * sin emojis.
  */
-const SIGN_EGGS: Record<string, { speaker: string; lines: string[] }> = {
+const SIGN_EGGS: Record<string, DialogPayload> = {
   cartel_spawn: {
     speaker: 'Cartel',
     lines: [
-      'Pikachu guarda electricidad en los cachetes.',
-      'Si te saluda y sentís un chispazo… bienvenido a la aventura.',
+      'Oh... sos nuevo por aquí. Un consejito:',
+      '¡Nunca! Pero ¡NUNCA! toques las ppt del maestro pokemon Hernán',
     ],
   },
   cartel_caidos: {
     speaker: 'Cartel',
     lines: [
-      'Aviso: Bidoof aprende casi cualquier maniobra.',
-      'No lo subestimes por esa carita de "doof".',
+      'En este jardín están las tumbas de aquellos guerreros a los que se le acabaron los tokens... QEPD.',
+      'El comando secreto para revivir es...',
+      '¡Ups! Te has quedado sin tokens.',
     ],
+    actions: [{ blockIndex: 1, label: 'REVIVIR' }],
   },
   cartel_museo: {
     speaker: 'Cartel del museo',
     lines: [
-      'En vitrina: una Aegislash, espada con espíritu propio.',
-      'Se mira, no se toca. Por las dudas.',
+      'Aquí está la casa de el maestro pokemon Hernán y el museo de sus patrones.',
+      'Pero esto ya lo deberías de saber...',
     ],
   },
 };
@@ -115,7 +117,19 @@ export const PEWTER_NPCS: LocationNpcs = {
   objects: signObjects(),
 };
 
-/** Centro Pokémon — the nurse opens the deck builder. */
+/**
+ * Nurse greeting (Centro Pokémon). Tono de voz GBA: voseo neutro, cálido,
+ * sin vocativos genéricos. She opens the deck builder once the dialog closes.
+ */
+export const ENFERMERA_DIALOG = {
+  speaker: 'Enfermera',
+  lines: [
+    '¡Bienvenido al Centro Pokémon!',
+    'Acá podés armar nuevos mazos. ¿Empezamos?',
+  ],
+};
+
+/** Centro Pokémon — the nurse greets the player, then opens the deck builder. */
 export const CENTRO_NPCS: LocationNpcs = {
   npcs: [
     {
@@ -123,7 +137,11 @@ export const CENTRO_NPCS: LocationNpcs = {
       textureKey: 'enfermera',
       facing: 'down',
       routine: idle,
-      interact: (bridge) => bridge.openDeckBuilder(),
+      interact: (bridge) =>
+        bridge.openDialog({
+          ...ENFERMERA_DIALOG,
+          onClose: () => bridge.openDeckBuilder(),
+        }),
     },
   ],
   objects: [],

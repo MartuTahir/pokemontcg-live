@@ -2,12 +2,15 @@ package ar.edu.utn.frc.tup.piii.engine;
 
 import ar.edu.utn.frc.tup.piii.engine.action.AttachEnergyAction;
 import ar.edu.utn.frc.tup.piii.engine.action.AttackAction;
+import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
 import ar.edu.utn.frc.tup.piii.engine.action.EndTurnAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayerAction;
+import ar.edu.utn.frc.tup.piii.engine.action.PromoteAction;
 import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
+import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
@@ -16,11 +19,18 @@ import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
+import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.engine.turn.TurnManager;
 import ar.edu.utn.frc.tup.piii.engine.validation.RuleValidator;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryResult;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -72,15 +82,48 @@ public class DefaultGameEngine implements GameEngine {
             return validation;
         }
         return switch (action) {
-            case AttackAction attack -> attackProcessor.process(state, attack);
+            case AttackAction attack -> {
+                // #391 — declarar un ataque desde MAIN entra a la fase de ATTACK.
+                // El validator ya autorizó tanto MAIN como ATTACK; acá materializamos
+                // la transición para que el estado refleje "estoy atacando".
+                if (state.getCurrentPhase() == TurnPhase.MAIN) {
+                    turnManager.advancePhase(state);
+                }
+                ValidationResult result = attackProcessor.process(state, attack);
+                if (result.valid() && !isFlowPaused(state)) {
+                    // #406 — atacar es la única vez por turno (RF-03), así que el
+                    // turno se cierra automáticamente tras un ataque válido.
+                    // #407 / #409 — si quedó pendiente alguna pausa (premio o
+                    // reemplazo), el cierre lo dispara el handler correspondiente
+                    // cuando la pausa se complete.
+                    endTurnAndStartNext(state);
+                }
+                yield result;
+            }
             case PlayTrainerAction trainer -> playTrainer(state, trainer);
             case EndTurnAction endTurnAction -> resolveEndTurn(state);
-            case PlaceBasicAction placeBasic -> unsupported(placeBasic);
-            case EvolveAction evolve -> unsupported(evolve);
-            case AttachEnergyAction attachEnergy -> unsupported(attachEnergy);
+            case PlaceBasicAction placeBasic -> placeBasic(state, placeBasic);
+            case AttachEnergyAction attachEnergy -> attachEnergy(state, attachEnergy);
+            case PromoteAction promote -> resolvePromotion(state, promote);
+            case TakePrizeAction takePrize -> resolvePrizeTake(state, takePrize);
+            case EvolveAction evolveAction -> evolve(state, evolveAction);
             case UseAbilityAction useAbility -> unsupported(useAbility);
-            case RetreatAction retreat -> unsupported(retreat);
+            case RetreatAction retreat -> resolveRetreat(state, retreat);
         };
+    }
+
+    /** Whether the engine is currently paused on a player decision (#407 / #409). */
+    private static boolean isFlowPaused(GameState state) {
+        return state.getCurrentPhase() == TurnPhase.AWAIT_REPLACEMENT
+                || state.getCurrentPhase() == TurnPhase.AWAIT_PRIZE_SELECTION;
+    }
+
+    @Override
+    public void startTurn(GameState state) {
+        turnManager.startTurn(state);
+        if (state.getMatchState() != MatchState.FINISHED) {
+            turnManager.advancePhase(state);
+        }
     }
 
     @Override
@@ -106,7 +149,142 @@ public class DefaultGameEngine implements GameEngine {
     }
 
     private ValidationResult resolveEndTurn(GameState state) {
+        endTurnAndStartNext(state);
+        return ValidationResult.ok();
+    }
+
+    /**
+     * Cierra el turno actual y arranca el del rival cuando la partida sigue ACTIVA.
+     * Compartido entre {@code EndTurnAction} (jugador termina su turno explícito) y
+     * la rama de {@code AttackAction} de #406 (atacar cierra el turno automáticamente).
+     *
+     * <p>#407 — si {@code endTurn} detectó un KO por status effects y dejó la fase
+     * en {@link TurnPhase#AWAIT_REPLACEMENT}, NO se arranca el siguiente turno:
+     * el handler de {@code PromoteAction} retoma el flujo una vez que la
+     * promoción se complete.</p>
+     */
+    private void endTurnAndStartNext(GameState state) {
         endTurn(state);
+        if (state.getMatchState() == MatchState.FINISHED) {
+            return;
+        }
+        // #407 / #409 — endTurn → BetweenTurnsState puede haber paused el flujo
+        // (KO por status effects que devenga premio o reemplazo). En ese caso
+        // no arrancamos el siguiente turno: el handler del action paused resume.
+        if (isFlowPaused(state)) {
+            return;
+        }
+        startTurn(state);
+    }
+
+    /**
+     * #407 — promueve el Pokémon de banca elegido al slot activo del jugador KO'd,
+     * lo saca de {@code pendingPromotions} y, si era la última promoción pendiente,
+     * resume el flujo de cierre/arranque de turno paused por el AWAIT_REPLACEMENT.
+     */
+    private ValidationResult resolvePromotion(GameState state, PromoteAction action) {
+        PlayerState board = state.getPlayers().get(action.actor());
+        CardInPlay promoted = board.getBench().remove(action.benchIndex());
+        board.setActivePokemon(promoted);
+        state.getPendingPromotions().remove(action.actor());
+        if (state.getPendingPromotions().isEmpty()) {
+            // Si el AWAIT_REPLACEMENT vino de un ataque, el turno del atacante
+            // aún no se cerró: hay que cerrarlo y arrancar el del rival. Si vino
+            // del BetweenTurns, el turno ya estaba terminando y solo falta pasar
+            // al rival + startTurn; endTurnAndStartNext re-corre BetweenTurnsState
+            // pero sobre el activo recién promovido (sin condiciones), o sobre el
+            // del atacante (que ahora SÍ recibe sus status effects).
+            endTurnAndStartNext(state);
+        }
+        return ValidationResult.ok();
+    }
+
+    /**
+     * #409 — el atacante elige una carta de su pila de premios. La mueve a su
+     * mano y emite {@link PrizeTakenEvent}. Si era la última pendiente, encadena
+     * con AWAIT_REPLACEMENT (si quedó alguien KO'd por promover) o cierra el
+     * turno y arranca el del rival.
+     */
+    private ValidationResult resolvePrizeTake(GameState state, TakePrizeAction action) {
+        PlayerState board = state.getPlayers().get(action.actor());
+        Card prize = board.getPrizeCards().remove(action.prizeIndex());
+        board.getHand().add(prize);
+        state.setPendingPrizeSelections(state.getPendingPrizeSelections() - 1);
+        eventPublisher.publish(new PrizeTakenEvent(action.actor(), board.getPrizeCards().size()));
+
+        if (state.getPendingPrizeSelections() > 0) {
+            // Quedan premios por elegir (KOs simultáneos). Mantenemos la pausa.
+            return ValidationResult.ok();
+        }
+        // Drenamos AWAIT_PRIZE_SELECTION. Orden: si hay promociones pendientes,
+        // pasamos a AWAIT_REPLACEMENT (#407); si no, cerramos el turno.
+        if (!state.getPendingPromotions().isEmpty()) {
+            state.setCurrentPhase(TurnPhase.AWAIT_REPLACEMENT);
+        } else {
+            endTurnAndStartNext(state);
+        }
+        return ValidationResult.ok();
+    }
+
+    private ValidationResult placeBasic(GameState state, PlaceBasicAction action) {
+        PlayerState ps = state.getPlayers().get(action.actor());
+        ps.getHand().remove(action.card());
+        List<CardInPlay> bench = ps.getBench();
+        while (bench.size() <= action.benchIndex()) {
+            bench.add(null);
+        }
+        bench.set(action.benchIndex(), CardInPlay.builder()
+                .card(action.card())
+                .enteredPlayThisTurn(true)
+                .build());
+        return ValidationResult.ok();
+    }
+
+    private ValidationResult evolve(GameState state, EvolveAction action) {
+        PlayerState ps = state.getPlayers().get(action.actor());
+        ps.getHand().remove(action.evolutionCard());
+        CardInPlay target = resolveTargetSlot(ps, action.target());
+        target.setCard(action.evolutionCard());
+        target.getConditions().clear();
+        target.setEnteredPlayThisTurn(true);
+        return ValidationResult.ok();
+    }
+
+    private ValidationResult attachEnergy(GameState state, AttachEnergyAction action) {
+        PlayerState ps = state.getPlayers().get(action.actor());
+        ps.getHand().remove(action.energyCard());
+        CardInPlay target = resolveTargetSlot(ps, action.target());
+        target.getAttachedEnergies().add(action.energyCard());
+        ps.setEnergyAttachedThisTurn(true);
+        return ValidationResult.ok();
+    }
+
+    private static CardInPlay resolveTargetSlot(PlayerState ps, BoardPosition pos) {
+        return switch (pos.slot()) {
+            case ACTIVE -> ps.getActivePokemon();
+            case BENCH -> {
+                int i = pos.benchIndex();
+                yield (i >= 0 && i < ps.getBench().size()) ? ps.getBench().get(i) : null;
+            }
+        };
+    }
+
+    private ValidationResult resolveRetreat(GameState state, RetreatAction action) {
+        PlayerState ps = state.getPlayers().get(action.actor());
+        CardInPlay active = ps.getActivePokemon();
+
+        for (Card energy : action.energiesToDiscard()) {
+            if (active.getAttachedEnergies().remove(energy)) {
+                ps.getDiscardPile().add(energy);
+            }
+        }
+
+        int benchIdx = action.replacement().benchIndex();
+        CardInPlay incoming = ps.getBench().get(benchIdx);
+        ps.getBench().set(benchIdx, active);
+        ps.setActivePokemon(incoming);
+        ps.setRetreatedThisTurn(true);
+
         return ValidationResult.ok();
     }
 

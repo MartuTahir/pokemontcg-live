@@ -1,5 +1,5 @@
-<main class="login">
-  <gba-box class="login__box" aria-labelledby="login-title">
+<main class="login" data-testid="login-page">
+  <gba-box class="login__box" aria-labelledby="login-title" data-testid="login-box">
     <h1 class="login__title" id="login-title">¡Qué bueno verte!</h1>
     <p class="login__subtitle">Entrá para seguir tu aventura.</p>
 
@@ -38,17 +38,13 @@
 
       <div class="login__field">
         <label class="login__label" for="login-password">Contraseña</label>
-        <input
-          class="login__input"
-          id="login-password"
-          type="password"
+        <gba-password-input
           formControlName="password"
+          inputId="login-password"
           autocomplete="current-password"
-          data-testid="password"
-          [class.login__input--invalid]="
-            form.controls.password.invalid && form.controls.password.touched
-          "
-          aria-describedby="login-password-error"
+          testId="password"
+          ariaDescribedBy="login-password-error"
+          [invalid]="form.controls.password.invalid && form.controls.password.touched"
         />
         @if (form.controls.password.invalid && form.controls.password.touched) {
           <p
@@ -75,7 +71,9 @@
 
     <p class="login__switch">
       ¿Todavía no tenés cuenta?
-      <a routerLink="/register" data-testid="to-register">Empezá tu aventura</a>
+      <a class="login__switch-link" routerLink="/register" data-testid="to-register">
+        Empezá tu aventura
+      </a>
     </p>
   </gba-box>
 </main>

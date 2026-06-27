@@ -61,4 +61,10 @@ export class CardDetail {
     const r = this.card().resistanceType;
     return r ? pretty(r) : null;
   });
+
+  /** Fallback a imageUrl (pokemontcg.io) si TCGDex no responde. */
+  protected onImageError(event: Event, fallback: string): void {
+    const img = event.target as HTMLImageElement;
+    if (img.src !== fallback) img.src = fallback;
+  }
 }

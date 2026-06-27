@@ -34,6 +34,15 @@ describe('match domain — shape tests', () => {
             resistanceType: null,
             retreatCost: 4,
             evolvesFrom: 'Ivysaur',
+            imageUrl: 'https://images.pokemontcg.io/xy1/1_hires.png',
+            attacks: [
+              {
+                name: 'Poison Powder',
+                baseDamage: 60,
+                energyCost: ['GRASS', 'COLORLESS'],
+                effectText: 'The Defending Pokemon is now Poisoned.',
+              },
+            ],
           },
           damageCounters: 30,
           attachedEnergies: [],
@@ -46,6 +55,9 @@ describe('match domain — shape tests', () => {
         deckCount: 40,
         discardPile: [],
         prizes: { taken: 0, remaining: 6 },
+        needsActiveReplacement: false,
+        needsPrizeSelection: false,
+        retreatedThisTurn: false,
       },
       opponent: {
         active: null,
@@ -54,11 +66,18 @@ describe('match domain — shape tests', () => {
         deckCount: 40,
         discardPile: [],
         prizes: { taken: 0, remaining: 6 },
+        needsActiveReplacement: false,
+        needsPrizeSelection: false,
       },
       sharedStadium: null,
       log: [],
       winner: null,
       endReason: null,
+      setupPhase: null,
+      coinFlipChooserSlot: null,
+      coinFlipWinnerSlot: null,
+      mulliganBonusAvailable: null,
+      yourSetupConfirmed: false,
     };
 
     expect(sample.matchId).toBe(42);
@@ -66,6 +85,8 @@ describe('match domain — shape tests', () => {
     expect(sample.youSlot).toBe(1);
     expect(sample.currentTurn.player).toBe(sample.youSlot);
     expect(sample.you.prizes.remaining).toBe(6);
+    // RF-01b: solo una retirada por turno — el flag viaja en cada frame.
+    expect(sample.you.retreatedThisTurn).toBeFalse();
     // RF-05: el oponente no expone `hand`, solo el count.
     expect((sample.opponent as { hand?: unknown }).hand).toBeUndefined();
   });
@@ -101,7 +122,7 @@ describe('match domain — shape tests', () => {
     }
   });
 
-  it('MatchEvent acepta los seis tipos del enum BE', () => {
+  it('MatchEvent acepta los tipos del enum BE usados por el tablero', () => {
     const types: MatchEventType[] = [
       'TURN_STARTED',
       'ATTACK_RESOLVED',
@@ -109,6 +130,14 @@ describe('match domain — shape tests', () => {
       'KNOCKOUT',
       'PRIZE_TAKEN',
       'MATCH_FINISHED',
+      'COIN_FLIP_QUESTION',
+      'COIN_FLIP_RESOLVED',
+      'CHOOSE_STARTER_QUESTION',
+      'SETUP_PLACEMENT_START',
+      'MULLIGAN_DECLARED',
+      'MULLIGAN_BONUS_DRAWN',
+      'MATCH_SETUP_COMPLETED',
+      'SURRENDER',
     ];
     expect(types.every(isMatchEventType)).toBeTrue();
     expect(isMatchEventType('UNKNOWN')).toBeFalse();

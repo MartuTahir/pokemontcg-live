@@ -33,7 +33,7 @@ class DefaultKnockoutResolverTest {
     }
 
     @Test
-    @DisplayName("RF-01d/RF-01f — Activo KO: se descarta, el rival toma Premio y queda pendiente el reemplazo")
+    @DisplayName("RF-01d/#409 — Activo KO: descarta, marca premio elegible y reemplazo pendiente (sin auto-tomar)")
     void resolve_knockedOutActive_discardsTakesPrizeAndAwaitsReplacement() {
         PlayerState one = healthyPlayer();
         one.setActivePokemon(knockedOut("xy1-10", 60));
@@ -47,13 +47,20 @@ class DefaultKnockoutResolverTest {
 
         assertThat(one.getActivePokemon()).isNull();
         assertThat(one.getDiscardPile()).extracting(Card::getId).contains("xy1-10");
-        assertThat(two.getPrizeCards()).hasSize(1); // tomó 1 Premio
-        assertThat(two.getHand()).extracting(Card::getId).contains("prize-a");
+        // #409 — el resolver YA NO mueve la carta de premio; solo reporta que
+        // hay una disponible. El movimiento real lo dispara TakePrizeAction.
+        assertThat(two.getPrizeCards())
+                .as("#409: el resolver no debe mover la carta de premio a la mano")
+                .hasSize(2);
+        assertThat(two.getHand())
+                .as("#409: la mano del atacante no se toca hasta TakePrizeAction")
+                .isEmpty();
         assertThat(outcome.isAwaitingReplacement(Player.ONE)).isTrue();
         assertThat(outcome.knockouts()).singleElement()
                 .satisfies(ko -> {
                     assertThat(ko.owner()).isEqualTo(Player.ONE);
                     assertThat(ko.fromActive()).isTrue();
+                    // prizeTaken ahora significa "premio elegible para el rival": true porque TWO tiene premios.
                     assertThat(ko.prizeTaken()).isTrue();
                 });
     }
@@ -81,7 +88,9 @@ class DefaultKnockoutResolverTest {
 
         KnockoutOutcome outcome = resolver.resolve(state);
 
-        assertThat(one.getBench()).extracting(cp -> cp.getCard().getId()).containsExactly("xy1-21");
+        assertThat(one.getBench())
+                .extracting(cp -> cp == null ? null : cp.getCard().getId())
+                .containsExactly(null, "xy1-21");
         assertThat(one.getDiscardPile()).extracting(Card::getId).contains("xy1-20");
         assertThat(outcome.isAwaitingReplacement(Player.ONE)).isFalse();
         assertThat(outcome.knockouts()).singleElement()
@@ -105,7 +114,7 @@ class DefaultKnockoutResolverTest {
     }
 
     @Test
-    @DisplayName("RF-01f — el Premio lo toma el rival aunque el KO sea autoinfligido (Veneno)")
+    @DisplayName("RF-01f/#409 — el premio queda elegible para el rival incluso si el KO fue autoinfligido")
     void resolve_prizeGoesToOpponent_evenForSelfInflictedKnockout() {
         PlayerState one = healthyPlayer();
         one.setActivePokemon(knockedOut("xy1-10", 60)); // se debilita solo (p.ej. por Veneno)
@@ -114,10 +123,19 @@ class DefaultKnockoutResolverTest {
         two.setHand(new ArrayList<>());
         GameState state = gameWith(one, two);
 
-        resolver.resolve(state);
+        KnockoutOutcome outcome = resolver.resolve(state);
 
-        assertThat(two.getPrizeCards()).isEmpty();
-        assertThat(two.getHand()).extracting(Card::getId).containsExactly("prize-a");
+        // #409 — el premio sigue disponible para el rival, pero el resolver no
+        // lo mueve a la mano. La carta solo se mueve cuando el rival despacha
+        // TakePrizeAction durante AWAIT_PRIZE_SELECTION.
+        assertThat(two.getPrizeCards())
+                .as("#409: el premio NO se autodescarta de la pila")
+                .extracting(Card::getId).containsExactly("prize-a");
+        assertThat(two.getHand()).isEmpty();
+        assertThat(outcome.knockouts()).singleElement()
+                .satisfies(ko -> assertThat(ko.prizeTaken())
+                        .as("el premio queda elegible para el rival")
+                        .isTrue());
     }
 
     @Test
@@ -136,7 +154,7 @@ class DefaultKnockoutResolverTest {
     }
 
     @Test
-    @DisplayName("RF-01f — KO simultáneos en ambos lados: cada rival toma su Premio")
+    @DisplayName("RF-01f/#409 — KO simultáneos: ambos rivales tienen premio elegible (sin auto-tomar)")
     void resolve_simultaneousKnockouts_bothOpponentsTakePrize() {
         PlayerState one = healthyPlayer();
         one.setActivePokemon(knockedOut("xy1-10", 60));
@@ -151,8 +169,14 @@ class DefaultKnockoutResolverTest {
         KnockoutOutcome outcome = resolver.resolve(state);
 
         assertThat(outcome.knockouts()).hasSize(2);
-        assertThat(one.getPrizeCards()).isEmpty(); // TWO's KO → ONE toma premio
-        assertThat(two.getPrizeCards()).isEmpty(); // ONE's KO → TWO toma premio
+        // #409 — el resolver no mueve las cartas; los dos premios siguen en la
+        // pila hasta que cada atacante despache TakePrizeAction.
+        assertThat(one.getPrizeCards()).hasSize(1);
+        assertThat(two.getPrizeCards()).hasSize(1);
+        assertThat(outcome.knockouts()).allSatisfy(ko ->
+                assertThat(ko.prizeTaken())
+                        .as("ambos premios elegibles")
+                        .isTrue());
     }
 
     @Test

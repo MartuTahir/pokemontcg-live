@@ -1,0 +1,14 @@
+@if (topCard(); as card) {
+  <app-hand-card
+    class="discard-pile__top"
+    data-testid="discard-pile-top"
+    [card]="card"
+  />
+  <span
+    class="discard-pile__count"
+    data-testid="discard-pile-count"
+    aria-hidden="true"
+  >{{ count() }}</span>
+} @else {
+  <gba-slot-empty [ariaLabel]="ariaLabel()" />
+}

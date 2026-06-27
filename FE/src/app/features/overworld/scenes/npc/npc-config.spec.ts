@@ -2,6 +2,7 @@ import { DialogPayload, GameBridge, MatchmakingMode } from '../../../../core/ser
 
 import {
   CENTRO_NPCS,
+  ENFERMERA_DIALOG,
   GYM_NPCS,
   PEWTER_NPCS,
   PROFESOR_DIALOG,
@@ -56,6 +57,20 @@ describe('NPC config (FD-13 wiring)', () => {
     rec.dialogs.forEach((d) => expect(d.lines.join(' ').length).toBeGreaterThan(10));
   });
 
+  it('wires cartel_caidos with the REVIVIR action before the token punchline', () => {
+    const rec = fakeBridge();
+    const sign = PEWTER_NPCS.objects.find((o) => o.object === 'cartel_caidos');
+
+    sign?.interact(rec.bridge);
+
+    expect(rec.dialogs[0].lines).toEqual([
+      'En este jardín están las tumbas de aquellos guerreros a los que se le acabaron los tokens... QEPD.',
+      'El comando secreto para revivir es...',
+      '¡Ups! Te has quedado sin tokens.',
+    ]);
+    expect(rec.dialogs[0].actions).toEqual([{ blockIndex: 1, label: 'REVIVIR' }]);
+  });
+
   it('the professor opens a dialog and unlocks the Pokédex on close', () => {
     const rec = fakeBridge();
 
@@ -71,10 +86,23 @@ describe('NPC config (FD-13 wiring)', () => {
     expect(rec.unlocks).toBe(1);
   });
 
-  it('the nurse opens the deck builder', () => {
+  it('the nurse opens a dialog and opens the deck builder on close', () => {
     const rec = fakeBridge();
     CENTRO_NPCS.npcs[0].interact(rec.bridge);
+
+    expect(rec.dialogs.length).toBe(1);
+    expect(rec.dialogs[0].speaker).toBe('Enfermera');
+    expect(rec.dialogs[0].lines.length).toBeGreaterThan(0);
+
+    // The deck builder is deferred to onClose, same pattern as the professor.
+    expect(rec.deckBuilders).toBe(0);
+    rec.dialogs[0].onClose?.();
     expect(rec.deckBuilders).toBe(1);
+  });
+
+  it('keeps the nurse copy within the GBA tone (no emojis)', () => {
+    const text = ENFERMERA_DIALOG.lines.join(' ');
+    expect(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(text)).toBeFalse();
   });
 
   it('the staffed table browses matches; the empty table creates one', () => {

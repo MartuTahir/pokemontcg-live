@@ -10,6 +10,7 @@ import ar.edu.utn.frc.tup.piii.dtos.matches.MatchCreatedResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.OpenMatchResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.SurrenderResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchChatMessageDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -174,6 +175,37 @@ public interface MatchApi {
             )
     })
     List<LogEntryDto> getMatchLog(Long id, Integer fromTurn);
+
+    @Operation(
+            operationId = "getMatchChat",
+            summary = "Get the current in-match chat history",
+            description = "Returns the bounded chat history for the match from the requesting "
+                    + "player's perspective. Only participants can read it, and only while the "
+                    + "match is still active."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Chat messages (may be empty)",
+                    content = @Content(schema = @Schema(implementation = MatchChatMessageDto.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No user bound to the request",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Match not found, or not visible to this user",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "Match is not active",
+                    content = @Content(schema = @Schema(implementation = ErrorApi.class))
+            )
+    })
+    List<MatchChatMessageDto> getMatchChat(Long id);
 
     @Operation(
             operationId = "surrenderMatch",

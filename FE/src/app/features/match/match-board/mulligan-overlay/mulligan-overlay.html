@@ -1,0 +1,35 @@
+<gba-modal [open]="open()" label="Mulligan">
+  @if (current(); as mulligan) {
+    <section class="mulligan-overlay" data-testid="mulligan-overlay">
+      <gba-box variant="box">
+        <div class="mulligan-overlay__content">
+          <p class="mulligan-overlay__eyebrow">Preparación del combate</p>
+          <h2 class="mulligan-overlay__title">Mulligan</h2>
+          <p class="mulligan-overlay__body">
+            ¡Tu mano inicial no tenía ningún Pokémon Básico! Las cartas vuelven al
+            mazo y se te reparten 7 nuevas.
+          </p>
+
+          <div class="mulligan-overlay__cards">
+            @for (id of mulligan.revealedHand; track $index) {
+              <img
+                class="mulligan-overlay__card"
+                data-testid="mulligan-overlay-card"
+                [src]="cardImageUrl(id)"
+                alt=""
+              />
+            }
+          </div>
+
+          <div class="mulligan-overlay__actions">
+            <gba-button
+              variant="primary"
+              data-testid="mulligan-overlay-accept"
+              (pressed)="onAccept()"
+            >ACEPTAR</gba-button>
+          </div>
+        </div>
+      </gba-box>
+    </section>
+  }
+</gba-modal>

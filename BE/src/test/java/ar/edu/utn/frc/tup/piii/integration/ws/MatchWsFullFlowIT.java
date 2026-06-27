@@ -363,7 +363,7 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("P1 cae tras actuar y reconecta → re-recibe el último estado sin perder el turno")
+    @DisplayName("P1 cae tras atacar y reconecta → re-recibe el último estado con el turno ya pasado a P2 (#406)")
     void reconnect_resendsLastStateAfterAction() throws Exception {
         UserEntity p1 = support.registerUser("ws-rec-p1");
         UserEntity p2 = support.registerUser("ws-rec-p2");
@@ -390,10 +390,14 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
         assertThat(resent.getOpponent().getActive().getDamageCounters())
                 .as("el estado reenviado conserva el daño de la acción de P1")
                 .isEqualTo(EXPECTED_DAMAGE_COUNTERS);
+        // Post-#406: atacar cierra el turno automáticamente, así que tras la
+        // reconexión el estado refleja que el turno ya pasó a P2.
         assertThat(resent.getCurrentTurn().getPlayer())
-                .as("sigue siendo el turno de P1, no se perdió")
-                .isEqualTo(1);
-        assertThat(resent.getCurrentTurn().getTurnNumber()).isEqualTo(2);
+                .as("#406: tras un ataque válido el turno pasa al rival, también tras reconexión")
+                .isEqualTo(2);
+        assertThat(resent.getCurrentTurn().getTurnNumber())
+                .as("#406: el contador de turno avanzó del 2 (P1) al 3 (P2)")
+                .isEqualTo(3);
 
         p1Reconnected.disconnect();
         p2Session.disconnect();

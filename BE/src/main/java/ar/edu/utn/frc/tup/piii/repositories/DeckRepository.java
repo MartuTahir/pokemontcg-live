@@ -21,8 +21,8 @@ import org.springframework.stereotype.Repository;
 public interface DeckRepository extends JpaRepository<DeckEntity, Long> {
 
     @EntityGraph(attributePaths = {"cards", "cards.card"})
-    List<DeckEntity> findByUserId(Long userId);
+    List<DeckEntity> findByUserIdAndDeletedFalse(Long userId);
 
     @EntityGraph(attributePaths = {"cards", "cards.card"})
-    Optional<DeckEntity> findByIdAndUserId(Long id, Long userId);
+    Optional<DeckEntity> findByIdAndUserIdAndDeletedFalse(Long id, Long userId);
 }

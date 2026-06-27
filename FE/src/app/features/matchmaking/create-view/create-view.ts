@@ -72,7 +72,7 @@ export class CreateView {
 
   readonly requestCreate = output<number>();
   readonly requestJoin = output<{ matchId: number; deckId: number }>();
-  readonly requestDeckBuilder = output<void>();
+  readonly requestDeckBuilder = output<number | null>();
   readonly back = output<void>();
 
   constructor() {
@@ -115,8 +115,8 @@ export class CreateView {
     }
   }
 
-  protected onDeckBuilder(): void {
-    this.requestDeckBuilder.emit();
+  protected onDeckBuilder(deckId: number | null = null): void {
+    this.requestDeckBuilder.emit(deckId);
   }
 
   protected onBack(): void {

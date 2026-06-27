@@ -27,6 +27,10 @@ final class EvolveRuleValidator implements ActionRuleValidator<EvolveAction> {
             return ValidationResult.invalid(
                     "Ese Pokémon entró en juego este turno; no podés evolucionarlo todavía.");
         }
+        String evolvesFrom = action.evolutionCard().getEvolvesFrom();
+        if (evolvesFrom == null || !evolvesFrom.equalsIgnoreCase(target.getCard().getName())) {
+            return ValidationResult.invalid("Esa carta no puede evolucionar al Pokémon en esa posición.");
+        }
         return ValidationResult.ok();
     }
 

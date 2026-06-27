@@ -23,15 +23,30 @@ export type MatchEndReason = 'PRIZES' | 'KNOCKOUT' | 'DECK_OUT' | 'SURRENDER' | 
 /** Estado de alto nivel del match (engine `MatchStatus` enum). */
 export type MatchStatusName = 'WAITING' | 'SETUP' | 'ACTIVE' | 'FINISHED';
 
+/** Fase del flujo interactivo de setup (RF-01a, #349). `null` fuera del setup. */
+export type SetupPhase =
+  | 'COIN_FLIP_PENDING'
+  | 'CHOOSE_STARTER_PENDING'
+  | 'MULLIGAN_BONUS_PENDING'
+  | 'PLACEMENT_PENDING';
+
 /** Fase del turno (engine `TurnPhase` enum). */
 export type TurnPhaseName =
   | 'DRAW'
   | 'MAIN'
   | 'ATTACK'
   | 'BETWEEN_TURNS'
-  | 'AWAIT_REPLACEMENT';
+  | 'AWAIT_REPLACEMENT'
+  | 'AWAIT_PRIZE_SELECTION';
 
 /** Definición pública de una carta — espejo del `CardDto`. */
+export interface MatchAttack {
+  readonly name: string;
+  readonly baseDamage: number | null;
+  readonly energyCost: string[];
+  readonly effectText: string | null;
+}
+
 export interface MatchCard {
   readonly id: string;
   readonly name: string;
@@ -42,6 +57,11 @@ export interface MatchCard {
   readonly resistanceType: string | null;
   readonly retreatCost: number | null;
   readonly evolvesFrom: string | null;
+  /** URL del arte de la carta en inglés (xy1, pokemontcg.io). El BE garantiza non-null. */
+  readonly imageUrl: string;
+  /** URL del arte en español (TCGDex); absent si la carta no tiene cardNumber. */
+  readonly imageUrlEs?: string | null;
+  readonly attacks: MatchAttack[];
 }
 
 /** Pokémon en juego con su estado mutable — espejo del `CardInPlayDto`. */
@@ -63,21 +83,40 @@ export interface MatchPrizes {
 /** Vista propia (`you`): mano completa visible (RF-05). */
 export interface MatchPlayerView {
   readonly active: MatchCardInPlay | null;
-  readonly bench: MatchCardInPlay[];
+  /** Banca sparse: cada índice corresponde al slot físico (0–4); `null` = slot vacío. */
+  readonly bench: (MatchCardInPlay | null)[];
   readonly hand: MatchCard[];
   readonly deckCount: number;
   readonly discardPile: MatchCard[];
   readonly prizes: MatchPrizes;
+  readonly needsActiveReplacement: boolean;
+  /**
+   * #409 — `true` cuando este jugador acaba de causar un KO y debe elegir
+   * cuál carta de premio reclamar. Derivado por el BE desde
+   * `pendingPrizeSelections > 0 && currentPlayer === yourSlot`. La carta
+   * permanece face-down hasta que el jugador la elige.
+   */
+  readonly needsPrizeSelection: boolean;
+  /** Whether the player has already retreated their Active this turn (RF-01b: 1 per turn). */
+  readonly retreatedThisTurn: boolean;
 }
 
 /** Vista del oponente: mano oculta, solo `handCount` (RF-05 / RNF-05). */
 export interface MatchOpponentView {
   readonly active: MatchCardInPlay | null;
-  readonly bench: MatchCardInPlay[];
+  /** Banca sparse: cada índice corresponde al slot físico (0–4); `null` = slot vacío. */
+  readonly bench: (MatchCardInPlay | null)[];
   readonly handCount: number;
   readonly deckCount: number;
   readonly discardPile: MatchCard[];
   readonly prizes: MatchPrizes;
+  readonly needsActiveReplacement: boolean;
+  /**
+   * #409 — `true` cuando el rival está eligiendo su carta de premio. El FE
+   * propio usa este flag para bloquear sus acciones mientras la pausa
+   * resuelve. Nunca expone el contenido de la carta.
+   */
+  readonly needsPrizeSelection: boolean;
 }
 
 /** Quién juega y en qué fase del turno (RF-01b). */
@@ -122,4 +161,18 @@ export interface MatchState {
   readonly winner: MatchWinner;
   /** Razón de cierre (RF-01f), o `null` mientras la partida sigue en juego. */
   readonly endReason: MatchEndReason;
+  /** Fase del flujo interactivo de setup (RF-01a, #349). `null` cuando no está en SETUP. */
+  readonly setupPhase: SetupPhase | null;
+  /** Slot (1|2) del jugador que elige la cara de la moneda. `null` fuera de COIN_FLIP_PENDING. */
+  readonly coinFlipChooserSlot: 1 | 2 | null;
+  /** Slot (1|2) del ganador de la moneda. `null` hasta que se resuelva el flip. */
+  readonly coinFlipWinnerSlot: 1 | 2 | null;
+  /** Max optional bonus cards the viewer may draw while setup waits for mulligan choice. */
+  readonly mulliganBonusAvailable: number | null;
+  /**
+   * `true` cuando el jugador autenticado ya envió `CONFIRM_PLACEMENT` pero el
+   * rival aún no confirmó. `false` en cualquier otro estado (incluido cuando la
+   * partida ya activó). Espejo del `yourSetupConfirmed` del `MatchStateDto`.
+   */
+  readonly yourSetupConfirmed: boolean;
 }
