@@ -25,5 +25,6 @@ public enum MatchEventType {
     /** A Trainer/Item/Stadium/Tool card was played (#402). Carries the played card id
      *  and, when the effect targeted a Pokémon or a discard card, its name. */
     PLAY_CARD,
+    /** The match ended by rules (#452, RF-01f). Carries winner + VictoryReason. */
     MATCH_FINISHED
 }
