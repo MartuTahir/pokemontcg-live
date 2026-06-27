@@ -13,6 +13,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -77,6 +78,38 @@ class GreatBallEffectTest {
 
         assertThat(player.getHand()).as("la 8va carta no se mira").isEmpty();
         assertThat(player.getDeckPile()).extracting(Card::getId).contains("pok8");
+    }
+
+    @Test
+    @DisplayName("xy1-118 — con deckTargetCardIds elige exactamente la carta indicada")
+    void apply_withDeckTarget_takesExactCard() {
+        // mazo: e1, pok1, e2, pok2 — el jugador eligió pok2 (no el primero)
+        Deque<Card> deck = deck(
+                energy("e1"), pokemon("pok1"), energy("e2"), pokemon("pok2"),
+                energy("e3"), energy("e4"), energy("e5"));
+        PlayerState player = playerWith(deck);
+
+        effect.apply(gameWith(player), EffectContext.withDeckTargets(List.of("pok2")));
+
+        assertThat(player.getHand()).extracting(Card::getId).containsExactly("pok2");
+        assertThat(player.getDeckPile()).extracting(Card::getId)
+                .doesNotContain("pok2")
+                .contains("pok1", "e1", "e2", "e3", "e4", "e5");
+        assertThat(shuffled[0]).isTrue();
+    }
+
+    @Test
+    @DisplayName("xy1-118 — deckTargetCardIds vacío: fallback al comportamiento automático")
+    void apply_withEmptyDeckTargets_fallsBackToAutomatic() {
+        Deque<Card> deck = deck(
+                energy("e1"), energy("e2"), pokemon("pok"), energy("e3"),
+                energy("e4"), energy("e5"), energy("e6"));
+        PlayerState player = playerWith(deck);
+
+        effect.apply(gameWith(player), EffectContext.withDeckTargets(List.of()));
+
+        assertThat(player.getHand()).extracting(Card::getId).containsExactly("pok");
+        assertThat(shuffled[0]).isTrue();
     }
 
     // ----- helpers -----
