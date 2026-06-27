@@ -20,11 +20,14 @@ public class UserService {
    private final PasswordEncoder passwordEncoder;                                                                                                                       
                                                                                                                                                                            
       @Transactional                                                                                                                                                       
-      public UserResponse updateUsername(UserEntity currentUser, UpdateUsernameRequest request) {                                                                          
-          String newUsername = request.getUsername();                                                                                                                      
-          if (userRepository.existsByUsername(newUsername)) {                                                                                                              
-              throw new UsernameAlreadyTakenException(newUsername);                                                                                                        
-          }                                                                                                                                                                
+      public UserResponse updateUsername(UserEntity currentUser, UpdateUsernameRequest request) {
+          if (!passwordEncoder.matches(request.getCurrentPassword(), currentUser.getPasswordHash())) {
+              throw new InvalidCurrentPasswordException();
+          }
+          String newUsername = request.getUsername();
+          if (userRepository.existsByUsername(newUsername)) {
+              throw new UsernameAlreadyTakenException(newUsername);
+          }                                                                                                                                                            
           currentUser.setUsername(newUsername);                                                                                                                            
           UserEntity saved = userRepository.save(currentUser);                                                                                                             
           return UserResponse.builder()                                                                                                                                    

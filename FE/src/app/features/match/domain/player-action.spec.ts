@@ -36,6 +36,8 @@ describe('player-action — shape tests', () => {
       'ATTACK',
       'END_TURN',
       'PROMOTE',
+      // #409 — selección de carta de premio.
+      'TAKE_PRIZE',
     ]);
 
     const types: PlayerActionType[] = [...PLAYER_ACTION_TYPES];

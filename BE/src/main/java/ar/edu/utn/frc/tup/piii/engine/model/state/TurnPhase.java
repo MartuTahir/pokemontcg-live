@@ -30,5 +30,14 @@ public enum TurnPhase {
      * {@code PromoteAction}s from those players are accepted; the turn flow
      * resumes once all owed promotions are satisfied (#407).
      */
-    AWAIT_REPLACEMENT
+    AWAIT_REPLACEMENT,
+
+    /**
+     * The attacker must choose which Prize card to take after causing a KO
+     * (RF-01f). The phase fires <strong>before</strong> {@link #AWAIT_REPLACEMENT}
+     * (premio primero, reemplazo después) and only accepts
+     * {@code TakePrizeAction}s from the {@code currentPlayer}; the turn flow
+     * resumes once {@code GameState.pendingPrizeSelections} drains (#409).
+     */
+    AWAIT_PRIZE_SELECTION
 }

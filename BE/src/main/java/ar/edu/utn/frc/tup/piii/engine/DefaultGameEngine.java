@@ -10,6 +10,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PromoteAction;
 import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
+import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
@@ -18,6 +19,7 @@ import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
@@ -88,13 +90,12 @@ public class DefaultGameEngine implements GameEngine {
                     turnManager.advancePhase(state);
                 }
                 ValidationResult result = attackProcessor.process(state, attack);
-                if (result.valid() && state.getCurrentPhase() != TurnPhase.AWAIT_REPLACEMENT) {
+                if (result.valid() && !isFlowPaused(state)) {
                     // #406 — atacar es la única vez por turno (RF-03), así que el
                     // turno se cierra automáticamente tras un ataque válido.
-                    // #407 — si el ataque dejó al rival sin activo y con banca, el
-                    // AttackProcessor seteó phase=AWAIT_REPLACEMENT; el cierre del
-                    // turno lo dispara el handler de PromoteAction cuando la
-                    // promoción se complete.
+                    // #407 / #409 — si quedó pendiente alguna pausa (premio o
+                    // reemplazo), el cierre lo dispara el handler correspondiente
+                    // cuando la pausa se complete.
                     endTurnAndStartNext(state);
                 }
                 yield result;
@@ -104,10 +105,17 @@ public class DefaultGameEngine implements GameEngine {
             case PlaceBasicAction placeBasic -> placeBasic(state, placeBasic);
             case AttachEnergyAction attachEnergy -> attachEnergy(state, attachEnergy);
             case PromoteAction promote -> resolvePromotion(state, promote);
+            case TakePrizeAction takePrize -> resolvePrizeTake(state, takePrize);
             case EvolveAction evolveAction -> evolve(state, evolveAction);
             case UseAbilityAction useAbility -> unsupported(useAbility);
             case RetreatAction retreat -> resolveRetreat(state, retreat);
         };
+    }
+
+    /** Whether the engine is currently paused on a player decision (#407 / #409). */
+    private static boolean isFlowPaused(GameState state) {
+        return state.getCurrentPhase() == TurnPhase.AWAIT_REPLACEMENT
+                || state.getCurrentPhase() == TurnPhase.AWAIT_PRIZE_SELECTION;
     }
 
     @Override
@@ -160,7 +168,10 @@ public class DefaultGameEngine implements GameEngine {
         if (state.getMatchState() == MatchState.FINISHED) {
             return;
         }
-        if (state.getCurrentPhase() == TurnPhase.AWAIT_REPLACEMENT) {
+        // #407 / #409 — endTurn → BetweenTurnsState puede haber paused el flujo
+        // (KO por status effects que devenga premio o reemplazo). En ese caso
+        // no arrancamos el siguiente turno: el handler del action paused resume.
+        if (isFlowPaused(state)) {
             return;
         }
         startTurn(state);
@@ -183,6 +194,33 @@ public class DefaultGameEngine implements GameEngine {
             // al rival + startTurn; endTurnAndStartNext re-corre BetweenTurnsState
             // pero sobre el activo recién promovido (sin condiciones), o sobre el
             // del atacante (que ahora SÍ recibe sus status effects).
+            endTurnAndStartNext(state);
+        }
+        return ValidationResult.ok();
+    }
+
+    /**
+     * #409 — el atacante elige una carta de su pila de premios. La mueve a su
+     * mano y emite {@link PrizeTakenEvent}. Si era la última pendiente, encadena
+     * con AWAIT_REPLACEMENT (si quedó alguien KO'd por promover) o cierra el
+     * turno y arranca el del rival.
+     */
+    private ValidationResult resolvePrizeTake(GameState state, TakePrizeAction action) {
+        PlayerState board = state.getPlayers().get(action.actor());
+        Card prize = board.getPrizeCards().remove(action.prizeIndex());
+        board.getHand().add(prize);
+        state.setPendingPrizeSelections(state.getPendingPrizeSelections() - 1);
+        eventPublisher.publish(new PrizeTakenEvent(action.actor(), board.getPrizeCards().size()));
+
+        if (state.getPendingPrizeSelections() > 0) {
+            // Quedan premios por elegir (KOs simultáneos). Mantenemos la pausa.
+            return ValidationResult.ok();
+        }
+        // Drenamos AWAIT_PRIZE_SELECTION. Orden: si hay promociones pendientes,
+        // pasamos a AWAIT_REPLACEMENT (#407); si no, cerramos el turno.
+        if (!state.getPendingPromotions().isEmpty()) {
+            state.setCurrentPhase(TurnPhase.AWAIT_REPLACEMENT);
+        } else {
             endTurnAndStartNext(state);
         }
         return ValidationResult.ok();

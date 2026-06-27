@@ -13,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PromoteAction;
 import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
+import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
@@ -74,6 +75,7 @@ public class MatchActionMessageMapper {
                     new AttackAction(actor, resolveAttack(actor, state, m.attackName()),
                             toTargetRefs(m.selectedTargets()));
             case PlayerActionMessage.Promote m -> new PromoteAction(actor, m.benchIndex());
+            case PlayerActionMessage.TakePrize m -> new TakePrizeAction(actor, m.prizeIndex());
             // Setup actions are intercepted in MatchActionServiceImpl before reaching here.
             case PlayerActionMessage.ChooseSide ignored ->
                     throw new MalformedActionException("CHOOSE_SIDE es una acción de setup.");

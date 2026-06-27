@@ -17,6 +17,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.SetupPhase;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchLogEntity;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchStatus;
 import java.util.List;
@@ -74,8 +75,12 @@ public class MatchStateDtoMapper {
                 .yourSetupConfirmed(perspectiveState != null && perspectiveState.isSetupConfirmed())
                 .mulliganBonusAvailable(mulliganBonusAvailable(state, perspective))
                 .currentTurn(toCurrentTurn(state))
-                .you(toPlayerView(perspectiveState, state.getPendingPromotions().contains(perspective)))
-                .opponent(toOpponentView(state.getPlayers().get(perspective.opponent()), state.getPendingPromotions().contains(perspective.opponent())))
+                .you(toPlayerView(perspectiveState,
+                        needsActiveReplacement(state, perspective),
+                        needsPrizeSelection(state, perspective)))
+                .opponent(toOpponentView(state.getPlayers().get(perspective.opponent()),
+                        needsActiveReplacement(state, perspective.opponent()),
+                        needsPrizeSelection(state, perspective.opponent())))
                 .sharedStadium(toSharedStadium(state.getSharedField()))
                 .build();
     }
@@ -98,7 +103,8 @@ public class MatchStateDtoMapper {
                 .build();
     }
 
-    private PlayerViewDto toPlayerView(PlayerState board, boolean needsActiveReplacement) {
+    private PlayerViewDto toPlayerView(PlayerState board, boolean needsActiveReplacement,
+                                       boolean needsPrizeSelection) {
         if (board == null) {
             return emptyPlayerView();
         }
@@ -110,10 +116,12 @@ public class MatchStateDtoMapper {
                 .discardPile(toCardDtos(board.getDiscardPile()))
                 .prizes(toPrizes(board.getPrizeCards().size()))
                 .needsActiveReplacement(needsActiveReplacement)
+                .needsPrizeSelection(needsPrizeSelection)
                 .build();
     }
 
-    private OpponentViewDto toOpponentView(PlayerState board, boolean needsActiveReplacement) {
+    private OpponentViewDto toOpponentView(PlayerState board, boolean needsActiveReplacement,
+                                           boolean needsPrizeSelection) {
         if (board == null) {
             return emptyOpponentView();
         }
@@ -125,7 +133,30 @@ public class MatchStateDtoMapper {
                 .discardPile(toCardDtos(board.getDiscardPile()))
                 .prizes(toPrizes(board.getPrizeCards().size()))
                 .needsActiveReplacement(needsActiveReplacement)
+                .needsPrizeSelection(needsPrizeSelection)
                 .build();
+    }
+
+    /**
+     * #409 — the prize claim belongs to the player who just caused the KO (the
+     * {@code currentPlayer}). The defender never owes a prize selection, even
+     * if {@code pendingPrizeSelections > 0}.
+     */
+    private static boolean needsPrizeSelection(GameState state, Player perspective) {
+        return state.getPendingPrizeSelections() > 0
+                && state.getCurrentPlayer() == perspective;
+    }
+
+    /**
+     * #407/#409 — la UI del defensor solo debe activarse cuando la fase es
+     * efectivamente AWAIT_REPLACEMENT. Durante AWAIT_PRIZE_SELECTION ya está
+     * en {@code pendingPromotions}, pero el validator del engine rechaza
+     * cualquier PROMOTE hasta drenar la pila de premios. Sin este gate el FE
+     * activaba la UI antes de tiempo y los taps morían con un toast de error.
+     */
+    private static boolean needsActiveReplacement(GameState state, Player perspective) {
+        return state.getCurrentPhase() == TurnPhase.AWAIT_REPLACEMENT
+                && state.getPendingPromotions().contains(perspective);
     }
 
     private CardInPlayDto toSharedStadium(StadiumInPlay stadium) {
