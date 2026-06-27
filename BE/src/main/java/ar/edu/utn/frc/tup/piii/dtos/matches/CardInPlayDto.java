@@ -23,4 +23,5 @@ public class CardInPlayDto {
     private CardDto attachedTool;
     private List<String> conditions;
     private boolean enteredPlayThisTurn;
+    private List<ActiveModifierDto> activeModifiers;
 }

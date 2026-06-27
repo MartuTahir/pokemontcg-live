@@ -2,8 +2,10 @@ package ar.edu.utn.frc.tup.piii.engine.model.board;
 
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
+import ar.edu.utn.frc.tup.piii.engine.modifier.ActiveModifier;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -41,6 +43,10 @@ public class CardInPlay {
     @Builder.Default
     private List<StatusCondition> conditions = new ArrayList<>();
 
+    /** Active modifiers on this Pokémon. */
+    @Builder.Default
+    private List<ActiveModifier> activeModifiers = new ArrayList<>();
+
     /**
      * True from the moment this Pokémon enters play until the start of its
      * owner's next turn. The evolution rule (RF-01b) blocks evolving a Pokémon
@@ -49,4 +55,36 @@ public class CardInPlay {
      * owner's next turn; the {@code RuleValidator} only reads it.
      */
     private boolean enteredPlayThisTurn;
+
+    public void addModifier(ActiveModifier modifier) {
+        if (activeModifiers == null) {
+            activeModifiers = new ArrayList<>();
+        }
+        activeModifiers.add(modifier);
+    }
+
+    public void removeExpired() {
+        if (activeModifiers != null) {
+            activeModifiers.removeIf(m -> m.turnsRemaining() <= 0);
+        }
+    }
+
+    public boolean hasModifierOfType(Class<? extends ActiveModifier> type) {
+        if (activeModifiers == null) {
+            return false;
+        }
+        return activeModifiers.stream().anyMatch(type::isInstance);
+    }
+
+    @SuppressWarnings("unchecked")
+    public <T extends ActiveModifier> Optional<T> findModifier(Class<T> type) {
+        if (activeModifiers == null) {
+            return Optional.empty();
+        }
+        return activeModifiers.stream()
+                .filter(type::isInstance)
+                .map(m -> (T) m)
+                .findFirst();
+    }
 }
+

@@ -325,6 +325,59 @@ class CalculateDamageHandlerTest {
         assertThat(ctx.getDamage()).isEqualTo(10);
     }
 
+    // --- turn-spanning modifiers (#470) ---------------------------------
+
+    @Test
+    @DisplayName("#470 ParryOnAttack — heads short-circuits to 0")
+    void handle_whenDefenderHasParryOnAttackAndHeads_setsZeroDamage() {
+        AttackContext ctx = neutralContext(50);
+        // Coin flipper returns true (heads)
+        ctx.getDefender().addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.ParryOnAttackModifier(() -> true, Player.ONE, 1));
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("#470 ParryOnAttack — tails falls through")
+    void handle_whenDefenderHasParryOnAttackAndTails_keepsDamage() {
+        AttackContext ctx = neutralContext(50);
+        // Coin flipper returns false (tails)
+        ctx.getDefender().addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.ParryOnAttackModifier(() -> false, Player.ONE, 1));
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isEqualTo(50);
+    }
+
+    @Test
+    @DisplayName("#470 PreventDamage — blocks all incoming damage")
+    void handle_whenDefenderHasPreventDamage_setsZeroDamage() {
+        AttackContext ctx = neutralContext(50);
+        ctx.getDefender().addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.PreventDamageModifier(Player.ONE, 1));
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("#470 DamageReduction — reduces damage and is floored at 0")
+    void handle_whenDefenderHasDamageReduction_reducesAndClampsAtZero() {
+        // Case 1: Reduction less than damage
+        AttackContext ctx1 = neutralContext(50);
+        ctx1.getDefender().addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.DamageReductionModifier(30, Player.ONE, 1));
+        handler.handle(ctx1);
+        assertThat(ctx1.getDamage()).isEqualTo(20);
+
+        // Case 2: Reduction greater than damage (clamping at 0)
+        AttackContext ctx2 = neutralContext(20);
+        ctx2.getDefender().addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.DamageReductionModifier(30, Player.ONE, 1));
+        handler.handle(ctx2);
+        assertThat(ctx2.getDamage()).isZero();
+    }
+
     // --- helpers ---------------------------------------------------------
 
     /** Attacker Fire vs defender with no weakness and no resistance. */

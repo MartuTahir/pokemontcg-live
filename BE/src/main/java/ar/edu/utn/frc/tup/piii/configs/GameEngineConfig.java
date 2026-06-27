@@ -91,6 +91,13 @@ import ar.edu.utn.frc.tup.piii.engine.victory.DefaultVictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 import java.util.List;
 import java.util.Map;
+import ar.edu.utn.frc.tup.piii.engine.effect.modifier.PreventDamageEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.modifier.DamageReductionEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.modifier.DisableAttackEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.modifier.DisableRetreatEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.modifier.DisableAbilityEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.modifier.ReuseLockEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.modifier.ParryOnAttackEffect;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -248,7 +255,10 @@ public class GameEngineConfig {
                         applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO)),
                 Map.entry(
                         "Poison Ring",
-                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO)),
+                        new CompositeEffect(List.of(
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO),
+                                new DisableRetreatEffect(Target.DEFENDER)
+                        ))),
                 Map.entry(
                         "Confuse Ray",
                         applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO)),
@@ -363,6 +373,26 @@ public class GameEngineConfig {
                 Map.entry("Y Cyclone", new MoveEnergyEffect(MoveEnergyEffect.Side.OWN)),
                 // Tricky Steps (xy1-50): may move opp Active's Energy -> opp Bench.
                 Map.entry("Tricky Steps", new MoveEnergyEffect(MoveEnergyEffect.Side.OPPONENT)),
+                // -------- Turn-spanning effects family (#470) ----------------
+                Map.entry("Gastro Acid", new DisableAbilityEffect(Target.DEFENDER)),
+                Map.entry("Corner", new DisableRetreatEffect(Target.DEFENDER)),
+                Map.entry("Harden", new PreventDamageEffect(Target.ATTACKER)),
+                Map.entry("Mental Panic", new ParryOnAttackEffect(coinFlipper)),
+                Map.entry("King's Shield", new CompositeEffect(List.of(
+                        new PreventDamageEffect(Target.ATTACKER),
+                        new ReuseLockEffect()
+                ))),
+                Map.entry("X Blast", new ReuseLockEffect()),
+                Map.entry("Rock Wrecker", new DisableAttackEffect(Target.ATTACKER)),
+                Map.entry("Darkness Blade", new IfHeadsElseTailsEffect(
+                        coinFlipper,
+                        NoEffect.INSTANCE,
+                        new DisableAttackEffect(Target.ATTACKER)
+                )),
+                Map.entry("Scrunch", new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER))),
+                Map.entry("Dig", new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER))),
+                Map.entry("Leaf Guard", new DamageReductionEffect(Target.ATTACKER, 20)),
+                Map.entry("Flash Needle", new IfHeadsEffect(coinFlipper, new IfHeadsEffect(coinFlipper, new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER))))),
                 // NOTE (#467): two XY1 attach attacks wait on combo families not yet merged:
                 //   - "Seafaring" (xy1-35) needs FLIP_PER_X (#468) to gate the per-heads count;
                 //     attachFromDiscard(WATER, SELECTED) is ready as its inner effect.
