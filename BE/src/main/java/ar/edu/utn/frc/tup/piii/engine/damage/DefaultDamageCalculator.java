@@ -50,7 +50,8 @@ public class DefaultDamageCalculator implements DamageCalculator {
         // An aborted attack deals no damage to the defender; the attacker's
         // self-damage (RF-01c step 2, Confused tails) still applies even then.
         int defenderDamage = ctx.isAborted() ? 0 : ctx.getDamage();
-        return new AttackResolution(defenderDamage, ctx.getAdditionalAttackerDamage());
+        return new AttackResolution(defenderDamage, ctx.getAdditionalAttackerDamage(),
+                ctx.isNeedsForcedSwitch(), ctx.getPendingDeckSearch());
     }
 
     private static CardInPlay activePokemon(GameState state, Player player) {

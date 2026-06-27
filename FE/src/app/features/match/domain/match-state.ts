@@ -37,7 +37,9 @@ export type TurnPhaseName =
   | 'ATTACK'
   | 'BETWEEN_TURNS'
   | 'AWAIT_REPLACEMENT'
-  | 'AWAIT_PRIZE_SELECTION';
+  | 'AWAIT_PRIZE_SELECTION'
+  | 'AWAIT_FORCED_SWITCH'
+  | 'AWAIT_DECK_SEARCH';
 
 /** Definición pública de una carta — espejo del `CardDto`. */
 export interface MatchAttack {
@@ -98,6 +100,11 @@ export interface MatchPlayerView {
    * permanece face-down hasta que el jugador la elige.
    */
   readonly needsPrizeSelection: boolean;
+  /**
+   * #464 — `true` cuando este jugador debe elegir un Pokémon de su banca para
+   * reemplazar al activo (efecto Whirlwind / Fling Away).
+   */
+  readonly needsForcedSwitch: boolean;
   /** Whether the player has already retreated their Active this turn (RF-01b: 1 per turn). */
   readonly retreatedThisTurn: boolean;
 }
@@ -118,6 +125,25 @@ export interface MatchOpponentView {
    * resuelve. Nunca expone el contenido de la carta.
    */
   readonly needsPrizeSelection: boolean;
+  /**
+   * #464 — `true` cuando el rival debe elegir un Pokémon de su banca para
+   * reemplazar al activo (Whirlwind / Fling Away).
+   */
+  readonly needsForcedSwitch: boolean;
+}
+
+/**
+ * #464 Cat. B — spec de búsqueda de mazo, solo visible para el atacante.
+ * El BE lo serializa como `PendingDeckSearchDto`; `null` para el oponente.
+ */
+export interface PendingDeckSearch {
+  readonly maxCount: number;
+  /** Descripción legible del filtro: "any", "byName:Frogadier", "basicEnergy:FAIRY". */
+  readonly filterDescription: string;
+  /** Destino de las cartas elegidas: "HAND", "BENCH", "ATTACH_TO_ANY". */
+  readonly destination: string;
+  /** IDs de las cartas del mazo que cumplen el filtro. */
+  readonly eligibleCardIds: string[];
 }
 
 /** Quién juega y en qué fase del turno (RF-01b). */
@@ -176,4 +202,11 @@ export interface MatchState {
    * partida ya activó). Espejo del `yourSetupConfirmed` del `MatchStateDto`.
    */
   readonly yourSetupConfirmed: boolean;
+  /**
+   * #464 Cat. B — spec de búsqueda de mazo. Solo presente cuando la fase es
+   * `AWAIT_DECK_SEARCH` y este jugador es el atacante. `null` para el rival o
+   * fuera de esa fase (privacidad: el atacante ve las cartas elegibles, el
+   * defensor no).
+   */
+  readonly pendingDeckSearch: PendingDeckSearch | null;
 }

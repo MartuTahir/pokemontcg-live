@@ -1,4 +1,5 @@
 export { AttachEnergyCommand } from './attach-energy.command';
+export { DeckSearchResultCommand } from './deck-search-result.command';
 export { AttackCommand } from './attack.command';
 export { EndTurnCommand } from './end-turn.command';
 export { EvolveCommand } from './evolve.command';

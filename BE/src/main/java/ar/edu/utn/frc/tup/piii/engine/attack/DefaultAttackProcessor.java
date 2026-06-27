@@ -108,13 +108,26 @@ public class DefaultAttackProcessor implements AttackProcessor {
         if (prizesOwed > 0) {
             state.setPendingPrizeSelections(state.getPendingPrizeSelections() + prizesOwed);
         }
-        // Orden de pausa: AWAIT_PRIZE_SELECTION (atacante elige premio) →
-        // AWAIT_REPLACEMENT (KO'd elige reemplazo) → endTurn. El AttackAction
-        // branch en DefaultGameEngine respeta cualquiera de las dos fases.
+        // #464 — Whirlwind / Fling Away: effect sets needsForcedSwitch in pipeline.
+        // Only propagate when the defender was NOT itself knocked out (if it was, the
+        // AWAIT_REPLACEMENT flow already handles bringing in a new Active — forced
+        // switch has no live target).
+        if (resolution.needsForcedSwitch() && !outcome.isAwaitingReplacement(attacker.opponent())) {
+            state.setPendingForcedSwitch(attacker.opponent());
+        }
+        // #464 — deck-search effects (Frogadier, Sylveon, Xerneas, Diancie).
+        if (resolution.pendingDeckSearch() != null) {
+            state.setPendingDeckSearch(resolution.pendingDeckSearch());
+        }
+        // Orden de pausa: PRIZE_SELECTION → REPLACEMENT → FORCED_SWITCH → DECK_SEARCH.
         if (state.getPendingPrizeSelections() > 0) {
             state.setCurrentPhase(TurnPhase.AWAIT_PRIZE_SELECTION);
         } else if (!state.getPendingPromotions().isEmpty()) {
             state.setCurrentPhase(TurnPhase.AWAIT_REPLACEMENT);
+        } else if (state.getPendingForcedSwitch() != null) {
+            state.setCurrentPhase(TurnPhase.AWAIT_FORCED_SWITCH);
+        } else if (state.getPendingDeckSearch() != null) {
+            state.setCurrentPhase(TurnPhase.AWAIT_DECK_SEARCH);
         }
         return ValidationResult.ok();
     }

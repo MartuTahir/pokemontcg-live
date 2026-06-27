@@ -24,6 +24,9 @@ import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.CancelDefenderModifiersEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.BenchTargetDamageEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCounterMoveEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamagePerEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.Always;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfBenchHas;
@@ -45,9 +48,16 @@ import ar.edu.utn.frc.tup.piii.engine.effect.ExtraDamageIfEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.HealEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsElseTailsEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.CardFilter;
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
 import ar.edu.utn.frc.tup.piii.engine.effect.DiscardAttachedToolEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DiscardTopOfDeckEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.ForcedSwitchEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.MoveEnergyEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.MoveOwnEnergyEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.RandomHandDiscardEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.SearchDestination;
 import ar.edu.utn.frc.tup.piii.engine.effect.NoEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.RandomDeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.RandomIndexPicker;
@@ -286,7 +296,11 @@ public class GameEngineConfig {
                         onHeads(coinFlipper,
                                 applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
                 // -------- Heal family (#460) ---------------------------------
-                Map.entry("Jungle Hammer", heal(matchEventPublisher, Target.OWN_ACTIVE, 30)),
+                // Jungle Hammer also hits 1 opponent bench slot chosen before attacking (#464).
+                Map.entry("Jungle Hammer",
+                        new CompositeEffect(List.of(
+                                heal(matchEventPublisher, Target.OWN_ACTIVE, 30),
+                                benchTargetDamage(30)))),
                 Map.entry("Leech Seed",    heal(matchEventPublisher, Target.OWN_ACTIVE, 10)),
                 Map.entry("Touchdown",     heal(matchEventPublisher, Target.OWN_ACTIVE, 20)),
                 Map.entry("Draining Kiss", heal(matchEventPublisher, Target.OWN_ACTIVE, 30)),
@@ -323,6 +337,34 @@ public class GameEngineConfig {
                 Map.entry(
                         "Heartfelt Song",
                         discardEnergy(Target.DEFENDER, DiscardMode.AMOUNT, 1, ElementType.DARKNESS)),
+                // -------- Cat. A interactive family (#464) -------------------
+                // Malamar-EX Hyper Deep Sea: 10 damage × energy on chosen opponent Pokémon.
+                Map.entry("Hyper Deep Sea", new DamagePerEnergyEffect(10)),
+                // Gengar-EX Dark Corridor: move 1 damage counter between opponent's Pokémon.
+                Map.entry("Dark Corridor", new DamageCounterMoveEffect(1)),
+                // Dedenne Entrainment: move 1 energy from own active to chosen own bench slot.
+                Map.entry("Entrainment", new MoveOwnEnergyEffect()),
+                // -------- Cat. B forced-switch family (#464) -----------------
+                // Pidgeot Whirlwind / Pangoro Fling Away: defender swaps their Active with a Bench Pokémon.
+                Map.entry("Whirlwind", new ForcedSwitchEffect()),
+                Map.entry("Fling Away", new ForcedSwitchEffect()),
+                // -------- Cat. B deck-search family (#464) -------------------
+                // Frogadier Water Duplicates: search for up to 3 Frogadier → Bench.
+                Map.entry("Water Duplicates",
+                        new DeckSearchEffect(new DeckSearchSpec(3, CardFilter.byName("Frogadier"),
+                                SearchDestination.BENCH))),
+                // Sylveon Magical Ribbon: search for up to 3 any cards → Hand.
+                Map.entry("Magical Ribbon",
+                        new DeckSearchEffect(new DeckSearchSpec(3, CardFilter.any(),
+                                SearchDestination.HAND))),
+                // Diancie Sparkling Wish: search for 1 card → Hand.
+                Map.entry("Sparkling Wish",
+                        new DeckSearchEffect(new DeckSearchSpec(1, CardFilter.any(),
+                                SearchDestination.HAND))),
+                // -------- Cat. C random-discard family (#464) ----------------
+                // Chesnaught-EX Vine Lasso: flip 3 coins; for each heads, discard
+                // a random card from the opponent's hand.
+                Map.entry("Vine Lasso", new RandomHandDiscardEffect(3, coinFlipper)),
                 // -------- Conditional extra-damage family (#466) -------------
                 // Per-unit ("for each ...") bonuses.
                 Map.entry("Blaze Ball",
@@ -460,6 +502,8 @@ public class GameEngineConfig {
         return new DiscardEnergyEffect(target, mode, amount, energyType);
     }
 
+    private static BenchTargetDamageEffect benchTargetDamage(int amount) {
+        return new BenchTargetDamageEffect(amount);
     private static ExtraDamageIfEffect extraDamageIf(DamageCondition condition, int extraPerUnit) {
         return new ExtraDamageIfEffect(condition, extraPerUnit);
     }
@@ -586,13 +630,15 @@ public class GameEngineConfig {
                                  TrainerEffectExecutor trainerEffectExecutor,
                                  TurnManager turnManager,
                                  VictoryConditionChecker victoryConditionChecker,
-                                 MatchEventPublisher matchEventPublisher) {
+                                 MatchEventPublisher matchEventPublisher,
+                                 DeckShuffler deckShuffler) {
         return new DefaultGameEngine(
                 ruleValidator,
                 attackProcessor,
                 trainerEffectExecutor,
                 turnManager,
                 victoryConditionChecker,
-                matchEventPublisher);
+                matchEventPublisher,
+                deckShuffler);
     }
 }
