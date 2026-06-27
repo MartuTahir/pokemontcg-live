@@ -15,6 +15,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.effect.AbilityEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.attack.AttackProcessor;
@@ -64,6 +65,7 @@ public class DefaultGameEngine implements GameEngine {
     private final RuleValidator ruleValidator;
     private final AttackProcessor attackProcessor;
     private final TrainerEffectExecutor trainerEffectExecutor;
+    private final AbilityEffectRegistry abilityEffectRegistry;
     private final TurnManager turnManager;
     private final VictoryConditionChecker victoryConditionChecker;
     private final MatchEventPublisher eventPublisher;
@@ -75,6 +77,7 @@ public class DefaultGameEngine implements GameEngine {
             RuleValidator ruleValidator,
             AttackProcessor attackProcessor,
             TrainerEffectExecutor trainerEffectExecutor,
+            AbilityEffectRegistry abilityEffectRegistry,
             TurnManager turnManager,
             VictoryConditionChecker victoryConditionChecker,
             MatchEventPublisher eventPublisher,
@@ -83,6 +86,7 @@ public class DefaultGameEngine implements GameEngine {
         this.ruleValidator = ruleValidator;
         this.attackProcessor = attackProcessor;
         this.trainerEffectExecutor = trainerEffectExecutor;
+        this.abilityEffectRegistry = abilityEffectRegistry;
         this.turnManager = turnManager;
         this.victoryConditionChecker = victoryConditionChecker;
         this.eventPublisher = eventPublisher;
