@@ -16,10 +16,12 @@ import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.effect.AbilityEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.AbilityEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.attack.AttackProcessor;
 import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
+import ar.edu.utn.frc.tup.piii.engine.effect.NoAbilityEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
@@ -27,6 +29,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.SuddenDeathRoundStartEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Ability;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import java.util.Deque;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
@@ -134,7 +137,7 @@ public class DefaultGameEngine implements GameEngine {
             case TakePrizeAction takePrize -> resolvePrizeTake(state, takePrize);
             case DeckSearchResultAction deckSearch -> resolveDeckSearch(state, deckSearch);
             case EvolveAction evolveAction -> evolve(state, evolveAction);
-            case UseAbilityAction useAbility -> unsupported(useAbility);
+            case UseAbilityAction useAbility -> useAbility(state, useAbility);
             case RetreatAction retreat -> resolveRetreat(state, retreat);
         };
     }
@@ -442,6 +445,27 @@ public class DefaultGameEngine implements GameEngine {
         };
     }
 
+    private ValidationResult useAbility(GameState state, UseAbilityAction action) {
+        PlayerState ps = state.getPlayers().get(action.actor());
+        CardInPlay source = resolveTargetSlot(ps, action.source());
+        if (source == null) {
+            return ValidationResult.invalid("No Pokemon found at ability source.");
+        }
+        Ability ability = source.getCard().getAbilities().stream()
+                .filter(a -> a.getName().equals(action.abilityId()))
+                .findFirst()
+                .orElse(null);
+        if (ability == null) {
+            return ValidationResult.invalid("Ability " + action.abilityId() + " does not exist on this Pokemon.");
+        }
+        AbilityEffectStrategy strategy = abilityEffectRegistry.find(ability);
+        if (strategy == NoAbilityEffect.INSTANCE) {
+            return ValidationResult.invalid("Ability " + ability.getName() + " is not supported by the engine.");
+        }
+        strategy.apply(state, EffectContext.none());
+        source.getAbilitiesUsedThisTurn().add(action.abilityId());
+        return ValidationResult.ok();
+    }
     private ValidationResult resolveRetreat(GameState state, RetreatAction action) {
         PlayerState ps = state.getPlayers().get(action.actor());
         CardInPlay active = ps.getActivePokemon();
