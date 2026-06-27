@@ -20,6 +20,7 @@ import lombok.NoArgsConstructor;
 public class AttackDto {
 
     private String name;
+    private String nameEs;
     private Integer baseDamage;
     private List<String> energyCost;
     private String effectText;

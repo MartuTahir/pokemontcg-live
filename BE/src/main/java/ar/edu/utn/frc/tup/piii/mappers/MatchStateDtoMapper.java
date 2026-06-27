@@ -218,6 +218,7 @@ public class MatchStateDtoMapper {
     private AttackDto toAttackDto(Attack attack) {
         return AttackDto.builder()
                 .name(attack.getName())
+                .nameEs(attack.getNameEs())
                 .baseDamage(attack.getBaseDamage())
                 .energyCost(toEnergyCostNames(attack))
                 .effectText(attack.getEffectText())
