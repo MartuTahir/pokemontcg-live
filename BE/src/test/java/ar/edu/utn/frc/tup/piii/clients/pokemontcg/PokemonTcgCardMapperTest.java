@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.clients.pokemontcg;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgAbilityDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgAttackDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgCardDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgSetRefDto;
@@ -368,6 +369,45 @@ class PokemonTcgCardMapperTest {
     }
 
     @Nested
+    @DisplayName("Abilities → JSON (T4 / S2)")
+    class AbilitiesSerialization {
+
+        @Test
+        void nullAbilitiesOnDtoProducesNullAbilitiesJson() {
+            // A card without abilities (e.g. xy1-1) must have null abilitiesJson, not
+            // an empty JSON array. This mirrors the attacks_json null semantics.
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-1", List.of("Basic"))
+                    .abilities(null)
+                    .build();
+
+            assertThat(mapper.toEntity(dto).getAbilitiesJson()).isNull();
+        }
+
+        @Test
+        void emptyAbilitiesOnDtoProducesNullAbilitiesJson() {
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-1", List.of("Basic"))
+                    .abilities(List.of())
+                    .build();
+
+            assertThat(mapper.toEntity(dto).getAbilitiesJson()).isNull();
+        }
+
+        @Test
+        void dtoRoundTripPreservesAbilitiesField() {
+            // PokemonTcgCardDto must deserialize abilities[] from JSON without NPE.
+            PokemonTcgAbilityDto ability = new PokemonTcgAbilityDto("Mystical Fire",
+                    "Discard a Fire energy.", "Ability");
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-26", List.of("Stage 2"))
+                    .abilities(List.of(ability))
+                    .build();
+
+            // abilities field is present; deeper classification is T5's concern.
+            assertThat(dto.abilities()).hasSize(1);
+            assertThat(dto.abilities().get(0).name()).isEqualTo("Mystical Fire");
+        }
+    }
+
+    @Nested
     @DisplayName("Spanish image URL (TCGDex)")
     class SpanishImageUrl {
 
@@ -412,6 +452,7 @@ class PokemonTcgCardMapperTest {
         private String hp;
         private List<String> types;
         private List<PokemonTcgAttackDto> attacks;
+        private List<PokemonTcgAbilityDto> abilities;
         private List<PokemonTcgTypeValueDto> weaknesses;
         private List<PokemonTcgTypeValueDto> resistances;
         private Integer convertedRetreatCost;
@@ -431,6 +472,7 @@ class PokemonTcgCardMapperTest {
         DtoBuilder hp(String v) { this.hp = v; return this; }
         DtoBuilder types(List<String> v) { this.types = v; return this; }
         DtoBuilder attacks(List<PokemonTcgAttackDto> v) { this.attacks = v; return this; }
+        DtoBuilder abilities(List<PokemonTcgAbilityDto> v) { this.abilities = v; return this; }
         DtoBuilder weaknesses(List<PokemonTcgTypeValueDto> v) { this.weaknesses = v; return this; }
         DtoBuilder resistances(List<PokemonTcgTypeValueDto> v) { this.resistances = v; return this; }
         DtoBuilder convertedRetreatCost(Integer v) { this.convertedRetreatCost = v; return this; }
@@ -440,7 +482,7 @@ class PokemonTcgCardMapperTest {
 
         PokemonTcgCardDto build() {
             return new PokemonTcgCardDto(id, name, supertype, subtypes, evolvesFrom, hp,
-                    types, attacks, weaknesses, resistances, convertedRetreatCost,
+                    types, attacks, abilities, weaknesses, resistances, convertedRetreatCost,
                     images, set, number);
         }
     }
