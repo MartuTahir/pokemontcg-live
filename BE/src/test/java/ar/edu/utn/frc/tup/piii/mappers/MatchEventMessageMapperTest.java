@@ -6,13 +6,16 @@ import static org.mockito.Mockito.when;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventType;
 import ar.edu.utn.frc.tup.piii.engine.event.MulliganDeclaredEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.SuddenDeathRoundStartEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -62,6 +65,19 @@ class MatchEventMessageMapperTest {
     }
 
     @Test
+    @DisplayName("ConditionApplied â†’ jugador objetivo y condiciÃ³n")
+    void conditionApplied_mapsTargetAndCondition() {
+        for (StatusCondition condition : StatusCondition.values()) {
+            MatchEventMessage message =
+                    mapper.toMessage(new ConditionAppliedEvent(Player.TWO, condition));
+
+            assertThat(message.type()).isEqualTo("CONDITION_APPLIED");
+            assertThat(message.player()).isEqualTo("TWO");
+            assertThat(message.condition()).isEqualTo(condition.name());
+        }
+    }
+
+    @Test
     @DisplayName("MulliganDeclared → quién y la mano revelada (ids)")
     void mulliganDeclared_mapsPlayerAndRevealedHand() {
         MatchEventMessage message =
@@ -83,5 +99,13 @@ class MatchEventMessageMapperTest {
         assertThat(message.type()).isEqualTo("TURN_STARTED");
         assertThat(message.player()).isNull();
         assertThat(message.defenderDamage()).isNull();
+    }
+
+    @Test
+    @DisplayName("SuddenDeathRoundStart → tipo y número de ronda")
+    void toMessage_suddenDeathRoundStart_hasTypeAndRoundNumber() {
+        MatchEventMessage msg = mapper.toMessage(new SuddenDeathRoundStartEvent(2));
+        assertThat(msg.type()).isEqualTo("SUDDEN_DEATH_ROUND_START");
+        assertThat(msg.roundNumber()).isEqualTo(2);
     }
 }

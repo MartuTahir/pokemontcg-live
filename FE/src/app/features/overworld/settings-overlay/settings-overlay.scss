@@ -292,6 +292,71 @@
   }
 }
 
+// ── Selector de avatar (cuenta) ──────────────────────────────────────────────
+
+.settings-overlay__avatars {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: center;
+  margin-bottom: var(--space-2);
+}
+
+.settings-overlay__avatar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 2px solid var(--box-border);
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  transition: border-color 0.1s;
+}
+
+.settings-overlay__avatar--selected {
+  border-color: var(--accent-red);
+  background: var(--box-bg-top);
+}
+
+.settings-overlay__avatar-radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.settings-overlay__avatar-sprite {
+  width: 64px;
+  height: 96px;
+  background-repeat: no-repeat;
+  background-size: 192px 384px;
+  background-position: -64px 0;
+  image-rendering: pixelated;
+}
+
+.settings-overlay__avatar-sprite--male {
+  background-image: url('/assets/sprites/player/player_male.png');
+}
+
+.settings-overlay__avatar-sprite--female {
+  background-image: url('/assets/sprites/player/player_female.png');
+}
+
+.settings-overlay__avatar-name {
+  font-family: var(--font-pixel);
+  font-size: var(--font-xs);
+  color: var(--box-ink);
+}
+
+.settings-overlay__submit {
+  align-self: flex-end;
+}
+
 // ── Sonido: slider de volumen ─────────────────────────────────────────────────
 
 .settings-overlay__volume {

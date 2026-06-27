@@ -19,16 +19,20 @@ import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.SuddenDeathRoundStartEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.engine.turn.TurnManager;
 import ar.edu.utn.frc.tup.piii.engine.validation.RuleValidator;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
+import ar.edu.utn.frc.tup.piii.engine.victory.VictoryReason;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryResult;
 import java.util.List;
 import java.util.Optional;
@@ -59,6 +63,8 @@ public class DefaultGameEngine implements GameEngine {
     private final TurnManager turnManager;
     private final VictoryConditionChecker victoryConditionChecker;
     private final MatchEventPublisher eventPublisher;
+    private final SuddenDeathBoardResetter boardResetter;
+    private int suddenDeathRound = 0;
 
     public DefaultGameEngine(
             RuleValidator ruleValidator,
@@ -66,17 +72,26 @@ public class DefaultGameEngine implements GameEngine {
             TrainerEffectExecutor trainerEffectExecutor,
             TurnManager turnManager,
             VictoryConditionChecker victoryConditionChecker,
-            MatchEventPublisher eventPublisher) {
+            MatchEventPublisher eventPublisher,
+            SuddenDeathBoardResetter boardResetter) {
         this.ruleValidator = ruleValidator;
         this.attackProcessor = attackProcessor;
         this.trainerEffectExecutor = trainerEffectExecutor;
         this.turnManager = turnManager;
         this.victoryConditionChecker = victoryConditionChecker;
         this.eventPublisher = eventPublisher;
+        this.boardResetter = boardResetter;
     }
 
     @Override
     public ValidationResult play(GameState state, PlayerAction action) {
+        boolean wasFinished = state.getMatchState() == MatchState.FINISHED;
+        ValidationResult result = doPlay(state, action);
+        emitMatchFinishedIfTransitioned(state, wasFinished);
+        return result;
+    }
+
+    private ValidationResult doPlay(GameState state, PlayerAction action) {
         ValidationResult validation = ruleValidator.validate(state, action);
         if (!validation.valid()) {
             return validation;
@@ -120,15 +135,44 @@ public class DefaultGameEngine implements GameEngine {
 
     @Override
     public void startTurn(GameState state) {
+        boolean wasFinished = state.getMatchState() == MatchState.FINISHED;
         turnManager.startTurn(state);
         if (state.getMatchState() != MatchState.FINISHED) {
             turnManager.advancePhase(state);
         }
+        emitMatchFinishedIfTransitioned(state, wasFinished);
     }
 
     @Override
     public void endTurn(GameState state) {
+        boolean wasFinished = state.getMatchState() == MatchState.FINISHED;
         turnManager.endTurn(state);
+        emitMatchFinishedIfTransitioned(state, wasFinished);
+    }
+
+    /**
+     * #452 — emits a {@link MatchFinishedEvent} when this entry point observed the
+     * {@code ACTIVE → FINISHED} transition on {@code state}. The reason is recovered
+     * by re-running {@link VictoryConditionChecker} (idempotent, pure over state).
+     * Inner methods that call back into {@link #endTurn(GameState)} or {@link
+     * #startTurn(GameState)} after the match already finished see {@code wasFinished
+     * == true} and skip the emit, so the event fires exactly once per transition.
+     */
+    private void emitMatchFinishedIfTransitioned(GameState state, boolean wasFinished) {
+        if (wasFinished || state.getMatchState() != MatchState.FINISHED) {
+            return;
+        }
+        VictoryResult result = victoryConditionChecker.check(state).orElse(null);
+        VictoryReason reason = result == null ? null : result.reason();
+        if (reason == VictoryReason.SUDDEN_DEATH) {
+            state.setMatchState(MatchState.ACTIVE);
+            suddenDeathRound++;
+            eventPublisher.publish(new SuddenDeathRoundStartEvent(suddenDeathRound));
+            boardResetter.reset(state);
+            return;
+        }
+        Player winner = result == null ? null : result.winner();
+        eventPublisher.publish(new MatchFinishedEvent(winner, reason));
     }
 
     @Override
@@ -219,6 +263,14 @@ public class DefaultGameEngine implements GameEngine {
         board.getHand().add(prize);
         state.setPendingPrizeSelections(state.getPendingPrizeSelections() - 1);
         eventPublisher.publish(new PrizeTakenEvent(action.actor(), board.getPrizeCards().size()));
+
+        // #449 — si el atacante tomó su último premio gana por PRIZES (RF-01f). Sale
+        // antes de seguir drenando la cola: no tiene sentido encadenar AWAIT_REPLACEMENT
+        // sobre una partida ya terminada.
+        if (victoryConditionChecker.check(state).isPresent()) {
+            state.setMatchState(MatchState.FINISHED);
+            return ValidationResult.ok();
+        }
 
         if (state.getPendingPrizeSelections() > 0) {
             // Quedan premios por elegir (KOs simultáneos). Mantenemos la pausa.

@@ -5,6 +5,7 @@ const TOKEN_KEY = 'pkm_auth_token';
 // username alongside the token. Lets trainer-card screens render without an
 // extra /me round-trip and survive a reload (#364).
 const USERNAME_KEY = 'pkm_auth_username';
+const AVATAR_KEY = 'pkm_auth_avatar';
 
 /**
  * Owns the persistence of the auth session in the browser.
@@ -25,6 +26,12 @@ export class TokenStorageService {
     return localStorage.getItem(USERNAME_KEY);
   }
 
+  /** Current avatar, or `null` if none is persisted. */
+  get avatar(): 'MALE' | 'FEMALE' | null {
+    const v = localStorage.getItem(AVATAR_KEY);
+    return v === 'MALE' || v === 'FEMALE' ? v : null;
+  }
+
   /** Persists the session (token + username) so it survives a page reload. */
   save(token: string, username: string | null): void {
     localStorage.setItem(TOKEN_KEY, token);
@@ -35,9 +42,19 @@ export class TokenStorageService {
     }
   }
 
+  /** Persists the selected avatar so it survives a page reload. */
+  saveAvatar(avatar: 'MALE' | 'FEMALE' | null): void {
+    if (avatar) {
+      localStorage.setItem(AVATAR_KEY, avatar);
+    } else {
+      localStorage.removeItem(AVATAR_KEY);
+    }
+  }
+
   /** Drops the persisted session. */
   clear(): void {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USERNAME_KEY);
+    localStorage.removeItem(AVATAR_KEY);
   }
 }

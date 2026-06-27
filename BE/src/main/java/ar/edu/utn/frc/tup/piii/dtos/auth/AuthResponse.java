@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.dtos.auth;
 
+import ar.edu.utn.frc.tup.piii.entities.AvatarType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -30,4 +31,7 @@ public class AuthResponse {
 
     @Schema(description = "Username of the authenticated user", example = "ash_ketchum")
     private String username;
+
+    @Schema(description = "Overworld sprite chosen at registration", example = "MALE")
+    private AvatarType avatar;
 }

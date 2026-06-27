@@ -7,14 +7,15 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 
 /**
- * RF-01b retreat rules: only once per turn, needs an Active and a Bench
- * replacement, and enough Energy attached to pay the (Stadium-adjusted) cost.
+ * RF-01b retreat rules: only once per turn, needs an Active that can retreat,
+ * a Bench replacement, and enough Energy attached to pay the adjusted cost.
  */
 final class RetreatRuleValidator implements ActionRuleValidator<RetreatAction> {
 
-    /** Fairy Garden (xy1-117): Fairy-type Pokémon have no Retreat Cost (#119). */
+    /** Fairy Garden (xy1-117): Fairy-type Pokemon have no Retreat Cost (#119). */
     private static final String FAIRY_GARDEN_ID = "xy1-117";
 
     @Override
@@ -26,30 +27,31 @@ final class RetreatRuleValidator implements ActionRuleValidator<RetreatAction> {
         }
         CardInPlay active = ps.getActivePokemon();
         if (active == null) {
-            return ValidationResult.invalid("No hay un Pokémon Activo para retirar.");
+            return ValidationResult.invalid("No hay un Pokemon Activo para retirar.");
+        }
+        if (active.getConditions().contains(StatusCondition.DORMIDO)
+                || active.getConditions().contains(StatusCondition.PARALIZADO)) {
+            return ValidationResult.invalid(
+                    "El Activo no puede retirarse mientras este DORMIDO o PARALIZADO.");
         }
         if (ValidatorSupport.resolveTarget(ps, action.replacement()) == null) {
             return ValidationResult.invalid(
-                    "No hay un Pokémon en la Banca para reemplazar al Activo.");
+                    "No hay un Pokemon en la Banca para reemplazar al Activo.");
         }
-        // El validador solo chequea viabilidad del costo (cantidad de Energías
-        // unidas). La elección concreta de qué Energías descartar la ejecuta el
-        // handler de la acción cuando muta el GameState — el RuleValidator
-        // nunca muta.
         int retreatCost = effectiveRetreatCost(state, active);
         if (active.getAttachedEnergies().size() < retreatCost) {
             return ValidationResult.invalid(
-                    "No tenés Energías suficientes unidas al Activo para pagar el costo de retiro"
-                    + " (necesitás " + retreatCost + ").");
+                    "No tenes Energias suficientes unidas al Activo para pagar el costo de retiro"
+                    + " (necesitas " + retreatCost + ").");
         }
         return ValidationResult.ok();
     }
 
     /**
      * Effective retreat cost after passive Stadium effects (#119). Fairy Garden
-     * (xy1-117) makes any Fairy-type Pokémon retreat for free; every other
-     * combination falls back to the card's printed {@code retreatCost} (null is
-     * treated as 0, matching the original semantics).
+     * (xy1-117) makes any Fairy-type Pokemon retreat for free; every other
+     * combination falls back to the card's printed {@code retreatCost}. A null
+     * printed cost is treated as 0.
      */
     private static int effectiveRetreatCost(GameState state, CardInPlay active) {
         if (isFairyGardenActiveFor(state, active)) {

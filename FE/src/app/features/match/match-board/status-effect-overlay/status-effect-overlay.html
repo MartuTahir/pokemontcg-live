@@ -1,0 +1,10 @@
+@if (playing() && condition() && effectClass(); as className) {
+  <div
+    [class]="className"
+    aria-hidden="true"
+    data-testid="status-effect-overlay"
+  >
+    <span class="status-effect-overlay__burst"></span>
+    <span class="status-effect-overlay__mark"></span>
+  </div>
+}

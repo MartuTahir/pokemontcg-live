@@ -1,0 +1,137 @@
+:host {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.status-effect-overlay {
+  position: absolute;
+  inset: 8%;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  animation: status-pop 820ms steps(6, end) both;
+  filter: drop-shadow(0 0 8px var(--effect-glow));
+}
+
+.status-effect-overlay__burst,
+.status-effect-overlay__mark {
+  position: absolute;
+  display: block;
+}
+
+.status-effect-overlay__burst {
+  width: 76%;
+  aspect-ratio: 1;
+  border: 2px solid var(--effect-main);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--effect-main) 40%, transparent) 0 18%, transparent 19%),
+    repeating-conic-gradient(
+      from 10deg,
+      color-mix(in srgb, var(--effect-main) 76%, transparent) 0 8deg,
+      transparent 8deg 28deg
+    );
+  opacity: 0.86;
+  animation: status-burst 820ms ease-out both;
+}
+
+.status-effect-overlay__mark {
+  width: 42%;
+  aspect-ratio: 1;
+  color: var(--effect-main);
+  font-family: Georgia, serif;
+  font-size: clamp(1.5rem, 6vw, 3.2rem);
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 2px 0 #fff, 0 0 12px var(--effect-glow);
+  animation: status-mark 820ms ease-out both;
+}
+
+.status-effect-overlay--dormido {
+  --effect-main: #6b7280;
+  --effect-glow: rgba(148, 163, 184, 0.88);
+}
+
+.status-effect-overlay--dormido .status-effect-overlay__mark::before {
+  content: 'Zz';
+}
+
+.status-effect-overlay--quemado {
+  --effect-main: #f97316;
+  --effect-glow: rgba(251, 146, 60, 0.9);
+}
+
+.status-effect-overlay--quemado .status-effect-overlay__burst {
+  border-radius: 56% 44% 62% 38%;
+}
+
+.status-effect-overlay--quemado .status-effect-overlay__mark::before {
+  content: '!';
+}
+
+.status-effect-overlay--confundido {
+  --effect-main: #a855f7;
+  --effect-glow: rgba(192, 132, 252, 0.9);
+}
+
+.status-effect-overlay--confundido .status-effect-overlay__burst {
+  animation-name: status-burst, status-spin;
+}
+
+.status-effect-overlay--confundido .status-effect-overlay__mark::before {
+  content: '?';
+}
+
+.status-effect-overlay--paralizado {
+  --effect-main: #eab308;
+  --effect-glow: rgba(250, 204, 21, 0.92);
+}
+
+.status-effect-overlay--paralizado .status-effect-overlay__burst {
+  clip-path: polygon(50% 0, 62% 34%, 100% 30%, 68% 52%, 82% 100%, 50% 68%, 18% 100%, 32% 52%, 0 30%, 38% 34%);
+}
+
+.status-effect-overlay--paralizado .status-effect-overlay__mark::before {
+  content: 'x';
+}
+
+.status-effect-overlay--envenenado {
+  --effect-main: #a21caf;
+  --effect-glow: rgba(217, 70, 239, 0.9);
+}
+
+.status-effect-overlay--envenenado .status-effect-overlay__mark::before {
+  content: 'o';
+}
+
+@keyframes status-pop {
+  0% { opacity: 0; transform: scale(0.8); }
+  18% { opacity: 1; transform: scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+
+@keyframes status-burst {
+  0% { transform: scale(0.25); opacity: 0; }
+  28% { opacity: 0.92; }
+  100% { transform: scale(1.28); opacity: 0; }
+}
+
+@keyframes status-mark {
+  0% { transform: translateY(10%) scale(0.55); opacity: 0; }
+  22% { opacity: 1; }
+  100% { transform: translateY(-22%) scale(1.05); opacity: 0; }
+}
+
+@keyframes status-spin {
+  to { rotate: 1turn; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    display: none;
+  }
+}

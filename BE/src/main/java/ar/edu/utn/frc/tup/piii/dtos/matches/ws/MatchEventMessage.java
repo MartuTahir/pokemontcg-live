@@ -27,6 +27,7 @@ public record MatchEventMessage(
         Integer attackerSelfDamage,
         Integer cardsDrawn,
         Integer prizesRemaining,
+        String condition,
         String knockedOutCardId,
         String knockedOutCardName,
         Boolean fromActive,
@@ -37,5 +38,11 @@ public record MatchEventMessage(
         /** Played card name (#402), for the FE to render in the log/registro. */
         String cardName,
         /** Name of the chosen target Pokémon/discard card (#402), or null when the card had no target. */
-        String targetCardName) {
+        String targetCardName,
+        /** Winner of the match (#452: MATCH_FINISHED event). "ONE"/"TWO", or null on SUDDEN_DEATH. */
+        String winner,
+        /** Why the match ended (#452: MATCH_FINISHED event). VictoryReason enum name. */
+        String endReason,
+        /** Round number for SUDDEN_DEATH_ROUND_START event. */
+        Integer roundNumber) {
 }

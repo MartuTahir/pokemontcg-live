@@ -101,7 +101,8 @@ class EngineDomainContractTest {
                         MatchEventType.ATTACK_RESOLVED, MatchEventType.CONDITION_APPLIED,
                         MatchEventType.KNOCKOUT, MatchEventType.PRIZE_TAKEN,
                         MatchEventType.PLAY_CARD,
-                        MatchEventType.MATCH_FINISHED);
+                        MatchEventType.MATCH_FINISHED,
+                        MatchEventType.SUDDEN_DEATH_ROUND_START);
     }
 
     @Test

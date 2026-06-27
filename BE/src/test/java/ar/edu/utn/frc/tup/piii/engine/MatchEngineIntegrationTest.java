@@ -26,7 +26,10 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.event.DefaultMatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
 import ar.edu.utn.frc.tup.piii.engine.knockout.DefaultKnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
@@ -150,11 +153,13 @@ class MatchEngineIntegrationTest {
         RuleValidator ruleValidator = new DefaultRuleValidator();
         MatchEventPublisher eventPublisher = new DefaultMatchEventPublisher();
         AttackProcessor attackProcessor =
-                new DefaultAttackProcessor(damageCalculator, knockoutResolver, eventPublisher);
+                new DefaultAttackProcessor(
+                        damageCalculator, knockoutResolver, victoryChecker, eventPublisher);
 
+        SuddenDeathBoardResetter boardResetter = mock(SuddenDeathBoardResetter.class);
         engine = new DefaultGameEngine(
                 ruleValidator, attackProcessor, trainerExecutor,
-                turnManager, victoryChecker, eventPublisher);
+                turnManager, victoryChecker, eventPublisher, boardResetter);
     }
 
     // ====================================================================
@@ -1107,28 +1112,144 @@ class MatchEngineIntegrationTest {
         }
 
         @Test
-        @DisplayName("#407/#409 — sin banca: AWAIT_PRIZE_SELECTION → TakePrize → victoria por OPPONENT_NO_POKEMON")
-        void play_should_notEnterAwaitReplacement_when_noBenchToPromoteFrom() {
+        @DisplayName("#449 — sin banca: el ataque KO termina el match (Opción A: victoria > premio)")
+        void play_should_finishMatch_when_attackKOsAndDefenderHasNoBench() {
             CardInPlay p1Active = fireActive();
             CardInPlay p2Active = waterActive();
             GameState state = buildStateAtMain(p1Active, p2Active, null, 2);
 
             ValidationResult attackResult = engine.play(state, new AttackAction(Player.ONE, fireAttack()));
-            assertThat(attackResult.valid()).isTrue();
-            assertThat(state.getPendingPromotions())
-                    .as("#407: sin banca no hay nada que promover")
-                    .isEmpty();
-            assertThat(state.getCurrentPhase())
-                    .as("#409: el premio queda pendiente igual")
-                    .isEqualTo(TurnPhase.AWAIT_PRIZE_SELECTION);
 
-            // Al tomar el premio, no hay promociones pendientes → endTurnAndStartNext
-            // dispara BetweenTurnsState → victory check → FINISHED.
+            assertThat(attackResult.valid()).isTrue();
+            assertThat(state.getMatchState())
+                    .as("RF-01f / Opción A: OPPONENT_NO_POKEMON marca la partida FINISHED inmediatamente")
+                    .isEqualTo(MatchState.FINISHED);
+            assertThat(state.getPendingPromotions())
+                    .as("#449: sin banca no hay nada que promover")
+                    .isEmpty();
+            assertThat(state.getPendingPrizeSelections())
+                    .as("#449: Opción A — la victoria gana sobre la elección de premio")
+                    .isZero();
+            assertThat(state.getCurrentPhase())
+                    .as("#449: no se entra en AWAIT_PRIZE_SELECTION ni AWAIT_REPLACEMENT sobre un match terminado")
+                    .isNotIn(TurnPhase.AWAIT_PRIZE_SELECTION, TurnPhase.AWAIT_REPLACEMENT);
+        }
+
+        @Test
+        @DisplayName("#452 — el engine emite MATCH_FINISHED con winner=ONE y reason=OPPONENT_NO_POKEMON")
+        void play_should_emitMatchFinishedEvent_when_attackEndsMatchByKnockout() {
+            CardInPlay p1Active = fireActive();
+            CardInPlay p2Active = waterActive();
+            GameState state = buildStateAtMain(p1Active, p2Active, null, 2);
+            CapturingListener listener = new CapturingListener();
+            engine.register(listener);
+
+            engine.play(state, new AttackAction(Player.ONE, fireAttack()));
+
+            List<MatchFinishedEvent> finished = listener.eventsOf(MatchFinishedEvent.class);
+            assertThat(finished)
+                    .as("#452: el engine debe emitir exactamente UN MATCH_FINISHED por transición")
+                    .hasSize(1);
+            assertThat(finished.get(0).winner()).isEqualTo(Player.ONE);
+            assertThat(finished.get(0).reason()).isEqualTo(VictoryReason.OPPONENT_NO_POKEMON);
+        }
+
+        @Test
+        @DisplayName("#452 — TakePrize del último premio emite MATCH_FINISHED con reason=PRIZES_DEPLETED")
+        void play_should_emitMatchFinishedEvent_when_takingLastPrizeEndsMatch() {
+            CardInPlay p1Active = fireActive();
+            CardInPlay p2Active = waterActive();
+            CardInPlay p2Bench = waterBench();
+            PlayerState p1State = PlayerState.builder()
+                    .activePokemon(p1Active)
+                    .bench(new ArrayList<>())
+                    .prizeCards(prizesOf(1, "p1"))
+                    .hand(new ArrayList<>())
+                    .discardPile(new ArrayList<>())
+                    .deckPile(new ArrayDeque<>(List.of(prizeCard("deck-p1-0"))))
+                    .build();
+            PlayerState p2State = PlayerState.builder()
+                    .activePokemon(p2Active)
+                    .bench(new ArrayList<>(List.of(p2Bench)))
+                    .prizeCards(prizesOf(INITIAL_PRIZES, "p2"))
+                    .hand(new ArrayList<>())
+                    .discardPile(new ArrayList<>())
+                    .deckPile(new ArrayDeque<>(List.of(prizeCard("deck-p2-0"))))
+                    .build();
+            Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+            players.put(Player.ONE, p1State);
+            players.put(Player.TWO, p2State);
+            GameState state = GameState.builder()
+                    .matchState(MatchState.ACTIVE)
+                    .currentPlayer(Player.ONE)
+                    .startingPlayer(Player.ONE)
+                    .turnNumber(2)
+                    .currentPhase(TurnPhase.MAIN)
+                    .players(players)
+                    .build();
+            CapturingListener listener = new CapturingListener();
+            engine.register(listener);
+
+            engine.play(state, new AttackAction(Player.ONE, fireAttack()));
+            engine.play(state, new TakePrizeAction(Player.ONE, 0));
+
+            List<MatchFinishedEvent> finished = listener.eventsOf(MatchFinishedEvent.class);
+            assertThat(finished).hasSize(1);
+            assertThat(finished.get(0).winner()).isEqualTo(Player.ONE);
+            assertThat(finished.get(0).reason()).isEqualTo(VictoryReason.PRIZES_DEPLETED);
+        }
+
+        @Test
+        @DisplayName("#449 — TakePrize del último premio termina el match aunque haya AWAIT_REPLACEMENT pendiente")
+        void play_should_finishMatch_when_takingLastPrize_evenWithPendingReplacement() {
+            CardInPlay p1Active = fireActive();
+            CardInPlay p2Active = waterActive();
+            CardInPlay p2Bench = waterBench();
+
+            PlayerState p1State = PlayerState.builder()
+                    .activePokemon(p1Active)
+                    .bench(new ArrayList<>())
+                    .prizeCards(prizesOf(1, "p1"))
+                    .hand(new ArrayList<>())
+                    .discardPile(new ArrayList<>())
+                    .deckPile(new ArrayDeque<>(List.of(prizeCard("deck-p1-0"))))
+                    .build();
+            PlayerState p2State = PlayerState.builder()
+                    .activePokemon(p2Active)
+                    .bench(new ArrayList<>(List.of(p2Bench)))
+                    .prizeCards(prizesOf(INITIAL_PRIZES, "p2"))
+                    .hand(new ArrayList<>())
+                    .discardPile(new ArrayList<>())
+                    .deckPile(new ArrayDeque<>(List.of(prizeCard("deck-p2-0"))))
+                    .build();
+            Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+            players.put(Player.ONE, p1State);
+            players.put(Player.TWO, p2State);
+            GameState state = GameState.builder()
+                    .matchState(MatchState.ACTIVE)
+                    .currentPlayer(Player.ONE)
+                    .startingPlayer(Player.ONE)
+                    .turnNumber(2)
+                    .currentPhase(TurnPhase.MAIN)
+                    .players(players)
+                    .build();
+
+            // Ataque letal: KO al activo de P2. P2 tiene banca → pendingPromotions =
+            // {TWO}; P1 tiene 1 premio → pendingPrizeSelections = 1; fase = AWAIT_PRIZE_SELECTION.
+            engine.play(state, new AttackAction(Player.ONE, fireAttack()));
+            assertThat(state.getCurrentPhase()).isEqualTo(TurnPhase.AWAIT_PRIZE_SELECTION);
+            assertThat(state.getPendingPromotions()).containsExactly(Player.TWO);
+
+            // P1 toma su último premio → debe ganar por PRIZES_DEPLETED inmediatamente,
+            // sin caer en AWAIT_REPLACEMENT esperando que P2 promueva.
             engine.play(state, new TakePrizeAction(Player.ONE, 0));
 
             assertThat(state.getMatchState())
-                    .as("RF-01f: OPPONENT_NO_POKEMON marca la partida como FINISHED")
+                    .as("#449: tomar el último premio termina el match antes de drenar AWAIT_REPLACEMENT")
                     .isEqualTo(MatchState.FINISHED);
+            assertThat(state.getCurrentPhase())
+                    .as("#449: no se entra en AWAIT_REPLACEMENT sobre un match terminado")
+                    .isNotEqualTo(TurnPhase.AWAIT_REPLACEMENT);
         }
 
         // ---- helpers ----
@@ -1428,5 +1549,19 @@ class MatchEngineIntegrationTest {
                 .currentPhase(TurnPhase.MAIN)
                 .players(players)
                 .build();
+    }
+
+    /** Capturing listener used by #452 tests to assert engine event emission. */
+    private static final class CapturingListener implements MatchEventListener {
+        private final List<MatchEvent> events = new ArrayList<>();
+
+        @Override
+        public void onMatchEvent(MatchEvent event) {
+            events.add(event);
+        }
+
+        <T extends MatchEvent> List<T> eventsOf(Class<T> type) {
+            return events.stream().filter(type::isInstance).map(type::cast).toList();
+        }
     }
 }

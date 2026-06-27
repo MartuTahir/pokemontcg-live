@@ -18,8 +18,11 @@ import lombok.Getter;
 @Getter
 public class Attack {
 
-    /** Display name of the attack. */
+    /** Display name of the attack (English, canonical id used by the engine). */
     private final String name;
+
+    /** Spanish display name (TCGDex); {@code null} when no localized name exists. */
+    private final String nameEs;
 
     /** Required energy, one entry per symbol (e.g. {@code [FIRE, COLORLESS]}). */
     private final List<ElementType> energyCost;
@@ -32,8 +35,10 @@ public class Attack {
 
     @Builder
     @SuppressWarnings("PMD.NullAssignment") // null (vs vacío) se preserva a propósito; ver comentario abajo.
-    public Attack(String name, List<ElementType> energyCost, Integer baseDamage, String effectText) {
+    public Attack(String name, String nameEs, List<ElementType> energyCost, Integer baseDamage,
+            String effectText) {
         this.name = name;
+        this.nameEs = nameEs;
         // Defensive copy: callers cannot mutate the shared definition through the
         // list they passed in, and getEnergyCost() returns an unmodifiable view.
         // null is preserved (vs. empty) to keep existing behaviour unchanged.

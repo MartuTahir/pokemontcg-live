@@ -39,6 +39,7 @@ import { MatchBoardFacadeService } from './match-board.facade';
 import { PointerCoarseDetector } from './player-hand/pointer-coarse-detector';
 import type { SlotId } from './target-slot';
 import type { TurnPhaseName } from '../domain/match-state';
+import type { StatusEffectCue } from './match-board.facade';
 
 /**
  * Stubs por default para `MatchBoardFacadeService` cuando un describe no quiere
@@ -86,6 +87,8 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   youNeedsPrizeSelection$: of(false),
   opponentNeedsPrizeSelection$: of(false),
   myRetreatedThisTurn$: of(false),
+  suddenDeathRound$: new Subject<number>(),
+  statusEffect$: new Subject<StatusEffectCue>(),
   leaveMatch: jasmine.createSpy('leaveMatch'),
 };
 
@@ -164,6 +167,8 @@ class StubFacade {
   readonly youNeedsPrizeSelection$ = new BehaviorSubject<boolean>(false);
   readonly opponentNeedsPrizeSelection$ = new BehaviorSubject<boolean>(false);
   readonly myRetreatedThisTurn$ = new BehaviorSubject<boolean>(false);
+  readonly suddenDeathRound$ = new Subject<number>();
+  readonly statusEffect$ = new Subject<StatusEffectCue>();
   readonly leaveMatch = jasmine.createSpy('leaveMatch');
 }
 
@@ -758,7 +763,7 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     expect(fixture.componentInstance['handDisabled']()).toBeFalse();
   });
 
-  it('#442 onPreviewRequested en modo retirada despacha RetreatCommand y no abre preview', () => {
+  it('#442 onPreviewRequested en modo retirada abre el preview con botón Seleccionar', () => {
     const benchPokemon = makePokemonSlot({ card: makeCard({ id: 'bench-mon' }) });
     facade.isMyTurn$.next(true);
     facade.myBench$.next([null, benchPokemon, null, null, null]);
@@ -769,12 +774,64 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     fixture.componentInstance['onPreviewRequested'](benchPokemon.card);
     fixture.detectChanges();
 
+    expect(fixture.componentInstance['previewCard']()).toBe(benchPokemon.card);
+    expect(fixture.componentInstance['previewPrimaryAction']()).not.toBeNull();
+    expect(actions.dispatch).not.toHaveBeenCalled();
+  });
+
+  it('#442 botón Seleccionar en preview de retirada despacha RetreatCommand y cierra preview', () => {
+    const benchPokemon = makePokemonSlot({ card: makeCard({ id: 'bench-mon' }) });
+    facade.isMyTurn$.next(true);
+    facade.myBench$.next([null, benchPokemon, null, null, null]);
+    fixture.componentInstance['_retreatBenchTargets'].set(['player-bench-1']);
+    fixture.componentInstance['_retreatEnergyIds'].set(['energy-1']);
+    fixture.detectChanges();
+
+    fixture.componentInstance['onPreviewRequested'](benchPokemon.card);
+    fixture.detectChanges();
+
+    fixture.componentInstance['previewPrimaryAction']()!.handler();
+    fixture.detectChanges();
+
     expect(actions.dispatch).toHaveBeenCalledTimes(1);
     const command = actions.dispatch.calls.mostRecent().args[0] as RetreatCommand;
     expect(command).toBeInstanceOf(RetreatCommand);
     expect(command.action.type).toBe('RETREAT');
     expect(fixture.componentInstance['previewCard']()).toBeNull();
     expect(fixture.componentInstance['_retreatBenchTargets']().length).toBe(0);
+  });
+
+  it('#448 onPreviewRequested en AWAIT_REPLACEMENT abre el preview con botón Seleccionar', () => {
+    const benchPokemon = makePokemonSlot({ card: makeCard({ id: 'bench-mon-448' }) });
+    facade.youNeedsReplacement$.next(true);
+    facade.myBench$.next([null, benchPokemon, null, null, null]);
+    fixture.detectChanges();
+
+    fixture.componentInstance['onPreviewRequested'](benchPokemon.card);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance['previewCard']()).toBe(benchPokemon.card);
+    expect(fixture.componentInstance['previewPrimaryAction']()).not.toBeNull();
+    expect(actions.dispatch).not.toHaveBeenCalled();
+  });
+
+  it('#448 botón Seleccionar en preview de AWAIT_REPLACEMENT despacha PromoteCommand y cierra preview', () => {
+    const benchPokemon = makePokemonSlot({ card: makeCard({ id: 'bench-mon-448' }) });
+    facade.youNeedsReplacement$.next(true);
+    facade.myBench$.next([null, benchPokemon, null, null, null]);
+    fixture.detectChanges();
+
+    fixture.componentInstance['onPreviewRequested'](benchPokemon.card);
+    fixture.detectChanges();
+
+    fixture.componentInstance['previewPrimaryAction']()!.handler();
+    fixture.detectChanges();
+
+    expect(actions.dispatch).toHaveBeenCalledTimes(1);
+    const command = actions.dispatch.calls.mostRecent().args[0] as PromoteCommand;
+    expect(command).toBeInstanceOf(PromoteCommand);
+    expect(command.action).toEqual({ type: 'PROMOTE', benchIndex: 1 });
+    expect(fixture.componentInstance['previewCard']()).toBeNull();
   });
 
   // ---------------------------------------------------------------------------

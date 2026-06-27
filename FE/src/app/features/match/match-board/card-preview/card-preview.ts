@@ -1,9 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 
+import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
 import { GbaEnergyIcon } from '../../../../shared/ui-gba/gba-energy-icon/gba-energy-icon';
 import { GbaModal } from '../../../../shared/ui-gba/gba-modal/gba-modal';
 import type { CardView } from '../board.models';
 import { kindToLabel, normalizeElementType } from '../player-hand/hand-card/hand-card';
+
+export interface CardPreviewAction {
+  label: string;
+  handler: () => void;
+}
 
 /**
  * Preview ampliado de carta. Si `card().imageUrl` está disponible y carga
@@ -15,7 +21,7 @@ import { kindToLabel, normalizeElementType } from '../player-hand/hand-card/hand
  */
 @Component({
   selector: 'app-card-preview',
-  imports: [GbaModal, GbaEnergyIcon],
+  imports: [GbaModal, GbaEnergyIcon, GbaButton],
   templateUrl: './card-preview.html',
   styleUrl: './card-preview.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,6 +35,12 @@ export class CardPreview {
 
   /** Se emite cuando el overlay pide cerrarse (ESC, click fuera, ×). */
   readonly closed = output<void>();
+
+  /**
+   * Acción primaria opcional (ej: "Seleccionar" en AWAIT_REPLACEMENT o retirada).
+   * Cuando se provee, se renderiza un botón debajo de la carta.
+   */
+  readonly primaryAction = input<CardPreviewAction | null>(null);
 
   protected readonly elementType = computed(() => {
     const value = this.card();

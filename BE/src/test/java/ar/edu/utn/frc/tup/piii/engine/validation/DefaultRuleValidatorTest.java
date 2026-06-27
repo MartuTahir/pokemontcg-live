@@ -617,6 +617,36 @@ class DefaultRuleValidatorTest {
         }
 
         @Test
+        @DisplayName("Activo PARALIZADO no puede retirarse")
+        void paralyzedActiveCannotRetreat() {
+            CardInPlay active = pokemonInPlayWithEnergies(2, 2);
+            active.getConditions().add(StatusCondition.PARALIZADO);
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    active, 1);
+
+            ValidationResult result = validator.validate(state,
+                    new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("PARALIZADO");
+        }
+
+        @Test
+        @DisplayName("Activo DORMIDO no puede retirarse")
+        void asleepActiveCannotRetreat() {
+            CardInPlay active = pokemonInPlayWithEnergies(2, 2);
+            active.getConditions().add(StatusCondition.DORMIDO);
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    active, 1);
+
+            ValidationResult result = validator.validate(state,
+                    new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("DORMIDO");
+        }
+
+        @Test
         @DisplayName("Ya retiró este turno → inválida")
         void alreadyRetreatedThisTurn_isInvalid() {
             CardInPlay active = pokemonInPlayWithEnergies(2, 2);

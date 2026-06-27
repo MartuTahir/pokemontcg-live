@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import type { CardView } from '../board.models';
 import { CardPreview } from './card-preview';
+import type { CardPreviewAction } from './card-preview';
 
 function makeCard(overrides: Partial<CardView> = {}): CardView {
   return {
@@ -97,5 +98,34 @@ describe('CardPreview', () => {
 
     expect(el('card-preview-image')).toBeNull();
     expect(el('card-preview-name')?.textContent?.trim()).toBe('Charizard');
+  });
+
+  // --- primaryAction -------------------------------------------------------
+
+  it('no renderiza el botón de acción cuando primaryAction es null', () => {
+    open(makeCard());
+    expect(el('card-preview-primary-action')).toBeNull();
+  });
+
+  it('renderiza el botón con el label de la acción cuando se provee primaryAction', () => {
+    const action: CardPreviewAction = { label: 'Seleccionar', handler: jasmine.createSpy('handler') };
+    fixture.componentRef.setInput('primaryAction', action);
+    open(makeCard());
+    const btn = el('card-preview-primary-action');
+    expect(btn).not.toBeNull();
+    expect(btn?.textContent?.trim()).toBe('Seleccionar');
+  });
+
+  it('ejecuta el handler al hacer click en el botón de acción', () => {
+    let called = false;
+    const action: CardPreviewAction = { label: 'Seleccionar', handler: () => { called = true; } };
+    fixture.componentRef.setInput('primaryAction', action);
+    open(makeCard());
+
+    const nativeBtn = el('card-preview-primary-action')?.querySelector('button') as HTMLElement;
+    nativeBtn.click();
+    fixture.detectChanges();
+
+    expect(called).toBeTrue();
   });
 });

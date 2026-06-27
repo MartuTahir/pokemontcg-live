@@ -29,5 +29,9 @@ export interface AuthResponse {
      * Username of the authenticated user
      */
     username?: string;
+    /**
+     * Overworld sprite chosen at registration
+     */
+    avatar?: 'MALE' | 'FEMALE';
 }
 

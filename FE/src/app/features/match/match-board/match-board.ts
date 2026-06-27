@@ -38,6 +38,7 @@ import { GbaCardBack } from '../../../shared/ui-gba/gba-card-back/gba-card-back'
 import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
 import { GbaStatusBadge } from '../../../shared/ui-gba/gba-status-badge/gba-status-badge';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
+import type { StatusConditionName } from '../domain/match-event';
 import type { MatchState, MatchStatusName } from '../domain/match-state';
 import { ActiveCardModal } from './active-card-modal/active-card-modal';
 import { ActivePokemonCard } from './active-pokemon-card/active-pokemon-card';
@@ -46,6 +47,7 @@ import { MatchActionPanel } from './action-panel/action-panel';
 import { MatchChatPanel } from './chat-panel/match-chat-panel';
 import type { CardView, PokemonSlotView } from './board.models';
 import { CardPreview } from './card-preview/card-preview';
+import type { CardPreviewAction } from './card-preview/card-preview';
 import { DiscardPile } from './discard-pile/discard-pile';
 import { DiscardPreview } from './discard-preview/discard-preview';
 import { DeckSelection } from './deck-selection/deck-selection';
@@ -57,12 +59,17 @@ import { SetupCoinFlip } from './setup-coin-flip/setup-coin-flip';
 import { SetupChooseStarter } from './setup-choose-starter/setup-choose-starter';
 import { SetupMulliganBonus } from './setup-mulligan-bonus/setup-mulligan-bonus';
 import { MulliganOverlay } from './mulligan-overlay/mulligan-overlay';
+import { SuddenDeathOverlay } from './sudden-death-overlay/sudden-death-overlay';
 import { MatchPlayerProfile } from './player-profile/player-profile';
 import { HandCard } from './player-hand/hand-card/hand-card';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
 import { PrizesZone } from './prizes-zone/prizes-zone';
 import { renderTrainerToast, TRAINER_EFFECT_CATALOG, type TargetMode } from './trainer-effect-catalog';
 import { MatchChatService } from './match-chat.service';
+import {
+  STATUS_EFFECT_DURATION_MS,
+  StatusEffectOverlay,
+} from './status-effect-overlay/status-effect-overlay';
 import {
   activeSlotId,
   benchSlotId,
@@ -111,6 +118,7 @@ import {
     SetupChooseStarter,
     SetupMulliganBonus,
     MulliganOverlay,
+    SuddenDeathOverlay,
     MatchActionLog,
     MatchActionPanel,
     MatchChatPanel,
@@ -119,6 +127,7 @@ import {
     PokemonSlot,
     ActiveCardModal,
     ActivePokemonCard,
+    StatusEffectOverlay,
   ],
   templateUrl: './match-board.html',
   styleUrl: './match-board.scss',
@@ -192,6 +201,48 @@ export class MatchBoard {
 
   protected readonly previewOpen = computed(() => this.previewCard() !== null);
 
+  /**
+   * Acción primaria del preview según la fase del juego.
+   * - AWAIT_REPLACEMENT: "Seleccionar" despacha PromoteCommand con el benchIndex.
+   * - Modo retirada: "Seleccionar" despacha RetreatCommand con el benchIndex y
+   *   las energías ya elegidas.
+   * Devuelve `null` fuera de esas fases → el botón no se renderiza.
+   */
+  protected readonly previewPrimaryAction = computed<CardPreviewAction | null>(() => {
+    const card = this.previewCard();
+    if (!card) return null;
+
+    if (this.youNeedsReplacement()) {
+      const benchIndex = this.myBench().findIndex((s) => s !== null && s.card.id === card.id);
+      if (benchIndex === -1) return null;
+      return {
+        label: 'Seleccionar',
+        handler: () => {
+          this.actions.dispatch(new PromoteCommand(benchIndex as BoardBenchIndex));
+          this.closePreview();
+        },
+      };
+    }
+
+    if (this._retreatBenchTargets().length > 0) {
+      const benchIndex = this.myBench().findIndex((s) => s !== null && s.card.id === card.id);
+      if (benchIndex === -1) return null;
+      const slotId = benchSlotId('player', benchIndex as BoardBenchIndex);
+      if (!this.validTargetSet().has(slotId)) return null;
+      const energyIds = this._retreatEnergyIds();
+      return {
+        label: 'Seleccionar',
+        handler: () => {
+          this.actions.dispatch(new RetreatCommand({ slot: 'BENCH', benchIndex }, energyIds));
+          this.cancelRetreatSelection();
+          this.closePreview();
+        },
+      };
+    }
+
+    return null;
+  });
+
   /** Slot activo cuyo modal de ataques está abierto. `null` = cerrado. */
   protected readonly activeCardSlot = signal<PokemonSlotView | null>(null);
   protected readonly activeCardIsPlayer = signal(false);
@@ -200,6 +251,11 @@ export class MatchBoard {
   /** Pila de descarte abierta en el preview (`null` = cerrado). */
   private readonly _openDiscard = signal<'player' | 'opponent' | null>(null);
   protected readonly openDiscard = this._openDiscard.asReadonly();
+  protected readonly statusEffect = signal<{
+    readonly condition: StatusConditionName;
+    readonly target: 'player' | 'opponent';
+  } | null>(null);
+  private statusEffectClearHandle: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly discardPreviewOpen = computed(() => this._openDiscard() !== null);
 
@@ -245,6 +301,7 @@ export class MatchBoard {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.clearPlayedTrainerTimer());
+    this.destroyRef.onDestroy(() => this.clearStatusEffectTimer());
 
     this.matchState.errors$
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -252,6 +309,17 @@ export class MatchBoard {
         if (rejection.actionType === 'PLAY_TRAINER') {
           this.rollbackPlayedTrainerVisual();
         }
+      });
+
+    this.facade.statusEffect$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((effectCue) => {
+        this.clearStatusEffectTimer();
+        this.statusEffect.set(effectCue);
+        this.statusEffectClearHandle = setTimeout(() => {
+          this.statusEffect.set(null);
+          this.statusEffectClearHandle = null;
+        }, STATUS_EFFECT_DURATION_MS[effectCue.condition] + 50);
       });
 
     // #402 — narración de Trainers jugados: el BE manda PLAY_CARD con el id de
@@ -543,24 +611,6 @@ export class MatchBoard {
   }
 
   protected onPreviewRequested(card: CardView): void {
-    // #442 — en modo retirada, el tap en banca debe despachar RetreatCommand
-    // en lugar de abrir el preview (pokemon-slot hace stopPropagation, por lo
-    // que onSlotTapped nunca se llama; interceptamos aquí).
-    if (this._retreatBenchTargets().length > 0) {
-      const benchIndex = this.myBench().findIndex(
-        (slot) => slot !== null && slot.card.id === card.id,
-      );
-      if (benchIndex !== -1) {
-        const slotId = benchSlotId('player', benchIndex as BoardBenchIndex);
-        if (this.validTargetSet().has(slotId)) {
-          this.actions.dispatch(
-            new RetreatCommand({ slot: 'BENCH', benchIndex }, this._retreatEnergyIds()),
-          );
-          this.cancelRetreatSelection();
-        }
-      }
-      return;
-    }
     this.previewCard.set(card);
   }
 
@@ -887,6 +937,14 @@ export class MatchBoard {
   protected readonly opponentHpMax = computed(() => this.opponentActive()?.maxHp ?? 0);
   protected readonly playerActiveConditions = computed(() => this.myActive()?.conditions ?? []);
   protected readonly opponentActiveConditions = computed(() => this.opponentActive()?.conditions ?? []);
+  protected readonly playerStatusEffect = computed(() => {
+    const effectCue = this.statusEffect();
+    return effectCue?.target === 'player' ? effectCue.condition : null;
+  });
+  protected readonly opponentStatusEffect = computed(() => {
+    const effectCue = this.statusEffect();
+    return effectCue?.target === 'opponent' ? effectCue.condition : null;
+  });
 
   // ---------------------------------------------------------------------------
   // Side panel — tabs Registro/Chat.
@@ -991,6 +1049,13 @@ export class MatchBoard {
     if (this.playedTrainerClearHandle !== null) {
       clearTimeout(this.playedTrainerClearHandle);
       this.playedTrainerClearHandle = null;
+    }
+  }
+
+  private clearStatusEffectTimer(): void {
+    if (this.statusEffectClearHandle !== null) {
+      clearTimeout(this.statusEffectClearHandle);
+      this.statusEffectClearHandle = null;
     }
   }
 

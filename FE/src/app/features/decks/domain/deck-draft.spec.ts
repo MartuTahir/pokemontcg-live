@@ -60,8 +60,16 @@ describe('deck-draft (RF-04 local mirror)', () => {
     expect(validateDraft(lines).some((v) => v.rule === 'MAX_COPIES_PER_NAME')).toBeFalse();
   });
 
-  it('reports MIN_ONE_BASIC when no Basic Pokémon is present', () => {
+  it('does not report MIN_ONE_BASIC when a Pokémon EX is present', () => {
     const lines = [line(CHARIZARD_EX, 4), line(FIRE_ENERGY, 56)];
+
+    expect(basicPokemonCount(lines)).toBe(4);
+    expect(validateDraft(lines).some((v) => v.rule === 'MIN_ONE_BASIC')).toBeFalse();
+  });
+
+  it('reports MIN_ONE_BASIC when only evolution Pokémon (e.g. Stage 1) are present', () => {
+    const WARTORTLE = card('xy1-3', 'Wartortle', 'POKEMON_FASE_1');
+    const lines = [line(WARTORTLE, 4), line(FIRE_ENERGY, 56)];
 
     expect(basicPokemonCount(lines)).toBe(0);
     expect(validateDraft(lines).some((v) => v.rule === 'MIN_ONE_BASIC')).toBeTrue();

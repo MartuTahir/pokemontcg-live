@@ -156,7 +156,7 @@
                         </p>
                       } @else if (newUsernameCtrl.hasError('pattern')) {
                         <p class="settings-overlay__field-error" role="alert">
-                          Sin espacios, entrenador.
+                          Sin espacios.
                         </p>
                       }
                     }
@@ -208,20 +208,20 @@
                       [disabled]="usernameForm.invalid || submitState() === 'loading'"
                       [loading]="submitState() === 'loading'"
                       data-testid="username-submit"
-                    >Confirmar</gba-button>
+                    >Guardar</gba-button>
                   </form>
 
                   @if (submitState() === 'success') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--ok" role="status" data-testid="username-success">
-                      ¡Nombre actualizado! Bienvenido, {{ auth.username() }}.
+                      ¡Nombre actualizado, {{ auth.username() }}!
                     </p>
                   } @else if (submitState() === 'error409') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="username-error409">
-                      Ese nombre ya está en uso, entrenador. Probá con otro.
+                      Ese nombre ya está en uso. Probá con otro.
                     </p>
                   } @else if (submitState() === 'error400') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="username-error400">
-                      La contraseña actual no es correcta, entrenador.
+                      La contraseña actual no es correcta.
                     </p>
                   } @else if (submitState() === 'error') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="username-error">
@@ -323,7 +323,7 @@
                     @if (newPasswordCtrl.dirty && newPasswordCtrl.hasError('minlength')) {
                       <p class="settings-overlay__field-error" role="alert">Mínimo 8 caracteres.</p>
                     } @else if (newPasswordCtrl.dirty && newPasswordCtrl.hasError('pattern')) {
-                      <p class="settings-overlay__field-error" role="alert">Sin espacios, entrenador.</p>
+                      <p class="settings-overlay__field-error" role="alert">Sin espacios.</p>
                     }
 
                     <!-- Confirmar nueva contraseña -->
@@ -375,14 +375,131 @@
 
                   @if (passwordSubmitState() === 'success') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--ok" role="status" data-testid="password-success">
-                      ¡Contraseña actualizada! Seguridad al máximo, entrenador.
+                      ¡Contraseña actualizada! Seguridad al máximo.
                     </p>
                   } @else if (passwordSubmitState() === 'error401') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="password-error401">
-                      La contraseña actual no es correcta, entrenador.
+                      La contraseña actual no es correcta.
                     </p>
                   } @else if (passwordSubmitState() === 'error') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="password-error">
+                      Algo salió mal. Intentá de nuevo.
+                    </p>
+                  }
+                </div>
+              }
+
+              <!-- Cambiar avatar -->
+              <button
+                class="settings-overlay__accordion-header"
+                [class.settings-overlay__accordion-header--open]="expandedAccordion() === 'avatar'"
+                (click)="toggleAccordion('avatar')"
+                data-testid="accordion-avatar"
+                type="button"
+              >
+                <span>Cambiar personaje</span>
+                <span class="settings-overlay__accordion-arrow" aria-hidden="true">
+                  {{ expandedAccordion() === 'avatar' ? '▼' : '▶' }}
+                </span>
+              </button>
+
+              @if (expandedAccordion() === 'avatar') {
+                <div class="settings-overlay__accordion-body" data-testid="accordion-avatar-body">
+                  <form
+                    [formGroup]="avatarForm"
+                    (ngSubmit)="submitAvatar()"
+                    data-testid="avatar-form"
+                  >
+                    <div class="settings-overlay__avatars" role="radiogroup" aria-label="Elegí tu personaje">
+                      <label
+                        class="settings-overlay__avatar"
+                        [class.settings-overlay__avatar--selected]="avatarCtrl.value === 'MALE'"
+                      >
+                        <input
+                          type="radio"
+                          formControlName="avatar"
+                          value="MALE"
+                          class="settings-overlay__avatar-radio"
+                          aria-label="Avatar masculino"
+                        />
+                        <div class="settings-overlay__avatar-sprite settings-overlay__avatar-sprite--male"></div>
+                        <span class="settings-overlay__avatar-name">Chico</span>
+                      </label>
+                      <label
+                        class="settings-overlay__avatar"
+                        [class.settings-overlay__avatar--selected]="avatarCtrl.value === 'FEMALE'"
+                      >
+                        <input
+                          type="radio"
+                          formControlName="avatar"
+                          value="FEMALE"
+                          class="settings-overlay__avatar-radio"
+                          aria-label="Avatar femenino"
+                        />
+                        <div class="settings-overlay__avatar-sprite settings-overlay__avatar-sprite--female"></div>
+                        <span class="settings-overlay__avatar-name">Chica</span>
+                      </label>
+                    </div>
+
+                    <label class="settings-overlay__inline-label" for="avatarCurrentPassword">
+                      Contraseña actual
+                    </label>
+                    <div class="settings-overlay__inline-row settings-overlay__inline-row--password">
+                      <input
+                        id="avatarCurrentPassword"
+                        class="settings-overlay__input settings-overlay__input--inline"
+                        [type]="showAvatarPassword() ? 'text' : 'password'"
+                        formControlName="currentPassword"
+                        autocomplete="current-password"
+                        placeholder="Confirmá con tu contraseña"
+                        data-testid="avatar-current-password-input"
+                      />
+                      <button
+                        type="button"
+                        class="settings-overlay__eye-btn"
+                        (click)="toggleAvatarPassword()"
+                        [attr.aria-label]="showAvatarPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                        data-testid="toggle-avatar-password"
+                      >
+                        @if (showAvatarPassword()) {
+                          <svg class="settings-overlay__eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                            <line x1="1" y1="1" x2="23" y2="23"/>
+                          </svg>
+                        } @else {
+                          <svg class="settings-overlay__eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                          </svg>
+                        }
+                      </button>
+                    </div>
+                    @if (avatarPasswordCtrl.dirty && avatarPasswordCtrl.hasError('required')) {
+                      <p class="settings-overlay__field-error" role="alert">
+                        Necesitás tu contraseña para confirmar el cambio.
+                      </p>
+                    }
+
+                    <gba-button
+                      type="submit"
+                      variant="primary"
+                      class="settings-overlay__submit"
+                      [disabled]="avatarForm.invalid || avatarSubmitState() === 'loading'"
+                      [loading]="avatarSubmitState() === 'loading'"
+                      data-testid="avatar-submit"
+                    >Guardar</gba-button>
+                  </form>
+
+                  @if (avatarSubmitState() === 'success') {
+                    <p class="settings-overlay__feedback settings-overlay__feedback--ok" role="status" data-testid="avatar-success">
+                      ¡Personaje actualizado! Lucís genial.
+                    </p>
+                  } @else if (avatarSubmitState() === 'error400') {
+                    <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="avatar-error400">
+                      La contraseña actual no es correcta.
+                    </p>
+                  } @else if (avatarSubmitState() === 'error') {
+                    <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="avatar-error">
                       Algo salió mal. Intentá de nuevo.
                     </p>
                   }
@@ -405,11 +522,35 @@
   </gba-box>
 
   <gba-confirm
+    [open]="usernameConfirmPending()"
+    size="sm"
+    label="Confirmar cambio de nombre"
+    title="Cambiar nombre de entrenador"
+    body="¿Estás seguro que querés cambiar tu nombre de entrenador?"
+    (closed)="cancelUsernameChange()"
+    data-testid="username-confirm"
+  >
+    <ng-container actions>
+      <gba-button
+        variant="primary"
+        [loading]="submitState() === 'loading'"
+        (pressed)="confirmUsernameChange()"
+        data-testid="username-confirm-ok"
+      >CONFIRMAR</gba-button>
+      <gba-button
+        variant="standard"
+        (pressed)="cancelUsernameChange()"
+        data-testid="username-confirm-cancel"
+      >CANCELAR</gba-button>
+    </ng-container>
+  </gba-confirm>
+
+  <gba-confirm
     [open]="passwordConfirmPending()"
     size="sm"
     label="Confirmar cambio de contraseña"
     title="Cambiar contraseña"
-    body="¿Estás seguro que quieres cambiar a esta contraseña?"
+    body="¿Estás seguro que querés cambiar tu contraseña?"
     (closed)="cancelPasswordChange()"
     data-testid="password-confirm"
   >
@@ -424,6 +565,30 @@
         variant="standard"
         (pressed)="cancelPasswordChange()"
         data-testid="password-confirm-cancel"
+      >CANCELAR</gba-button>
+    </ng-container>
+  </gba-confirm>
+
+  <gba-confirm
+    [open]="avatarConfirmPending()"
+    size="sm"
+    label="Confirmar cambio de personaje"
+    title="Cambiar personaje"
+    body="¿Estás seguro que querés cambiar tu personaje?"
+    (closed)="cancelAvatarChange()"
+    data-testid="avatar-confirm"
+  >
+    <ng-container actions>
+      <gba-button
+        variant="primary"
+        [loading]="avatarSubmitState() === 'loading'"
+        (pressed)="confirmAvatarChange()"
+        data-testid="avatar-confirm-ok"
+      >CONFIRMAR</gba-button>
+      <gba-button
+        variant="standard"
+        (pressed)="cancelAvatarChange()"
+        data-testid="avatar-confirm-cancel"
       >CANCELAR</gba-button>
     </ng-container>
   </gba-confirm>

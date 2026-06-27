@@ -143,6 +143,32 @@ class MatchSuddenDeathIT extends AbstractIntegrationTest {
 
     @Test
     @Transactional
+    @DisplayName("MatchEndReason.SUDDEN_DEATH persiste y se recupera correctamente")
+    void suddenDeathEndReason_persistsAndReloads() {
+        UserEntity winner = support.registerUser("sd-reason");
+        MatchEntity match = matchRepository.save(MatchEntity.builder()
+                .status(MatchStatus.ACTIVE)
+                .suddenDeathRounds(1)
+                .build());
+
+        MatchEntity active = matchRepository.findById(match.getId()).orElseThrow();
+        active.setStatus(MatchStatus.FINISHED);
+        active.setEndReason(MatchEndReason.SUDDEN_DEATH);
+        active.setWinner(winner);
+        active.setFinishedAt(LocalDateTime.now());
+        matchRepository.save(active);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        MatchEntity reloaded = matchRepository.findById(match.getId()).orElseThrow();
+        assertThat(reloaded.getEndReason())
+                .as("El end_reason SUDDEN_DEATH debe sobrevivir el round-trip JPA")
+                .isEqualTo(MatchEndReason.SUDDEN_DEATH);
+    }
+
+    @Test
+    @Transactional
     @DisplayName("Restart simulation: la partida se reconstruye dentro del round de muerte súbita correcto")
     void restart_reconstructsMatchInsideCorrectSuddenDeathRound() {
         MatchEntity match = matchRepository.save(MatchEntity.builder()

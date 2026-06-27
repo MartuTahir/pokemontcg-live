@@ -6,6 +6,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackResolution;
 import ar.edu.utn.frc.tup.piii.engine.damage.DamageCalculator;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
@@ -14,10 +15,15 @@ import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutOutcome;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
+import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
+import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Default {@link AttackProcessor}. Plain POJO with every collaborator injected by
@@ -37,14 +43,17 @@ public class DefaultAttackProcessor implements AttackProcessor {
 
     private final DamageCalculator damageCalculator;
     private final KnockoutResolver knockoutResolver;
+    private final VictoryConditionChecker victoryConditionChecker;
     private final MatchEventPublisher eventPublisher;
 
     public DefaultAttackProcessor(
             DamageCalculator damageCalculator,
             KnockoutResolver knockoutResolver,
+            VictoryConditionChecker victoryConditionChecker,
             MatchEventPublisher eventPublisher) {
         this.damageCalculator = damageCalculator;
         this.knockoutResolver = knockoutResolver;
+        this.victoryConditionChecker = victoryConditionChecker;
         this.eventPublisher = eventPublisher;
     }
 
@@ -53,6 +62,8 @@ public class DefaultAttackProcessor implements AttackProcessor {
         Player attacker = state.getCurrentPlayer();
         CardInPlay attackerActive = activePokemon(state, attacker);
         CardInPlay defenderActive = activePokemon(state, attacker.opponent());
+        Set<StatusCondition> attackerConditionsBefore = conditionsOf(attackerActive);
+        Set<StatusCondition> defenderConditionsBefore = conditionsOf(defenderActive);
 
         AttackResolution resolution =
                 damageCalculator.compute(state, action.attack(), action.selectedTargets());
@@ -60,9 +71,19 @@ public class DefaultAttackProcessor implements AttackProcessor {
         applyDamage(attackerActive, resolution.additionalAttackerDamage());
         eventPublisher.publish(new AttackResolvedEvent(
                 attacker, resolution.defenderDamage(), resolution.additionalAttackerDamage()));
+        publishNewConditions(attacker, attackerActive, attackerConditionsBefore);
+        publishNewConditions(attacker.opponent(), defenderActive, defenderConditionsBefore);
 
         KnockoutOutcome outcome = knockoutResolver.resolve(state);
         publishKnockouts(outcome);
+        // #449 — si el KO dejó a algún jugador sin Pokémon en juego (activo + banca),
+        // el match termina inmediatamente por RF-01f. No seteamos pausas (premio o
+        // reemplazo) porque no tiene sentido pedirlas sobre una partida terminada.
+        // Decisión #449: la victoria gana sobre la elección de premio (Opción A).
+        if (victoryConditionChecker.check(state).isPresent()) {
+            state.setMatchState(MatchState.FINISHED);
+            return ValidationResult.ok();
+        }
         // #407 — guardamos los jugadores que deben promover (no cambia la fase
         // todavía: AWAIT_PRIZE_SELECTION tiene prioridad sobre AWAIT_REPLACEMENT
         // por #409).
@@ -111,5 +132,21 @@ public class DefaultAttackProcessor implements AttackProcessor {
     private static CardInPlay activePokemon(GameState state, Player player) {
         PlayerState side = state.getPlayers().get(player);
         return side == null ? null : side.getActivePokemon();
+    }
+
+    private static Set<StatusCondition> conditionsOf(CardInPlay pokemon) {
+        return pokemon == null ? Set.of() : new HashSet<>(pokemon.getConditions());
+    }
+
+    private void publishNewConditions(
+            Player target, CardInPlay defenderActive, Set<StatusCondition> conditionsBefore) {
+        if (defenderActive == null) {
+            return;
+        }
+        for (StatusCondition condition : defenderActive.getConditions()) {
+            if (!conditionsBefore.contains(condition)) {
+                eventPublisher.publish(new ConditionAppliedEvent(target, condition));
+            }
+        }
     }
 }

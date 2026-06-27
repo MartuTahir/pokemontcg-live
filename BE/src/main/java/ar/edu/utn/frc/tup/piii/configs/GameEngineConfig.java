@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.configs;
 
 import ar.edu.utn.frc.tup.piii.engine.DefaultGameEngine;
 import ar.edu.utn.frc.tup.piii.engine.GameEngine;
+import ar.edu.utn.frc.tup.piii.engine.SuddenDeathBoardResetter;
 import ar.edu.utn.frc.tup.piii.engine.attack.AttackProcessor;
 import ar.edu.utn.frc.tup.piii.engine.attack.DefaultAttackProcessor;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackPipeline;
@@ -16,11 +17,16 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.CancelModifiersHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ConfusionCheckHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.PostDamageEffectsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
+import ar.edu.utn.frc.tup.piii.engine.effect.ApplyConditionEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
+import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.DefaultTrainerEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsElseTailsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.RandomDeckShuffler;
+import ar.edu.utn.frc.tup.piii.engine.effect.Target;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.CassiusEffect;
@@ -42,6 +48,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.DefaultMatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.knockout.DefaultKnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
+import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
 import ar.edu.utn.frc.tup.piii.engine.status.RandomCoinFlipper;
@@ -95,11 +102,13 @@ import org.springframework.context.annotation.Configuration;
  *   <li><b>Top</b>: {@link GameEngine} = {@link DefaultGameEngine}.</li>
  * </ol>
  *
- * <p>The {@code AttackEffectRegistry} is wired with an empty strategy map: xy1
- * cards default to {@code NoEffect.INSTANCE}, the attack-effect strategy
- * pattern hooks were left as scaffolding by #65 but the per-attack strategies
- * are not part of the mandatory xy1 scope (#82). New strategies just have to
- * be added to the map.</p>
+ * <p>The {@code AttackEffectRegistry} wires the 21 xy1 status-condition
+ * attacks via the Composite + Decorator base introduced by #459: each entry
+ * combines an {@link ApplyConditionEffect} leaf with optional
+ * {@link CompositeEffect}, {@link IfHeadsEffect} and {@link IfHeadsElseTailsEffect}
+ * wrappers. Attacks not in the map fall back to {@code NoEffect.INSTANCE}.
+ * Children of #458 (heal, draw, discard energy, ...) plug in by adding more
+ * leaf classes and more entries here.</p>
  *
  * <p>The {@code TrainerEffectRegistry} lists every xy1 Trainer effect
  * implemented today (15 of them, all in {@code engine/effect/trainer/}). Adding
@@ -149,11 +158,95 @@ public class GameEngineConfig {
     }
 
     @Bean
-    public AttackEffectRegistry attackEffectRegistry() {
-        // No per-attack strategies are part of the mandatory xy1 scope (#82);
-        // every attack falls back to NoEffect.INSTANCE. Wire concrete
-        // strategies here when new ones are implemented.
-        return new AttackEffectRegistry(Map.<String, AttackEffectStrategy>of());
+    public AttackEffectRegistry attackEffectRegistry(StatusEffectManager statusEffectManager,
+                                                     CoinFlipper coinFlipper) {
+        return new AttackEffectRegistry(Map.<String, AttackEffectStrategy>ofEntries(
+                Map.entry(
+                        "Poison Powder",
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO)),
+                Map.entry(
+                        "Crisis Vine",
+                        new CompositeEffect(List.of(
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO),
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO)))),
+                Map.entry(
+                        "Glare",
+                        onHeads(coinFlipper,
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
+                Map.entry(
+                        "Fake Out",
+                        onHeads(coinFlipper,
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
+                Map.entry(
+                        "Hypno Headbutt",
+                        applyCondition(statusEffectManager, Target.ATTACKER, StatusCondition.DORMIDO)),
+                Map.entry(
+                        "Stun Spore",
+                        onHeads(coinFlipper,
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
+                Map.entry(
+                        "Yawn",
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.DORMIDO)),
+                Map.entry(
+                        "Clamp Crush",
+                        onHeads(coinFlipper,
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
+                Map.entry(
+                        "Lick",
+                        onHeads(coinFlipper,
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
+                Map.entry(
+                        "Nuzzle",
+                        onHeads(coinFlipper,
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
+                Map.entry(
+                        "Poison Jab",
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO)),
+                Map.entry(
+                        "Psybeam",
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO)),
+                Map.entry(
+                        "Poison Sting",
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO)),
+                Map.entry(
+                        "Poison Ring",
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO)),
+                Map.entry(
+                        "Confuse Ray",
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO)),
+                Map.entry(
+                        "Dynamic Punch",
+                        onHeads(coinFlipper,
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO))),
+                Map.entry(
+                        "Confusion Wave",
+                        applyCondition(statusEffectManager, Target.BOTH_ACTIVE, StatusCondition.CONFUNDIDO)),
+                Map.entry(
+                        "Distortion Beam",
+                        new IfHeadsElseTailsEffect(
+                                coinFlipper,
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.DORMIDO),
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO))),
+                Map.entry(
+                        "Signal Beam",
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO)),
+                Map.entry(
+                        "Metal Sound",
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO)),
+                Map.entry(
+                        "Body Slam",
+                        onHeads(coinFlipper,
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO)))
+        ));
+    }
+
+    private static ApplyConditionEffect applyCondition(
+            StatusEffectManager statusEffects, Target target, StatusCondition condition) {
+        return new ApplyConditionEffect(statusEffects, target, condition);
+    }
+
+    private static IfHeadsEffect onHeads(CoinFlipper coin, AttackEffectStrategy inner) {
+        return new IfHeadsEffect(coin, inner);
     }
 
     @Bean
@@ -212,8 +305,10 @@ public class GameEngineConfig {
     @Bean
     public AttackProcessor attackProcessor(DamageCalculator damageCalculator,
                                            KnockoutResolver knockoutResolver,
+                                           VictoryConditionChecker victoryConditionChecker,
                                            MatchEventPublisher matchEventPublisher) {
-        return new DefaultAttackProcessor(damageCalculator, knockoutResolver, matchEventPublisher);
+        return new DefaultAttackProcessor(
+                damageCalculator, knockoutResolver, victoryConditionChecker, matchEventPublisher);
     }
 
     @Bean
@@ -232,18 +327,25 @@ public class GameEngineConfig {
     // -------- Top — the facade --------------------------------------------
 
     @Bean
+    public SuddenDeathBoardResetter suddenDeathBoardResetter(DeckShuffler deckShuffler) {
+        return new SuddenDeathBoardResetter(deckShuffler);
+    }
+
+    @Bean
     public GameEngine gameEngine(RuleValidator ruleValidator,
                                  AttackProcessor attackProcessor,
                                  TrainerEffectExecutor trainerEffectExecutor,
                                  TurnManager turnManager,
                                  VictoryConditionChecker victoryConditionChecker,
-                                 MatchEventPublisher matchEventPublisher) {
+                                 MatchEventPublisher matchEventPublisher,
+                                 SuddenDeathBoardResetter suddenDeathBoardResetter) {
         return new DefaultGameEngine(
                 ruleValidator,
                 attackProcessor,
                 trainerEffectExecutor,
                 turnManager,
                 victoryConditionChecker,
-                matchEventPublisher);
+                matchEventPublisher,
+                suddenDeathBoardResetter);
     }
 }

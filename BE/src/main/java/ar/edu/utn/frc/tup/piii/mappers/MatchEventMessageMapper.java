@@ -4,12 +4,15 @@ import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ChooseStarterQuestionEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipQuestionEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MulliganBonusDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MulliganDeclaredEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PlayCardEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.SuddenDeathRoundStartEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import org.springframework.stereotype.Component;
@@ -38,6 +41,12 @@ public class MatchEventMessageMapper {
                     .player(wire(attack.attacker()))
                     .defenderDamage(attack.defenderDamage())
                     .attackerSelfDamage(attack.attackerSelfDamage())
+                    .build();
+        }
+        if (event instanceof ConditionAppliedEvent condition) {
+            return message
+                    .player(wire(condition.target()))
+                    .condition(condition.condition().name())
                     .build();
         }
         if (event instanceof KnockedOutEvent knockout) {
@@ -75,6 +84,15 @@ public class MatchEventMessageMapper {
                     .cardName(play.cardName())
                     .targetCardName(play.targetCardName())
                     .build();
+        }
+        if (event instanceof MatchFinishedEvent finished) {
+            return message
+                    .winner(wire(finished.winner()))
+                    .endReason(finished.reason() == null ? null : finished.reason().name())
+                    .build();
+        }
+        if (event instanceof SuddenDeathRoundStartEvent suddenDeath) {
+            return message.roundNumber(suddenDeath.roundNumber()).build();
         }
         return message.build();
     }

@@ -97,6 +97,10 @@
               <gba-status-badge [condition]="condition" />
             }
           </div>
+          <app-status-effect-overlay
+            [condition]="opponentStatusEffect()"
+            [playing]="opponentStatusEffect() !== null"
+          />
         </div>
         <app-hp-bar
           class="match-board__hp"
@@ -196,6 +200,10 @@
               <gba-status-badge [condition]="condition" />
             }
           </div>
+          <app-status-effect-overlay
+            [condition]="playerStatusEffect()"
+            [playing]="playerStatusEffect() !== null"
+          />
         </div>
         <div
           class="match-board__slot match-board__slot--tool match-board__target-slot"
@@ -369,7 +377,7 @@
               [hint]="setupActiveCardPlaced() ? '' : 'Primero colocá tu Pokémon Activo'"
               (click)="onConfirmPlacement()"
               data-testid="match-board-btn-listo"
-            >Listo</gba-button>
+            >LISTO</gba-button>
           }
         }
       </header>
@@ -426,6 +434,7 @@
   <app-card-preview
     [open]="previewOpen()"
     [card]="previewCard()"
+    [primaryAction]="previewPrimaryAction()"
     (closed)="closePreview()"
   />
 
@@ -476,4 +485,8 @@
   <!-- RF-01a (#395): overlay del jugador que sufrió mulligan; muestra su mano
        revelada antes del redibujo. Se auto-gatea con los eventos del facade. -->
   <app-mulligan-overlay />
+
+  <!-- #489: overlay sincronizado de muerte súbita. Se auto-activa con
+       SUDDEN_DEATH_ROUND_START y se descarta a los 4 segundos. -->
+  <app-sudden-death-overlay />
 </main>

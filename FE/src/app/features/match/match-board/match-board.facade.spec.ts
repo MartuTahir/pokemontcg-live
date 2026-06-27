@@ -5,6 +5,7 @@ import { Observable, Subject } from 'rxjs';
 import { MatchStateService } from '../../../core/services/match-state.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import type { ActionRejected } from '../domain/action-rejected';
+import type { MatchEvent } from '../domain/match-event';
 import type { MatchCardInPlay, MatchState } from '../domain/match-state';
 import { BOARD_MIDGAME_FIXTURE } from './board.midgame.fixture';
 import {
@@ -18,6 +19,7 @@ import {
 
 describe('MatchBoardFacadeService (MB-07)', () => {
   let stateSig: WritableSignal<MatchState | null>;
+  let eventsSig: WritableSignal<MatchEvent[]>;
   let errors$: Subject<ActionRejected>;
   let toastSpy: jasmine.SpyObj<GbaToastService>;
   let disconnectSpy: jasmine.Spy;
@@ -26,6 +28,7 @@ describe('MatchBoardFacadeService (MB-07)', () => {
 
   beforeEach(() => {
     stateSig = signal<MatchState | null>(null);
+    eventsSig = signal<MatchEvent[]>([]);
     errors$ = new Subject<ActionRejected>();
     toastSpy = jasmine.createSpyObj<GbaToastService>('GbaToastService', ['show']);
     disconnectSpy = jasmine.createSpy('disconnect');
@@ -35,7 +38,12 @@ describe('MatchBoardFacadeService (MB-07)', () => {
         MatchBoardFacadeService,
         {
           provide: MatchStateService,
-          useValue: { state: stateSig, errors$: errors$.asObservable(), disconnect: disconnectSpy },
+          useValue: {
+            state: stateSig,
+            events: eventsSig,
+            errors$: errors$.asObservable(),
+            disconnect: disconnectSpy,
+          },
         },
         { provide: GbaToastService, useValue: toastSpy },
       ],
@@ -43,6 +51,26 @@ describe('MatchBoardFacadeService (MB-07)', () => {
 
     facade = TestBed.inject(MatchBoardFacadeService);
     appRef = TestBed.inject(ApplicationRef);
+  });
+
+  it('statusEffect$ traduce CONDITION_APPLIED propio a target player', () => {
+    stateSig.set({ ...BOARD_MIDGAME_FIXTURE, youSlot: 1 });
+    eventsSig.set([{ type: 'CONDITION_APPLIED', player: 'ONE', condition: 'DORMIDO' }]);
+
+    expect(latest(facade.statusEffect$)).toEqual({
+      condition: 'DORMIDO',
+      target: 'player',
+    });
+  });
+
+  it('statusEffect$ traduce CONDITION_APPLIED rival a target opponent', () => {
+    stateSig.set({ ...BOARD_MIDGAME_FIXTURE, youSlot: 1 });
+    eventsSig.set([{ type: 'CONDITION_APPLIED', player: 'TWO', condition: 'ENVENENADO' }]);
+
+    expect(latest(facade.statusEffect$)).toEqual({
+      condition: 'ENVENENADO',
+      target: 'opponent',
+    });
   });
 
   /** Se suscribe, corre el efecto de `toObservable` y devuelve el último valor. */
@@ -199,15 +227,22 @@ describe('MatchBoardFacadeService (MB-07)', () => {
       expect(toSlotView(inPlay)!.currentHp).toBe(0);
     });
 
-    it('toCardView conserva los ataques para el panel de acciones', () => {
+    it('toCardView conserva los ataques (incluido nameEs) para el panel de acciones', () => {
       const card = {
         ...BOARD_MIDGAME_FIXTURE.you.active!.card,
         attacks: [
           {
             name: 'Ember',
+            nameEs: 'Ascuas',
             baseDamage: 30,
             energyCost: ['FIRE', 'COLORLESS'],
             effectText: 'Discard an Energy attached to this Pokemon.',
+          },
+          {
+            name: 'Tackle',
+            baseDamage: 10,
+            energyCost: ['COLORLESS'],
+            effectText: null,
           },
         ],
       };
@@ -215,9 +250,17 @@ describe('MatchBoardFacadeService (MB-07)', () => {
       expect(toCardView(card).attacks).toEqual([
         {
           name: 'Ember',
+          nameEs: 'Ascuas',
           baseDamage: 30,
           energyCost: ['FIRE', 'COLORLESS'],
           effectText: 'Discard an Energy attached to this Pokemon.',
+        },
+        {
+          name: 'Tackle',
+          nameEs: undefined,
+          baseDamage: 10,
+          energyCost: ['COLORLESS'],
+          effectText: null,
         },
       ]);
     });
@@ -240,6 +283,22 @@ describe('MatchBoardFacadeService (MB-07)', () => {
       expect(toLogEntry(entry)).toEqual(
         jasmine.objectContaining({ seq: entry.seq, eventType: entry.eventType }),
       );
+    });
+  });
+
+  describe('suddenDeathRound$ (#489)', () => {
+    it('emite roundNumber cuando llega un nuevo SUDDEN_DEATH_ROUND_START', () => {
+      eventsSig.set([{ type: 'SUDDEN_DEATH_ROUND_START', roundNumber: 1 }]);
+      expect(latest(facade.suddenDeathRound$)).toBe(1);
+    });
+
+    it('no emite para eventos de otro tipo', () => {
+      eventsSig.set([{ type: 'TURN_STARTED' }]);
+      const values: number[] = [];
+      const sub = facade.suddenDeathRound$.subscribe((v) => values.push(v));
+      appRef.tick();
+      sub.unsubscribe();
+      expect(values).toEqual([]);
     });
   });
 
@@ -289,6 +348,16 @@ describe('MatchBoardFacadeService (MB-07)', () => {
       expect(latest(facade.isMatchFinished$)).toBeFalse(); // state null → fallback
       stateSig.set({ ...BOARD_MIDGAME_FIXTURE, state: 'ACTIVE' });
       expect(latest(facade.isMatchFinished$)).toBeFalse();
+      stateSig.set({ ...BOARD_MIDGAME_FIXTURE, state: 'FINISHED', winner: 1, youSlot: 1 });
+      expect(latest(facade.isMatchFinished$)).toBeTrue();
+    });
+
+    it('isMatchFinished$ es false cuando state=FINISHED pero winner=null (#489)', () => {
+      stateSig.set({ ...BOARD_MIDGAME_FIXTURE, state: 'FINISHED', winner: null });
+      expect(latest(facade.isMatchFinished$)).toBeFalse();
+    });
+
+    it('isMatchFinished$ es true cuando state=FINISHED y winner=1 (#489)', () => {
       stateSig.set({ ...BOARD_MIDGAME_FIXTURE, state: 'FINISHED', winner: 1, youSlot: 1 });
       expect(latest(facade.isMatchFinished$)).toBeTrue();
     });

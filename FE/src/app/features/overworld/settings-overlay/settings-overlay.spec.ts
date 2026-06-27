@@ -311,8 +311,8 @@ describe('SettingsOverlay', () => {
   it('calls PATCH /api/v1/users/me with username and password, then shows success', () => {
     openUsernameAccordion(fixture);
     fillUsernameForm(fixture, 'misty', 'secret123');
-
-    fixture.debugElement.query(By.css('form')).triggerEventHandler('ngSubmit', null);
+    submitUsernameForm(fixture);
+    confirmUsernameChange(fixture);
 
     const req = httpMock.expectOne('http://localhost:8080/api/v1/users/me');
     expect(req.request.method).toBe('PATCH');
@@ -327,8 +327,8 @@ describe('SettingsOverlay', () => {
   it('shows conflict message on 409 response', () => {
     openUsernameAccordion(fixture);
     fillUsernameForm(fixture, 'brock', 'secret123');
-
-    fixture.debugElement.query(By.css('form')).triggerEventHandler('ngSubmit', null);
+    submitUsernameForm(fixture);
+    confirmUsernameChange(fixture);
 
     const req = httpMock.expectOne('http://localhost:8080/api/v1/users/me');
     req.flush({ message: 'Username taken' }, { status: 409, statusText: 'Conflict' });
@@ -340,8 +340,8 @@ describe('SettingsOverlay', () => {
   it('shows wrong-password message on 400 response', () => {
     openUsernameAccordion(fixture);
     fillUsernameForm(fixture, 'gary', 'wrongPass');
-
-    fixture.debugElement.query(By.css('form')).triggerEventHandler('ngSubmit', null);
+    submitUsernameForm(fixture);
+    confirmUsernameChange(fixture);
 
     const req = httpMock.expectOne('http://localhost:8080/api/v1/users/me');
     req.flush({ message: 'Invalid current password' }, { status: 400, statusText: 'Bad Request' });
@@ -353,8 +353,8 @@ describe('SettingsOverlay', () => {
   it('shows generic error message on non-400/409 failure', () => {
     openUsernameAccordion(fixture);
     fillUsernameForm(fixture, 'gary', 'secret123');
-
-    fixture.debugElement.query(By.css('form')).triggerEventHandler('ngSubmit', null);
+    submitUsernameForm(fixture);
+    confirmUsernameChange(fixture);
 
     const req = httpMock.expectOne('http://localhost:8080/api/v1/users/me');
     req.flush({ message: 'Server error' }, { status: 500, statusText: 'Internal Server Error' });
@@ -436,6 +436,16 @@ describe('SettingsOverlay', () => {
     fixture.detectChanges();
     expect(input.type).toBe('text');
   });
+
+  const submitUsernameForm = (f: ComponentFixture<SettingsOverlay>) => {
+    f.debugElement.query(By.css('[data-testid="username-form"]')).triggerEventHandler('ngSubmit', null);
+    f.detectChanges();
+  };
+
+  const confirmUsernameChange = (f: ComponentFixture<SettingsOverlay>) => {
+    f.debugElement.query(By.css('[data-testid="username-confirm-ok"]')).triggerEventHandler('pressed');
+    f.detectChanges();
+  };
 
   const submitPasswordForm = (f: ComponentFixture<SettingsOverlay>) => {
     f.debugElement.query(By.css('[data-testid="password-form"]')).triggerEventHandler('ngSubmit', null);

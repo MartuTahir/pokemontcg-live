@@ -18,7 +18,7 @@ export type MatchWinner = 1 | 2 | 'TIE' | null;
  * Por qué terminó la partida (RF-01f) — espejo del enum `MatchEndReason` del BE,
  * serializado por nombre. `null` mientras la partida sigue en juego.
  */
-export type MatchEndReason = 'PRIZES' | 'KNOCKOUT' | 'DECK_OUT' | 'SURRENDER' | null;
+export type MatchEndReason = 'PRIZES' | 'KNOCKOUT' | 'DECK_OUT' | 'SURRENDER' | 'SUDDEN_DEATH' | null;
 
 /** Estado de alto nivel del match (engine `MatchStatus` enum). */
 export type MatchStatusName = 'WAITING' | 'SETUP' | 'ACTIVE' | 'FINISHED';
@@ -42,6 +42,7 @@ export type TurnPhaseName =
 /** Definición pública de una carta — espejo del `CardDto`. */
 export interface MatchAttack {
   readonly name: string;
+  readonly nameEs?: string | null;
   readonly baseDamage: number | null;
   readonly energyCost: string[];
   readonly effectText: string | null;

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgAttackDto;
+import ar.edu.utn.frc.tup.piii.clients.tcgdex.dto.TcgDexAttackDto;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
@@ -123,6 +124,45 @@ class CardRegistryTest {
                     .containsExactly(ElementType.GRASS, ElementType.COLORLESS);
             assertThat(attack.getBaseDamage()).isEqualTo(30); // "30+" -> 30
             assertThat(attack.getEffectText()).isEqualTo("Flip a coin.");
+            assertThat(attack.getNameEs()).isNull(); // no attacksJsonEs on this fixture
+        }
+
+        @Test
+        void mapsSpanishNameFromEsJsonByIndex() {
+            CardEntity entity = venusaur("xy1-1");
+            entity.setAttacksJsonEs(esJson(new TcgDexAttackDto("Látigo Cepa", "Lanza una moneda.")));
+            when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(entity));
+
+            Card card = registry.forId("xy1-1");
+
+            assertThat(card.getAttacks().get(0).getNameEs()).isEqualTo("Látigo Cepa");
+        }
+
+        @Test
+        void attackWithoutMatchingEsEntryKeepsNullSpanishName() {
+            CardEntity entity = venusaur("xy1-1");
+            entity.setAttacksJson(attacksJson(
+                    new PokemonTcgAttackDto("Vine Whip", List.of("Grass"), 1, "30+", "Flip a coin."),
+                    new PokemonTcgAttackDto("Solar Beam", List.of("Grass"), 4, "60", "")));
+            entity.setAttacksJsonEs(esJson(new TcgDexAttackDto("Látigo Cepa", "Lanza una moneda.")));
+            when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(entity));
+
+            Card card = registry.forId("xy1-1");
+
+            assertThat(card.getAttacks().get(0).getNameEs()).isEqualTo("Látigo Cepa");
+            assertThat(card.getAttacks().get(1).getNameEs()).isNull(); // no ES entry at index 1
+        }
+
+        @Test
+        void malformedEsJsonDegradesToNullSpanishName() {
+            CardEntity entity = venusaur("xy1-1");
+            entity.setAttacksJsonEs("{ not valid json");
+            when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(entity));
+
+            Card card = registry.forId("xy1-1");
+
+            assertThat(card.getAttacks().get(0).getName()).isEqualTo("Vine Whip");
+            assertThat(card.getAttacks().get(0).getNameEs()).isNull();
         }
 
         @Test
@@ -204,6 +244,15 @@ class CardRegistryTest {
             return fixtureMapper.writeValueAsString(List.of(attacks));
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Failed to build test attacksJson", ex);
+        }
+    }
+
+    /** Serializes the TCGDex Spanish attacks blob (#15) for fixtures. */
+    private String esJson(TcgDexAttackDto... attacks) {
+        try {
+            return fixtureMapper.writeValueAsString(List.of(attacks));
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("Failed to build test attacksJsonEs", ex);
         }
     }
 }
