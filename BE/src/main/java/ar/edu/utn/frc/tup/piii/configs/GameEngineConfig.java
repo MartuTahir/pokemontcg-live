@@ -21,11 +21,15 @@ import ar.edu.utn.frc.tup.piii.engine.effect.ApplyConditionEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerDamageCounter;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerEnergyAttached;
 import ar.edu.utn.frc.tup.piii.engine.effect.DealDamageEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.DefaultTrainerEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.DiscardEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DiscardMode;
+import ar.edu.utn.frc.tup.piii.engine.effect.ExtraDamageIfEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.HealEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsElseTailsEffect;
@@ -277,7 +281,17 @@ public class GameEngineConfig {
                 // Heartfelt Song (Jigglypuff): defender discards 1 Darkness energy.
                 Map.entry(
                         "Heartfelt Song",
-                        discardEnergy(Target.DEFENDER, DiscardMode.AMOUNT, 1, ElementType.DARKNESS))
+                        discardEnergy(Target.DEFENDER, DiscardMode.AMOUNT, 1, ElementType.DARKNESS)),
+                // -------- Conditional extra-damage family (#466) -------------
+                // Per-unit ("for each ...") bonuses.
+                Map.entry("Blaze Ball",
+                        extraDamageIf(new PerEnergyAttached(Target.ATTACKER, ElementType.FIRE), 20)),
+                Map.entry("Hydro Pump",
+                        extraDamageIf(new PerEnergyAttached(Target.ATTACKER, ElementType.WATER), 20)),
+                Map.entry("Rage",
+                        extraDamageIf(new PerDamageCounter(Target.ATTACKER), 10)),
+                Map.entry("Second Bite",
+                        extraDamageIf(new PerDamageCounter(Target.DEFENDER), 10))
                 // NOTE: "Flamethrower" is intentionally omitted from this registry.
                 // Both Simisear (discard 1 Fire) and Slugma (discard any 1, interactive #464)
                 // share the same attack name, which is a known registry limitation.
@@ -306,6 +320,10 @@ public class GameEngineConfig {
     private static DiscardEnergyEffect discardEnergy(
             Target target, DiscardMode mode, int amount, ElementType energyType) {
         return new DiscardEnergyEffect(target, mode, amount, energyType);
+    }
+
+    private static ExtraDamageIfEffect extraDamageIf(DamageCondition condition, int extraPerUnit) {
+        return new ExtraDamageIfEffect(condition, extraPerUnit);
     }
 
     @Bean
