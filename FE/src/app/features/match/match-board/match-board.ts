@@ -15,6 +15,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 
 import { AttachEnergyCommand } from '../application/commands/attach-energy.command';
+import { AttackCommand } from '../application/commands/attack.command';
 import { ConfirmPlacementCommand } from '../application/commands/confirm-placement.command';
 import { EndTurnCommand } from '../application/commands/end-turn.command';
 import { EvolveCommand } from '../application/commands/evolve.command';
@@ -31,6 +32,7 @@ import { MatchStateService } from '../../../core/services/match-state.service';
 import { GbaToast } from '../../../shared/ui-gba/gba-toast/gba-toast';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import type { BoardPosition, TargetRef } from '../domain/player-action';
+import type { AttackView } from './board.models';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaCardBack } from '../../../shared/ui-gba/gba-card-back/gba-card-back';
@@ -193,6 +195,8 @@ export class MatchBoard {
     // #464 — pausa por forced switch o deck search: la mano no es jugable.
     if (this.youNeedsForcedSwitch() || this.opponentNeedsForcedSwitch()) return true;
     if (this.pendingDeckSearch() !== null) return true;
+    // #464 Cat. A — selección de banca rival para bench target damage.
+    if (this._pendingBenchTargetAttack() !== null) return true;
     // #442 — durante la selección de banca para retirada, la mano no es jugable.
     if (this._retreatBenchTargets().length > 0) return true;
     if (this.isPlacementPending()) return false;
@@ -255,6 +259,40 @@ export class MatchBoard {
       };
     }
 
+    // #464 Cat. A — bench target damage: el preview de una banca rival muestra
+    // "Seleccionar" para despachar el ataque con ese slot como target.
+    const pendingAttack = this._pendingBenchTargetAttack();
+    if (pendingAttack !== null) {
+      const benchIndex = this.opponentBench().findIndex((s) => s !== null && s.card.id === card.id);
+      if (benchIndex === -1) return null;
+      const slotId = benchSlotId('opponent', benchIndex as BoardBenchIndex);
+      if (!this.validTargetSet().has(slotId)) return null;
+      return {
+        label: 'Seleccionar',
+        handler: () => {
+          const ref = buildOppBenchTargetRef(benchIndex, this.youSlot());
+          this.actions.dispatch(new AttackCommand(pendingAttack.name, [ref]));
+          this.cancelBenchTargetAttack();
+          this.closePreview();
+        },
+      };
+    }
+
+    return null;
+  });
+
+  /**
+   * PS actuales del Pokémon en preview si está en banca (propia o rival). Se
+   * pasa al `card-preview` para mostrar la barra de vida en el overlay.
+   */
+  protected readonly previewSlotHp = computed<{ current: number; max: number } | null>(() => {
+    const card = this.previewCard();
+    if (!card) return null;
+    for (const s of [...this.myBench(), ...this.opponentBench()]) {
+      if (s !== null && s.card.id === card.id && s.currentHp !== null && s.maxHp !== null) {
+        return { current: s.currentHp, max: s.maxHp };
+      }
+    }
     return null;
   });
 
@@ -377,6 +415,9 @@ export class MatchBoard {
     });
   }
 
+  /** #464 Cat. A — ataque con BenchTargetDamage en curso: guarda el ataque hasta que el jugador elija banca rival. */
+  private readonly _pendingBenchTargetAttack = signal<AttackView | null>(null);
+
   /** Energy IDs the player selected to pay the retreat cost. Cleared after dispatch or cancel. */
   private readonly _retreatEnergyIds = signal<string[]>([]);
 
@@ -438,6 +479,13 @@ export class MatchBoard {
       const occupied = BOARD_BENCH_INDEXES
         .filter((i) => this.myBench()[i] != null)
         .map((i) => benchSlotId('player', i));
+      return normalizeSlotIds(occupied);
+    }
+    // #464 Cat. A — bench target damage: resalta los slots de banca rival ocupados.
+    if (this._pendingBenchTargetAttack() !== null) {
+      const occupied = BOARD_BENCH_INDEXES
+        .filter((i) => this.opponentBench()[i] != null)
+        .map((i) => benchSlotId('opponent', i));
       return normalizeSlotIds(occupied);
     }
     // #402 — Si hay un Trainer pendiente de target en el tablero, ese pedido
@@ -518,6 +566,21 @@ export class MatchBoard {
     this._retreatBenchTargets.set([]);
   }
 
+  /** #464 Cat. A — el modal de la carta activa indica que el ataque necesita elegir banca rival. */
+  protected onBenchTargetAttackRequested(attack: AttackView): void {
+    const hasOppBench = this.opponentBench().some((s) => s !== null);
+    if (!hasOppBench) {
+      this.actions.dispatch(new AttackCommand(attack.name, []));
+      return;
+    }
+    this._pendingBenchTargetAttack.set(attack);
+    this.toasts.show('Seleccioná un Pokémon de la banca rival para atacar', 'info');
+  }
+
+  private cancelBenchTargetAttack(): void {
+    this._pendingBenchTargetAttack.set(null);
+  }
+
   protected readonly targetHighlightsActive = computed(
     () => this.normalizedValidTargets().length > 0,
   );
@@ -573,6 +636,10 @@ export class MatchBoard {
       handled = true;
     }
     this.playerHandRef()?.clearSelection();
+    if (this._pendingBenchTargetAttack() !== null) {
+      this.cancelBenchTargetAttack();
+      handled = true;
+    }
     if (this._retreatBenchTargets().length > 0) {
       this.cancelRetreatSelection();
       handled = true;
@@ -611,8 +678,12 @@ export class MatchBoard {
       this.exitDiscardTargetMode();
     }
 
+    if (this._pendingBenchTargetAttack() !== null && !insideTargetSlot) {
+      this.cancelBenchTargetAttack();
+    }
     if (this.targetHighlightsActive() && !insideTargetSlot
-        && this._pendingBoardTargetTrainer() === null) {
+        && this._pendingBoardTargetTrainer() === null
+        && this._pendingBenchTargetAttack() === null) {
       this.cancelTargetSelection();
     }
   }
@@ -720,6 +791,18 @@ export class MatchBoard {
   }
 
   protected onSlotTapped(slot: SlotId, event: Event): void {
+    // #464 Cat. A — bench target damage: el atacante elige un slot de banca rival.
+    const pendingBenchAttack = this._pendingBenchTargetAttack();
+    if (pendingBenchAttack !== null) {
+      if (!slot.startsWith('opponent-bench-')) return;
+      event.stopPropagation();
+      const index = Number.parseInt(slot.slice('opponent-bench-'.length), 10);
+      if (Number.isNaN(index) || this.opponentBench()[index] == null) return;
+      const ref = buildOppBenchTargetRef(index, this.youSlot());
+      this.actions.dispatch(new AttackCommand(pendingBenchAttack.name, [ref]));
+      this.cancelBenchTargetAttack();
+      return;
+    }
     // #438 — Si el motor está esperando que promueva tras un KO/Cassius, el
     // único tap aceptado es sobre un bench propio ocupado.
     if (this.youNeedsReplacement()) {
@@ -1414,4 +1497,13 @@ function parseBenchIndex(slot: SlotId): number | null {
   if (!isPlayerBench(slot)) return null;
   const index = Number.parseInt(slot.slice('player-bench-'.length), 10);
   return Number.isNaN(index) ? null : index;
+}
+
+/** Construye el TargetRef para un slot de banca del rival. */
+function buildOppBenchTargetRef(benchIndex: number, youSlot: 1 | 2): TargetRef {
+  const oppSlot: 1 | 2 = youSlot === 1 ? 2 : 1;
+  return {
+    ownerSlot: oppSlot,
+    position: { slot: 'BENCH', benchIndex },
+  };
 }

@@ -25,8 +25,6 @@ import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.CancelDefenderModifiersEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.BenchTargetDamageEffect;
-import ar.edu.utn.frc.tup.piii.engine.effect.DamageCounterMoveEffect;
-import ar.edu.utn.frc.tup.piii.engine.effect.DamagePerEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.Always;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfBenchHas;
@@ -60,8 +58,6 @@ import ar.edu.utn.frc.tup.piii.engine.effect.DiscardAttachedToolEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DiscardTopOfDeckEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.ForcedSwitchEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.MoveEnergyEffect;
-import ar.edu.utn.frc.tup.piii.engine.effect.MoveOwnEnergyEffect;
-import ar.edu.utn.frc.tup.piii.engine.effect.RandomHandDiscardEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.SearchDestination;
 import ar.edu.utn.frc.tup.piii.engine.effect.NoEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.RandomDeckShuffler;
@@ -301,11 +297,8 @@ public class GameEngineConfig {
                         onHeads(coinFlipper,
                                 applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
                 // -------- Heal family (#460) ---------------------------------
-                // Jungle Hammer also hits 1 opponent bench slot chosen before attacking (#464).
-                Map.entry("Jungle Hammer",
-                        new CompositeEffect(List.of(
-                                heal(matchEventPublisher, Target.OWN_ACTIVE, 30),
-                                benchTargetDamage(matchEventPublisher, 30)))),
+                // Venusaur-EX Jungle Hammer (xy1-1/141): heal 30 from self (no bench snipe).
+                Map.entry("Jungle Hammer", heal(matchEventPublisher, Target.OWN_ACTIVE, 30)),
                 Map.entry("Leech Seed",    heal(matchEventPublisher, Target.OWN_ACTIVE, 10)),
                 Map.entry("Touchdown",     heal(matchEventPublisher, Target.OWN_ACTIVE, 20)),
                 Map.entry("Draining Kiss", heal(matchEventPublisher, Target.OWN_ACTIVE, 30)),
@@ -342,34 +335,29 @@ public class GameEngineConfig {
                 Map.entry(
                         "Heartfelt Song",
                         discardEnergy(Target.DEFENDER, DiscardMode.AMOUNT, 1, ElementType.DARKNESS)),
-                // -------- Cat. A interactive family (#464) -------------------
-                // Malamar-EX Hyper Deep Sea: 10 damage × energy on chosen opponent Pokémon.
-                Map.entry("Hyper Deep Sea", new DamagePerEnergyEffect(10)),
-                // Gengar-EX Dark Corridor: move 1 damage counter between opponent's Pokémon.
-                Map.entry("Dark Corridor", new DamageCounterMoveEffect(matchEventPublisher, 1)),
-                // Dedenne Entrainment: move 1 energy from own active to chosen own bench slot.
-                Map.entry("Entrainment", new MoveOwnEnergyEffect()),
-                // -------- Cat. B forced-switch family (#464) -----------------
-                // Pidgeot Whirlwind / Pangoro Fling Away: defender swaps their Active with a Bench Pokémon.
-                Map.entry("Whirlwind", new ForcedSwitchEffect()),
-                Map.entry("Fling Away", new ForcedSwitchEffect()),
-                // -------- Cat. B deck-search family (#464) -------------------
-                // Frogadier Water Duplicates: search for up to 3 Frogadier → Bench.
-                Map.entry("Water Duplicates",
-                        new DeckSearchEffect(new DeckSearchSpec(3, CardFilter.byName("Frogadier"),
-                                SearchDestination.BENCH))),
-                // Sylveon Magical Ribbon: search for up to 3 any cards → Hand.
-                Map.entry("Magical Ribbon",
-                        new DeckSearchEffect(new DeckSearchSpec(3, CardFilter.any(),
-                                SearchDestination.HAND))),
-                // Diancie Sparkling Wish: search for 1 card → Hand.
-                Map.entry("Sparkling Wish",
+                // -------- Interactive attack families (#464) -----------------
+                // Re-pointed to attacks that actually exist in the XY1 set. The
+                // first pass wired these effects to cards from other XY-era sets
+                // (Pidgeot/Sylveon/Diancie/Gengar-EX/etc. are NOT in XY1), so the
+                // registrations never matched an imported card. See issue #464.
+                //
+                // The DamagePerEnergy / DamageCounterMove / MoveOwnEnergy /
+                // RandomHandDiscard effect classes are intentionally left
+                // unregistered: XY1 has no genuinely-interactive attack for them
+                // (Y Cyclone is already wired via MoveEnergyEffect; damage-per-
+                // energy is covered by ExtraDamageIfEffect/DamageTimesHeadsEffect).
+                //
+                // Snipe — BenchTargetDamageEffect: fixed damage to 1 opponent
+                // Benched Pokémon chosen before attacking (W/R never applied).
+                Map.entry("Mach Punch",    benchTargetDamage(10)),  // Ledian (xy1-7)
+                Map.entry("Wild Barking",  benchTargetDamage(20)),  // Stoutland (xy1-110)
+                Map.entry("Break Through", benchTargetDamage(30)),  // Xerneas-EX (xy1-97/146)
+                // Forced switch — defender swaps their Active with a Benched Pokémon.
+                Map.entry("Knock Back", new ForcedSwitchEffect()),  // Krookodile (xy1-71)
+                // Deck search → Hand: search your deck for any 1 card, put it in hand.
+                Map.entry("Nasty Plot",
                         new DeckSearchEffect(new DeckSearchSpec(1, CardFilter.any(),
-                                SearchDestination.HAND))),
-                // -------- Cat. C random-discard family (#464) ----------------
-                // Chesnaught-EX Vine Lasso: flip 3 coins; for each heads, discard
-                // a random card from the opponent's hand.
-                Map.entry("Vine Lasso", new RandomHandDiscardEffect(3, coinFlipper)),
+                                SearchDestination.HAND))),           // Zorua (xy1-72)
                 // -------- Conditional extra-damage family (#466) -------------
                 // Per-unit ("for each ...") bonuses.
                 Map.entry("Blaze Ball",

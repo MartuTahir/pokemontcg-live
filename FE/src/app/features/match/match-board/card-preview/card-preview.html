@@ -48,6 +48,11 @@
     }
     <span class="card-preview__close-hint" aria-hidden="true">▼ cerrar</span>
   </div>
+  @if (hpInfo(); as hp) {
+    <div class="card-preview__hp-bar" data-testid="card-preview-hp-bar">
+      <app-hp-bar [current]="hp.current" [max]="hp.max" />
+    </div>
+  }
   @if (primaryAction(); as action) {
     <div class="card-preview__actions">
       <gba-button
