@@ -18,8 +18,11 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.DamageModifiersHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.PostDamageEffectsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
 import ar.edu.utn.frc.tup.piii.engine.effect.ApplyConditionEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.AttachDestination;
+import ar.edu.utn.frc.tup.piii.engine.effect.AttachEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
+import ar.edu.utn.frc.tup.piii.engine.effect.CancelDefenderModifiersEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.Always;
@@ -32,16 +35,26 @@ import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerDamageCounter;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerDistinctBasicEnergyType;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerEnergyAttached;
 import ar.edu.utn.frc.tup.piii.engine.effect.DealDamageEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DrawCardsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.DefaultTrainerEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.DiscardEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DiscardMode;
+import ar.edu.utn.frc.tup.piii.engine.effect.EnergySource;
 import ar.edu.utn.frc.tup.piii.engine.effect.ExtraDamageIfEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.HealEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsElseTailsEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DiscardAttachedToolEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DiscardTopOfDeckEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.MoveEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.NoEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.RandomDeckShuffler;
+import ar.edu.utn.frc.tup.piii.engine.effect.RandomIndexPicker;
+import ar.edu.utn.frc.tup.piii.engine.effect.RandomPicker;
+import ar.edu.utn.frc.tup.piii.engine.effect.RemoveAllConditionsEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.ShuffleHandIntoDeckAndDrawEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.ShuffleRandomFromHandEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.Target;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
@@ -167,6 +180,11 @@ public class GameEngineConfig {
         return new RandomDeckShuffler();
     }
 
+    @Bean
+    public RandomPicker randomPicker() {
+        return new RandomIndexPicker();
+    }
+
     // -------- Level 1 ------------------------------------------------------
 
     @Bean
@@ -177,7 +195,9 @@ public class GameEngineConfig {
     @Bean
     public AttackEffectRegistry attackEffectRegistry(StatusEffectManager statusEffectManager,
                                                      CoinFlipper coinFlipper,
-                                                     MatchEventPublisher matchEventPublisher) {
+                                                     MatchEventPublisher matchEventPublisher,
+                                                     DeckShuffler deckShuffler,
+                                                     RandomPicker picker) {
         return new AttackEffectRegistry(Map.<String, AttackEffectStrategy>ofEntries(
                 Map.entry(
                         "Poison Powder",
@@ -272,6 +292,10 @@ public class GameEngineConfig {
                                 NoEffect.INSTANCE,
                                 dealDamage(Target.ATTACKER, 30))),
                 Map.entry("Earthquake", dealDamage(Target.OWN_BENCH, 10)),
+                // -------- Draw family (#461) ---------------------------------
+                Map.entry("Me First",    drawCards(matchEventPublisher, 1)),   // Fletchling
+                Map.entry("Double Draw", drawCards(matchEventPublisher, 2)),   // Lunatone
+                Map.entry("Filch",       drawCards(matchEventPublisher, 1)),   // Sableye
                 // -------- Deterministic energy-discard family (#462) ---------
                 // Thunderbolt (Raichu): discard all energy from self.
                 Map.entry(
@@ -318,12 +342,60 @@ public class GameEngineConfig {
                 Map.entry("Cosmic Spin",
                         extraDamageIf(new IfBenchHas("Lunatone"), 30)),
                 Map.entry("Colorful Wind",
-                        extraDamageIf(new PerDistinctBasicEnergyType(Target.ATTACKER), 30))
+                        extraDamageIf(new PerDistinctBasicEnergyType(Target.ATTACKER), 30)),
+                // -------- Attach-energy family (#467) ------------------------
+                // Flame Charge (xy1-27): search deck for a Fire Energy -> self.
+                Map.entry("Flame Charge",
+                        attachFromDeck(ElementType.FIRE, AttachDestination.SELF, deckShuffler)),
+                // Gather Energy (xy1-89): search deck for any basic Energy -> chosen Pokemon.
+                Map.entry("Gather Energy",
+                        attachFromDeck(null, AttachDestination.SELECTED, deckShuffler)),
+                // Geomancy (xy1-96): search deck for a Fairy Energy -> each chosen Bench.
+                Map.entry("Geomancy",
+                        attachFromDeck(ElementType.FAIRY, AttachDestination.SELECTED, deckShuffler)),
+                // Dig Out (xy1-60): discard top; if Fighting Energy, attach to self.
+                Map.entry("Dig Out",
+                        attachFromDeckTop(ElementType.FIGHTING, AttachDestination.SELF)),
+                // Oblivion Wing (xy1-78): attach Darkness Energy from discard -> chosen Bench.
+                Map.entry("Oblivion Wing",
+                        attachFromDiscard(ElementType.DARKNESS, AttachDestination.SELECTED)),
+                // Y Cyclone (xy1-79/144): move an Energy from self -> chosen own Bench.
+                Map.entry("Y Cyclone", new MoveEnergyEffect(MoveEnergyEffect.Side.OWN)),
+                // Tricky Steps (xy1-50): may move opp Active's Energy -> opp Bench.
+                Map.entry("Tricky Steps", new MoveEnergyEffect(MoveEnergyEffect.Side.OPPONENT)),
+                // NOTE (#467): two XY1 attach attacks wait on combo families not yet merged:
+                //   - "Seafaring" (xy1-35) needs FLIP_PER_X (#468) to gate the per-heads count;
+                //     attachFromDiscard(WATER, SELECTED) is ready as its inner effect.
+                //   - "Energy Glide" (xy1-46/143) attaches Lightning from deck to self and then
+                //     switches the active — the switch effect family is not implemented yet.
                 // NOTE: "Flamethrower" is intentionally omitted from this registry.
                 // Both Simisear (discard 1 Fire) and Slugma (discard any 1, interactive #464)
                 // share the same attack name, which is a known registry limitation.
                 // The ambiguity must be resolved by keying on card-id + attack-name before
                 // either entry can be registered. Tracked in #464.
+                // -------- Misc effect families (#471) ------------------------
+                // Corsola "Refresh" (xy1-36): heal 30 on self + remove all conditions from self.
+                Map.entry("Refresh",
+                        new CompositeEffect(List.of(
+                                heal(matchEventPublisher, Target.OWN_ACTIVE, 30),
+                                removeConditions(statusEffectManager, Target.ATTACKER)))),
+                // Gurdurr "Hammer Arm" (xy1-66): discard top-1 card of opponent's deck.
+                Map.entry("Hammer Arm", discardTopOfDeck(Target.DEFENDER, 1)),
+                // Skarmory-EX "Joust" (xy1-80): discard Tool attached to opponent's Active.
+                Map.entry("Joust", discardTool(Target.DEFENDER)),
+                // Phantump "Astonish" (xy1-54): shuffle 1 random card from opponent's hand into deck.
+                Map.entry("Astonish", shuffleRandomFromHand(Target.DEFENDER, deckShuffler, picker)),
+                // Talonflame "Devastating Wind" (xy1-28): opponent shuffles hand -> deck, draws 4.
+                Map.entry("Devastating Wind", shuffleHandIntoDeckAndDraw(Target.DEFENDER, 4, deckShuffler)),
+                // -------- Cancel weakness/resistance family (#469) -----------
+                // Mist Slash (Greninja xy1-41): damage ignores Weakness, Resistance and any defender effect.
+                Map.entry("Mist Slash",   cancelModifiers(false, false, true)),
+                // Rock Tumble (Dugtrio xy1-59) / Puncture (Inkay/Malamar) / Buster Swing (Aegislash xy1-85):
+                // damage ignores Resistance. NOTE: Rhyperior "Rock Wrecker" (W+R) is deferred to #470 — it
+                // also forbids attacking next turn (turn-spanning), so it lands there as a composite.
+                Map.entry("Rock Tumble",  cancelModifiers(false, true, false)),
+                Map.entry("Puncture",     cancelModifiers(false, true, false)),
+                Map.entry("Buster Swing", cancelModifiers(false, true, false))
         ));
     }
 
@@ -344,6 +416,15 @@ public class GameEngineConfig {
         return new DealDamageEffect(target, amount);
     }
 
+    private static CancelDefenderModifiersEffect cancelModifiers(
+            boolean cancelWeakness, boolean cancelResistance, boolean cancelAll) {
+        return new CancelDefenderModifiersEffect(cancelWeakness, cancelResistance, cancelAll);
+    }
+
+    private static DrawCardsEffect drawCards(MatchEventPublisher events, int amount) {
+        return new DrawCardsEffect(events, amount);
+    }
+
     private static DiscardEnergyEffect discardEnergy(
             Target target, DiscardMode mode, int amount, ElementType energyType) {
         return new DiscardEnergyEffect(target, mode, amount, energyType);
@@ -351,6 +432,44 @@ public class GameEngineConfig {
 
     private static ExtraDamageIfEffect extraDamageIf(DamageCondition condition, int extraPerUnit) {
         return new ExtraDamageIfEffect(condition, extraPerUnit);
+    }
+
+    private static AttachEnergyEffect attachFromDeck(
+            ElementType energyType, AttachDestination destination, DeckShuffler shuffler) {
+        return new AttachEnergyEffect(EnergySource.DECK_SEARCH, energyType, destination, shuffler);
+    }
+
+    private static AttachEnergyEffect attachFromDeckTop(
+            ElementType energyType, AttachDestination destination) {
+        return new AttachEnergyEffect(EnergySource.DECK_TOP, energyType, destination, null);
+    }
+
+    private static AttachEnergyEffect attachFromDiscard(
+            ElementType energyType, AttachDestination destination) {
+        return new AttachEnergyEffect(EnergySource.DISCARD, energyType, destination, null);
+    }
+
+    private static RemoveAllConditionsEffect removeConditions(
+            StatusEffectManager statusEffects, Target target) {
+        return new RemoveAllConditionsEffect(statusEffects, target);
+    }
+
+    private static DiscardTopOfDeckEffect discardTopOfDeck(Target side, int amount) {
+        return new DiscardTopOfDeckEffect(side, amount);
+    }
+
+    private static DiscardAttachedToolEffect discardTool(Target target) {
+        return new DiscardAttachedToolEffect(target);
+    }
+
+    private static ShuffleRandomFromHandEffect shuffleRandomFromHand(
+            Target target, DeckShuffler shuffler, RandomPicker picker) {
+        return new ShuffleRandomFromHandEffect(target, shuffler, picker);
+    }
+
+    private static ShuffleHandIntoDeckAndDrawEffect shuffleHandIntoDeckAndDraw(
+            Target target, int drawCount, DeckShuffler shuffler) {
+        return new ShuffleHandIntoDeckAndDrawEffect(target, drawCount, shuffler);
     }
 
     @Bean
