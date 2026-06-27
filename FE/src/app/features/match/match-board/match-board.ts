@@ -301,9 +301,10 @@ export class MatchBoard {
   private readonly _pendingDeckTargetTrainer = signal<CardView | null>(null);
   protected readonly deckEligibleCards = signal<readonly CardView[]>([]);
   protected readonly deckSelectionOpen = computed(() => this._pendingDeckTargetTrainer() !== null);
-  protected readonly deckMaxSelect = computed(() =>
-    this._pendingDeckTargetTrainer()?.id === 'xy1-123' ? 2 : 1,
-  );
+  protected readonly deckMaxSelect = computed(() => {
+    const id = this._pendingDeckTargetTrainer()?.id;
+    return id ? (TRAINER_EFFECT_CATALOG[id]?.maxSelect ?? 1) : 1;
+  });
   protected readonly pendingDeckTrainerId = computed(() =>
     this._pendingDeckTargetTrainer()?.id ?? '',
   );
@@ -912,13 +913,14 @@ export class MatchBoard {
     this._pendingDeckTargetTrainer.set(card);
     const matchId = this.matchState.activeMatchId();
     if (matchId === null) return;
+    const expectedId = card.id;
     this.deckService
       .getEligibleCards(matchId, card.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (cards) => {
-          // Guard: el jugador puede haber cancelado antes de que llegue la respuesta.
-          if (this._pendingDeckTargetTrainer() !== null) {
+          // Guard: descarta respuestas tardías si el jugador ya cambió de entrenador.
+          if (this._pendingDeckTargetTrainer()?.id === expectedId) {
             this.deckEligibleCards.set(cards);
           }
         },
