@@ -395,13 +395,15 @@
     </gba-box>
   </aside>
 
-  <app-action-panel
-    class="match-board__actions"
-    data-testid="match-board-actions"
-    [pending]="actionsPending()"
-    (endTurnRequested)="onEndTurnRequested()"
-    (surrenderConfirmed)="onSurrenderConfirmed()"
-  />
+  <div class="match-board__actions" data-testid="match-board-actions">
+    <gba-toast class="match-board__toasts" />
+    <app-action-panel
+      class="match-board__action-panel"
+      [pending]="actionsPending()"
+      (endTurnRequested)="onEndTurnRequested()"
+      (surrenderConfirmed)="onSurrenderConfirmed()"
+    />
+  </div>
 
   <!-- MB-03: mano real conectada al facade. La pieza encapsula el cdkDropList
        de la fila + el modo tap-to-select. El <app-match-board> cablea los

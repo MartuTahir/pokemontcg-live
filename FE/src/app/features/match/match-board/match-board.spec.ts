@@ -189,6 +189,10 @@ class StubMatchState {
 
 class StubToasts {
   readonly show = jasmine.createSpy('show');
+  // El componente <gba-toast/> ahora vive dentro del template de MatchBoard y
+  // lee la cola del servicio como signal — el stub la expone vacía.
+  readonly toasts = signal<never[]>([]).asReadonly();
+  readonly dismiss = jasmine.createSpy('dismiss');
 }
 
 describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {

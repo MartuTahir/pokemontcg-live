@@ -4,11 +4,10 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 
 import { AppHeader } from './shared/components/app-header/app-header';
-import { GbaToast } from './shared/ui-gba/gba-toast/gba-toast';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, AppHeader, GbaToast],
+  imports: [RouterOutlet, AppHeader],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

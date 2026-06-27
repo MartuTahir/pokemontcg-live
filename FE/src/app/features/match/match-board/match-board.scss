@@ -205,6 +205,23 @@
   grid-column: 1 / -1;
   grid-row: 2;
   margin-top: var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  // Permite que el stack de toasts ocupe el ancho restante a la izquierda
+  // de los botones, sin empujarlos.
+  min-width: 0;
+}
+
+.match-board__toasts {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 360px;
+}
+
+.match-board__action-panel {
+  flex: 0 0 auto;
 }
 
 .match-board__hand {

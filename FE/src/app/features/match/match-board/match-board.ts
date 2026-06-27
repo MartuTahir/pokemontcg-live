@@ -26,6 +26,7 @@ import { RetreatCommand } from '../application/commands/retreat.command';
 import { PlayerActionService } from '../application/player-action.service';
 import { MatchService } from '../../../core/services/match.service';
 import { MatchStateService } from '../../../core/services/match-state.service';
+import { GbaToast } from '../../../shared/ui-gba/gba-toast/gba-toast';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import type { BoardPosition, TargetRef } from '../domain/player-action';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
@@ -91,6 +92,7 @@ import {
     GbaButton,
     GbaCardBack,
     GbaSlotEmpty,
+    GbaToast,
     GbaStatusBadge,
     GbaTabs,
     MatchHpBar,
