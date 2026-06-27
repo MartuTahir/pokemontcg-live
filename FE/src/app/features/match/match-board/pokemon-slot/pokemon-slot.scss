@@ -14,7 +14,9 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-btn);
-  overflow: hidden;
+  // overflow visible para que el efecto de daño pueda salir al costado de la
+  // carta. La imagen y el fallback mantienen sus esquinas por su propio radius.
+  overflow: visible;
 }
 
 // Arte XY1: ocupa todo el slot manteniendo la proporción de la carta.
@@ -50,17 +52,19 @@
   -webkit-box-orient: vertical;
 }
 
-// Sprite de impacto que se reproduce una vez sobre la carta al recibir daño.
-// Anclado arriba a la izquierda, cerca del borde (no centrado sobre la carta).
+// Sprite de impacto que se reproduce una vez al recibir daño. Se ubica al
+// costado derecho de la carta (afuera, no encima de ella).
 // pointer-events: none para no interferir con el tap del slot.
 .pokemon-slot__damage-fx {
   position: absolute;
-  top: var(--space-1);
-  left: var(--space-1);
-  width: 90%;
-  height: 90%;
+  top: 50%;
+  left: 100%;
+  margin-left: var(--space-1);
+  transform: translateY(-50%);
+  width: 85%;
+  height: 85%;
   object-fit: contain;
-  object-position: top left;
+  object-position: center;
   pointer-events: none;
   z-index: 2;
 }
