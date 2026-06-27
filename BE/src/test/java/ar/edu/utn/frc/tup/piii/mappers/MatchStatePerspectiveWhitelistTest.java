@@ -53,10 +53,14 @@ class MatchStatePerspectiveWhitelistTest {
     private static final Set<String> GAME_STATE_PUBLIC = Set.of(
             "matchState", "currentPhase", "currentPlayer", "turnNumber", "players", "sharedField",
             // RF-01a interactive setup fields (#349) — surfaced in MatchStateDto
-            "setupPhase", "coinFlipChooser", "coinFlipWinner",
+            "setupPhase", "coinFlipChooser", "coinFlipWinner", "setupMulligans",
+            "setupMulliganBonusChoices",
             // #407 — set de jugadores que deben promover tras un KO; el mapper lo
             // surface por jugador como needsActiveReplacement en MatchPlayerViewDto.
-            "pendingPromotions");
+            "pendingPromotions",
+            // #409 — contador de premios pendientes de elegir tras un KO; el mapper
+            // lo surface como needsPrizeSelection en MatchPlayerViewDto.
+            "pendingPrizeSelections");
 
     /** Only needed for the turn-1 DRAW exception; never surfaced. */
     private static final Set<String> GAME_STATE_INTERNAL = Set.of("startingPlayer");
@@ -101,7 +105,10 @@ class MatchStatePerspectiveWhitelistTest {
         // El único campo de cartas hacia el rival permitido es discardPile (público).
         assertThat(fields)
                 .as("Campo nuevo en OpponentViewDto: confirmá que no filtra info privada del rival")
-                .containsExactlyInAnyOrder("active", "bench", "handCount", "deckCount", "discardPile", "prizes");
+                .containsExactlyInAnyOrder("active", "bench", "handCount", "deckCount", "discardPile", "prizes",
+                        // #407 — needsActiveReplacement es un boolean derivado de
+                        // pendingPromotions; no expone cartas privadas del rival.
+                        "needsActiveReplacement");
     }
 
     @Test

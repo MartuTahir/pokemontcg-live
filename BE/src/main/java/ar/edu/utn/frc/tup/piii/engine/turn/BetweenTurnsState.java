@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.turn;
 
+import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutEvent;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutOutcome;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
@@ -35,13 +36,29 @@ final class BetweenTurnsState implements TurnState {
         KnockoutOutcome outcome = context.knockoutResolver().resolve(state);
         context.victoryConditionChecker().check(state)
                 .ifPresent(result -> state.setMatchState(MatchState.FINISHED));
-        // #407 — si el daño de status effects dejó a alguien sin Activo y con
-        // banca, pausamos en AWAIT_REPLACEMENT antes de transferir el turno.
-        // DefaultTurnManager.endTurn detecta este cambio de fase y no llama a
-        // passTurnToOpponent hasta que la promoción se complete.
-        if (state.getMatchState() != MatchState.FINISHED
-                && !outcome.awaitingActiveReplacement().isEmpty()) {
+        if (state.getMatchState() == MatchState.FINISHED) {
+            return;
+        }
+        // #407 — registramos los pendientes de reemplazo si quedaron Pokémon sin activo.
+        if (!outcome.awaitingActiveReplacement().isEmpty()) {
             state.setPendingPromotions(EnumSet.copyOf(outcome.awaitingActiveReplacement()));
+        }
+        // #409 — contamos los premios que el rival (currentPlayer) gana por los
+        // KOs producidos por status effects (veneno/quemado matando al activo
+        // o un Pokémon de banca). El premio NO se mueve a la mano todavía;
+        // espera a un TakePrizeAction.
+        int prizesOwed = (int) outcome.knockouts().stream()
+                .filter(KnockoutEvent::prizeTaken)
+                .count();
+        if (prizesOwed > 0) {
+            state.setPendingPrizeSelections(state.getPendingPrizeSelections() + prizesOwed);
+        }
+        // Orden de pausa: AWAIT_PRIZE_SELECTION primero, después AWAIT_REPLACEMENT.
+        // DefaultTurnManager.endTurn detecta cualquiera de las dos y no transfiere
+        // el turno hasta que el flujo de pausa se complete.
+        if (state.getPendingPrizeSelections() > 0) {
+            state.setCurrentPhase(TurnPhase.AWAIT_PRIZE_SELECTION);
+        } else if (!state.getPendingPromotions().isEmpty()) {
             state.setCurrentPhase(TurnPhase.AWAIT_REPLACEMENT);
         }
     }
