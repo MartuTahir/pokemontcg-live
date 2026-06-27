@@ -15,6 +15,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.effect.AbilityEffectException;
 import ar.edu.utn.frc.tup.piii.engine.effect.AbilityEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AbilityEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
@@ -463,7 +464,11 @@ public class DefaultGameEngine implements GameEngine {
         if (strategy == NoAbilityEffect.INSTANCE) {
             return ValidationResult.invalid("Ability " + ability.getName() + " is not supported by the engine.");
         }
-        strategy.apply(state, EffectContext.none());
+        try {
+            strategy.apply(state, EffectContext.none());
+        } catch (AbilityEffectException ex) {
+            return ValidationResult.invalid(ex.getMessage());
+        }
         source.getAbilitiesUsedThisTurn().add(action.abilityId());
         eventPublisher.publish(new AbilityUsedEvent(
                 action.actor(), source.getCard().getName(), ability.getName()));
