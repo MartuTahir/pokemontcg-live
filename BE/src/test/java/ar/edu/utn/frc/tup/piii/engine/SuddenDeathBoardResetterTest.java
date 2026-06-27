@@ -142,11 +142,17 @@ class SuddenDeathBoardResetterTest {
     void reset_ps1DeckContainsAllExpectedCards() {
         resetter.reset(state);
 
-        // 14 total go in, 1 drawn as prize → 13 remain in deck
-        List<String> deckIds = ps1.getDeckPile().stream()
-                .map(Card::getId)
-                .toList();
-        assertThat(deckIds).hasSize(13);
+        // 14 total go in (active + energy + tool + 2 bench + 6 prizes + 3 hand),
+        // 1 drawn as prize → 13 remain in deck
+        // With no-op shuffler, first card added (p1-active) is drawn as prize
+        assertThat(ps1.getDeckPile())
+                .hasSize(13)
+                .extracting(Card::getId)
+                .containsExactlyInAnyOrder(
+                        "p1-energy", "p1-tool",
+                        "p1-bench1", "p1-bench2",
+                        "p1-prize1", "p1-prize2", "p1-prize3", "p1-prize4", "p1-prize5", "p1-prize6",
+                        "p1-hand1", "p1-hand2", "p1-hand3");
     }
 
     @Test
@@ -169,6 +175,18 @@ class SuddenDeathBoardResetterTest {
         assertThat(ps1.isSupporterPlayedThisTurn()).isFalse();
         assertThat(ps1.isStadiumPlayedThisTurn()).isFalse();
         assertThat(ps1.isSetupConfirmed()).isFalse();
+    }
+
+    @Test
+    @DisplayName("reset — per-turn flags are cleared for player TWO")
+    void reset_perTurnFlagsCleared_playerTwo() {
+        resetter.reset(state);
+
+        assertThat(ps2.isEnergyAttachedThisTurn()).isFalse();
+        assertThat(ps2.isRetreatedThisTurn()).isFalse();
+        assertThat(ps2.isSupporterPlayedThisTurn()).isFalse();
+        assertThat(ps2.isStadiumPlayedThisTurn()).isFalse();
+        assertThat(ps2.isSetupConfirmed()).isFalse();
     }
 
     @Test

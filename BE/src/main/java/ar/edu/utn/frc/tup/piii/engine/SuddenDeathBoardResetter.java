@@ -65,7 +65,6 @@ public class SuddenDeathBoardResetter {
     }
 
     private void resetPlayer(PlayerState ps) {
-        // 1. Collect active Pokémon + attachments → deck
         CardInPlay active = ps.getActivePokemon();
         if (active != null) {
             ps.getDeckPile().add(active.getCard());
@@ -77,7 +76,6 @@ public class SuddenDeathBoardResetter {
             ps.setActivePokemon(null);
         }
 
-        // 2. Collect bench + attachments → deck, then clear bench
         for (CardInPlay benched : ps.getBench()) {
             if (benched == null) {
                 continue;
@@ -91,25 +89,18 @@ public class SuddenDeathBoardResetter {
         }
         ps.getBench().clear();
 
-        // 3. Collect prize cards → deck, then clear prizes
         ps.getDeckPile().addAll(ps.getPrizeCards());
         ps.getPrizeCards().clear();
 
-        // 4. Collect hand → deck, then clear hand
         ps.getDeckPile().addAll(ps.getHand());
         ps.getHand().clear();
 
-        // 5. Discard pile stays — do NOT touch it
-
-        // 6. Shuffle
         deckShuffler.shuffle(ps.getDeckPile());
 
-        // 7. Draw exactly 1 card as prize (if deck is non-empty)
         if (!ps.getDeckPile().isEmpty()) {
             ps.getPrizeCards().add(ps.getDeckPile().poll());
         }
 
-        // 8. Reset per-turn flags
         ps.setEnergyAttachedThisTurn(false);
         ps.setRetreatedThisTurn(false);
         ps.setSupporterPlayedThisTurn(false);
