@@ -26,6 +26,8 @@ export const MATCH_EVENT_TYPES = [
   'MULLIGAN_BONUS_DRAWN',
   'MATCH_SETUP_COMPLETED',
   'PLAY_CARD',
+  'ENERGY_ATTACHED',
+  'EFFECT_DAMAGE',
   'SURRENDER',
   'SUDDEN_DEATH_ROUND_START',
 ] as const;
@@ -100,6 +102,19 @@ export interface PlayCardEvent extends BaseMatchEvent<'PLAY_CARD'> {
   readonly targetCardName: string | null;
 }
 
+export interface EnergyAttachedEvent extends BaseMatchEvent<'ENERGY_ATTACHED'> {
+  readonly player: PlayerSlot;
+  readonly cardId: string;
+  readonly cardName: string;
+  readonly targetCardName: string | null;
+}
+
+export interface EffectDamageEvent extends BaseMatchEvent<'EFFECT_DAMAGE'> {
+  readonly player: PlayerSlot;
+  readonly damagedCardName: string | null;
+  readonly damage: number;
+  readonly damageSourceName: string | null;
+}
 /** Unión discriminada de todos los eventos posibles. */
 export type MatchEvent =
   | TurnStartedEvent
@@ -110,6 +125,8 @@ export type MatchEvent =
   | MulliganBonusDrawnEvent
   | MulliganDeclaredEvent
   | PlayCardEvent
+  | EnergyAttachedEvent
+  | EffectDamageEvent
   | MatchFinishedEvent
   | SuddenDeathRoundStartEvent;
 

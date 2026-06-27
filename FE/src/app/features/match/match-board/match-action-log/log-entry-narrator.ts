@@ -42,6 +42,8 @@ const GENERIC_LABELS: Record<MatchEventType, string> = {
   MULLIGAN_BONUS_DRAWN: 'Bonus por mulligan',
   MATCH_SETUP_COMPLETED: 'Preparación lista',
   PLAY_CARD: 'Jugaron una carta de Entrenador',
+  ENERGY_ATTACHED: 'Energía adjuntada',
+  EFFECT_DAMAGE: 'Daño por efecto',
   SURRENDER: 'Un jugador se rindió',
   SUDDEN_DEATH_ROUND_START: 'Ronda de muerte súbita',
 };
@@ -131,6 +133,10 @@ function segmentsFor(
       return [text('Preparación lista')];
     case 'PLAY_CARD':
       return playCardSegments(p, ctx);
+    case 'ENERGY_ATTACHED':
+      return energyAttachedSegments(p, ctx);
+    case 'EFFECT_DAMAGE':
+      return effectDamageSegments(p);
     case 'SURRENDER':
       return surrenderSegments(p, ctx);
     case 'SUDDEN_DEATH_ROUND_START':
@@ -161,6 +167,33 @@ function playCardSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
   return segments;
 }
 
+function energyAttachedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.ENERGY_ATTACHED)];
+  const cardName = stringOf(p, 'cardName') ?? stringOf(p, 'cardId') ?? 'una energía';
+  const targetName = stringOf(p, 'targetCardName') ?? 'un Pokémon';
+  const youAttached = isYou(player, ctx);
+  return [
+    actorSeg(player, ctx),
+    text(youAttached ? ' adjuntaste ' : ' adjuntó '),
+    text(cardName),
+    text(' a '),
+    pokemonSeg(targetName),
+  ];
+}
+
+function effectDamageSegments(p: Payload): LogTextSegment[] {
+  const pokemonName = stringOf(p, 'damagedCardName') ?? 'Un Pokémon';
+  const damage = numberOf(p, 'damage') ?? 0;
+  const source = stringOf(p, 'damageSourceName') ?? 'un efecto';
+  return [
+    pokemonSeg(pokemonName),
+    text(' recibió '),
+    damageSeg(`${damage} PS de daño`),
+    text(' por '),
+    text(source),
+  ];
+}
 function surrenderSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
   // BE manda `surrenderedBy` como número de slot (1|2), no como PlayerSlot enum.
   const slot = numberOf(p, 'surrenderedBy');
