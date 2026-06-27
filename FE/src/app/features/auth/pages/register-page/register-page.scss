@@ -124,11 +124,12 @@
 }
 
 .register__avatar-sprite {
-  width: 48px;
-  height: 48px;   // show first row (down-facing walk cycle: 3 frames × 16px wide, 24px tall)
+  width: 64px;
+  height: 96px;
   background-repeat: no-repeat;
-  background-size: 96px 192px;  // 2× the 48×96 source image
-  background-position: 0 0;     // top row = facing down
+  // 4× the 48×96 source sheet → 192×384; frame 1 (idle-down) is at col=1 → offset -64px
+  background-size: 192px 384px;
+  background-position: -64px 0;
   image-rendering: pixelated;
 }
 
@@ -163,4 +164,20 @@
 .register__switch a {
   font-weight: 600;
   color: var(--accent-blue);
+}
+
+.register__back {
+  display: block;
+  margin: var(--space-2) auto 0;
+  background: transparent;
+  border: none;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--ink-medium);
+  cursor: pointer;
+  text-decoration: underline;
+
+  &:hover {
+    color: var(--accent-blue);
+  }
 }

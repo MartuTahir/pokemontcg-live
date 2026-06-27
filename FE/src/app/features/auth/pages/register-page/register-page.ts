@@ -57,6 +57,7 @@ export class RegisterPage {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly step = signal<1 | 2>(1);
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -84,11 +85,31 @@ export class RegisterPage {
     { validators: passwordsMatch },
   );
 
-  /** ESC clears the error and resets the form to its pristine state (H3). */
+  /** ESC goes back to step 1 if on step 2, otherwise resets the form (H3). */
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
-    this.form.reset();
+    if (this.step() === 2) {
+      this.step.set(1);
+      return;
+    }
+    this.form.reset({ avatar: 'MALE' });
     this.error.set(null);
+  }
+
+  /** Validates step-1 fields and advances to avatar selection. */
+  protected goToStep2(): void {
+    const c = this.form.controls;
+    c.username.markAsTouched();
+    c.password.markAsTouched();
+    c.confirmPassword.markAsTouched();
+    if (c.username.invalid || c.password.invalid || c.confirmPassword.invalid || this.form.hasError('passwordMismatch')) {
+      return;
+    }
+    this.step.set(2);
+  }
+
+  protected goBack(): void {
+    this.step.set(1);
   }
 
   protected onSubmit(): void {

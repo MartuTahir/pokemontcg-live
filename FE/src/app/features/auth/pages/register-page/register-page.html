@@ -1,7 +1,10 @@
 <main class="register">
   <gba-box class="register__box" aria-labelledby="register-title">
     <h1 class="register__title" id="register-title">¡Empezá tu aventura!</h1>
-    <p class="register__subtitle">Creá tu cuenta y sumate al mundo.</p>
+    <p class="register__subtitle">
+      @if (step() === 1) { Creá tu cuenta y sumate al mundo. }
+      @else { Elegí cómo vas a verte en el mundo. }
+    </p>
 
     <form class="register__form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
       @if (error()) {
@@ -10,129 +13,151 @@
         </p>
       }
 
-      <div class="register__field">
-        <label class="register__label" for="register-username">Usuario</label>
-        <input
-          class="register__input"
-          id="register-username"
-          type="text"
-          formControlName="username"
-          autocomplete="username"
-          data-testid="username"
-          [class.register__input--invalid]="
-            form.controls.username.invalid && form.controls.username.touched
-          "
-          aria-describedby="register-username-error"
-        />
-        @if (form.controls.username.invalid && form.controls.username.touched) {
-          <p
-            class="register__hint"
-            id="register-username-error"
-            role="alert"
-            data-testid="username-error"
-          >
-            @if (form.controls.username.errors?.['required']) {
-              Elegí un nombre para tu aventura.
-            } @else {
-              Tu nombre va de 3 a 50 caracteres.
-            }
-          </p>
-        }
-      </div>
-
-      <div class="register__field">
-        <label class="register__label" for="register-password">Contraseña</label>
-        <gba-password-input
-          formControlName="password"
-          inputId="register-password"
-          autocomplete="new-password"
-          testId="password"
-          ariaDescribedBy="register-password-error"
-          [invalid]="form.controls.password.invalid && form.controls.password.touched"
-        />
-        @if (form.controls.password.invalid && form.controls.password.touched) {
-          <p
-            class="register__hint"
-            id="register-password-error"
-            role="alert"
-            data-testid="password-error"
-          >
-            @if (form.controls.password.errors?.['required']) {
-              Necesitás una contraseña.
-            } @else {
-              La contraseña va de 8 a 72 caracteres.
-            }
-          </p>
-        }
-      </div>
-
-      <div class="register__field">
-        <label class="register__label" for="register-confirm">Repetí la contraseña</label>
-        <gba-password-input
-          formControlName="confirmPassword"
-          inputId="register-confirm"
-          autocomplete="new-password"
-          testId="confirm"
-          ariaDescribedBy="register-confirm-error"
-          [invalid]="(form.controls.confirmPassword.touched || form.controls.confirmPassword.dirty) &&
-            (form.controls.confirmPassword.invalid || form.hasError('passwordMismatch'))"
-        />
-        @if (form.hasError('passwordMismatch') && form.controls.confirmPassword.touched) {
-          <p
-            class="register__hint"
-            id="register-confirm-error"
-            role="alert"
-            data-testid="confirm-error"
-          >
-            Las contraseñas no coinciden. Revisá y probá de nuevo.
-          </p>
-        }
-      </div>
-
-      <div class="register__field">
-        <p class="register__label" id="avatar-label">Elegí tu personaje</p>
-        <div class="register__avatars" role="radiogroup" aria-labelledby="avatar-label">
-          <label
-            class="register__avatar"
-            [class.register__avatar--selected]="form.controls.avatar.value === 'MALE'"
-          >
-            <input
-              type="radio"
-              formControlName="avatar"
-              value="MALE"
-              class="register__avatar-radio"
-              aria-label="Avatar masculino"
-            />
-            <div class="register__avatar-sprite register__avatar-sprite--male"></div>
-            <span class="register__avatar-name">Chico</span>
-          </label>
-          <label
-            class="register__avatar"
-            [class.register__avatar--selected]="form.controls.avatar.value === 'FEMALE'"
-          >
-            <input
-              type="radio"
-              formControlName="avatar"
-              value="FEMALE"
-              class="register__avatar-radio"
-              aria-label="Avatar femenino"
-            />
-            <div class="register__avatar-sprite register__avatar-sprite--female"></div>
-            <span class="register__avatar-name">Chica</span>
-          </label>
+      @if (step() === 1) {
+        <div class="register__field">
+          <label class="register__label" for="register-username">Usuario</label>
+          <input
+            class="register__input"
+            id="register-username"
+            type="text"
+            formControlName="username"
+            autocomplete="username"
+            data-testid="username"
+            [class.register__input--invalid]="
+              form.controls.username.invalid && form.controls.username.touched
+            "
+            aria-describedby="register-username-error"
+          />
+          @if (form.controls.username.invalid && form.controls.username.touched) {
+            <p
+              class="register__hint"
+              id="register-username-error"
+              role="alert"
+              data-testid="username-error"
+            >
+              @if (form.controls.username.errors?.['required']) {
+                Elegí un nombre para tu aventura.
+              } @else {
+                Tu nombre va de 3 a 50 caracteres.
+              }
+            </p>
+          }
         </div>
-      </div>
 
-      <gba-button
-        class="register__submit"
-        variant="primary"
-        type="submit"
-        [disabled]="form.invalid || submitting()"
-        [loading]="submitting()"
-        data-testid="submit"
-      >
-        CREAR CUENTA
-      </gba-button>
+        <div class="register__field">
+          <label class="register__label" for="register-password">Contraseña</label>
+          <gba-password-input
+            formControlName="password"
+            inputId="register-password"
+            autocomplete="new-password"
+            testId="password"
+            ariaDescribedBy="register-password-error"
+            [invalid]="form.controls.password.invalid && form.controls.password.touched"
+          />
+          @if (form.controls.password.invalid && form.controls.password.touched) {
+            <p
+              class="register__hint"
+              id="register-password-error"
+              role="alert"
+              data-testid="password-error"
+            >
+              @if (form.controls.password.errors?.['required']) {
+                Necesitás una contraseña.
+              } @else {
+                La contraseña va de 8 a 72 caracteres.
+              }
+            </p>
+          }
+        </div>
+
+        <div class="register__field">
+          <label class="register__label" for="register-confirm">Repetí la contraseña</label>
+          <gba-password-input
+            formControlName="confirmPassword"
+            inputId="register-confirm"
+            autocomplete="new-password"
+            testId="confirm"
+            ariaDescribedBy="register-confirm-error"
+            [invalid]="(form.controls.confirmPassword.touched || form.controls.confirmPassword.dirty) &&
+              (form.controls.confirmPassword.invalid || form.hasError('passwordMismatch'))"
+          />
+          @if (form.hasError('passwordMismatch') && form.controls.confirmPassword.touched) {
+            <p
+              class="register__hint"
+              id="register-confirm-error"
+              role="alert"
+              data-testid="confirm-error"
+            >
+              Las contraseñas no coinciden. Revisá y probá de nuevo.
+            </p>
+          }
+        </div>
+
+        <gba-button
+          class="register__submit"
+          variant="primary"
+          type="button"
+          (pressed)="goToStep2()"
+          data-testid="next"
+        >
+          SIGUIENTE →
+        </gba-button>
+      }
+
+      @if (step() === 2) {
+        <div class="register__field">
+          <div class="register__avatars" role="radiogroup" aria-label="Elegí tu personaje">
+            <label
+              class="register__avatar"
+              [class.register__avatar--selected]="form.controls.avatar.value === 'MALE'"
+            >
+              <input
+                type="radio"
+                formControlName="avatar"
+                value="MALE"
+                class="register__avatar-radio"
+                aria-label="Avatar masculino"
+              />
+              <div class="register__avatar-sprite register__avatar-sprite--male"></div>
+              <span class="register__avatar-name">Chico</span>
+            </label>
+            <label
+              class="register__avatar"
+              [class.register__avatar--selected]="form.controls.avatar.value === 'FEMALE'"
+            >
+              <input
+                type="radio"
+                formControlName="avatar"
+                value="FEMALE"
+                class="register__avatar-radio"
+                aria-label="Avatar femenino"
+              />
+              <div class="register__avatar-sprite register__avatar-sprite--female"></div>
+              <span class="register__avatar-name">Chica</span>
+            </label>
+          </div>
+        </div>
+
+        <gba-button
+          class="register__submit"
+          variant="primary"
+          type="submit"
+          [disabled]="submitting()"
+          [loading]="submitting()"
+          data-testid="submit"
+        >
+          CREAR CUENTA
+        </gba-button>
+
+        <button
+          type="button"
+          class="register__back"
+          (click)="goBack()"
+          data-testid="back"
+        >
+          ← Volver
+        </button>
+      }
     </form>
 
     <p class="register__switch">
