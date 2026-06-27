@@ -51,7 +51,7 @@ class DealDamageEffectTest {
     void ownBench_appliesCountersToAllNonNullSlots() {
         CardInPlay bench1 = pokemon(60);
         CardInPlay bench2 = pokemon(80);
-        AttackContext ctx = context(pokemon(100), pokemon(100), List.of(bench1, null, bench2), List.of());
+        AttackContext ctx = context(pokemon(100), pokemon(100), Arrays.asList(bench1, null, bench2), List.of());
 
         new DealDamageEffect(Target.OWN_BENCH, 10).applyPostDamage(ctx);
 
@@ -96,7 +96,7 @@ class DealDamageEffectTest {
     void oppBench_appliesCountersToAllNonNullSlots() {
         CardInPlay opp1 = pokemon(60);
         CardInPlay opp2 = pokemon(80);
-        AttackContext ctx = context(pokemon(100), pokemon(100), List.of(), List.of(opp1, null, opp2));
+        AttackContext ctx = context(pokemon(100), pokemon(100), List.of(), Arrays.asList(opp1, null, opp2));
 
         new DealDamageEffect(Target.OPP_BENCH, 20).applyPostDamage(ctx);
 
