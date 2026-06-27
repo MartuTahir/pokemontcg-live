@@ -12,7 +12,7 @@
         class="discard-preview__grid"
         role="list"
         data-testid="discard-preview-grid"
-        [style.--discard-preview-cols]="gridColumns()"
+        [style.--discard-preview-cols]="gridColumns"
       >
         @for (card of orderedPile(); track card.id) {
           <app-hand-card
