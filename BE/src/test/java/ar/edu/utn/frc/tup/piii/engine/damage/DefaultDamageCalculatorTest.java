@@ -10,6 +10,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+import java.util.Deque;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -146,7 +147,9 @@ class DefaultDamageCalculatorTest {
         @Override
         public AttackContext resolveContext(
                 CardInPlay attacker, CardInPlay defender, Attack attack,
-                List<TargetRef> selectedTargets, StadiumInPlay activeStadium) {
+                List<TargetRef> selectedTargets, StadiumInPlay activeStadium,
+                Player attackerOwner, List<CardInPlay> attackerBench,
+                List<CardInPlay> oppBench, Deque<Card> attackerDeck, List<Card> attackerHand) {
             this.attacker = attacker;
             this.defender = defender;
             this.attack = attack;
@@ -161,6 +164,9 @@ class DefaultDamageCalculatorTest {
                     .aborted(aborted)
                     .selectedTargets(selectedTargets)
                     .activeStadium(activeStadium)
+                    .attackerOwner(attackerOwner)
+                    .attackerBench(attackerBench == null ? List.of() : attackerBench)
+                    .oppBench(oppBench == null ? List.of() : oppBench)
                     .build();
         }
     }

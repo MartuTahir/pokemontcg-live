@@ -100,6 +100,7 @@ class EngineDomainContractTest {
                         MatchEventType.TURN_STARTED,
                         MatchEventType.ATTACK_RESOLVED, MatchEventType.CONDITION_APPLIED,
                         MatchEventType.CARD_DRAWN,
+                        MatchEventType.HEALED,
                         MatchEventType.KNOCKOUT, MatchEventType.PRIZE_TAKEN,
                         MatchEventType.PLAY_CARD,
                         MatchEventType.MATCH_FINISHED);

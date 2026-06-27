@@ -3,7 +3,10 @@ package ar.edu.utn.frc.tup.piii.engine.damage;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+import java.util.Deque;
 import java.util.List;
 
 /**
@@ -32,17 +35,32 @@ public interface AttackPipeline {
      *                        effect text (empty when the attack asks for none)
      * @param activeStadium   the Stadium currently on the shared field, or
      *                        {@code null} when none is in play (#119)
+     * @param attackerOwner   the player performing the attack, used by leaves
+     *                        that publish per-owner events (#460); may be
+     *                        {@code null} when no leaf needs it
+     * @param attackerBench   live reference to the attacker's bench, used by
+     *                        leaves whose target spans Benched Pokémon (#460,
+     *                        #463); an empty list when no leaf needs it
+     * @param oppBench        live bench slots of the defender (null = empty slot),
+     *                        needed by bench-targeting post-damage effects (#463)
+     * @param attackerDeck    live reference to the attacker's deck (top first),
+     *                        used by draw leaves that move cards to the hand (#461)
+     * @param attackerHand    live reference to the attacker's hand, where draw
+     *                        leaves deposit the drawn cards (#461)
      * @return the resolved context (its {@code aborted} flag reflects a
      *         short-circuited chain)
      */
     AttackContext resolveContext(
             CardInPlay attacker, CardInPlay defender, Attack attack,
-            List<TargetRef> selectedTargets, StadiumInPlay activeStadium);
+            List<TargetRef> selectedTargets, StadiumInPlay activeStadium,
+            Player attackerOwner, List<CardInPlay> attackerBench,
+            List<CardInPlay> oppBench, Deque<Card> attackerDeck, List<Card> attackerHand);
 
     /**
      * Convenience entry point returning only the defender damage in HP (multiple
      * of 10, RF-01c); {@code 0} when the chain aborted. Delegates to
-     * {@link #resolveContext} with no selected targets and no Stadium.
+     * {@link #resolveContext} with no selected targets, no Stadium and the
+     * attacker-side and bench fields unset.
      *
      * @param attacker the active Pokémon performing the attack
      * @param defender the opposing active Pokémon receiving the attack
@@ -50,7 +68,8 @@ public interface AttackPipeline {
      * @return the final defender damage to apply, in HP
      */
     default int resolve(CardInPlay attacker, CardInPlay defender, Attack attack) {
-        AttackContext ctx = resolveContext(attacker, defender, attack, List.of(), null);
+        AttackContext ctx = resolveContext(
+                attacker, defender, attack, List.of(), null, null, List.of(), List.of(), null, null);
         return ctx.isAborted() ? 0 : ctx.getDamage();
     }
 }
