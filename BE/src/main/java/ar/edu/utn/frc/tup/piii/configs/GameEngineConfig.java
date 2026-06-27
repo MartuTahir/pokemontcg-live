@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.configs;
 
 import ar.edu.utn.frc.tup.piii.engine.DefaultGameEngine;
 import ar.edu.utn.frc.tup.piii.engine.GameEngine;
+import ar.edu.utn.frc.tup.piii.engine.SuddenDeathBoardResetter;
 import ar.edu.utn.frc.tup.piii.engine.attack.AttackProcessor;
 import ar.edu.utn.frc.tup.piii.engine.attack.DefaultAttackProcessor;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackPipeline;
@@ -326,18 +327,25 @@ public class GameEngineConfig {
     // -------- Top — the facade --------------------------------------------
 
     @Bean
+    public SuddenDeathBoardResetter suddenDeathBoardResetter(DeckShuffler deckShuffler) {
+        return new SuddenDeathBoardResetter(deckShuffler);
+    }
+
+    @Bean
     public GameEngine gameEngine(RuleValidator ruleValidator,
                                  AttackProcessor attackProcessor,
                                  TrainerEffectExecutor trainerEffectExecutor,
                                  TurnManager turnManager,
                                  VictoryConditionChecker victoryConditionChecker,
-                                 MatchEventPublisher matchEventPublisher) {
+                                 MatchEventPublisher matchEventPublisher,
+                                 SuddenDeathBoardResetter suddenDeathBoardResetter) {
         return new DefaultGameEngine(
                 ruleValidator,
                 attackProcessor,
                 trainerEffectExecutor,
                 turnManager,
                 victoryConditionChecker,
-                matchEventPublisher);
+                matchEventPublisher,
+                suddenDeathBoardResetter);
     }
 }

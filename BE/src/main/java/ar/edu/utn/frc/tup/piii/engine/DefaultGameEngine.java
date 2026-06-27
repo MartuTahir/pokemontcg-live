@@ -20,6 +20,7 @@ import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.SuddenDeathRoundStartEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
@@ -62,6 +63,8 @@ public class DefaultGameEngine implements GameEngine {
     private final TurnManager turnManager;
     private final VictoryConditionChecker victoryConditionChecker;
     private final MatchEventPublisher eventPublisher;
+    private final SuddenDeathBoardResetter boardResetter;
+    private int suddenDeathRound = 0;
 
     public DefaultGameEngine(
             RuleValidator ruleValidator,
@@ -69,13 +72,15 @@ public class DefaultGameEngine implements GameEngine {
             TrainerEffectExecutor trainerEffectExecutor,
             TurnManager turnManager,
             VictoryConditionChecker victoryConditionChecker,
-            MatchEventPublisher eventPublisher) {
+            MatchEventPublisher eventPublisher,
+            SuddenDeathBoardResetter boardResetter) {
         this.ruleValidator = ruleValidator;
         this.attackProcessor = attackProcessor;
         this.trainerEffectExecutor = trainerEffectExecutor;
         this.turnManager = turnManager;
         this.victoryConditionChecker = victoryConditionChecker;
         this.eventPublisher = eventPublisher;
+        this.boardResetter = boardResetter;
     }
 
     @Override
@@ -158,8 +163,15 @@ public class DefaultGameEngine implements GameEngine {
             return;
         }
         VictoryResult result = victoryConditionChecker.check(state).orElse(null);
-        Player winner = result == null ? null : result.winner();
         VictoryReason reason = result == null ? null : result.reason();
+        if (reason == VictoryReason.SUDDEN_DEATH) {
+            state.setMatchState(MatchState.ACTIVE);
+            suddenDeathRound++;
+            eventPublisher.publish(new SuddenDeathRoundStartEvent(suddenDeathRound));
+            boardResetter.reset(state);
+            return;
+        }
+        Player winner = result == null ? null : result.winner();
         eventPublisher.publish(new MatchFinishedEvent(winner, reason));
     }
 

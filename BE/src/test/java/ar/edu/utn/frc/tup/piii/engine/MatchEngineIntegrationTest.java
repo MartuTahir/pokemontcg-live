@@ -156,9 +156,10 @@ class MatchEngineIntegrationTest {
                 new DefaultAttackProcessor(
                         damageCalculator, knockoutResolver, victoryChecker, eventPublisher);
 
+        SuddenDeathBoardResetter boardResetter = mock(SuddenDeathBoardResetter.class);
         engine = new DefaultGameEngine(
                 ruleValidator, attackProcessor, trainerExecutor,
-                turnManager, victoryChecker, eventPublisher);
+                turnManager, victoryChecker, eventPublisher, boardResetter);
     }
 
     // ====================================================================

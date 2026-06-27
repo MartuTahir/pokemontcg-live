@@ -4,6 +4,7 @@ package ar.edu.utn.frc.tup.piii.engine;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -36,6 +37,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventType;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.SuddenDeathRoundStartEvent;
 import ar.edu.utn.frc.tup.piii.engine.knockout.DefaultKnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
@@ -84,6 +86,7 @@ class DefaultGameEngineTest {
     private TrainerEffectExecutor trainerEffectExecutor;
     private TurnManager turnManager;
     private VictoryConditionChecker victoryConditionChecker;
+    private SuddenDeathBoardResetter boardResetter;
 
     private DefaultGameEngine engine;
 
@@ -95,13 +98,14 @@ class DefaultGameEngineTest {
         trainerEffectExecutor = mock(TrainerEffectExecutor.class);
         turnManager = mock(TurnManager.class);
         victoryConditionChecker = mock(VictoryConditionChecker.class);
+        boardResetter = mock(SuddenDeathBoardResetter.class);
         MatchEventPublisher eventPublisher = new DefaultMatchEventPublisher();
         AttackProcessor attackProcessor =
                 new DefaultAttackProcessor(
                         damageCalculator, knockoutResolver, victoryConditionChecker, eventPublisher);
         engine = new DefaultGameEngine(
                 ruleValidator, attackProcessor, trainerEffectExecutor,
-                turnManager, victoryConditionChecker, eventPublisher);
+                turnManager, victoryConditionChecker, eventPublisher, boardResetter);
     }
 
     // --- validation gate -----------------------------------------------------
@@ -484,6 +488,48 @@ class DefaultGameEngineTest {
                 .endsWith(MatchEventType.PRIZE_TAKEN);
         PrizeTakenEvent prizeEvent = (PrizeTakenEvent) received.get(received.size() - 1);
         assertThat(prizeEvent.taker()).isEqualTo(Player.ONE);
+    }
+
+    // --- sudden death --------------------------------------------------------
+
+    @Test
+    void suddenDeath_emitsSuddenDeathEventNotMatchFinishedAndResetsBoard() {
+        GameState state = stateWith(inPlay(pokemon("att", 60)), inPlay(pokemon("def", 60)));
+        when(victoryConditionChecker.check(state))
+                .thenReturn(Optional.of(new VictoryResult(null, VictoryReason.SUDDEN_DEATH)));
+        doAnswer(inv -> { state.setMatchState(MatchState.FINISHED); return null; })
+                .when(turnManager).endTurn(state);
+        List<MatchEvent> received = new ArrayList<>();
+        engine.register(received::add);
+
+        engine.endTurn(state);
+
+        assertThat(state.getMatchState()).isNotEqualTo(MatchState.FINISHED);
+        assertThat(received).extracting(MatchEvent::type)
+                .contains(MatchEventType.SUDDEN_DEATH_ROUND_START)
+                .doesNotContain(MatchEventType.MATCH_FINISHED);
+        verify(boardResetter).reset(state);
+    }
+
+    @Test
+    void suddenDeath_roundNumberIncrementsOnConsecutiveTriggers() {
+        GameState state = stateWith(inPlay(pokemon("att", 60)), inPlay(pokemon("def", 60)));
+        when(victoryConditionChecker.check(state))
+                .thenReturn(Optional.of(new VictoryResult(null, VictoryReason.SUDDEN_DEATH)));
+        doAnswer(inv -> { state.setMatchState(MatchState.FINISHED); return null; })
+                .when(turnManager).endTurn(state);
+        List<MatchEvent> received = new ArrayList<>();
+        engine.register(received::add);
+
+        engine.endTurn(state);
+        engine.endTurn(state);
+
+        List<MatchEvent> sdEvents = received.stream()
+                .filter(e -> e.type() == MatchEventType.SUDDEN_DEATH_ROUND_START)
+                .toList();
+        assertThat(sdEvents).hasSize(2);
+        assertThat(((SuddenDeathRoundStartEvent) sdEvents.get(0)).roundNumber()).isEqualTo(1);
+        assertThat(((SuddenDeathRoundStartEvent) sdEvents.get(1)).roundNumber()).isEqualTo(2);
     }
 
     // --- fixtures ------------------------------------------------------------
