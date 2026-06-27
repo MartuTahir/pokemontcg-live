@@ -33,6 +33,15 @@
   align-items: center;
 }
 
+// #502 — contenedor relativo que hospeda el gba-floating-text (absolute) en la demo.
+.playground__floating-demo {
+  position: relative;
+  width: 96px;
+  height: 132px;
+  border: 1px dashed var(--separator);
+  border-radius: var(--radius-box);
+}
+
 .playground__hint {
   margin-bottom: var(--space-4);
   font-family: var(--font-sans);

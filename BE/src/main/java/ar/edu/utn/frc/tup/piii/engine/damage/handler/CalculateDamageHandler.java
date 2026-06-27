@@ -2,6 +2,8 @@ package ar.edu.utn.frc.tup.piii.engine.damage.handler;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackHandler;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveContext;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
@@ -33,6 +35,12 @@ public class CalculateDamageHandler implements AttackHandler {
     private static final String HARD_CHARM_ID = "xy1-119";
     private static final int HARD_CHARM_REDUCTION = 20;
     private static final String SHADOW_CIRCLE_ID = "xy1-126";
+
+    private final PassiveAbilityRegistry passiveRegistry;
+
+    public CalculateDamageHandler(PassiveAbilityRegistry passiveRegistry) {
+        this.passiveRegistry = passiveRegistry;
+    }
 
     @Override
     public void handle(AttackContext ctx) {
@@ -75,6 +83,16 @@ public class CalculateDamageHandler implements AttackHandler {
         }
         if (defenderResistsAttacker(ctx) && !resistanceCancelled(ctx)) {
             damage = Math.max(0, damage - RESISTANCE_DAMAGE_REDUCTION);
+        }
+        // Passive ability adjustment post W/R — Fur Coat (#506). Fur Coat first, then
+        // DamageReductionModifier (#470), matching the TCG ordering where the printed
+        // ability text reduces before modifier-based reductions are stacked on top.
+        if (damage > 0) {
+            PassiveContext passiveCtx = PassiveContext.builder()
+                    .attacker(ctx.getAttacker())
+                    .defender(ctx.getDefender())
+                    .build();
+            damage = passiveRegistry.adjustIncomingDamage(passiveCtx, ctx.getDefender(), damage);
         }
         if (damage > 0 && !ctx.isAllDefenderEffectsCancelled()) {
             damage = Math.max(0, damage - defenderToolReduction(ctx));

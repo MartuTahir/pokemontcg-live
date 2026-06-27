@@ -53,6 +53,16 @@ export interface StatusEffectCue {
 }
 
 /**
+ * #502 — Feedback de daño puntual: cuántos puntos recibió un activo y de qué
+ * lado. Un `ATTACK_RESOLVED` puede emitir hasta dos cues: el daño al defensor
+ * y el daño de retroceso (recoil) al atacante. `amount` es siempre positivo.
+ */
+export interface DamageFeedbackCue {
+  readonly target: 'player' | 'opponent';
+  readonly amount: number;
+}
+
+/**
  * #435 — Señal puntual de impacto de ataque: el tipo de elemento del atacante y
  * sobre qué activo (propio/rival) se reproduce. El overlay siempre se muestra
  * sobre el **defensor**, así que `target` es el lado opuesto al atacante.
@@ -258,6 +268,49 @@ export class MatchBoardFacadeService {
           condition: event.condition,
           target: playerToSlot(event.player) === youSlot ? 'player' as const : 'opponent' as const,
         })),
+      ),
+    ),
+  );
+
+  /**
+   * #502 — Feedback de daño por cada `ATTACK_RESOLVED` nuevo. Mismo patrón
+   * append-only que `statusEffect$`. Los montos viajan en el propio evento
+   * (no hace falta leer el estado): el daño al defensor va sobre el lado
+   * opuesto al atacante, y el recoil (`attackerSelfDamage`) sobre el atacante.
+   * Sólo emite cues con monto > 0, así que un ataque sin daño no anima nada.
+   */
+  readonly damageFeedback$: Observable<DamageFeedbackCue> = combineLatest([
+    this.events$,
+    this.youSlot$,
+  ]).pipe(
+    scan(
+      (acc, [events, youSlot]) => {
+        const attackEvents = events.filter(
+          (event): event is AttackResolvedEvent => event.type === 'ATTACK_RESOLVED',
+        );
+        const newEvents = attackEvents.slice(acc.seenCount);
+        return { seenCount: attackEvents.length, newEvents, youSlot };
+      },
+      {
+        seenCount: 0,
+        newEvents: [] as AttackResolvedEvent[],
+        youSlot: 1 as 1 | 2,
+      },
+    ),
+    filter(({ newEvents }) => newEvents.length > 0),
+    switchMap(({ newEvents, youSlot }) =>
+      from(newEvents).pipe(
+        mergeMap((event) => {
+          const attackerIsMe = playerToSlot(event.player) === youSlot;
+          const cues: DamageFeedbackCue[] = [];
+          if (event.defenderDamage > 0) {
+            cues.push({ target: attackerIsMe ? 'opponent' : 'player', amount: event.defenderDamage });
+          }
+          if (event.attackerSelfDamage > 0) {
+            cues.push({ target: attackerIsMe ? 'player' : 'opponent', amount: event.attackerSelfDamage });
+          }
+          return from(cues);
+        }),
       ),
     ),
   );

@@ -21,6 +21,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
 import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
@@ -44,6 +45,9 @@ class DealDamageEffectIntegrationTest {
     private static final StatusEffectManager STATUS_EFFECTS =
             new DefaultStatusEffectManager(ALWAYS_HEADS);
 
+    private static final PassiveAbilityRegistry NO_PASSIVES = new PassiveAbilityRegistry(Map.of());
+
+
     private static final AttackEffectRegistry REGISTRY = new AttackEffectRegistry(Map.of(
             "Wood Hammer", new DealDamageEffect(Target.ATTACKER, 10),
             "Earthquake",  new DealDamageEffect(Target.OWN_BENCH, 10)));
@@ -54,7 +58,7 @@ class DealDamageEffectIntegrationTest {
             new AttackerSelectionsHandler(REGISTRY),
             new AttackPrerequisitesHandler(STATUS_EFFECTS),
             new CancelModifiersHandler(REGISTRY),
-            new CalculateDamageHandler(),
+            new CalculateDamageHandler(NO_PASSIVES),
             new PostDamageEffectsHandler(REGISTRY));
 
     private final DamageCalculator calculator =

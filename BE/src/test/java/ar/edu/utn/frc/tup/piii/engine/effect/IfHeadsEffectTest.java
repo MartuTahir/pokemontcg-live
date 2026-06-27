@@ -3,13 +3,17 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class IfHeadsEffectTest {
+
+    private static final PassiveAbilityRegistry NO_PASSIVES = new PassiveAbilityRegistry(Map.of());
 
     @Test
     @DisplayName("Cara: delega el efecto interno")
@@ -17,7 +21,7 @@ class IfHeadsEffectTest {
         CardInPlay defender = CardInPlay.builder().build();
         AttackEffectStrategy decorated = new IfHeadsEffect(
                 () -> true,
-                new ApplyConditionEffect(statusEffects(), Target.DEFENDER, StatusCondition.PARALIZADO));
+                new ApplyConditionEffect(statusEffects(), Target.DEFENDER, StatusCondition.PARALIZADO, NO_PASSIVES));
 
         decorated.applyPostDamage(context(defender));
 
@@ -30,7 +34,7 @@ class IfHeadsEffectTest {
         CardInPlay defender = CardInPlay.builder().build();
         AttackEffectStrategy decorated = new IfHeadsEffect(
                 () -> false,
-                new ApplyConditionEffect(statusEffects(), Target.DEFENDER, StatusCondition.PARALIZADO));
+                new ApplyConditionEffect(statusEffects(), Target.DEFENDER, StatusCondition.PARALIZADO, NO_PASSIVES));
 
         decorated.applyPostDamage(context(defender));
 

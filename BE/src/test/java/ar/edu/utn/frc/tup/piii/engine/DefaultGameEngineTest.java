@@ -56,9 +56,11 @@ import ar.edu.utn.frc.tup.piii.engine.validation.RuleValidator;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryReason;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryResult;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
+import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -102,14 +104,17 @@ class DefaultGameEngineTest {
         victoryConditionChecker = mock(VictoryConditionChecker.class);
         boardResetter = mock(SuddenDeathBoardResetter.class);
         MatchEventPublisher eventPublisher = new DefaultMatchEventPublisher();
+        PassiveAbilityRegistry passiveRegistry = new PassiveAbilityRegistry(Map.of());
         AttackProcessor attackProcessor =
                 new DefaultAttackProcessor(
-                        damageCalculator, knockoutResolver, victoryConditionChecker, eventPublisher);
+                        damageCalculator, knockoutResolver, victoryConditionChecker, eventPublisher,
+                        passiveRegistry, mock(CoinFlipper.class));
         engine = new DefaultGameEngine(
                 ruleValidator, attackProcessor, trainerEffectExecutor,
                 new AbilityEffectRegistry(Map.of()),
                 turnManager, victoryConditionChecker, eventPublisher, boardResetter,
-                mock(ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler.class));
+                mock(ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler.class),
+                passiveRegistry);
     }
 
     // --- validation gate -----------------------------------------------------
@@ -584,7 +589,8 @@ class DefaultGameEngineTest {
                 victoryConditionChecker,
                 events,
                 boardResetter,
-                mock(ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler.class));
+                mock(ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler.class),
+                new PassiveAbilityRegistry(Map.of()));
     }
 
     private static GameState stateWith(CardInPlay oneActive, CardInPlay twoActive) {

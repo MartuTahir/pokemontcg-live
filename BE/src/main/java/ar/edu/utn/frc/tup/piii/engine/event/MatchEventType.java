@@ -37,5 +37,7 @@ public enum MatchEventType {
     SUDDEN_DEATH_ROUND_START,
     /** An energy card was moved from a Pokémon's attached energies to the owner's discard pile
      *  by an attack effect (#462). Degrades to type-only in the FE message mapper intentionally. */
-    ENERGY_DISCARDED
+    ENERGY_DISCARDED,
+    /** A passive ability fired automatically (#506). Carries ownerCardName, abilityName, effectDescription. */
+    ABILITY_TRIGGERED
 }

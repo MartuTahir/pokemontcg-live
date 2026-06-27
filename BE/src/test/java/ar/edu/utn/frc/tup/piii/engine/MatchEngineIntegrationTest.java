@@ -26,6 +26,7 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
 import ar.edu.utn.frc.tup.piii.engine.effect.AbilityEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.event.DefaultMatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
@@ -104,6 +105,8 @@ class MatchEngineIntegrationTest {
     // Constantes del escenario
     // ====================================================================
 
+    private static final PassiveAbilityRegistry NO_PASSIVES = new PassiveAbilityRegistry(Map.of());
+
     /** HP del Pokémon Fuego (atacante en turno 2+). Suficiente para sobrevivir el test. */
     private static final int FIRE_HP = 120;
 
@@ -142,7 +145,7 @@ class MatchEngineIntegrationTest {
                 new AttackerSelectionsHandler(noEffects),
                 new AttackPrerequisitesHandler(statusEffectManager),
                 new CancelModifiersHandler(noEffects),
-                new CalculateDamageHandler(),
+                new CalculateDamageHandler(NO_PASSIVES),
                 new PostDamageEffectsHandler(noEffects));
 
         DamageCalculator damageCalculator =
@@ -152,18 +155,19 @@ class MatchEngineIntegrationTest {
         turnManager =
                 new DefaultTurnManager(statusEffectManager, knockoutResolver, victoryChecker);
         TrainerEffectExecutor trainerExecutor = mock(TrainerEffectExecutor.class);
-        RuleValidator ruleValidator = new DefaultRuleValidator();
+        RuleValidator ruleValidator = new DefaultRuleValidator(NO_PASSIVES);
         MatchEventPublisher eventPublisher = new DefaultMatchEventPublisher();
         AttackProcessor attackProcessor =
                 new DefaultAttackProcessor(
-                        damageCalculator, knockoutResolver, victoryChecker, eventPublisher);
+                        damageCalculator, knockoutResolver, victoryChecker, eventPublisher,
+                        NO_PASSIVES, alwaysHeads);
 
         SuddenDeathBoardResetter boardResetter = mock(SuddenDeathBoardResetter.class);
         engine = new DefaultGameEngine(
                 ruleValidator, attackProcessor, trainerExecutor,
                 new AbilityEffectRegistry(Map.of()),
                 turnManager, victoryChecker, eventPublisher, boardResetter,
-                mock(DeckShuffler.class));
+                mock(DeckShuffler.class), NO_PASSIVES);
     }
 
     // ====================================================================

@@ -10,18 +10,18 @@
         role="list"
         data-testid="deck-selection-grid"
       >
-        @for (card of cards(); track $index) {
+        @for (card of cards(); track card.id) {
           <app-hand-card
             class="deck-selection__cell"
-            [class.deck-selection__cell--disabled]="isDisabled($index)"
+            [class.deck-selection__cell--disabled]="isDisabled(card.id)"
             role="listitem"
             tabindex="0"
             [attr.data-testid]="'deck-selection-cell'"
             [card]="card"
-            [selected]="isSelected($index)"
-            (click)="onCardClick(card, $index)"
-            (keydown.enter)="onCardClick(card, $index)"
-            (keydown.space)="onCardClick(card, $index)"
+            [selected]="isSelected(card.id)"
+            (click)="onCardClick(card)"
+            (keydown.enter)="onCardClick(card)"
+            (keydown.space)="onCardClick(card)"
           />
         }
       </div>
@@ -32,7 +32,6 @@
             [disabled]="!confirmEnabled()"
             [hint]="confirmEnabled() ? '' : 'Seleccioná ' + maxSelect() + ' cartas para confirmar'"
             (pressed)="onConfirm()"
-            (click)="onConfirm()"
           >
             Confirmar
           </gba-button>

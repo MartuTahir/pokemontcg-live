@@ -108,7 +108,9 @@ class EngineDomainContractTest {
                         MatchEventType.MATCH_FINISHED,
                         MatchEventType.SUDDEN_DEATH_ROUND_START,
                         // #462 — energy discard event from attack effects.
-                        MatchEventType.ENERGY_DISCARDED);
+                        MatchEventType.ENERGY_DISCARDED,
+                        // #506 — passive ability triggered event.
+                        MatchEventType.ABILITY_TRIGGERED);
     }
 
     @Test

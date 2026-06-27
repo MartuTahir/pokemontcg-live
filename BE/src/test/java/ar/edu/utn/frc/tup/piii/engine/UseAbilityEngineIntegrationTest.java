@@ -63,7 +63,7 @@ class UseAbilityEngineIntegrationTest {
                         "Mystical Fire", new DrawUntilHandSizeEffect(events, 6),
                         "Stance Change", new SwapActiveWithNamedCardInHandEffect("Aegislash")));
         engine = new DefaultGameEngine(
-                new DefaultRuleValidator(),
+                new DefaultRuleValidator(new ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry(java.util.Map.of())),
                 mock(AttackProcessor.class),
                 mock(TrainerEffectExecutor.class),
                 abilityRegistry,
@@ -71,7 +71,8 @@ class UseAbilityEngineIntegrationTest {
                 victoryChecker,
                 events,
                 mock(SuddenDeathBoardResetter.class),
-                mock(DeckShuffler.class));
+                mock(DeckShuffler.class),
+                new ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry(java.util.Map.of()));
     }
 
     @Test

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   input,
   output,
   signal,
@@ -28,7 +29,14 @@ export class DeckSelection {
   readonly closed    = output<void>();
   readonly confirmed = output<readonly string[]>();
 
-  protected readonly selectedIndices = signal<number[]>([]);
+  protected readonly selectedIds = signal<string[]>([]);
+
+  constructor() {
+    // Bug 4: limpiar selección cuando el modal se cierra desde afuera (p.ej. Escape en MatchBoard).
+    effect(() => {
+      if (!this.open()) this.selectedIds.set([]);
+    });
+  }
 
   protected readonly title = computed(() => {
     const id = this.trainerCardId();
@@ -39,47 +47,46 @@ export class DeckSelection {
 
   protected readonly showConfirmButton = computed(() => this.maxSelect() > 1);
 
+  // Bug 1: permitir confirmar aunque el pool tenga menos cartas que maxSelect.
   protected readonly confirmEnabled = computed(
-    () => this.selectedIndices().length >= this.maxSelect(),
+    () => this.selectedIds().length >= Math.min(this.maxSelect(), this.cards().length),
   );
 
-  protected isSelected(index: number): boolean {
-    return this.selectedIndices().includes(index);
+  protected isSelected(id: string): boolean {
+    return this.selectedIds().includes(id);
   }
 
-  protected isDisabled(index: number): boolean {
-    return this.selectedIndices().length >= this.maxSelect() && !this.isSelected(index);
+  protected isDisabled(id: string): boolean {
+    return this.selectedIds().length >= this.maxSelect() && !this.isSelected(id);
   }
 
-  protected onCardClick(card: CardView, index: number): void {
-    const indices = this.selectedIndices();
-    if (indices.includes(index)) {
-      this.selectedIndices.set(indices.filter((i) => i !== index));
+  protected onCardClick(card: CardView): void {
+    const ids = this.selectedIds();
+    if (ids.includes(card.id)) {
+      this.selectedIds.set(ids.filter((i) => i !== card.id));
       return;
     }
-    if (indices.length >= this.maxSelect()) return;
-    const next = [...indices, index];
-    this.selectedIndices.set(next);
+    if (ids.length >= this.maxSelect()) return;
+    const next = [...ids, card.id];
+    this.selectedIds.set(next);
     if (this.maxSelect() === 1) {
-      this.emitByIndices(next);
+      this.emitIds(next);
     }
   }
 
   protected onConfirm(): void {
-    const indices = this.selectedIndices();
-    if (indices.length < this.maxSelect()) return;
-    this.emitByIndices(indices);
+    const ids = this.selectedIds();
+    if (ids.length < Math.min(this.maxSelect(), this.cards().length)) return;
+    this.emitIds(ids);
   }
 
   protected onClose(): void {
-    this.selectedIndices.set([]);
+    this.selectedIds.set([]);
     this.closed.emit();
   }
 
-  private emitByIndices(indices: number[]): void {
-    const cards = this.cards();
-    const ids = indices.map((i) => cards[i].id);
-    this.selectedIndices.set([]);
+  private emitIds(ids: string[]): void {
+    this.selectedIds.set([]);
     this.confirmed.emit(ids);
   }
 }
