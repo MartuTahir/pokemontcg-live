@@ -1,0 +1,59 @@
+// Badge de modifier turn-spanning (#500). Hermano de gba-status-badge pero con
+// su propia paleta: defensivo (positivo) vs. bloqueo (advertencia).
+// Cero HEX literales — todo color vía var(--token).
+
+:host {
+  --gba-modifier-badge-color: var(--ink-medium);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  width: max-content;
+  max-width: 100%;
+  min-height: 18px;
+  padding: 1px var(--space-1);
+  box-sizing: border-box;
+  background: var(--box-bg-top);
+  color: var(--box-ink);
+  border: 2px solid var(--gba-modifier-badge-color);
+  border-radius: var(--radius-chip);
+  box-shadow:
+    0 2px 0 var(--box-border),
+    inset 0 0 0 1px var(--box-inner-border);
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: help;
+}
+
+:host(.gba-modifier-badge--defensive) {
+  --gba-modifier-badge-color: var(--color-success);
+}
+
+:host(.gba-modifier-badge--block) {
+  --gba-modifier-badge-color: var(--color-warning);
+}
+
+:host(.gba-modifier-badge--unknown) {
+  --gba-modifier-badge-color: var(--ink-medium);
+}
+
+.gba-modifier-badge__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+  background: var(--gba-modifier-badge-color);
+  color: var(--box-bg-top);
+  border-radius: 50%;
+  font-size: 8px;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.gba-modifier-badge__turns {
+  font-variant-numeric: tabular-nums;
+  font-weight: bold;
+}

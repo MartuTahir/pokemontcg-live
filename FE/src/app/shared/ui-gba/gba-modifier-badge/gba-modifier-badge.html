@@ -1,0 +1,8 @@
+<span class="gba-modifier-badge__icon" aria-hidden="true">
+  {{ config().icon }}
+</span>
+@if (showTurns()) {
+  <span class="gba-modifier-badge__turns" aria-hidden="true">
+    {{ modifier().turnsRemaining }}
+  </span>
+}
