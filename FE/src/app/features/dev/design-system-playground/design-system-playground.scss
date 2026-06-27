@@ -114,16 +114,15 @@
   &__card {
     position: relative;
     background: none;
-    border: 2px solid transparent;
+    border: 3px solid transparent;
     border-radius: 6px;
     cursor: pointer;
     padding: 0;
-    transition: border-color 0.15s ease;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
 
     &--selected {
-      border-color: var(--color-primary, #f5c518);
-
-      .deck-search-preview__img { opacity: 0.7; }
+      border-color: var(--accent-red, #e3350d);
+      box-shadow: 0 0 6px var(--accent-red, #e3350d);
     }
   }
 

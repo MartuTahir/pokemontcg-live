@@ -46,13 +46,11 @@ export class DesignSystemPlayground {
   ]);
 
   toggleDeckSearchCard(id: string): void {
-    const current = new Set(this.deckSearchSelected());
-    if (current.has(id)) {
-      current.delete(id);
-    } else if (current.size < 1) {
-      current.add(id);
+    if (this.deckSearchSelected().has(id)) {
+      this.deckSearchSelected.set(new Set());
+    } else {
+      this.deckSearchSelected.set(new Set([id]));
     }
-    this.deckSearchSelected.set(current);
   }
 
   // #464 preview — forced switch bench highlight

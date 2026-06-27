@@ -258,9 +258,6 @@
                   [attr.aria-selected]="deckSearchSelected().has(card.id)"
                 >
                   <img class="deck-search-preview__img" [src]="card.imageUrl" [alt]="card.name" loading="lazy" />
-                  @if (deckSearchSelected().has(card.id)) {
-                    <span class="deck-search-preview__check" aria-hidden="true">✓</span>
-                  }
                 </button>
               }
             </div>

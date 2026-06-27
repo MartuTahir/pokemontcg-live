@@ -36,11 +36,11 @@
   &__card {
     position: relative;
     background: none;
-    border: 2px solid transparent;
+    border: 3px solid transparent;
     border-radius: 6px;
     cursor: pointer;
     padding: 0;
-    transition: border-color 0.15s ease;
+    transition: border-color 0.12s ease;
 
     &:focus-visible {
       outline: 2px solid var(--color-primary);
@@ -48,30 +48,15 @@
     }
 
     &--selected {
-      border-color: var(--color-primary);
-
-      .deck-search-overlay__card-img {
-        opacity: 0.75;
-      }
+      border-color: var(--accent-red, #e3350d);
+      box-shadow: 0 0 6px var(--accent-red, #e3350d);
     }
   }
 
   &__card-img {
     display: block;
     width: 100%;
-    border-radius: 4px;
-    pointer-events: none;
-  }
-
-  &__card-check {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 2rem;
-    color: var(--color-primary);
-    text-shadow: 0 0 4px #000;
+    border-radius: 3px;
     pointer-events: none;
   }
 
@@ -80,3 +65,4 @@
     justify-content: center;
   }
 }
+

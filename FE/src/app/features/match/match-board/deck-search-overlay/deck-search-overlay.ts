@@ -74,13 +74,11 @@ export class DeckSearchOverlay {
   });
 
   protected toggleCard(id: string): void {
-    const current = new Set(this.selectedIds());
-    if (current.has(id)) {
-      current.delete(id);
-    } else if (current.size < this.maxCount()) {
-      current.add(id);
+    if (this.selectedIds().has(id)) {
+      this.selectedIds.set(new Set());
+    } else {
+      this.selectedIds.set(new Set([id]));
     }
-    this.selectedIds.set(current);
   }
 
   protected isSelected(id: string): boolean {
