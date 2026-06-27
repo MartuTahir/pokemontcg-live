@@ -11,12 +11,6 @@
   >
     <!-- Board grid 3×3 mirror espejo 180°. -->
 
-    @if (opponentNeedsReplacement()) {
-      <p class="match-board__notice" data-testid="match-board-opponent-replacing">
-        El rival fue derrotado y está eligiendo su nuevo Pokémon activo…
-      </p>
-    }
-
     <div
       class="match-board__pokeball"
       data-testid="match-board-pokeball"
@@ -294,6 +288,7 @@
           data-testid="match-board-player-discard"
           [topCard]="visiblePlayerDiscardTop()"
           [count]="visiblePlayerDiscardCount()"
+          [targetState]="playerDiscardPileTargetState()"
           ariaLabel="Tu descarte"
           (pressed)="onPlayerDiscardPressed()"
         />
@@ -404,13 +399,15 @@
     </gba-box>
   </aside>
 
-  <app-action-panel
-    class="match-board__actions"
-    data-testid="match-board-actions"
-    [pending]="actionsPending()"
-    (endTurnRequested)="onEndTurnRequested()"
-    (surrenderConfirmed)="onSurrenderConfirmed()"
-  />
+  <div class="match-board__actions" data-testid="match-board-actions">
+    <gba-toast class="match-board__toasts" />
+    <app-action-panel
+      class="match-board__action-panel"
+      [pending]="actionsPending()"
+      (endTurnRequested)="onEndTurnRequested()"
+      (surrenderConfirmed)="onSurrenderConfirmed()"
+    />
+  </div>
 
   <!-- MB-03: mano real conectada al facade. La pieza encapsula el cdkDropList
        de la fila + el modo tap-to-select. El <app-match-board> cablea los
@@ -440,8 +437,8 @@
     (closed)="closePreview()"
   />
 
-  <!-- Modal de la carta activa (arte + ataques). Se monta aquí, fuera del
-       overflow:hidden del board, para que el overlay position:fixed de
+  <!-- #441 — Modal de la carta activa (arte + ataques). Se monta aquí, fuera
+       del overflow:hidden del board, para que el overlay position:fixed de
        gba-modal cubra todo el viewport sin quedar recortado. -->
   <app-active-card-modal
     [open]="activeCardModalOpen()"
@@ -455,19 +452,13 @@
     (retreatBenchSelectRequested)="onRetreatBenchSelectRequested($event)"
   />
 
-  <app-target-selection-modal
-    [open]="targetModalOpen()"
-    [cardName]="targetModalCardName()"
-    [targets]="targetModalTargets()"
-    (targetSelected)="onTargetSelected($event)"
-    (cancelled)="onTargetModalCancelled()"
-  />
-
   <app-discard-preview
     [open]="discardPreviewOpen()"
     [pile]="activeDiscardPile()"
     [ownerLabel]="activeDiscardOwnerLabel()"
+    [eligibleIds]="discardEligibleIds()"
     (closed)="onDiscardPreviewClosed()"
+    (cardSelected)="onDiscardCardSelected($event)"
     (previewRequested)="onPreviewRequested($event)"
   />
 

@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import java.util.List;
@@ -22,11 +23,16 @@ import java.util.Optional;
  * {@code RuleValidator}'s job (#59) — strategies may assume a validated
  * action and still degrade safely without one.</p>
  *
- * @param targets the chosen targets in declaration order; never {@code null}
+ * <p>{@code discardTargetCardId} carries the id of a card the player chose from
+ * their own discard pile (#402: Max Revive). {@code null} for effects that do
+ * not target the discard.</p>
+ *
+ * @param targets             the chosen board targets in declaration order; never {@code null}
+ * @param discardTargetCardId id of the chosen discard card, or {@code null}
  */
-public record EffectContext(List<TargetRef> targets) {
+public record EffectContext(List<TargetRef> targets, String discardTargetCardId) {
 
-    private static final EffectContext NONE = new EffectContext(List.of());
+    private static final EffectContext NONE = new EffectContext(List.of(), null);
 
     public EffectContext {
         targets = targets == null ? List.of() : List.copyOf(targets);
@@ -37,14 +43,24 @@ public record EffectContext(List<TargetRef> targets) {
         return NONE;
     }
 
-    /** Context with the given targets in declaration order. */
+    /** Context with the given board targets in declaration order. */
     public static EffectContext of(TargetRef... targets) {
-        return new EffectContext(List.of(targets));
+        return new EffectContext(List.of(targets), null);
+    }
+
+    /** Context that targets a card in the current player's discard pile (#402). */
+    public static EffectContext withDiscardTarget(String discardTargetCardId, TargetRef... targets) {
+        return new EffectContext(List.of(targets), discardTargetCardId);
     }
 
     /** @return the first declared target, the common single-target case */
     public Optional<TargetRef> primaryTarget() {
         return targets.isEmpty() ? Optional.empty() : Optional.of(targets.get(0));
+    }
+
+    /** @return the chosen discard card id (#402), if any */
+    public Optional<String> discardTarget() {
+        return Optional.ofNullable(discardTargetCardId);
     }
 
     /**
@@ -55,6 +71,25 @@ public record EffectContext(List<TargetRef> targets) {
      */
     public Optional<CardInPlay> resolvePrimary(GameState state) {
         return primaryTarget().flatMap(target -> resolve(state, target));
+    }
+
+    /**
+     * Resolves the discard-target card against the current player's discard pile.
+     *
+     * @param state current match state (read-only here)
+     * @return the discarded {@link Card} matching {@code discardTargetCardId}, if any
+     */
+    public Optional<Card> resolveDiscardTarget(GameState state) {
+        if (discardTargetCardId == null || state == null) {
+            return Optional.empty();
+        }
+        PlayerState player = state.getPlayers().get(state.getCurrentPlayer());
+        if (player == null) {
+            return Optional.empty();
+        }
+        return player.getDiscardPile().stream()
+                .filter(card -> discardTargetCardId.equals(card.getId()))
+                .findFirst();
     }
 
     /**

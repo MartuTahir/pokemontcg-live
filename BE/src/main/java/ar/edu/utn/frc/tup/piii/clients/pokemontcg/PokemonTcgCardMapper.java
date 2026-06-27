@@ -103,7 +103,12 @@ public class PokemonTcgCardMapper {
     }
 
     private CardType resolvePokemon(List<String> subtypes, String cardId) {
-        // EX precedence: xy1 EX cards also carry "Basic"; the EX category wins.
+        // Mega EX must be checked before plain EX: both carry "EX" in subtypes,
+        // but only Mega Evolution cards also carry "MEGA" (API value, all-caps).
+        if (subtypes.contains("MEGA") && subtypes.contains("EX")) {
+            return CardType.MEGA_EX;
+        }
+        // Plain EX Pokémon carry ["Basic","EX"]; EX wins over Basic.
         if (subtypes.contains("EX")) {
             return CardType.POKEMON_EX;
         }
@@ -193,7 +198,8 @@ public class PokemonTcgCardMapper {
         return cardType == CardType.POKEMON_BASICO
                 || cardType == CardType.POKEMON_FASE_1
                 || cardType == CardType.POKEMON_FASE_2
-                || cardType == CardType.POKEMON_EX;
+                || cardType == CardType.POKEMON_EX
+                || cardType == CardType.MEGA_EX;
     }
 
     private ElementType firstElementOrWarn(List<PokemonTcgTypeValueDto> values,

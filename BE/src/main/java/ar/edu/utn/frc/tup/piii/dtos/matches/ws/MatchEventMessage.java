@@ -32,5 +32,11 @@ public record MatchEventMessage(
         String knockedOutCardName,
         Boolean fromActive,
         Boolean awaitingReplacement,
-        List<String> revealedHand) {
+        List<String> revealedHand,
+        /** Played Trainer/Item/Stadium/Tool card id (#402: PLAY_CARD event). */
+        String cardId,
+        /** Played card name (#402), for the FE to render in the log/registro. */
+        String cardName,
+        /** Name of the chosen target Pokémon/discard card (#402), or null when the card had no target. */
+        String targetCardName) {
 }

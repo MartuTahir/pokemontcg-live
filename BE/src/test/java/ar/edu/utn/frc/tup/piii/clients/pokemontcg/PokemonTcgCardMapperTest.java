@@ -55,10 +55,35 @@ class PokemonTcgCardMapperTest {
         }
 
         @Test
-        void exTakesPrecedenceOverBasic() {
-            // Xerneas-EX in xy1 has subtypes ["Basic","EX"]; EX must win.
+        void basicAndExMapsToPokemonEx() {
+            // Plain EX Pokémon (e.g. Xerneas-EX xy1-91) have subtypes ["Basic","EX"].
             PokemonTcgCardDto dto = pokemonBuilder("xy1-91", List.of("Basic", "EX")).build();
             assertThat(mapper.toEntity(dto).getType()).isEqualTo(CardType.POKEMON_EX);
+        }
+
+        @Test
+        void megaAndExMapToMegaEx() {
+            // Mega Evolution cards (e.g. M Venusaur-EX xy1-2) have subtypes ["MEGA","EX"] — API sends MEGA in all-caps.
+            // They must resolve to MEGA_EX, not POKEMON_EX.
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-2", List.of("MEGA", "EX"))
+                    .evolvesFrom("Venusaur-EX").build();
+            assertThat(mapper.toEntity(dto).getType()).isEqualTo(CardType.MEGA_EX);
+        }
+
+        @Test
+        void megaExPreservesEvolvesFrom() {
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-2", List.of("MEGA", "EX"))
+                    .evolvesFrom("Venusaur-EX").build();
+            assertThat(mapper.toEntity(dto).getEvolvesFrom()).isEqualTo("Venusaur-EX");
+        }
+
+        @Test
+        void megaAloneWithoutExThrows() {
+            // "MEGA" without "EX" is not a valid combination in xy1.
+            PokemonTcgCardDto dto = pokemonBuilder("x-1", List.of("MEGA")).build();
+            assertThatThrownBy(() -> mapper.toEntity(dto))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Pok");
         }
 
         @Test
@@ -113,7 +138,7 @@ class PokemonTcgCardMapperTest {
 
         @Test
         void unknownPokemonSubtypeThrows() {
-            PokemonTcgCardDto dto = pokemonBuilder("x-1", List.of("Mega")).build();
+            PokemonTcgCardDto dto = pokemonBuilder("x-1", List.of("Unknown")).build();
             assertThatThrownBy(() -> mapper.toEntity(dto))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("Pok");

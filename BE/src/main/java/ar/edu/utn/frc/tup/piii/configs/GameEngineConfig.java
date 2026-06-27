@@ -292,8 +292,9 @@ public class GameEngineConfig {
     }
 
     @Bean
-    public TrainerEffectExecutor trainerEffectExecutor(TrainerEffectRegistry trainerEffectRegistry) {
-        return new TrainerEffectExecutor(trainerEffectRegistry);
+    public TrainerEffectExecutor trainerEffectExecutor(TrainerEffectRegistry trainerEffectRegistry,
+                                                       MatchEventPublisher matchEventPublisher) {
+        return new TrainerEffectExecutor(trainerEffectRegistry, matchEventPublisher);
     }
 
     @Bean
