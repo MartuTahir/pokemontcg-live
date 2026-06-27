@@ -35,8 +35,13 @@ import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderHasType;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderIsEX;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfHasAnyEnergyType;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerDamageCounter;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerBenchedPokemon;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerDistinctBasicEnergyType;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerEnergyAttached;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerTotalEnergyAttached;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageTimesHeadsEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.FlipNPerEffectEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.FlipSource;
 import ar.edu.utn.frc.tup.piii.engine.effect.DealDamageEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DrawCardsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
@@ -434,10 +439,14 @@ public class GameEngineConfig {
                 Map.entry("Scrunch", new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER))),
                 Map.entry("Dig", new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER))),
                 Map.entry("Leaf Guard", new DamageReductionEffect(Target.ATTACKER, 20)),
-                Map.entry("Flash Needle", new IfHeadsEffect(coinFlipper, new IfHeadsEffect(coinFlipper, new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER))))),
-                // NOTE (#467): two XY1 attach attacks wait on combo families not yet merged:
-                //   - "Seafaring" (xy1-35) needs FLIP_PER_X (#468) to gate the per-heads count;
-                //     attachFromDiscard(WATER, SELECTED) is ready as its inner effect.
+                // Flash Needle (Beedrill xy1-5) — DMG_TIMES_X (40× heads, flip 3) composed with
+                // the "if all 3 heads, prevent next-turn attacks" tertiary from #470. Note: the
+                // damage hook and the prevent chain flip the coin independently for now; a
+                // shared 3-flip sample requires a dedicated leaf (follow-up).
+                Map.entry("Flash Needle", new CompositeEffect(List.of(
+                        damageTimesHeads(coinFlipper, new FlipSource.FixedFlips(3), 40),
+                        new IfHeadsEffect(coinFlipper, new IfHeadsEffect(coinFlipper, new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER))))))),
+                // NOTE (#467): one XY1 attach attack still waits on a combo family:
                 //   - "Energy Glide" (xy1-46/143) attaches Lightning from deck to self and then
                 //     switches the active — the switch effect family is not implemented yet.
                 // NOTE: "Flamethrower" is intentionally omitted from this registry.
@@ -467,7 +476,49 @@ public class GameEngineConfig {
                 // also forbids attacking next turn (turn-spanning), so it lands there as a composite.
                 Map.entry("Rock Tumble",  cancelModifiers(false, true, false)),
                 Map.entry("Puncture",     cancelModifiers(false, true, false)),
-                Map.entry("Buster Swing", cancelModifiers(false, true, false))
+                Map.entry("Buster Swing", cancelModifiers(false, true, false)),
+                // -------- DMG_TIMES_X family (#468), flip-based -----------
+                // Catalog base for these attacks is empty ("X×" suffix); the multiplied total
+                // arrives via extraBaseDamage and CalculateDamageHandler folds it into the base
+                // before x2 Weakness.
+                // Chespin "Pin Missile" (xy1-12): flip 4 → 10× heads.
+                Map.entry("Pin Missile",        damageTimesHeads(coinFlipper, new FlipSource.FixedFlips(4), 10)),
+                // Cloyster "Spike Cannon" (xy1-32): flip 5 → 30× heads.
+                Map.entry("Spike Cannon",       damageTimesHeads(coinFlipper, new FlipSource.FixedFlips(5), 30)),
+                // Doublade "Dual Blades" (xy1-84): flip 2 → 30× heads.
+                Map.entry("Dual Blades",        damageTimesHeads(coinFlipper, new FlipSource.FixedFlips(2), 30)),
+                // Doduo "Double Hit" (xy1-98): flip 2 → 30× heads.
+                Map.entry("Double Hit",         damageTimesHeads(coinFlipper, new FlipSource.FixedFlips(2), 30)),
+                // Bibarel "Double Headbutt" (xy1-107): flip 2 → 30× heads (variant wording).
+                Map.entry("Double Headbutt",    damageTimesHeads(coinFlipper, new FlipSource.FixedFlips(2), 30)),
+                // Whirlipede "Continuous Tumble" (xy1-52): flip-until-tails → 30× heads.
+                Map.entry("Continuous Tumble",  damageTimesHeads(coinFlipper, new FlipSource.FlipUntilTails(), 30)),
+                // Rhyperior "Rock Black" (xy1-62): flip 1 per Fighting Energy attached → 50× heads.
+                Map.entry("Rock Black",         damageTimesHeads(coinFlipper,
+                        new FlipSource.FlipPerCondition(new PerEnergyAttached(Target.ATTACKER, ElementType.FIGHTING)), 50)),
+                // Tauros "Seething Anger" (xy1-100): flip 1 per damage counter on self → 30× heads.
+                Map.entry("Seething Anger",     damageTimesHeads(coinFlipper,
+                        new FlipSource.FlipPerCondition(new PerDamageCounter(Target.ATTACKER)), 30)),
+                // -------- DMG_TIMES_X family (#468), state-only ----------
+                // Modeled by reusing #466's ExtraDamageIfEffect: catalog base = 0, extraBaseDamage
+                // = damagePerUnit × count(state). Same hook, same wiring as the +X conditional bonus.
+                // Raichu "Circle Circuit" (xy1-43): 20× number of own Benched Pokémon.
+                Map.entry("Circle Circuit",     extraDamageIf(new PerBenchedPokemon(), 20)),
+                // Wigglytuff "Balloon Barrage" (xy1-90): 20× total Energy attached to self.
+                Map.entry("Balloon Barrage",    extraDamageIf(new PerTotalEnergyAttached(Target.ATTACKER), 20)),
+                // -------- FLIP_PER_X family (#468) -----------------------
+                // Lapras "Seafaring" (xy1-35): flip 3 coins; for each heads, attach 1 Water Energy
+                // from discard to a Benched Pokémon the player picks. The inner attach reads
+                // selectedTargets (#464 picker), so the "in any way you like" choice happens once
+                // and every heads attaches to that same set; full per-heads independent picking is
+                // a follow-up gated by #464's bench picker integration.
+                Map.entry("Seafaring",          new FlipNPerEffectEffect(coinFlipper, 3,
+                        attachFromDiscard(ElementType.WATER, AttachDestination.SELECTED),
+                        FlipNPerEffectEffect.Side.HEADS))
+                // NOTE: Malamar "Mental Trash" (xy1-76) — "Opponent flips 4 coins; for each tails,
+                // opponent discards a random card from their hand" — needs a RandomHandDiscardEffect
+                // targeting the opponent and TAILS side. The leaf class lives in #464 (Juan's WIP);
+                // register once #464 merges.
         ));
     }
 
@@ -506,6 +557,11 @@ public class GameEngineConfig {
         return new BenchTargetDamageEffect(amount);
     private static ExtraDamageIfEffect extraDamageIf(DamageCondition condition, int extraPerUnit) {
         return new ExtraDamageIfEffect(condition, extraPerUnit);
+    }
+
+    private static DamageTimesHeadsEffect damageTimesHeads(
+            CoinFlipper coin, FlipSource source, int damagePerHead) {
+        return new DamageTimesHeadsEffect(coin, source, damagePerHead);
     }
 
     private static AttachEnergyEffect attachFromDeck(
