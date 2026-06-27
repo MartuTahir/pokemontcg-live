@@ -8,6 +8,8 @@ import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgAttackDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgCardDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgSetRefDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgTypeValueDto;
+import ar.edu.utn.frc.tup.piii.engine.model.card.AbilityType;
+import com.fasterxml.jackson.core.type.TypeReference;
 import ar.edu.utn.frc.tup.piii.clients.tcgdex.TcgDexClient;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
@@ -369,7 +371,7 @@ class PokemonTcgCardMapperTest {
     }
 
     @Nested
-    @DisplayName("Abilities → JSON (T4 / S2)")
+    @DisplayName("Abilities → JSON (T4/T5 / S1/S2)")
     class AbilitiesSerialization {
 
         @Test
@@ -404,6 +406,71 @@ class PokemonTcgCardMapperTest {
             // abilities field is present; deeper classification is T5's concern.
             assertThat(dto.abilities()).hasSize(1);
             assertThat(dto.abilities().get(0).name()).isEqualTo("Mystical Fire");
+        }
+
+        @Test
+        void serializesKnownAbilityWithClassifiedAbilityType() throws Exception {
+            // S5 (partial): toEntity() on xy1-26 with Mystical Fire stores a JSON blob
+            // whose abilityType field is "ACTIVATED" (from the classification table).
+            PokemonTcgAbilityDto ability = new PokemonTcgAbilityDto("Mystical Fire",
+                    "Discard a [R] Energy.", "Ability");
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-26", List.of("Stage 2"))
+                    .abilities(List.of(ability))
+                    .build();
+
+            String json = mapper.toEntity(dto).getAbilitiesJson();
+            assertThat(json).isNotNull();
+            List<?> parsed = objectMapper.readValue(json, new TypeReference<List<java.util.Map<String, Object>>>() {});
+            assertThat(parsed).hasSize(1);
+            @SuppressWarnings("unchecked")
+            java.util.Map<String, Object> entry = (java.util.Map<String, Object>) parsed.get(0);
+            assertThat(entry.get("name")).isEqualTo("Mystical Fire");
+            assertThat(entry.get("abilityType")).isEqualTo("ACTIVATED");
+        }
+
+        @Test
+        void unknownAbilityKeyThrowsIllegalState() {
+            // D7: fail-fast for any ability not in the classification table.
+            PokemonTcgAbilityDto unknownAbility = new PokemonTcgAbilityDto("Mystery Move",
+                    "Unknown effect.", "Ability");
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-26", List.of("Stage 2"))
+                    .abilities(List.of(unknownAbility))
+                    .build();
+
+            assertThatThrownBy(() -> mapper.toEntity(dto))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Unclassified ability");
+        }
+    }
+
+    @Nested
+    @DisplayName("Classification table SSOT (T5/T10 / S1)")
+    class ClassificationTableSsot {
+
+        @Test
+        void tableHasExactlyTenEntries() {
+            // R3: exactly 10 locked XY1 abilities.
+            assertThat(PokemonTcgCardMapper.ABILITY_TYPE_CLASSIFICATION_TABLE).hasSize(10);
+        }
+
+        @Test
+        void allActivatedAbilitiesClassifiedCorrectly() {
+            var table = PokemonTcgCardMapper.ABILITY_TYPE_CLASSIFICATION_TABLE;
+            assertThat(table.get("xy1-26|Mystical Fire")).isEqualTo(AbilityType.ACTIVATED);
+            assertThat(table.get("xy1-41|Water Shuriken")).isEqualTo(AbilityType.ACTIVATED);
+            assertThat(table.get("xy1-74|Upside-Down Evolution")).isEqualTo(AbilityType.ACTIVATED);
+            assertThat(table.get("xy1-85|Stance Change")).isEqualTo(AbilityType.ACTIVATED);
+            assertThat(table.get("xy1-86|Stance Change")).isEqualTo(AbilityType.ACTIVATED);
+        }
+
+        @Test
+        void allPassiveAbilitiesClassifiedCorrectly() {
+            var table = PokemonTcgCardMapper.ABILITY_TYPE_CLASSIFICATION_TABLE;
+            assertThat(table.get("xy1-14|Spiky Shield")).isEqualTo(AbilityType.PASSIVE);
+            assertThat(table.get("xy1-44|Destiny Burst")).isEqualTo(AbilityType.PASSIVE);
+            assertThat(table.get("xy1-55|Forest's Curse")).isEqualTo(AbilityType.PASSIVE);
+            assertThat(table.get("xy1-95|Sweet Veil")).isEqualTo(AbilityType.PASSIVE);
+            assertThat(table.get("xy1-114|Fur Coat")).isEqualTo(AbilityType.PASSIVE);
         }
     }
 
