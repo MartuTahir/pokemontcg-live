@@ -14,6 +14,7 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.AttackerSelectionsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.CalculateDamageHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.CancelModifiersHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ConfusionCheckHandler;
+import ar.edu.utn.frc.tup.piii.engine.damage.handler.DamageModifiersHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.PostDamageEffectsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
 import ar.edu.utn.frc.tup.piii.engine.effect.ApplyConditionEffect;
@@ -343,6 +344,7 @@ public class GameEngineConfig {
                 new AttackerSelectionsHandler(attackEffectRegistry),
                 new AttackPrerequisitesHandler(statusEffectManager),
                 new CancelModifiersHandler(attackEffectRegistry),
+                new DamageModifiersHandler(attackEffectRegistry),
                 new CalculateDamageHandler(),
                 new PostDamageEffectsHandler(attackEffectRegistry)
         );
