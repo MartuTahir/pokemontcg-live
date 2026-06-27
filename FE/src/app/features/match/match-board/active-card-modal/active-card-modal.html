@@ -74,6 +74,22 @@
 
           @if (isPlayerOwned()) {
             <div class="active-card-modal__retreat-zone" data-testid="active-card-retreat-zone">
+              @if (retreatCostIcons().length > 0) {
+                <span
+                  class="active-card-modal__retreat-cost"
+                  data-testid="active-card-retreat-cost"
+                  aria-hidden="true"
+                >
+                  @for (icon of retreatCostIcons(); track $index) {
+                    <gba-energy-icon
+                      class="active-card-modal__cost-icon"
+                      [class.active-card-modal__cost-icon--missing]="icon.missing"
+                      [type]="icon.type"
+                      size="sm"
+                    />
+                  }
+                </span>
+              }
               <gba-button
                 class="active-card-modal__retreat-btn"
                 [class.active-card-modal__retreat-btn--disabled]="!canRetreat()"
@@ -82,7 +98,7 @@
                 variant="standard"
                 (pressed)="onRetreat()"
               >
-                Retreat
+                Retirada
               </gba-button>
             </div>
           }
