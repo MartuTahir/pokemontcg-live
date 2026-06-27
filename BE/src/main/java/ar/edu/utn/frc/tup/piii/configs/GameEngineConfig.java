@@ -17,6 +17,8 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.ConfusionCheckHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.PostDamageEffectsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
 import ar.edu.utn.frc.tup.piii.engine.effect.ApplyConditionEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.AttachDestination;
+import ar.edu.utn.frc.tup.piii.engine.effect.AttachEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
@@ -26,9 +28,11 @@ import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.DefaultTrainerEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.DiscardEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DiscardMode;
+import ar.edu.utn.frc.tup.piii.engine.effect.EnergySource;
 import ar.edu.utn.frc.tup.piii.engine.effect.HealEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsElseTailsEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.MoveEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.NoEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.RandomDeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.Target;
@@ -166,7 +170,8 @@ public class GameEngineConfig {
     @Bean
     public AttackEffectRegistry attackEffectRegistry(StatusEffectManager statusEffectManager,
                                                      CoinFlipper coinFlipper,
-                                                     MatchEventPublisher matchEventPublisher) {
+                                                     MatchEventPublisher matchEventPublisher,
+                                                     DeckShuffler deckShuffler) {
         return new AttackEffectRegistry(Map.<String, AttackEffectStrategy>ofEntries(
                 Map.entry(
                         "Poison Powder",
@@ -281,7 +286,32 @@ public class GameEngineConfig {
                 // Heartfelt Song (Jigglypuff): defender discards 1 Darkness energy.
                 Map.entry(
                         "Heartfelt Song",
-                        discardEnergy(Target.DEFENDER, DiscardMode.AMOUNT, 1, ElementType.DARKNESS))
+                        discardEnergy(Target.DEFENDER, DiscardMode.AMOUNT, 1, ElementType.DARKNESS)),
+                // -------- Attach-energy family (#467) ------------------------
+                // Flame Charge (xy1-27): search deck for a Fire Energy -> self.
+                Map.entry("Flame Charge",
+                        attachFromDeck(ElementType.FIRE, AttachDestination.SELF, deckShuffler)),
+                // Gather Energy (xy1-89): search deck for any basic Energy -> chosen Pokemon.
+                Map.entry("Gather Energy",
+                        attachFromDeck(null, AttachDestination.SELECTED, deckShuffler)),
+                // Geomancy (xy1-96): search deck for a Fairy Energy -> each chosen Bench.
+                Map.entry("Geomancy",
+                        attachFromDeck(ElementType.FAIRY, AttachDestination.SELECTED, deckShuffler)),
+                // Dig Out (xy1-60): discard top; if Fighting Energy, attach to self.
+                Map.entry("Dig Out",
+                        attachFromDeckTop(ElementType.FIGHTING, AttachDestination.SELF)),
+                // Oblivion Wing (xy1-78): attach Darkness Energy from discard -> chosen Bench.
+                Map.entry("Oblivion Wing",
+                        attachFromDiscard(ElementType.DARKNESS, AttachDestination.SELECTED)),
+                // Y Cyclone (xy1-79/144): move an Energy from self -> chosen own Bench.
+                Map.entry("Y Cyclone", new MoveEnergyEffect(MoveEnergyEffect.Side.OWN)),
+                // Tricky Steps (xy1-50): may move opp Active's Energy -> opp Bench.
+                Map.entry("Tricky Steps", new MoveEnergyEffect(MoveEnergyEffect.Side.OPPONENT))
+                // NOTE (#467): two XY1 attach attacks wait on combo families not yet merged:
+                //   - "Seafaring" (xy1-35) needs FLIP_PER_X (#468) to gate the per-heads count;
+                //     attachFromDiscard(WATER, SELECTED) is ready as its inner effect.
+                //   - "Energy Glide" (xy1-46/143) attaches Lightning from deck to self and then
+                //     switches the active — the switch effect family is not implemented yet.
                 // NOTE: "Flamethrower" is intentionally omitted from this registry.
                 // Both Simisear (discard 1 Fire) and Slugma (discard any 1, interactive #464)
                 // share the same attack name, which is a known registry limitation.
@@ -314,6 +344,21 @@ public class GameEngineConfig {
     private static DiscardEnergyEffect discardEnergy(
             Target target, DiscardMode mode, int amount, ElementType energyType) {
         return new DiscardEnergyEffect(target, mode, amount, energyType);
+    }
+
+    private static AttachEnergyEffect attachFromDeck(
+            ElementType energyType, AttachDestination destination, DeckShuffler shuffler) {
+        return new AttachEnergyEffect(EnergySource.DECK_SEARCH, energyType, destination, shuffler);
+    }
+
+    private static AttachEnergyEffect attachFromDeckTop(
+            ElementType energyType, AttachDestination destination) {
+        return new AttachEnergyEffect(EnergySource.DECK_TOP, energyType, destination, null);
+    }
+
+    private static AttachEnergyEffect attachFromDiscard(
+            ElementType energyType, AttachDestination destination) {
+        return new AttachEnergyEffect(EnergySource.DISCARD, energyType, destination, null);
     }
 
     @Bean
