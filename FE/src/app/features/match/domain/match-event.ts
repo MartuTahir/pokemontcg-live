@@ -29,6 +29,12 @@ export const MATCH_EVENT_TYPES = [
   'CARD_DRAWN',
   'HEALED',
   'ENERGY_DISCARDED',
+  'ENERGY_ATTACHED_BY_EFFECT',
+  'ENERGY_MOVED',
+  'TOOL_DISCARDED',
+  'CARDS_DISCARDED_FROM_DECK',
+  'CONDITIONS_REMOVED',
+  'HAND_SHUFFLED_INTO_DECK',
   'BENCH_DAMAGED',
   'RECOIL_APPLIED',
   'DAMAGE_COUNTERS_MOVED',
@@ -108,6 +114,43 @@ export interface EnergyDiscardedEvent extends BaseMatchEvent<'ENERGY_DISCARDED'>
   readonly energyType: string | null;
 }
 
+export interface EnergyAttachedByEffectEvent extends BaseMatchEvent<'ENERGY_ATTACHED_BY_EFFECT'> {
+  readonly player: PlayerSlot;
+  readonly targetCardName: string | null;
+  readonly energyType: string | null;
+  readonly source: string | null;
+  readonly destination: string | null;
+}
+
+export interface EnergyMovedEvent extends BaseMatchEvent<'ENERGY_MOVED'> {
+  readonly player: PlayerSlot;
+  readonly fromCardName: string | null;
+  readonly toCardName: string | null;
+  readonly energyType: string | null;
+}
+
+export interface ToolDiscardedEvent extends BaseMatchEvent<'TOOL_DISCARDED'> {
+  readonly player: PlayerSlot;
+  readonly targetCardName: string | null;
+  readonly cardName: string;
+}
+
+export interface CardsDiscardedFromDeckEvent extends BaseMatchEvent<'CARDS_DISCARDED_FROM_DECK'> {
+  readonly player: PlayerSlot;
+  readonly count: number;
+}
+
+export interface ConditionsRemovedEvent extends BaseMatchEvent<'CONDITIONS_REMOVED'> {
+  readonly player: PlayerSlot;
+  readonly targetCardName: string | null;
+  readonly removedConditions: string[];
+}
+
+export interface HandShuffledIntoDeckEvent extends BaseMatchEvent<'HAND_SHUFFLED_INTO_DECK'> {
+  readonly player: PlayerSlot;
+  readonly cardsAffected: number;
+}
+
 /** Un efecto de ataque dañó a un Pokémon de la banca (#463 splash, #464 picker). */
 export interface BenchDamagedEvent extends BaseMatchEvent<'BENCH_DAMAGED'> {
   readonly player: PlayerSlot;
@@ -154,6 +197,12 @@ export type MatchEvent =
   | CardDrawnEvent
   | HealedEvent
   | EnergyDiscardedEvent
+  | EnergyAttachedByEffectEvent
+  | EnergyMovedEvent
+  | ToolDiscardedEvent
+  | CardsDiscardedFromDeckEvent
+  | ConditionsRemovedEvent
+  | HandShuffledIntoDeckEvent
   | BenchDamagedEvent
   | RecoilAppliedEvent
   | DamageCountersMovedEvent

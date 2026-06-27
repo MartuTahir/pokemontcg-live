@@ -1,6 +1,8 @@
 package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.event.ToolDiscardedEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
@@ -22,9 +24,15 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
  */
 public final class DiscardAttachedToolEffect implements AttackEffectStrategy {
 
+    private final MatchEventPublisher events;
     private final Target target;
 
     public DiscardAttachedToolEffect(Target target) {
+        this(null, target);
+    }
+
+    public DiscardAttachedToolEffect(MatchEventPublisher events, Target target) {
+        this.events = events;
         this.target = target;
     }
 
@@ -42,6 +50,9 @@ public final class DiscardAttachedToolEffect implements AttackEffectStrategy {
         }
         pokemon.setAttachedTool(null);
         ownerSide.getDiscardPile().add(tool);
+        if (events != null) {
+            events.publish(new ToolDiscardedEvent(ctx.getAttackerOwner(), pokemon.getCard(), tool.getName()));
+        }
     }
 
     /**

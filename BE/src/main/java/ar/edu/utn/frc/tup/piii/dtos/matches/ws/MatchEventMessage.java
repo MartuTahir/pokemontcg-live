@@ -49,6 +49,11 @@ public record MatchEventMessage(
         Integer healed,
         /** {@code ElementType} name of the energy that was discarded (#462: ENERGY_DISCARDED event). */
         String energyType,
+        /** Public narration fields for PR2 attach/move/discard/shuffle events. */
+        String action,
+        String source,
+        String destination,
+        java.util.List<String> removedConditions,
         /** HP amount applied by a direct-damage effect — BENCH_DAMAGED, RECOIL_APPLIED (#463/#464). */
         Integer amount,
         /** Source Pokémon name in damage-counter moves (#464: DAMAGE_COUNTERS_MOVED). */
@@ -56,5 +61,7 @@ public record MatchEventMessage(
         /** Destination Pokémon name in damage-counter moves (#464: DAMAGE_COUNTERS_MOVED). */
         String toCardName,
         /** Generic "how many" field for events that report a count of units moved (#464). */
-        Integer count) {
+        Integer count,
+        /** Number of cards affected by deck/hand shuffles or discards. */
+        Integer cardsAffected) {
 }

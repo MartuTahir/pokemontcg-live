@@ -110,7 +110,14 @@ class EngineDomainContractTest {
                         // #501 PR1 — damage/recoil family broadcast.
                         MatchEventType.BENCH_DAMAGED,
                         MatchEventType.RECOIL_APPLIED,
-                        MatchEventType.DAMAGE_COUNTERS_MOVED);
+                        MatchEventType.DAMAGE_COUNTERS_MOVED,
+                        // #467-#471 — effect broadcasts added by PR2.
+                        MatchEventType.ENERGY_ATTACHED_BY_EFFECT,
+                        MatchEventType.ENERGY_MOVED,
+                        MatchEventType.TOOL_DISCARDED,
+                        MatchEventType.CARDS_DISCARDED_FROM_DECK,
+                        MatchEventType.CONDITIONS_REMOVED,
+                        MatchEventType.HAND_SHUFFLED_INTO_DECK);
     }
 
     @Test

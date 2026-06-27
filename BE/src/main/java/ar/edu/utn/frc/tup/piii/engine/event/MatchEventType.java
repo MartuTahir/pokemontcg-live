@@ -41,5 +41,17 @@ public enum MatchEventType {
     /** An attack effect made the attacker hurt itself (recoil, #463). Carries attacker name and HP. */
     RECOIL_APPLIED,
     /** An attack effect moved one or more damage counters between Pokémon (#464, Dark Corridor). */
-    DAMAGE_COUNTERS_MOVED
+    DAMAGE_COUNTERS_MOVED,
+    /** An attack effect attached an Energy card from a deck or discard pile (#467). */
+    ENERGY_ATTACHED_BY_EFFECT,
+    /** An attack effect moved an already-attached Energy between Pokémon (#467). */
+    ENERGY_MOVED,
+    /** An attack effect discarded a Tool attached to a Pokémon (#468). */
+    TOOL_DISCARDED,
+    /** An attack effect discarded cards from the top of a deck (#468). */
+    CARDS_DISCARDED_FROM_DECK,
+    /** An attack effect removed all special conditions from one or more Pokémon (#471). */
+    CONDITIONS_REMOVED,
+    /** An attack effect shuffled a hand into the deck and drew cards (#468). */
+    HAND_SHUFFLED_INTO_DECK
 }
