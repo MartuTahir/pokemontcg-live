@@ -89,6 +89,40 @@
         }
       </div>
 
+      <div class="register__field">
+        <p class="register__label" id="avatar-label">Elegí tu personaje</p>
+        <div class="register__avatars" role="radiogroup" aria-labelledby="avatar-label">
+          <label
+            class="register__avatar"
+            [class.register__avatar--selected]="form.controls.avatar.value === 'MALE'"
+          >
+            <input
+              type="radio"
+              formControlName="avatar"
+              value="MALE"
+              class="register__avatar-radio"
+              aria-label="Avatar masculino"
+            />
+            <div class="register__avatar-sprite register__avatar-sprite--male"></div>
+            <span class="register__avatar-name">Chico</span>
+          </label>
+          <label
+            class="register__avatar"
+            [class.register__avatar--selected]="form.controls.avatar.value === 'FEMALE'"
+          >
+            <input
+              type="radio"
+              formControlName="avatar"
+              value="FEMALE"
+              class="register__avatar-radio"
+              aria-label="Avatar femenino"
+            />
+            <div class="register__avatar-sprite register__avatar-sprite--female"></div>
+            <span class="register__avatar-name">Chica</span>
+          </label>
+        </div>
+      </div>
+
       <gba-button
         class="register__submit"
         variant="primary"

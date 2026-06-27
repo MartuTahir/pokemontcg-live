@@ -60,7 +60,7 @@ describe('RegisterPage (#142 · restyle GBA #237)', () => {
     fill('ash', 'pikapika');
     submit();
 
-    expect(auth.register).toHaveBeenCalledWith({ username: 'ash', password: 'pikapika' });
+    expect(auth.register).toHaveBeenCalledWith({ username: 'ash', password: 'pikapika', avatar: 'MALE' });
     expect(router.navigateByUrl).toHaveBeenCalledWith('/overworld');
   });
 

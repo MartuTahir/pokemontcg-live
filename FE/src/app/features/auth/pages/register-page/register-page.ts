@@ -79,6 +79,7 @@ export class RegisterPage {
         ],
       ],
       confirmPassword: ['', [Validators.required]],
+      avatar: ['MALE' as 'MALE' | 'FEMALE'],
     },
     { validators: passwordsMatch },
   );
@@ -99,8 +100,8 @@ export class RegisterPage {
     this.submitting.set(true);
     this.error.set(null);
 
-    const { username, password } = this.form.getRawValue();
-    const credentials: RegisterRequest = { username, password };
+    const { username, password, avatar } = this.form.getRawValue();
+    const credentials: RegisterRequest = { username, password, avatar };
 
     this.auth
       .register(credentials)
