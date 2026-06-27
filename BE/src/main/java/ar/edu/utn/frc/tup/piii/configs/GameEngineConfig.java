@@ -287,8 +287,10 @@ public class GameEngineConfig {
     @Bean
     public AttackProcessor attackProcessor(DamageCalculator damageCalculator,
                                            KnockoutResolver knockoutResolver,
+                                           VictoryConditionChecker victoryConditionChecker,
                                            MatchEventPublisher matchEventPublisher) {
-        return new DefaultAttackProcessor(damageCalculator, knockoutResolver, matchEventPublisher);
+        return new DefaultAttackProcessor(
+                damageCalculator, knockoutResolver, victoryConditionChecker, matchEventPublisher);
     }
 
     @Bean

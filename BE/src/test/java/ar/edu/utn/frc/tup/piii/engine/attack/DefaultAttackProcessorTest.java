@@ -21,6 +21,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
+import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -33,9 +34,11 @@ class DefaultAttackProcessorTest {
 
     private final DamageCalculator damageCalculator = mock(DamageCalculator.class);
     private final KnockoutResolver knockoutResolver = mock(KnockoutResolver.class);
+    private final VictoryConditionChecker victoryConditionChecker = mock(VictoryConditionChecker.class);
     private final MatchEventPublisher eventPublisher = mock(MatchEventPublisher.class);
     private final DefaultAttackProcessor processor =
-            new DefaultAttackProcessor(damageCalculator, knockoutResolver, eventPublisher);
+            new DefaultAttackProcessor(
+                    damageCalculator, knockoutResolver, victoryConditionChecker, eventPublisher);
 
     @Test
     @DisplayName("Ataque que agrega condiciÃ³n nueva publica CONDITION_APPLIED al defensor")

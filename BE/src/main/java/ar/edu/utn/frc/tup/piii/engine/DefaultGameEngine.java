@@ -215,6 +215,14 @@ public class DefaultGameEngine implements GameEngine {
         state.setPendingPrizeSelections(state.getPendingPrizeSelections() - 1);
         eventPublisher.publish(new PrizeTakenEvent(action.actor(), board.getPrizeCards().size()));
 
+        // #449 — si el atacante tomó su último premio gana por PRIZES (RF-01f). Sale
+        // antes de seguir drenando la cola: no tiene sentido encadenar AWAIT_REPLACEMENT
+        // sobre una partida ya terminada.
+        if (victoryConditionChecker.check(state).isPresent()) {
+            state.setMatchState(MatchState.FINISHED);
+            return ValidationResult.ok();
+        }
+
         if (state.getPendingPrizeSelections() > 0) {
             // Quedan premios por elegir (KOs simultáneos). Mantenemos la pausa.
             return ValidationResult.ok();
