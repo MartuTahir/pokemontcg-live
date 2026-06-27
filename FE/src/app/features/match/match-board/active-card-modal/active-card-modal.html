@@ -2,7 +2,12 @@
   <div class="active-card-modal__inner">
 
     @if (slot(); as pokemon) {
-      <div class="active-card-modal__art">
+      <button
+        class="active-card-modal__art"
+        type="button"
+        aria-label="Cerrar detalle"
+        (click)="close()"
+      >
         @if (showImage()) {
           <img
             class="active-card-modal__img"
@@ -25,7 +30,7 @@
             }
           </div>
         }
-      </div>
+      </button>
     }
 
     @if (hasAttacks() && matchActive()) {
