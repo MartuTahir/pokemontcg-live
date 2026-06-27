@@ -33,12 +33,18 @@ public record MatchEventMessage(
         Boolean fromActive,
         Boolean awaitingReplacement,
         List<String> revealedHand,
-        /** Played Trainer/Item/Stadium/Tool card id (#402: PLAY_CARD event). */
+        /** Played card id (#402: PLAY_CARD, #529: ENERGY_ATTACHED event). */
         String cardId,
-        /** Played card name (#402), for the FE to render in the log/registro. */
+        /** Played card name (#402, #529), for the FE to render in the log/registro. */
         String cardName,
-        /** Name of the chosen target Pokémon/discard card (#402), or null when the card had no target. */
+        /** Name of the chosen target Pokemon/discard card (#402, #529), or null when the card had no target. */
         String targetCardName,
+        /** Name of the damaged Pokemon (#529: EFFECT_DAMAGE event). */
+        String damagedCardName,
+        /** HP damage dealt by an effect outside attack resolution (#529: EFFECT_DAMAGE event). */
+        Integer damage,
+        /** Human-readable source of effect damage (#529: EFFECT_DAMAGE event). */
+        String damageSourceName,
         /** Winner of the match (#452: MATCH_FINISHED event). "ONE"/"TWO", or null on SUDDEN_DEATH. */
         String winner,
         /** Why the match ended (#452: MATCH_FINISHED event). VictoryReason enum name. */

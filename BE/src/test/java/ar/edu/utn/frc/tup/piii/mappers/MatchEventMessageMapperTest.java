@@ -9,6 +9,8 @@ import ar.edu.utn.frc.tup.piii.engine.event.AbilityUsedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CardDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.EffectDamageEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.EnergyAttachedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventType;
@@ -102,6 +104,41 @@ class MatchEventMessageMapperTest {
         assertThat(message.sourceCardName()).isEqualTo("Delphox");
         assertThat(message.abilityName()).isEqualTo("Mystical Fire");
         assertThat(message.cardsDrawn()).isNull();
+    }
+
+
+    @Test
+    @DisplayName("EnergyAttached maps actor, Energy card and target Pokemon")
+    void energyAttached_mapsPublicPayload() {
+        Card energy = mock(Card.class);
+        when(energy.getId()).thenReturn("xy1-131");
+        when(energy.getName()).thenReturn("Rainbow Energy");
+        Card target = mock(Card.class);
+        when(target.getName()).thenReturn("Pikachu");
+
+        MatchEventMessage message = mapper.toMessage(new EnergyAttachedEvent(Player.ONE, energy, target));
+
+        assertThat(message.type()).isEqualTo("ENERGY_ATTACHED");
+        assertThat(message.player()).isEqualTo("ONE");
+        assertThat(message.cardId()).isEqualTo("xy1-131");
+        assertThat(message.cardName()).isEqualTo("Rainbow Energy");
+        assertThat(message.targetCardName()).isEqualTo("Pikachu");
+    }
+
+    @Test
+    @DisplayName("EffectDamage maps owner, damaged Pokemon, HP damage and source")
+    void effectDamage_mapsPublicPayload() {
+        Card target = mock(Card.class);
+        when(target.getName()).thenReturn("Pikachu");
+
+        MatchEventMessage message =
+                mapper.toMessage(new EffectDamageEvent(Player.ONE, target, 10, "Rainbow Energy"));
+
+        assertThat(message.type()).isEqualTo("EFFECT_DAMAGE");
+        assertThat(message.player()).isEqualTo("ONE");
+        assertThat(message.damagedCardName()).isEqualTo("Pikachu");
+        assertThat(message.damage()).isEqualTo(10);
+        assertThat(message.damageSourceName()).isEqualTo("Rainbow Energy");
     }
 
     @Test
