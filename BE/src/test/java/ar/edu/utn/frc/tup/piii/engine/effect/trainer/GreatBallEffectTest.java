@@ -99,6 +99,22 @@ class GreatBallEffectTest {
     }
 
     @Test
+    @DisplayName("xy1-118 — con deckTargetCardIds fuera del top 7: no toma nada y shufflea igual")
+    void apply_withDeckTarget_notInTop7_gracefullyDegrades() {
+        // pok8 está en posición 8 — fuera del top 7
+        Deque<Card> deck = deck(
+                energy("e1"), energy("e2"), energy("e3"), energy("e4"),
+                energy("e5"), energy("e6"), energy("e7"), pokemon("pok8"));
+        PlayerState player = playerWith(deck);
+
+        effect.apply(gameWith(player), EffectContext.withDeckTargets(List.of("pok8")));
+
+        assertThat(player.getHand()).as("pok8 no está en top 7, no se toma").isEmpty();
+        assertThat(shuffled[0]).isTrue();
+        assertThat(player.getDeckPile()).extracting(Card::getId).contains("pok8");
+    }
+
+    @Test
     @DisplayName("xy1-118 — deckTargetCardIds vacío: fallback al comportamiento automático")
     void apply_withEmptyDeckTargets_fallsBackToAutomatic() {
         Deque<Card> deck = deck(

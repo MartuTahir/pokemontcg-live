@@ -62,7 +62,7 @@ public final class GreatBallEffect implements TrainerEffectStrategy {
         Card chosen = null;
         List<Card> rest = new ArrayList<>();
         for (Card card : top7) {
-            if (chosen == null && targetId.equals(card.getId())) {
+            if (chosen == null && targetId.equals(card.getId()) && isPokemon(card.getType())) {
                 chosen = card;
             } else {
                 rest.add(card);
@@ -98,6 +98,7 @@ public final class GreatBallEffect implements TrainerEffectStrategy {
         return type == CardType.POKEMON_BASICO
                 || type == CardType.POKEMON_FASE_1
                 || type == CardType.POKEMON_FASE_2
-                || type == CardType.POKEMON_EX;
+                || type == CardType.POKEMON_EX
+                || type == CardType.MEGA_EX;
     }
 }

@@ -265,7 +265,8 @@ public class MatchStateServiceImpl implements MatchStateService {
 
         GameState state = liveOrReconstructed(matchId);
         if (state == null) {
-            return List.of();
+            throw new ar.edu.utn.frc.tup.piii.services.exceptions.MatchNotInProgressException(
+                    "La partida " + matchId + " no tiene un estado activo.");
         }
 
         PlayerState playerState = state.getPlayers().get(perspective);

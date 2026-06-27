@@ -59,7 +59,7 @@ public final class ProfessorsLetterEffect implements TrainerEffectStrategy {
         Iterator<Card> it = deck.iterator();
         while (it.hasNext() && taken.size() < MAX_ENERGIES) {
             Card card = it.next();
-            if (wanted.contains(card.getId())) {
+            if (wanted.contains(card.getId()) && card.getType() == CardType.ENERGIA_BASICA) {
                 taken.add(card);
                 it.remove();
             }
