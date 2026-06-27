@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.Always;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderHasAnyStatus;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderHasStatus;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfHasAnyEnergyType;
@@ -23,6 +24,18 @@ import org.junit.jupiter.api.Test;
  * = 1) or does not. The "for each" cases are covered separately.
  */
 class DamageConditionTest {
+
+    // --- Always -----------------------------------------------------------
+
+    @Test
+    @DisplayName("Always — siempre matchea con 1 unidad, sin mirar el contexto")
+    void always_matchesUnconditionally() {
+        DamageCondition condition = new Always();
+        AttackContext ctx = AttackContext.builder().build();
+
+        assertThat(condition.matches(ctx)).isTrue();
+        assertThat(condition.unitsIn(ctx)).isEqualTo(1);
+    }
 
     // --- IfDefenderHasStatus ---------------------------------------------
 

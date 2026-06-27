@@ -37,6 +37,24 @@ public sealed interface DamageCondition {
     int unitsIn(AttackContext ctx);
 
     /**
+     * Always applies, with a single unit. Used for the "Flip a coin. If heads,
+     * this attack does N more damage" family, where the only gate is the flip
+     * itself ({@link IfHeadsEffect}) and there is no game-state predicate; the
+     * leaf simply adds its flat bonus once whenever the wrapper lets it run.
+     */
+    record Always() implements DamageCondition {
+        @Override
+        public boolean matches(AttackContext ctx) {
+            return true;
+        }
+
+        @Override
+        public int unitsIn(AttackContext ctx) {
+            return 1;
+        }
+    }
+
+    /**
      * "If the Defending Pokémon is {@code status}, this attack does N more
      * damage." Fixed bonus gated on a specific Special Condition.
      */

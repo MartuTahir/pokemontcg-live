@@ -22,6 +22,7 @@ import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.Always;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerDamageCounter;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerEnergyAttached;
 import ar.edu.utn.frc.tup.piii.engine.effect.DealDamageEffect;
@@ -291,7 +292,13 @@ public class GameEngineConfig {
                 Map.entry("Rage",
                         extraDamageIf(new PerDamageCounter(Target.ATTACKER), 10)),
                 Map.entry("Second Bite",
-                        extraDamageIf(new PerDamageCounter(Target.DEFENDER), 10))
+                        extraDamageIf(new PerDamageCounter(Target.DEFENDER), 10)),
+                // Coin-flip flat bonuses: "Flip a coin. If heads, +X" (Always + onHeads).
+                // "Pummel" is shared by Gurdurr (xy1-66) and Timburr (xy1-65), same +20.
+                Map.entry("Pummel",       onHeads(coinFlipper, extraDamageIf(new Always(), 20))),
+                Map.entry("Jump On",      onHeads(coinFlipper, extraDamageIf(new Always(), 20))),
+                Map.entry("Water Splash", onHeads(coinFlipper, extraDamageIf(new Always(), 20))),
+                Map.entry("Aerial Ace",   onHeads(coinFlipper, extraDamageIf(new Always(), 30)))
                 // NOTE: "Flamethrower" is intentionally omitted from this registry.
                 // Both Simisear (discard 1 Fire) and Slugma (discard any 1, interactive #464)
                 // share the same attack name, which is a known registry limitation.
