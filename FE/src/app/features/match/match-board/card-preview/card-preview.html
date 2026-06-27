@@ -48,4 +48,12 @@
     }
     <span class="card-preview__close-hint" aria-hidden="true">▼ cerrar</span>
   </div>
+  @if (primaryAction(); as action) {
+    <div class="card-preview__actions">
+      <gba-button
+        data-testid="card-preview-primary-action"
+        (pressed)="action.handler()"
+      >{{ action.label }}</gba-button>
+    </div>
+  }
 </gba-modal>
