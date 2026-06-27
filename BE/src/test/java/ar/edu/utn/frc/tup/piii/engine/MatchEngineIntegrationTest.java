@@ -26,7 +26,10 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.event.DefaultMatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
 import ar.edu.utn.frc.tup.piii.engine.knockout.DefaultKnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
@@ -1132,6 +1135,70 @@ class MatchEngineIntegrationTest {
         }
 
         @Test
+        @DisplayName("#452 — el engine emite MATCH_FINISHED con winner=ONE y reason=OPPONENT_NO_POKEMON")
+        void play_should_emitMatchFinishedEvent_when_attackEndsMatchByKnockout() {
+            CardInPlay p1Active = fireActive();
+            CardInPlay p2Active = waterActive();
+            GameState state = buildStateAtMain(p1Active, p2Active, null, 2);
+            CapturingListener listener = new CapturingListener();
+            engine.register(listener);
+
+            engine.play(state, new AttackAction(Player.ONE, fireAttack()));
+
+            List<MatchFinishedEvent> finished = listener.eventsOf(MatchFinishedEvent.class);
+            assertThat(finished)
+                    .as("#452: el engine debe emitir exactamente UN MATCH_FINISHED por transición")
+                    .hasSize(1);
+            assertThat(finished.get(0).winner()).isEqualTo(Player.ONE);
+            assertThat(finished.get(0).reason()).isEqualTo(VictoryReason.OPPONENT_NO_POKEMON);
+        }
+
+        @Test
+        @DisplayName("#452 — TakePrize del último premio emite MATCH_FINISHED con reason=PRIZES_DEPLETED")
+        void play_should_emitMatchFinishedEvent_when_takingLastPrizeEndsMatch() {
+            CardInPlay p1Active = fireActive();
+            CardInPlay p2Active = waterActive();
+            CardInPlay p2Bench = waterBench();
+            PlayerState p1State = PlayerState.builder()
+                    .activePokemon(p1Active)
+                    .bench(new ArrayList<>())
+                    .prizeCards(prizesOf(1, "p1"))
+                    .hand(new ArrayList<>())
+                    .discardPile(new ArrayList<>())
+                    .deckPile(new ArrayDeque<>(List.of(prizeCard("deck-p1-0"))))
+                    .build();
+            PlayerState p2State = PlayerState.builder()
+                    .activePokemon(p2Active)
+                    .bench(new ArrayList<>(List.of(p2Bench)))
+                    .prizeCards(prizesOf(INITIAL_PRIZES, "p2"))
+                    .hand(new ArrayList<>())
+                    .discardPile(new ArrayList<>())
+                    .deckPile(new ArrayDeque<>(List.of(prizeCard("deck-p2-0"))))
+                    .build();
+            Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+            players.put(Player.ONE, p1State);
+            players.put(Player.TWO, p2State);
+            GameState state = GameState.builder()
+                    .matchState(MatchState.ACTIVE)
+                    .currentPlayer(Player.ONE)
+                    .startingPlayer(Player.ONE)
+                    .turnNumber(2)
+                    .currentPhase(TurnPhase.MAIN)
+                    .players(players)
+                    .build();
+            CapturingListener listener = new CapturingListener();
+            engine.register(listener);
+
+            engine.play(state, new AttackAction(Player.ONE, fireAttack()));
+            engine.play(state, new TakePrizeAction(Player.ONE, 0));
+
+            List<MatchFinishedEvent> finished = listener.eventsOf(MatchFinishedEvent.class);
+            assertThat(finished).hasSize(1);
+            assertThat(finished.get(0).winner()).isEqualTo(Player.ONE);
+            assertThat(finished.get(0).reason()).isEqualTo(VictoryReason.PRIZES_DEPLETED);
+        }
+
+        @Test
         @DisplayName("#449 — TakePrize del último premio termina el match aunque haya AWAIT_REPLACEMENT pendiente")
         void play_should_finishMatch_when_takingLastPrize_evenWithPendingReplacement() {
             CardInPlay p1Active = fireActive();
@@ -1481,5 +1548,19 @@ class MatchEngineIntegrationTest {
                 .currentPhase(TurnPhase.MAIN)
                 .players(players)
                 .build();
+    }
+
+    /** Capturing listener used by #452 tests to assert engine event emission. */
+    private static final class CapturingListener implements MatchEventListener {
+        private final List<MatchEvent> events = new ArrayList<>();
+
+        @Override
+        public void onMatchEvent(MatchEvent event) {
+            events.add(event);
+        }
+
+        <T extends MatchEvent> List<T> eventsOf(Class<T> type) {
+            return events.stream().filter(type::isInstance).map(type::cast).toList();
+        }
     }
 }
