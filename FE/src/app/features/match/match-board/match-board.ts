@@ -46,6 +46,7 @@ import { MatchActionPanel } from './action-panel/action-panel';
 import { MatchChatPanel } from './chat-panel/match-chat-panel';
 import type { CardView, PokemonSlotView } from './board.models';
 import { CardPreview } from './card-preview/card-preview';
+import type { CardPreviewAction } from './card-preview/card-preview';
 import { DiscardPile } from './discard-pile/discard-pile';
 import { DiscardPreview } from './discard-preview/discard-preview';
 import { MatchBoardFacadeService } from './match-board.facade';
@@ -191,6 +192,48 @@ export class MatchBoard {
   protected readonly previewCard = signal<CardView | null>(null);
 
   protected readonly previewOpen = computed(() => this.previewCard() !== null);
+
+  /**
+   * Acción primaria del preview según la fase del juego.
+   * - AWAIT_REPLACEMENT: "Seleccionar" despacha PromoteCommand con el benchIndex.
+   * - Modo retirada: "Seleccionar" despacha RetreatCommand con el benchIndex y
+   *   las energías ya elegidas.
+   * Devuelve `null` fuera de esas fases → el botón no se renderiza.
+   */
+  protected readonly previewPrimaryAction = computed<CardPreviewAction | null>(() => {
+    const card = this.previewCard();
+    if (!card) return null;
+
+    if (this.youNeedsReplacement()) {
+      const benchIndex = this.myBench().findIndex((s) => s !== null && s.card.id === card.id);
+      if (benchIndex === -1) return null;
+      return {
+        label: 'Seleccionar',
+        handler: () => {
+          this.actions.dispatch(new PromoteCommand(benchIndex as BoardBenchIndex));
+          this.closePreview();
+        },
+      };
+    }
+
+    if (this._retreatBenchTargets().length > 0) {
+      const benchIndex = this.myBench().findIndex((s) => s !== null && s.card.id === card.id);
+      if (benchIndex === -1) return null;
+      const slotId = benchSlotId('player', benchIndex as BoardBenchIndex);
+      if (!this.validTargetSet().has(slotId)) return null;
+      const energyIds = this._retreatEnergyIds();
+      return {
+        label: 'Seleccionar',
+        handler: () => {
+          this.actions.dispatch(new RetreatCommand({ slot: 'BENCH', benchIndex }, energyIds));
+          this.cancelRetreatSelection();
+          this.closePreview();
+        },
+      };
+    }
+
+    return null;
+  });
 
   /** Slot activo cuyo modal de ataques está abierto. `null` = cerrado. */
   protected readonly activeCardSlot = signal<PokemonSlotView | null>(null);
@@ -546,24 +589,6 @@ export class MatchBoard {
   }
 
   protected onPreviewRequested(card: CardView): void {
-    // #442 — en modo retirada, el tap en banca debe despachar RetreatCommand
-    // en lugar de abrir el preview (pokemon-slot hace stopPropagation, por lo
-    // que onSlotTapped nunca se llama; interceptamos aquí).
-    if (this._retreatBenchTargets().length > 0) {
-      const benchIndex = this.myBench().findIndex(
-        (slot) => slot !== null && slot.card.id === card.id,
-      );
-      if (benchIndex !== -1) {
-        const slotId = benchSlotId('player', benchIndex as BoardBenchIndex);
-        if (this.validTargetSet().has(slotId)) {
-          this.actions.dispatch(
-            new RetreatCommand({ slot: 'BENCH', benchIndex }, this._retreatEnergyIds()),
-          );
-          this.cancelRetreatSelection();
-        }
-      }
-      return;
-    }
     this.previewCard.set(card);
   }
 
