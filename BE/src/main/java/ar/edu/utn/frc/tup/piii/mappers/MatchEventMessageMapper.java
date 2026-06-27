@@ -72,6 +72,7 @@ public class MatchEventMessageMapper {
             return message
                     .player(wire(play.actor()))
                     .cardId(play.cardId())
+                    .cardName(play.cardName())
                     .targetCardName(play.targetCardName())
                     .build();
         }

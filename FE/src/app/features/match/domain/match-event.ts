@@ -76,6 +76,8 @@ export interface PlayCardEvent extends BaseMatchEvent<'PLAY_CARD'> {
   readonly player: PlayerSlot;
   /** Played Trainer/Item/Stadium/Tool id (xy1-122, etc.) (#402). */
   readonly cardId: string;
+  /** Played card name (Professor Sycamore, …) for the log/registro narration (#402). */
+  readonly cardName: string;
   /** Name of the chosen target Pokémon/discard card, or `null` for `mode: 'none'`. */
   readonly targetCardName: string | null;
 }
