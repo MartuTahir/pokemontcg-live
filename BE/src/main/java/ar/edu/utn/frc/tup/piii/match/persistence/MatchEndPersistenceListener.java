@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.SuddenDeathRoundStartEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryReason;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchEndReason;
@@ -71,9 +72,14 @@ public class MatchEndPersistenceListener implements MatchEventListener {
 
     @Override
     public void onMatchEvent(MatchEvent event) {
-        if (!(event instanceof MatchFinishedEvent finished)) {
-            return;
+        if (event instanceof MatchFinishedEvent finished) {
+            handleMatchFinished(finished);
+        } else if (event instanceof SuddenDeathRoundStartEvent suddenDeath) {
+            handleSuddenDeathRoundStart(suddenDeath);
         }
+    }
+
+    private void handleMatchFinished(MatchFinishedEvent finished) {
         Optional<Long> bound = MatchContext.current();
         if (bound.isEmpty()) {
             log.warn("MATCH_FINISHED published with no match bound to the thread; skipping persistence.");
@@ -88,7 +94,45 @@ public class MatchEndPersistenceListener implements MatchEventListener {
             return;
         }
         log.error("Persistence of MATCH_FINISHED for match {} failed after a retry; giving up.", matchId);
+        alertPersistenceFailure(matchId, finished);
+    }
+
+    private void handleSuddenDeathRoundStart(SuddenDeathRoundStartEvent event) {
+        Optional<Long> bound = MatchContext.current();
+        if (bound.isEmpty()) {
+            log.warn("SUDDEN_DEATH_ROUND_START published with no match bound to the thread; skipping persistence.");
+            return;
+        }
+        long matchId = bound.get();
+        if (tryPersistSuddenDeath(matchId)) {
+            return;
+        }
+        log.warn("Retrying persistence of SUDDEN_DEATH_ROUND_START for match {} after a failure.", matchId);
+        if (tryPersistSuddenDeath(matchId)) {
+            return;
+        }
+        log.error("Persistence of SUDDEN_DEATH_ROUND_START for match {} failed after a retry; giving up.", matchId);
         alertPersistenceFailure(matchId, event);
+    }
+
+    private boolean tryPersistSuddenDeath(long matchId) {
+        try {
+            transactionTemplate.executeWithoutResult(status -> persistSuddenDeath(matchId));
+            return true;
+        } catch (RuntimeException ex) {
+            log.warn("Failed to persist SUDDEN_DEATH_ROUND_START for match {}: {}", matchId, ex.getMessage());
+            return false;
+        }
+    }
+
+    private void persistSuddenDeath(long matchId) {
+        MatchEntity match = matchRepository.findById(matchId).orElse(null);
+        if (match == null) {
+            log.warn("SUDDEN_DEATH_ROUND_START arrived for match {} but no entity exists; skipping.", matchId);
+            return;
+        }
+        match.setSuddenDeathRounds(match.getSuddenDeathRounds() + 1);
+        matchRepository.save(match);
     }
 
     private boolean tryPersist(long matchId, MatchFinishedEvent event) {
@@ -127,11 +171,7 @@ public class MatchEndPersistenceListener implements MatchEventListener {
             case PRIZES_DEPLETED -> MatchEndReason.PRIZES;
             case OPPONENT_NO_POKEMON -> MatchEndReason.KNOCKOUT;
             case DECK_OUT -> MatchEndReason.DECK_OUT;
-            // SUDDEN_DEATH is out of scope for #452: there is no winner yet and
-            // MatchEndReason has no value for the tie-break. Persist as null so
-            // a future PR can introduce the sudden-death flow without rewriting
-            // this mapping (the row stays FINISHED-without-reason in the meantime).
-            case SUDDEN_DEATH -> null;
+            case SUDDEN_DEATH -> MatchEndReason.SUDDEN_DEATH;
         };
     }
 

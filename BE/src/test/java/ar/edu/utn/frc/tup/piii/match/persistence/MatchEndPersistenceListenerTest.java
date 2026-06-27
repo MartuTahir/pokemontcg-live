@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.SuddenDeathRoundStartEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryReason;
 import ar.edu.utn.frc.tup.piii.entities.UserEntity;
@@ -149,8 +150,8 @@ class MatchEndPersistenceListenerTest {
     }
 
     @Test
-    @DisplayName("SUDDEN_DEATH se persiste con endReason=null y sin winner (fuera de scope)")
-    void onSuddenDeath_persistsNullReasonAndNullWinner() {
+    @DisplayName("VictoryReason.SUDDEN_DEATH → endReason=SUDDEN_DEATH (después de fix en toEndReason)")
+    void onFinished_suddenDeathReason_persistsSuddenDeathEndReason() {
         givenActiveTransaction();
         MatchContext.set(MATCH_ID);
         MatchEntity match = new MatchEntity();
@@ -162,8 +163,29 @@ class MatchEndPersistenceListenerTest {
         ArgumentCaptor<MatchEntity> saved = ArgumentCaptor.forClass(MatchEntity.class);
         verify(matchRepository).save(saved.capture());
         assertThat(saved.getValue().getStatus()).isEqualTo(MatchStatus.FINISHED);
-        assertThat(saved.getValue().getEndReason()).isNull();
+        assertThat(saved.getValue().getEndReason()).isEqualTo(MatchEndReason.SUDDEN_DEATH);
         assertThat(saved.getValue().getWinner()).isNull();
+    }
+
+    @Test
+    @DisplayName("SuddenDeathRoundStartEvent: incrementa suddenDeathRounds, status queda ACTIVE")
+    void onSuddenDeathRoundStart_incrementsSuddenDeathRoundsAndKeepsActiveStatus() {
+        givenActiveTransaction();
+        MatchContext.set(MATCH_ID);
+        MatchEntity match = new MatchEntity();
+        match.setStatus(MatchStatus.ACTIVE);
+        match.setSuddenDeathRounds(1);
+        when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.of(match));
+
+        listener.onMatchEvent(new SuddenDeathRoundStartEvent(2));
+
+        ArgumentCaptor<MatchEntity> saved = ArgumentCaptor.forClass(MatchEntity.class);
+        verify(matchRepository).save(saved.capture());
+        MatchEntity actual = saved.getValue();
+        assertThat(actual.getSuddenDeathRounds()).isEqualTo(2);
+        assertThat(actual.getStatus()).isEqualTo(MatchStatus.ACTIVE);
+        assertThat(actual.getEndReason()).isNull();
+        assertThat(actual.getFinishedAt()).isNull();
     }
 
     @Test
