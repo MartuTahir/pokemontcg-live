@@ -103,6 +103,10 @@
               <gba-status-badge [condition]="condition" />
             }
           </div>
+          <app-status-effect-overlay
+            [condition]="opponentStatusEffect()"
+            [playing]="opponentStatusEffect() !== null"
+          />
         </div>
         <app-hp-bar
           class="match-board__hp"
@@ -202,6 +206,10 @@
               <gba-status-badge [condition]="condition" />
             }
           </div>
+          <app-status-effect-overlay
+            [condition]="playerStatusEffect()"
+            [playing]="playerStatusEffect() !== null"
+          />
         </div>
         <div
           class="match-board__slot match-board__slot--tool match-board__target-slot"

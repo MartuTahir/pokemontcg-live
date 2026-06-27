@@ -1,12 +1,17 @@
 import { Injectable, effect, inject } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { Observable, combineLatest } from 'rxjs';
-import { distinctUntilChanged, map } from 'rxjs/operators';
+import { Observable, combineLatest, from } from 'rxjs';
+import { distinctUntilChanged, filter, map, scan, switchMap } from 'rxjs/operators';
 
 import { MatchStateService } from '../../../core/services/match-state.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import { isChatErrorCode } from '../domain/action-rejected';
-import type { MatchEvent, MulliganDeclaredEvent } from '../domain/match-event';
+import type {
+  ConditionAppliedEvent,
+  MatchEvent,
+  MulliganDeclaredEvent,
+  StatusConditionName,
+} from '../domain/match-event';
 import type {
   MatchCard,
   MatchCardInPlay,
@@ -26,6 +31,11 @@ import type {
   MatchStatus,
   PokemonSlotView,
 } from './board.models';
+
+export interface StatusEffectCue {
+  readonly condition: StatusConditionName;
+  readonly target: 'player' | 'opponent';
+}
 
 /**
  * MB-07 — Facade del tablero. Capa de abstracción (GoF Facade) entre el
@@ -172,6 +182,35 @@ export class MatchBoardFacadeService {
       ),
     ),
     distinctUntilChanged(equalByValue),
+  );
+
+  readonly statusEffect$: Observable<StatusEffectCue> = combineLatest([
+    this.events$,
+    this.youSlot$,
+  ]).pipe(
+    scan(
+      (acc, [events, youSlot]) => {
+        const conditionEvents = events.filter(
+          (event): event is ConditionAppliedEvent => event.type === 'CONDITION_APPLIED',
+        );
+        const newEvents = conditionEvents.slice(acc.seenCount);
+        return { seenCount: conditionEvents.length, newEvents, youSlot };
+      },
+      {
+        seenCount: 0,
+        newEvents: [] as ConditionAppliedEvent[],
+        youSlot: 1 as 1 | 2,
+      },
+    ),
+    filter(({ newEvents }) => newEvents.length > 0),
+    switchMap(({ newEvents, youSlot }) =>
+      from(newEvents).pipe(
+        map((event) => ({
+          condition: event.condition,
+          target: playerToSlot(event.player) === youSlot ? 'player' as const : 'opponent' as const,
+        })),
+      ),
+    ),
   );
 
   readonly actionLog$: Observable<ActionLogEntry[]> = this.select((s) => s.log.map(toLogEntry), []);

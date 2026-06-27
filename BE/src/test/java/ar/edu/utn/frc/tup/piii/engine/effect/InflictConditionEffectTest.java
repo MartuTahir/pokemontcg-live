@@ -52,6 +52,20 @@ class InflictConditionEffectTest {
                 .isNull();
     }
 
+    @Test
+    @DisplayName("Strategy real + StatusEffectManager real â†’ deja la condiciÃ³n en el defensor")
+    void postDamage_withRealStatusManager_mutatesDefenderConditions() {
+        ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager statusEffects =
+                new ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager(() -> true);
+        CardInPlay defender = CardInPlay.builder().build();
+        AttackContext ctx = AttackContext.builder().defender(defender).build();
+
+        new InflictConditionEffect(statusEffects, StatusCondition.DORMIDO)
+                .applyPostDamage(ctx);
+
+        assertThat(defender.getConditions()).containsExactly(StatusCondition.DORMIDO);
+    }
+
     /** Records the single apply() call the strategy is expected to make. */
     private static final class RecordingStatusEffects implements StatusEffectManager {
         private CardInPlay target;

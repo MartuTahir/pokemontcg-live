@@ -20,6 +20,7 @@ import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.DefaultTrainerEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.InflictConditionEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.RandomDeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectRegistry;
@@ -42,6 +43,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.DefaultMatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.knockout.DefaultKnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
+import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
 import ar.edu.utn.frc.tup.piii.engine.status.RandomCoinFlipper;
@@ -149,11 +151,15 @@ public class GameEngineConfig {
     }
 
     @Bean
-    public AttackEffectRegistry attackEffectRegistry() {
-        // No per-attack strategies are part of the mandatory xy1 scope (#82);
-        // every attack falls back to NoEffect.INSTANCE. Wire concrete
-        // strategies here when new ones are implemented.
-        return new AttackEffectRegistry(Map.<String, AttackEffectStrategy>of());
+    public AttackEffectRegistry attackEffectRegistry(StatusEffectManager statusEffectManager) {
+        // First xy1 condition effects wired for #437. Unknown attacks still fall
+        // back to NoEffect.INSTANCE through AttackEffectRegistry.
+        return new AttackEffectRegistry(Map.<String, AttackEffectStrategy>of(
+                "Poison Powder",
+                new InflictConditionEffect(statusEffectManager, StatusCondition.ENVENENADO),
+                "Sleep Powder",
+                new InflictConditionEffect(statusEffectManager, StatusCondition.DORMIDO)
+        ));
     }
 
     @Bean

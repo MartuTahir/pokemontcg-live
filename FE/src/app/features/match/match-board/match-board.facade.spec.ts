@@ -5,6 +5,7 @@ import { Observable, Subject } from 'rxjs';
 import { MatchStateService } from '../../../core/services/match-state.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import type { ActionRejected } from '../domain/action-rejected';
+import type { MatchEvent } from '../domain/match-event';
 import type { MatchCardInPlay, MatchState } from '../domain/match-state';
 import { BOARD_MIDGAME_FIXTURE } from './board.midgame.fixture';
 import {
@@ -18,6 +19,7 @@ import {
 
 describe('MatchBoardFacadeService (MB-07)', () => {
   let stateSig: WritableSignal<MatchState | null>;
+  let eventsSig: WritableSignal<MatchEvent[]>;
   let errors$: Subject<ActionRejected>;
   let toastSpy: jasmine.SpyObj<GbaToastService>;
   let disconnectSpy: jasmine.Spy;
@@ -26,6 +28,7 @@ describe('MatchBoardFacadeService (MB-07)', () => {
 
   beforeEach(() => {
     stateSig = signal<MatchState | null>(null);
+    eventsSig = signal<MatchEvent[]>([]);
     errors$ = new Subject<ActionRejected>();
     toastSpy = jasmine.createSpyObj<GbaToastService>('GbaToastService', ['show']);
     disconnectSpy = jasmine.createSpy('disconnect');
@@ -35,7 +38,12 @@ describe('MatchBoardFacadeService (MB-07)', () => {
         MatchBoardFacadeService,
         {
           provide: MatchStateService,
-          useValue: { state: stateSig, errors$: errors$.asObservable(), disconnect: disconnectSpy },
+          useValue: {
+            state: stateSig,
+            events: eventsSig,
+            errors$: errors$.asObservable(),
+            disconnect: disconnectSpy,
+          },
         },
         { provide: GbaToastService, useValue: toastSpy },
       ],
@@ -43,6 +51,26 @@ describe('MatchBoardFacadeService (MB-07)', () => {
 
     facade = TestBed.inject(MatchBoardFacadeService);
     appRef = TestBed.inject(ApplicationRef);
+  });
+
+  it('statusEffect$ traduce CONDITION_APPLIED propio a target player', () => {
+    stateSig.set({ ...BOARD_MIDGAME_FIXTURE, youSlot: 1 });
+    eventsSig.set([{ type: 'CONDITION_APPLIED', player: 'ONE', condition: 'DORMIDO' }]);
+
+    expect(latest(facade.statusEffect$)).toEqual({
+      condition: 'DORMIDO',
+      target: 'player',
+    });
+  });
+
+  it('statusEffect$ traduce CONDITION_APPLIED rival a target opponent', () => {
+    stateSig.set({ ...BOARD_MIDGAME_FIXTURE, youSlot: 1 });
+    eventsSig.set([{ type: 'CONDITION_APPLIED', player: 'TWO', condition: 'ENVENENADO' }]);
+
+    expect(latest(facade.statusEffect$)).toEqual({
+      condition: 'ENVENENADO',
+      target: 'opponent',
+    });
   });
 
   /** Se suscribe, corre el efecto de `toObservable` y devuelve el último valor. */

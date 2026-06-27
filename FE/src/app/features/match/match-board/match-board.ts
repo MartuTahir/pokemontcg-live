@@ -36,6 +36,7 @@ import { GbaCardBack } from '../../../shared/ui-gba/gba-card-back/gba-card-back'
 import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
 import { GbaStatusBadge } from '../../../shared/ui-gba/gba-status-badge/gba-status-badge';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
+import type { StatusConditionName } from '../domain/match-event';
 import type { MatchState, MatchStatusName } from '../domain/match-state';
 import { ActiveCardModal } from './active-card-modal/active-card-modal';
 import { ActivePokemonCard } from './active-pokemon-card/active-pokemon-card';
@@ -60,6 +61,10 @@ import { HandCard } from './player-hand/hand-card/hand-card';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
 import { PrizesZone } from './prizes-zone/prizes-zone';
 import { MatchChatService } from './match-chat.service';
+import {
+  STATUS_EFFECT_DURATION_MS,
+  StatusEffectOverlay,
+} from './status-effect-overlay/status-effect-overlay';
 import {
   activeSlotId,
   benchSlotId,
@@ -115,6 +120,7 @@ import {
     PokemonSlot,
     ActiveCardModal,
     ActivePokemonCard,
+    StatusEffectOverlay,
   ],
   templateUrl: './match-board.html',
   styleUrl: './match-board.scss',
@@ -191,6 +197,11 @@ export class MatchBoard {
   /** Pila de descarte abierta en el preview (`null` = cerrado). */
   private readonly _openDiscard = signal<'player' | 'opponent' | null>(null);
   protected readonly openDiscard = this._openDiscard.asReadonly();
+  protected readonly statusEffect = signal<{
+    readonly condition: StatusConditionName;
+    readonly target: 'player' | 'opponent';
+  } | null>(null);
+  private statusEffectClearHandle: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly discardPreviewOpen = computed(() => this._openDiscard() !== null);
 
@@ -212,6 +223,7 @@ export class MatchBoard {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.clearPlayedTrainerTimer());
+    this.destroyRef.onDestroy(() => this.clearStatusEffectTimer());
 
     this.matchState.errors$
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -219,6 +231,17 @@ export class MatchBoard {
         if (rejection.actionType === 'PLAY_TRAINER') {
           this.rollbackPlayedTrainerVisual();
         }
+      });
+
+    this.facade.statusEffect$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((effectCue) => {
+        this.clearStatusEffectTimer();
+        this.statusEffect.set(effectCue);
+        this.statusEffectClearHandle = setTimeout(() => {
+          this.statusEffect.set(null);
+          this.statusEffectClearHandle = null;
+        }, STATUS_EFFECT_DURATION_MS[effectCue.condition] + 50);
       });
 
     effect((onCleanup) => {
@@ -570,6 +593,14 @@ export class MatchBoard {
   protected readonly opponentHpMax = computed(() => this.opponentActive()?.maxHp ?? 0);
   protected readonly playerActiveConditions = computed(() => this.myActive()?.conditions ?? []);
   protected readonly opponentActiveConditions = computed(() => this.opponentActive()?.conditions ?? []);
+  protected readonly playerStatusEffect = computed(() => {
+    const effectCue = this.statusEffect();
+    return effectCue?.target === 'player' ? effectCue.condition : null;
+  });
+  protected readonly opponentStatusEffect = computed(() => {
+    const effectCue = this.statusEffect();
+    return effectCue?.target === 'opponent' ? effectCue.condition : null;
+  });
 
   // ---------------------------------------------------------------------------
   // Side panel — tabs Registro/Chat.
@@ -713,6 +744,13 @@ export class MatchBoard {
     if (this.playedTrainerClearHandle !== null) {
       clearTimeout(this.playedTrainerClearHandle);
       this.playedTrainerClearHandle = null;
+    }
+  }
+
+  private clearStatusEffectTimer(): void {
+    if (this.statusEffectClearHandle !== null) {
+      clearTimeout(this.statusEffectClearHandle);
+      this.statusEffectClearHandle = null;
     }
   }
 
