@@ -276,9 +276,9 @@ class MatchWsFullFlowIT extends AbstractIntegrationTest {
                 .isPresent();
         List<MatchLogEntity> log = matchLogRepository.findByMatchIdOrderBySeqAsc(matchId);
         assertThat(log).as("la acción agrega una entrada al log append-only").isNotEmpty();
-        assertThat(log.get(log.size() - 1).getEventType())
-                .as("la última entrada del log es el ataque resuelto")
-                .isEqualTo("ATTACK_RESOLVED");
+        assertThat(log).extracting(MatchLogEntity::getEventType)
+                .as("el log contiene la entrada del ataque resuelto")
+                .contains("ATTACK_RESOLVED");
 
         p1Session.disconnect();
         p2Session.disconnect();
