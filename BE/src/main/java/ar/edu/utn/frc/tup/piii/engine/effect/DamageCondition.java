@@ -274,6 +274,50 @@ public sealed interface DamageCondition {
     }
 
     /**
+     * "This attack does N damage for each Energy attached to {@code target}",
+     * regardless of element (#468). Per-unit bonus counted once per attached
+     * Energy card (e.g. Wigglytuff "Balloon Barrage": 20× total Energy).
+     */
+    record PerTotalEnergyAttached(Target target) implements DamageCondition {
+        public PerTotalEnergyAttached {
+            requireActiveTarget(target);
+        }
+
+        @Override
+        public boolean matches(AttackContext ctx) {
+            return unitsIn(ctx) > 0;
+        }
+
+        @Override
+        public int unitsIn(AttackContext ctx) {
+            return pokemonAt(ctx, target).getAttachedEnergies().size();
+        }
+    }
+
+    /**
+     * "This attack does N damage for each of your Benched Pokémon" (#468). Per-unit
+     * bonus counted once per non-null slot on the attacker's bench (e.g. Raichu
+     * "Circle Circuit": 20× benched count).
+     */
+    record PerBenchedPokemon() implements DamageCondition {
+        @Override
+        public boolean matches(AttackContext ctx) {
+            return unitsIn(ctx) > 0;
+        }
+
+        @Override
+        public int unitsIn(AttackContext ctx) {
+            int count = 0;
+            for (CardInPlay benched : ctx.getAttackerBench()) {
+                if (benched != null) {
+                    count++;
+                }
+            }
+            return count;
+        }
+    }
+
+    /**
      * "This attack does N more damage for each different type of basic Energy
      * attached to {@code target}." Per-unit bonus counted once per distinct
      * basic-Energy element (e.g. Vivillon "Colorful Wind"). Special Energy cards
