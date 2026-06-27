@@ -69,6 +69,9 @@ final class DeckSearchRuleValidator implements ActionRuleValidator<DeckSearchRes
             case BENCH -> validateBenchCapacity(ps, resolved.size());
             case ATTACH_TO_ANY -> validateAttachTargets(state, action, resolved.size());
             case HAND -> ValidationResult.ok();
+            // EVOLVE_FROM_DECK (#505): validator confirms exactly 1 card selected matching the filter.
+            // Target slot existence and evolution logic are handled by resolveDeckSearch().
+            case EVOLVE_FROM_DECK -> ValidationResult.ok();
         };
     }
 
