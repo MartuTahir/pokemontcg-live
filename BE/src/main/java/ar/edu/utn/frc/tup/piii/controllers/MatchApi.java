@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.controllers;
 
 import ar.edu.utn.frc.tup.piii.dtos.common.ErrorApi;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckInvalidResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CreateMatchRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchResponseDto;
@@ -236,4 +237,20 @@ public interface MatchApi {
             )
     })
     SurrenderResponseDto surrender(Long id);
+
+    @Operation(
+            operationId = "getEligibleDeckCards",
+            summary = "Cartas elegibles del mazo para una carta Entrenador",
+            description = "Devuelve las cartas del mazo del jugador autenticado que cumplen la "
+                    + "condición de la carta Entrenador indicada (Great Ball: Pokémon en top 7; "
+                    + "Professor's Letter: Energías Básicas en todo el mazo). Solo válido para "
+                    + "trainerCardId = xy1-118 o xy1-123."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Lista de cartas elegibles (puede ser vacía)"),
+            @ApiResponse(responseCode = "400", description = "La carta no es de modo deck"),
+            @ApiResponse(responseCode = "403", description = "La carta no está en la mano del jugador"),
+            @ApiResponse(responseCode = "404", description = "Partida no encontrada o usuario no participante")
+    })
+    List<CardDto> getEligibleDeckCards(Long id, String trainerCardId);
 }

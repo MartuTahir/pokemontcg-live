@@ -1,10 +1,16 @@
 package ar.edu.utn.frc.tup.piii.services.impl;
 
+import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.LogEntryDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.SurrenderResponseDto;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.services.exceptions.CardNotInHandException;
+import ar.edu.utn.frc.tup.piii.services.exceptions.InvalidTrainerCardIdException;
 import ar.edu.utn.frc.tup.piii.entities.UserEntity;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchEndReason;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchEntity;
@@ -24,7 +30,10 @@ import ar.edu.utn.frc.tup.piii.services.MatchStateService;
 import ar.edu.utn.frc.tup.piii.services.exceptions.MatchNotFoundException;
 import ar.edu.utn.frc.tup.piii.services.exceptions.MatchNotInProgressException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +49,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class MatchStateServiceImpl implements MatchStateService {
 
     private static final long FIRST_SEQ = 1L;
+    private static final Set<String> DECK_MODE_TRAINER_IDS = Set.of("xy1-118", "xy1-123");
+    private static final int GREAT_BALL_LOOK = 7;
 
     private final MatchRepository matchRepository;
     private final MatchPlayerRepository matchPlayerRepository;
@@ -239,5 +250,62 @@ public class MatchStateServiceImpl implements MatchStateService {
 
     private int slotNumber(PlayerSlot slot) {
         return slot == PlayerSlot.ONE ? 1 : 2;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CardDto> getEligibleDeckCards(Long matchId, Long userId, String trainerCardId) {
+        if (!DECK_MODE_TRAINER_IDS.contains(trainerCardId)) {
+            throw new InvalidTrainerCardIdException(
+                    "La carta '" + trainerCardId + "' no es una carta de selección de mazo.");
+        }
+
+        List<MatchPlayerEntity> players = matchPlayerRepository.findByMatchId(matchId);
+        Player perspective = perspectiveOf(players, matchId, userId);
+
+        GameState state = liveOrReconstructed(matchId);
+        if (state == null) {
+            return List.of();
+        }
+
+        PlayerState playerState = state.getPlayers().get(perspective);
+        boolean hasCardInHand = playerState.getHand().stream()
+                .anyMatch(c -> trainerCardId.equals(c.getId()));
+        if (!hasCardInHand) {
+            throw new CardNotInHandException(
+                    "La carta '" + trainerCardId + "' no está en tu mano.");
+        }
+
+        List<Card> eligible = switch (trainerCardId) {
+            case "xy1-118" -> eligibleForGreatBall(playerState.getDeckPile());
+            case "xy1-123" -> eligibleForProfessorsLetter(playerState.getDeckPile());
+            default -> List.of();
+        };
+
+        return eligible.stream().map(stateMapper::toCardDto).toList();
+    }
+
+    private List<Card> eligibleForGreatBall(Deque<Card> deck) {
+        List<Card> result = new ArrayList<>();
+        int count = 0;
+        for (Card card : deck) {
+            if (count >= GREAT_BALL_LOOK) break;
+            if (isPokemon(card.getType())) result.add(card);
+            count++;
+        }
+        return result;
+    }
+
+    private List<Card> eligibleForProfessorsLetter(Deque<Card> deck) {
+        return deck.stream()
+                .filter(c -> c.getType() == CardType.ENERGIA_BASICA)
+                .toList();
+    }
+
+    private static boolean isPokemon(CardType type) {
+        return type == CardType.POKEMON_BASICO
+                || type == CardType.POKEMON_FASE_1
+                || type == CardType.POKEMON_FASE_2
+                || type == CardType.POKEMON_EX;
     }
 }

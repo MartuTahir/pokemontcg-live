@@ -3,6 +3,9 @@ package ar.edu.utn.frc.tup.piii.controllers;
 import ar.edu.utn.frc.tup.piii.auth.CurrentUserProvider;
 import ar.edu.utn.frc.tup.piii.dtos.common.ErrorApi;
 import ar.edu.utn.frc.tup.piii.dtos.decks.DeckInvalidResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
+import ar.edu.utn.frc.tup.piii.services.exceptions.CardNotInHandException;
+import ar.edu.utn.frc.tup.piii.services.exceptions.InvalidTrainerCardIdException;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CreateMatchRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.JoinMatchResponseDto;
@@ -89,6 +92,14 @@ public class MatchController implements MatchApi {
     }
 
     @Override
+    @GetMapping("/{id}/deck/eligible")
+    public List<CardDto> getEligibleDeckCards(
+            @PathVariable Long id,
+            @RequestParam String trainerCardId) {
+        return matchStateService.getEligibleDeckCards(id, currentUserProvider.currentUserId(), trainerCardId);
+    }
+
+    @Override
     @GetMapping("/{id}/chat")
     public List<MatchChatMessageDto> getMatchChat(@PathVariable Long id) {
         return matchChatService.getHistory(id, currentUserProvider.currentUserId());
@@ -118,6 +129,16 @@ public class MatchController implements MatchApi {
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ResponseEntity<ErrorApi> handleConcurrentJoin(OptimisticLockingFailureException ex) {
         return error(HttpStatus.CONFLICT, "Otro jugador se unió primero a la partida.");
+    }
+
+    @ExceptionHandler(InvalidTrainerCardIdException.class)
+    public ResponseEntity<ErrorApi> handleInvalidTrainerCard(InvalidTrainerCardIdException ex) {
+        return error(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(CardNotInHandException.class)
+    public ResponseEntity<ErrorApi> handleCardNotInHand(CardNotInHandException ex) {
+        return error(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
     private ResponseEntity<ErrorApi> error(HttpStatus status, String message) {
