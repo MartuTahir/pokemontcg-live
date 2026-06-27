@@ -39,6 +39,7 @@ import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-emp
 import { GbaStatusBadge } from '../../../shared/ui-gba/gba-status-badge/gba-status-badge';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import type { StatusConditionName } from '../domain/match-event';
+import type { ElementType } from '../../../shared/models/card.model';
 import type { MatchState, MatchStatusName } from '../domain/match-state';
 import { ActiveCardModal } from './active-card-modal/active-card-modal';
 import { ActivePokemonCard } from './active-pokemon-card/active-pokemon-card';
@@ -78,6 +79,10 @@ import {
   type DrawSide,
   type DrawSnapshot,
 } from './draw-card-animation/draw-cue';
+import {
+  ATTACK_EFFECT_DURATION_MS,
+  AttackEffectOverlay,
+} from './attack-effect-overlay/attack-effect-overlay';
 import {
   activeSlotId,
   benchSlotId,
@@ -136,6 +141,7 @@ import {
     ActiveCardModal,
     ActivePokemonCard,
     StatusEffectOverlay,
+    AttackEffectOverlay,
     DeckSearchOverlay,
     DrawCardAnimationLayer,
   ],
@@ -288,6 +294,13 @@ export class MatchBoard {
   } | null>(null);
   private statusEffectClearHandle: ReturnType<typeof setTimeout> | null = null;
 
+  // #435 — impacto de ataque por tipo de elemento sobre el activo defensor.
+  protected readonly attackEffect = signal<{
+    readonly elementType: ElementType;
+    readonly target: 'player' | 'opponent';
+  } | null>(null);
+  private attackEffectClearHandle: ReturnType<typeof setTimeout> | null = null;
+
   protected readonly discardPreviewOpen = computed(() => this._openDiscard() !== null);
 
   /**
@@ -337,6 +350,7 @@ export class MatchBoard {
   constructor() {
     this.destroyRef.onDestroy(() => this.clearPlayedTrainerTimer());
     this.destroyRef.onDestroy(() => this.clearStatusEffectTimer());
+    this.destroyRef.onDestroy(() => this.clearAttackEffectTimer());
 
     this.matchState.errors$
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -355,6 +369,17 @@ export class MatchBoard {
           this.statusEffect.set(null);
           this.statusEffectClearHandle = null;
         }, STATUS_EFFECT_DURATION_MS[effectCue.condition] + 50);
+      });
+
+    this.facade.attackEffect$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((effectCue) => {
+        this.clearAttackEffectTimer();
+        this.attackEffect.set(effectCue);
+        this.attackEffectClearHandle = setTimeout(() => {
+          this.attackEffect.set(null);
+          this.attackEffectClearHandle = null;
+        }, ATTACK_EFFECT_DURATION_MS[effectCue.elementType] + 50);
       });
 
     // #402 — narración de Trainers jugados: el BE manda PLAY_CARD con el id de
@@ -1054,6 +1079,14 @@ export class MatchBoard {
     const effectCue = this.statusEffect();
     return effectCue?.target === 'opponent' ? effectCue.condition : null;
   });
+  protected readonly playerAttackEffect = computed(() => {
+    const effectCue = this.attackEffect();
+    return effectCue?.target === 'player' ? effectCue.elementType : null;
+  });
+  protected readonly opponentAttackEffect = computed(() => {
+    const effectCue = this.attackEffect();
+    return effectCue?.target === 'opponent' ? effectCue.elementType : null;
+  });
 
   // ---------------------------------------------------------------------------
   // Side panel — tabs Registro/Chat.
@@ -1165,6 +1198,13 @@ export class MatchBoard {
     if (this.statusEffectClearHandle !== null) {
       clearTimeout(this.statusEffectClearHandle);
       this.statusEffectClearHandle = null;
+    }
+  }
+
+  private clearAttackEffectTimer(): void {
+    if (this.attackEffectClearHandle !== null) {
+      clearTimeout(this.attackEffectClearHandle);
+      this.attackEffectClearHandle = null;
     }
   }
 

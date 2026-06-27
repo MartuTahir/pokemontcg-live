@@ -106,6 +106,10 @@
             [condition]="opponentStatusEffect()"
             [playing]="opponentStatusEffect() !== null"
           />
+          <app-attack-effect-overlay
+            [elementType]="opponentAttackEffect()"
+            [playing]="opponentAttackEffect() !== null"
+          />
         </div>
         <app-hp-bar
           class="match-board__hp"
@@ -208,6 +212,10 @@
           <app-status-effect-overlay
             [condition]="playerStatusEffect()"
             [playing]="playerStatusEffect() !== null"
+          />
+          <app-attack-effect-overlay
+            [elementType]="playerAttackEffect()"
+            [playing]="playerAttackEffect() !== null"
           />
         </div>
         <div

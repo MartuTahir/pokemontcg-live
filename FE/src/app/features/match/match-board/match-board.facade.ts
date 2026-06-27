@@ -12,10 +12,13 @@ import {
   switchMap,
 } from 'rxjs/operators';
 
+import { type ElementType, normalizeElementType } from '../../../shared/models/card.model';
+
 import { MatchStateService } from '../../../core/services/match-state.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import { isChatErrorCode } from '../domain/action-rejected';
 import type {
+  AttackResolvedEvent,
   ConditionAppliedEvent,
   MatchEvent,
   MulliganDeclaredEvent,
@@ -46,6 +49,16 @@ import type {
 
 export interface StatusEffectCue {
   readonly condition: StatusConditionName;
+  readonly target: 'player' | 'opponent';
+}
+
+/**
+ * #435 — Señal puntual de impacto de ataque: el tipo de elemento del atacante y
+ * sobre qué activo (propio/rival) se reproduce. El overlay siempre se muestra
+ * sobre el **defensor**, así que `target` es el lado opuesto al atacante.
+ */
+export interface AttackEffectCue {
+  readonly elementType: ElementType;
   readonly target: 'player' | 'opponent';
 }
 
@@ -245,6 +258,51 @@ export class MatchBoardFacadeService {
           condition: event.condition,
           target: playerToSlot(event.player) === youSlot ? 'player' as const : 'opponent' as const,
         })),
+      ),
+    ),
+  );
+
+  /**
+   * #435 — Emite un `AttackEffectCue` por cada `ATTACK_RESOLVED` nuevo. Mismo
+   * patrón append-only que `statusEffect$`: el `scan` cuenta los ataques ya
+   * vistos y emite sólo los nuevos. El tipo de elemento no viaja en el evento,
+   * así que se lee del activo del atacante en el frame actual (`withLatestFrom`).
+   */
+  readonly attackEffect$: Observable<AttackEffectCue> = combineLatest([
+    this.events$,
+    this.youSlot$,
+    this.state$,
+  ]).pipe(
+    scan(
+      (acc, [events, youSlot, state]) => {
+        const attackEvents = events.filter(
+          (event): event is AttackResolvedEvent => event.type === 'ATTACK_RESOLVED',
+        );
+        const newEvents = attackEvents.slice(acc.seenCount);
+        return { seenCount: attackEvents.length, newEvents, youSlot, state };
+      },
+      {
+        seenCount: 0,
+        newEvents: [] as AttackResolvedEvent[],
+        youSlot: 1 as 1 | 2,
+        state: null as MatchState | null,
+      },
+    ),
+    filter(({ newEvents }) => newEvents.length > 0),
+    switchMap(({ newEvents, youSlot, state }) =>
+      from(newEvents).pipe(
+        map((event): AttackEffectCue | null => {
+          if (!state) return null;
+          const attackerIsMe = playerToSlot(event.player) === youSlot;
+          const attackerActive = attackerIsMe ? state.you.active : state.opponent.active;
+          const rawType = toSlotView(attackerActive)?.card.elementType ?? '';
+          return {
+            elementType: normalizeElementType(rawType),
+            // El overlay se reproduce sobre el defensor (lado opuesto al atacante).
+            target: attackerIsMe ? 'opponent' : 'player',
+          };
+        }),
+        filter((cue): cue is AttackEffectCue => cue !== null),
       ),
     ),
   );
