@@ -147,7 +147,8 @@ class ModifierEffectsIntegrationTest {
         ReuseLockModifier lock = attacker.findModifier(ReuseLockModifier.class).orElseThrow();
         assertThat(lock.attackName()).isEqualTo("King's Shield");
         assertThat(lock.owner()).isEqualTo(Player.ONE); // Active in attacker's next turn
-        assertThat(lock.turnsRemaining()).isEqualTo(1);
+        // 2 = self-applied modifier: +1 compensa el tick del cierre de este mismo turno.
+        assertThat(lock.turnsRemaining()).isEqualTo(2);
     }
 
     @Test
@@ -162,7 +163,8 @@ class ModifierEffectsIntegrationTest {
         assertThat(mod).isInstanceOf(ReuseLockModifier.class);
         assertThat(((ReuseLockModifier) mod).attackName()).isEqualTo("X Blast");
         assertThat(mod.owner()).isEqualTo(Player.ONE);
-        assertThat(mod.turnsRemaining()).isEqualTo(1);
+        // 2 = self-applied modifier: +1 compensa el tick del cierre de este mismo turno.
+        assertThat(mod.turnsRemaining()).isEqualTo(2);
     }
 
     @Test
@@ -176,7 +178,8 @@ class ModifierEffectsIntegrationTest {
         ActiveModifier mod = attacker.getActiveModifiers().get(0);
         assertThat(mod).isInstanceOf(DisableAttackModifier.class);
         assertThat(mod.owner()).isEqualTo(Player.ONE);
-        assertThat(mod.turnsRemaining()).isEqualTo(1);
+        // 2 = self-applied modifier: +1 compensa el tick del cierre de este mismo turno.
+        assertThat(mod.turnsRemaining()).isEqualTo(2);
     }
 
     @Test

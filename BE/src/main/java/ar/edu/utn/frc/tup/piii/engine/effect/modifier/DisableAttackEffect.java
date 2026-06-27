@@ -19,6 +19,6 @@ public final class DisableAttackEffect implements AttackEffectStrategy {
     public void applyPostDamage(AttackContext ctx) {
         CardInPlay card = target == Target.ATTACKER ? ctx.getAttacker() : ctx.getDefender();
         Player owner = target == Target.ATTACKER ? ctx.getAttackerOwner() : ctx.getAttackerOwner().opponent();
-        card.addModifier(new DisableAttackModifier(owner, 1));
+        card.addModifier(new DisableAttackModifier(owner, ModifierDuration.oneOwnerTurn(owner, ctx.getAttackerOwner())));
     }
 }
