@@ -17,6 +17,8 @@ import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveContext;
 import ar.edu.utn.frc.tup.piii.engine.attack.AttackProcessor;
 import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
@@ -67,6 +69,7 @@ public class DefaultGameEngine implements GameEngine {
     private final VictoryConditionChecker victoryConditionChecker;
     private final MatchEventPublisher eventPublisher;
     private final DeckShuffler deckShuffler;
+    private final PassiveAbilityRegistry passiveRegistry;
 
     public DefaultGameEngine(
             RuleValidator ruleValidator,
@@ -75,7 +78,8 @@ public class DefaultGameEngine implements GameEngine {
             TurnManager turnManager,
             VictoryConditionChecker victoryConditionChecker,
             MatchEventPublisher eventPublisher,
-            DeckShuffler deckShuffler) {
+            DeckShuffler deckShuffler,
+            PassiveAbilityRegistry passiveRegistry) {
         this.ruleValidator = ruleValidator;
         this.attackProcessor = attackProcessor;
         this.trainerEffectExecutor = trainerEffectExecutor;
@@ -83,6 +87,7 @@ public class DefaultGameEngine implements GameEngine {
         this.victoryConditionChecker = victoryConditionChecker;
         this.eventPublisher = eventPublisher;
         this.deckShuffler = deckShuffler;
+        this.passiveRegistry = passiveRegistry;
     }
 
     @Override
@@ -385,10 +390,17 @@ public class DefaultGameEngine implements GameEngine {
         while (bench.size() <= action.benchIndex()) {
             bench.add(null);
         }
-        bench.set(action.benchIndex(), CardInPlay.builder()
+        CardInPlay placed = CardInPlay.builder()
                 .card(action.card())
                 .enteredPlayThisTurn(true)
-                .build());
+                .build();
+        bench.set(action.benchIndex(), placed);
+        // Sweet Veil sweep: if the placed card itself has a passive onEnterPlay hook (#506).
+        PassiveContext ctx = PassiveContext.builder()
+                .attackerSide(ps)
+                .eventPublisher(eventPublisher)
+                .build();
+        passiveRegistry.fireOnEnterPlay(ctx, placed);
         return ValidationResult.ok();
     }
 
@@ -399,6 +411,12 @@ public class DefaultGameEngine implements GameEngine {
         target.setCard(action.evolutionCard());
         target.getConditions().clear();
         target.setEnteredPlayThisTurn(true);
+        // Sweet Veil sweep: if the evolution card has a passive onEnterPlay hook (#506).
+        PassiveContext ctx = PassiveContext.builder()
+                .attackerSide(ps)
+                .eventPublisher(eventPublisher)
+                .build();
+        passiveRegistry.fireOnEnterPlay(ctx, target);
         return ValidationResult.ok();
     }
 
@@ -408,6 +426,12 @@ public class DefaultGameEngine implements GameEngine {
         CardInPlay target = resolveTargetSlot(ps, action.target());
         target.getAttachedEnergies().add(action.energyCard());
         ps.setEnergyAttachedThisTurn(true);
+        // Sweet Veil sweep: any passive onEnergyAttached hooks on this side (#506).
+        PassiveContext ctx = PassiveContext.builder()
+                .attackerSide(ps)
+                .eventPublisher(eventPublisher)
+                .build();
+        passiveRegistry.fireOnEnergyAttached(ctx, ps, target);
         return ValidationResult.ok();
     }
 

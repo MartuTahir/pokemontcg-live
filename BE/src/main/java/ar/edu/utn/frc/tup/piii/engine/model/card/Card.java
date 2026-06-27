@@ -69,11 +69,17 @@ public class Card {
     /** Attacks printed on the card; empty for non-Pokémon cards. */
     private final List<Attack> attacks;
 
+    /**
+     * Abilities printed on the card; empty for non-Pokémon cards and Pokémon without abilities.
+     * Distinguishes PASSIVE (auto-triggered) from ACTIVE (player-declared) via {@link AbilityType}.
+     */
+    private final List<Ability> abilities;
+
     @Builder
     @SuppressWarnings("PMD.NullAssignment") // null (vs vacío) se preserva a propósito; ver comentario abajo.
     public Card(String id, String name, CardType type, String evolvesFrom, ElementType elementType,
                 Integer hp, ElementType weaknessType, ElementType resistanceType, Integer retreatCost,
-                String imageUrl, String imageUrlEs, List<Attack> attacks) {
+                String imageUrl, String imageUrlEs, List<Attack> attacks, List<Ability> abilities) {
         this.id = id;
         this.name = name;
         this.type = type;
@@ -89,5 +95,6 @@ public class Card {
         // the caller passed in; getAttacks() returns an unmodifiable view. null is
         // preserved (vs. empty) to keep existing behaviour unchanged.
         this.attacks = attacks == null ? null : List.copyOf(attacks);
+        this.abilities = abilities == null ? List.of() : List.copyOf(abilities);
     }
 }

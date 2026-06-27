@@ -2,6 +2,8 @@ package ar.edu.utn.frc.tup.piii.match;
 
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgAttackDto;
 import ar.edu.utn.frc.tup.piii.clients.tcgdex.dto.TcgDexAttackDto;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Ability;
+import ar.edu.utn.frc.tup.piii.engine.model.card.AbilityType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
@@ -42,6 +44,18 @@ public class CardRegistry {
 
     /** Leading integer of an attack's printed damage ({@code "30+"} -> {@code 30}). */
     private static final Pattern LEADING_DAMAGE = Pattern.compile("^(\\d+)");
+
+    /**
+     * Hardcoded ability definitions for the 5 XY1 cards with passive abilities (#506).
+     * Abilities are not stored in the DB yet; this map injects them at flyweight-build time.
+     */
+    private static final Map<String, List<Ability>> ABILITY_OVERRIDES = Map.of(
+            "xy1-14",  List.of(new Ability("Spiky Shield",    AbilityType.PASSIVE)), // Chesnaught
+            "xy1-44",  List.of(new Ability("Destiny Burst",   AbilityType.PASSIVE)), // Voltorb
+            "xy1-114", List.of(new Ability("Fur Coat",        AbilityType.PASSIVE)), // Furfrou
+            "xy1-55",  List.of(new Ability("Forest's Curse",  AbilityType.PASSIVE)), // Trevenant
+            "xy1-95",  List.of(new Ability("Sweet Veil",      AbilityType.PASSIVE))  // Slurpuff
+    );
 
     private final CardRepository cardRepository;
     private final ObjectMapper objectMapper;
@@ -94,6 +108,7 @@ public class CardRegistry {
                 .imageUrl(entity.getImageUrl())
                 .imageUrlEs(entity.getImageUrlEs())
                 .attacks(toAttacks(entity))
+                .abilities(ABILITY_OVERRIDES.getOrDefault(entity.getId(), List.of()))
                 .build();
     }
 

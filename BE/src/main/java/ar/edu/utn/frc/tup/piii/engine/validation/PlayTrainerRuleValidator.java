@@ -4,9 +4,13 @@ import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveContext;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import java.util.Optional;
 
@@ -15,6 +19,12 @@ import java.util.Optional;
  * turn, Items unlimited, and Tools attached one-per-Pokémon (#107).
  */
 final class PlayTrainerRuleValidator implements ActionRuleValidator<PlayTrainerAction> {
+
+    private final PassiveAbilityRegistry passiveRegistry;
+
+    PlayTrainerRuleValidator(PassiveAbilityRegistry passiveRegistry) {
+        this.passiveRegistry = passiveRegistry;
+    }
 
     @Override
     public ValidationResult validate(GameState state, PlayTrainerAction action) {
@@ -32,12 +42,31 @@ final class PlayTrainerRuleValidator implements ActionRuleValidator<PlayTrainerA
                     ? ValidationResult.invalid(
                             "Ya jugaste un Estadio este turno: solo se permite uno por turno.")
                     : ValidationResult.ok();
-            // Objeto es ilimitado por turno (RF-02). La validación de target
-            // específico por carta (#99, parte Objeto) queda pendiente para Jero.
-            case ENTRENADOR_OBJETO -> ValidationResult.ok();
+            // Objeto: unlimited per turn (RF-02) but may be blocked by Forest's Curse (#506).
+            case ENTRENADOR_OBJETO -> validatePlayItem(state, action);
             case ENTRENADOR_HERRAMIENTA -> validatePlayTool(state, action);
             default -> ValidationResult.invalid("Esa carta no es una carta de Entrenador.");
         };
+    }
+
+    /**
+     * An Item play is blocked when the opponent has Trevenant as their Active Pokémon
+     * (Forest's Curse passive ability, #506).
+     */
+    private ValidationResult validatePlayItem(GameState state, PlayTrainerAction action) {
+        Player opponent = action.actor().opponent();
+        PlayerState opponentBoard = state.getPlayers().get(opponent);
+        CardInPlay opponentActive = opponentBoard == null ? null : opponentBoard.getActivePokemon();
+        if (opponentActive != null) {
+            PassiveContext ctx = PassiveContext.builder()
+                    .defender(opponentActive)
+                    .build();
+            if (passiveRegistry.blocksOpponentItem(ctx, opponentActive)) {
+                return ValidationResult.invalid(
+                        "No podés jugar Objetos: el Pokémon Activo del rival tiene Forest's Curse.");
+            }
+        }
+        return ValidationResult.ok();
     }
 
     /**

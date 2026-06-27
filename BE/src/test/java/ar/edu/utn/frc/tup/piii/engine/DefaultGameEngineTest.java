@@ -49,14 +49,17 @@ import ar.edu.utn.frc.tup.piii.engine.validation.RuleValidator;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryReason;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryResult;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
+import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -96,13 +99,16 @@ class DefaultGameEngineTest {
         turnManager = mock(TurnManager.class);
         victoryConditionChecker = mock(VictoryConditionChecker.class);
         MatchEventPublisher eventPublisher = new DefaultMatchEventPublisher();
+        PassiveAbilityRegistry passiveRegistry = new PassiveAbilityRegistry(Map.of());
         AttackProcessor attackProcessor =
                 new DefaultAttackProcessor(
-                        damageCalculator, knockoutResolver, victoryConditionChecker, eventPublisher);
+                        damageCalculator, knockoutResolver, victoryConditionChecker, eventPublisher,
+                        passiveRegistry, mock(CoinFlipper.class));
         engine = new DefaultGameEngine(
                 ruleValidator, attackProcessor, trainerEffectExecutor,
                 turnManager, victoryConditionChecker, eventPublisher,
-                mock(ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler.class));
+                mock(ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler.class),
+                passiveRegistry);
     }
 
     // --- validation gate -----------------------------------------------------

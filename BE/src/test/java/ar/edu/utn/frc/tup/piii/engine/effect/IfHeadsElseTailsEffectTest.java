@@ -3,13 +3,17 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class IfHeadsElseTailsEffectTest {
+
+    private static final PassiveAbilityRegistry NO_PASSIVES = new PassiveAbilityRegistry(Map.of());
 
     @Test
     @DisplayName("Cara: dispara onHeads, ignora onTails")
@@ -19,8 +23,8 @@ class IfHeadsElseTailsEffectTest {
 
         AttackEffectStrategy decorated = new IfHeadsElseTailsEffect(
                 () -> true,
-                new ApplyConditionEffect(mgr, Target.DEFENDER, StatusCondition.DORMIDO),
-                new ApplyConditionEffect(mgr, Target.DEFENDER, StatusCondition.CONFUNDIDO));
+                new ApplyConditionEffect(mgr, Target.DEFENDER, StatusCondition.DORMIDO, NO_PASSIVES),
+                new ApplyConditionEffect(mgr, Target.DEFENDER, StatusCondition.CONFUNDIDO, NO_PASSIVES));
 
         decorated.applyPostDamage(context(defender));
 
@@ -35,8 +39,8 @@ class IfHeadsElseTailsEffectTest {
 
         AttackEffectStrategy decorated = new IfHeadsElseTailsEffect(
                 () -> false,
-                new ApplyConditionEffect(mgr, Target.DEFENDER, StatusCondition.DORMIDO),
-                new ApplyConditionEffect(mgr, Target.DEFENDER, StatusCondition.CONFUNDIDO));
+                new ApplyConditionEffect(mgr, Target.DEFENDER, StatusCondition.DORMIDO, NO_PASSIVES),
+                new ApplyConditionEffect(mgr, Target.DEFENDER, StatusCondition.CONFUNDIDO, NO_PASSIVES));
 
         decorated.applyPostDamage(context(defender));
 

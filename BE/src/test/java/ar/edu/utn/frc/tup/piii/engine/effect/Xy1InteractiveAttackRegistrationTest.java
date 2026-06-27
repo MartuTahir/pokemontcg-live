@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import ar.edu.utn.frc.tup.piii.configs.GameEngineConfig;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +30,8 @@ class Xy1InteractiveAttackRegistrationTest {
             mock(CoinFlipper.class),
             mock(MatchEventPublisher.class),
             mock(DeckShuffler.class),
-            mock(RandomPicker.class));
+            mock(RandomPicker.class),
+            new PassiveAbilityRegistry(Map.of()));
 
     @Test
     @DisplayName("Snipe (BenchTargetDamageEffect) → Mach Punch / Wild Barking / Break Through")

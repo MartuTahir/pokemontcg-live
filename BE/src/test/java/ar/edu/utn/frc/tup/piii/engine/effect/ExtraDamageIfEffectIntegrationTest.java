@@ -24,6 +24,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
 import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
@@ -45,6 +46,7 @@ class ExtraDamageIfEffectIntegrationTest {
     private static final CoinFlipper ALWAYS_HEADS = () -> true;
     private static final StatusEffectManager STATUS_EFFECTS =
             new DefaultStatusEffectManager(ALWAYS_HEADS);
+    private static final PassiveAbilityRegistry NO_PASSIVES = new PassiveAbilityRegistry(Map.of());
 
     private static final AttackEffectRegistry REGISTRY = new AttackEffectRegistry(Map.of(
             "Blaze Ball",  new ExtraDamageIfEffect(new PerEnergyAttached(Target.ATTACKER, ElementType.FIRE), 20),
@@ -58,7 +60,7 @@ class ExtraDamageIfEffectIntegrationTest {
             new AttackPrerequisitesHandler(STATUS_EFFECTS),
             new CancelModifiersHandler(REGISTRY),
             new DamageModifiersHandler(REGISTRY),
-            new CalculateDamageHandler(),
+            new CalculateDamageHandler(NO_PASSIVES),
             new PostDamageEffectsHandler(REGISTRY));
 
     private final DamageCalculator calculator =

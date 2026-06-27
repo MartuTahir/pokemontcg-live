@@ -3,14 +3,18 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class ApplyConditionEffectTest {
+
+    private static final PassiveAbilityRegistry NO_PASSIVES = new PassiveAbilityRegistry(Map.of());
 
     @Test
     @DisplayName("Target.DEFENDER aplica la condicion solo al defensor")
@@ -18,7 +22,7 @@ class ApplyConditionEffectTest {
         CardInPlay attacker = CardInPlay.builder().build();
         CardInPlay defender = CardInPlay.builder().build();
 
-        new ApplyConditionEffect(statusEffects(), Target.DEFENDER, StatusCondition.ENVENENADO)
+        new ApplyConditionEffect(statusEffects(), Target.DEFENDER, StatusCondition.ENVENENADO, NO_PASSIVES)
                 .applyPostDamage(context(attacker, defender));
 
         assertThat(defender.getConditions()).containsExactly(StatusCondition.ENVENENADO);
@@ -31,7 +35,7 @@ class ApplyConditionEffectTest {
         CardInPlay attacker = CardInPlay.builder().build();
         CardInPlay defender = CardInPlay.builder().build();
 
-        new ApplyConditionEffect(statusEffects(), Target.ATTACKER, StatusCondition.DORMIDO)
+        new ApplyConditionEffect(statusEffects(), Target.ATTACKER, StatusCondition.DORMIDO, NO_PASSIVES)
                 .applyPostDamage(context(attacker, defender));
 
         assertThat(attacker.getConditions()).containsExactly(StatusCondition.DORMIDO);
@@ -44,7 +48,7 @@ class ApplyConditionEffectTest {
         CardInPlay attacker = CardInPlay.builder().build();
         CardInPlay defender = CardInPlay.builder().build();
 
-        new ApplyConditionEffect(statusEffects(), Target.BOTH_ACTIVE, StatusCondition.CONFUNDIDO)
+        new ApplyConditionEffect(statusEffects(), Target.BOTH_ACTIVE, StatusCondition.CONFUNDIDO, NO_PASSIVES)
                 .applyPostDamage(context(attacker, defender));
 
         assertThat(attacker.getConditions()).containsExactly(StatusCondition.CONFUNDIDO);
@@ -57,7 +61,7 @@ class ApplyConditionEffectTest {
         AttackContext ctx = context(
                 CardInPlay.builder().build(), CardInPlay.builder().build());
         ApplyConditionEffect effect = new ApplyConditionEffect(
-                statusEffects(), Target.OWN_ACTIVE, StatusCondition.ENVENENADO);
+                statusEffects(), Target.OWN_ACTIVE, StatusCondition.ENVENENADO, NO_PASSIVES);
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> effect.applyPostDamage(ctx))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -72,7 +76,7 @@ class ApplyConditionEffectTest {
         AttackContext ctx = context(attacker, defender);
 
         ApplyConditionEffect effect = new ApplyConditionEffect(
-                statusEffects(), Target.DEFENDER, StatusCondition.PARALIZADO);
+                statusEffects(), Target.DEFENDER, StatusCondition.PARALIZADO, NO_PASSIVES);
 
         effect.applySelections(ctx);
         effect.applyCancelModifiers(ctx);

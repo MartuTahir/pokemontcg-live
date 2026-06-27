@@ -24,6 +24,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
 import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
@@ -50,10 +51,11 @@ class AttachEnergyEffectIntegrationTest {
             new DefaultStatusEffectManager(ALWAYS_HEADS);
     private static final DeckShuffler NOOP_SHUFFLER = deck -> { };
     private static final RandomPicker FIRST_PICKER = bound -> 0;
+    private static final PassiveAbilityRegistry NO_PASSIVES = new PassiveAbilityRegistry(Map.of());
 
     private final MatchEventPublisher events = new DefaultMatchEventPublisher();
     private final AttackEffectRegistry registry = new GameEngineConfig()
-            .attackEffectRegistry(STATUS_EFFECTS, ALWAYS_HEADS, events, NOOP_SHUFFLER, FIRST_PICKER);
+            .attackEffectRegistry(STATUS_EFFECTS, ALWAYS_HEADS, events, NOOP_SHUFFLER, FIRST_PICKER, NO_PASSIVES);
 
     private final DamageCalculator calculator = new DefaultDamageCalculator(
             new DefaultAttackPipeline(List.of(
@@ -62,7 +64,7 @@ class AttachEnergyEffectIntegrationTest {
                     new AttackerSelectionsHandler(registry),
                     new AttackPrerequisitesHandler(STATUS_EFFECTS),
                     new CancelModifiersHandler(registry),
-                    new CalculateDamageHandler(),
+                    new CalculateDamageHandler(NO_PASSIVES),
                     new PostDamageEffectsHandler(registry))));
 
     @Nested

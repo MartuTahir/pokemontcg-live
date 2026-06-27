@@ -13,9 +13,13 @@ import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Ability;
+import ar.edu.utn.frc.tup.piii.engine.model.card.AbilityType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
+import java.util.List;
 
 /**
  * Default {@link RuleValidator}. Implements RF-01 / RF-03 in two cohesive
@@ -51,14 +55,17 @@ public class DefaultRuleValidator implements RuleValidator {
     private final ActionRuleValidator<EvolveAction> evolve = new EvolveRuleValidator();
     private final ActionRuleValidator<AttachEnergyAction> attachEnergy =
             new AttachEnergyRuleValidator();
-    private final ActionRuleValidator<PlayTrainerAction> playTrainer =
-            new PlayTrainerRuleValidator();
+    private final ActionRuleValidator<PlayTrainerAction> playTrainer;
     private final ActionRuleValidator<RetreatAction> retreat = new RetreatRuleValidator();
     private final ActionRuleValidator<AttackAction> attackTarget = new AttackTargetRuleValidator();
     private final ActionRuleValidator<PromoteAction> promote = new PromoteRuleValidator();
     private final ActionRuleValidator<TakePrizeAction> takePrize = new TakePrizeRuleValidator();
     private final ActionRuleValidator<DeckSearchResultAction> deckSearch =
             new DeckSearchRuleValidator();
+
+    public DefaultRuleValidator(PassiveAbilityRegistry passiveRegistry) {
+        this.playTrainer = new PlayTrainerRuleValidator(passiveRegistry);
+    }
 
     @Override
     public ValidationResult validate(GameState state, PlayerAction action) {
@@ -107,8 +114,19 @@ public class DefaultRuleValidator implements RuleValidator {
     private ValidationResult validateAbility(GameState state, UseAbilityAction action) {
         ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState ps = ValidatorSupport.playerStateOf(state, action.actor());
         CardInPlay card = ValidatorSupport.resolveTarget(ps, action.source());
-        if (card != null && card.hasModifierOfType(ar.edu.utn.frc.tup.piii.engine.modifier.DisableAbilityModifier.class)) {
-            return ValidationResult.invalid("Ability disabled this turn.");
+        if (card != null) {
+            if (card.hasModifierOfType(ar.edu.utn.frc.tup.piii.engine.modifier.DisableAbilityModifier.class)) {
+                return ValidationResult.invalid("Ability disabled this turn.");
+            }
+            // Passive abilities fire automatically — they cannot be used via UseAbilityAction (#506).
+            List<Ability> abilities = card.getCard() != null ? card.getCard().getAbilities() : List.of();
+            boolean isPassive = abilities.stream()
+                    .filter(a -> a.name().equals(action.abilityId()))
+                    .anyMatch(a -> a.type() == AbilityType.PASSIVE);
+            if (isPassive) {
+                return ValidationResult.invalid(
+                        "Las habilidades pasivas se activan automáticamente y no pueden usarse como acción.");
+            }
         }
         return ValidationResult.ok();
     }
