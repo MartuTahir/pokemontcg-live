@@ -501,6 +501,7 @@ describe('LocationScene step-trigger object flow', () => {
     bridge = {
       inputEnabled: inputEnabledSignal,
       openDialog,
+      teleportRequest: signal(null),
     };
 
     const fakeLayer = {
