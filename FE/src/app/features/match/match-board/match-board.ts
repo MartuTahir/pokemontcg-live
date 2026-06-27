@@ -263,6 +263,17 @@ export class MatchBoard {
       const exists = this.visibleMyHand().some((c) => c.id === selectedId);
       if (!exists) ref.clearSelection();
     });
+
+    // #443 — Toast de aviso cuando el rival queda eligiendo reemplazo tras KO.
+    // Se dispara una sola vez por transición false→true; el toast se auto-descarta.
+    let prevOpponentNeedsReplacement = false;
+    effect(() => {
+      const current = this.opponentNeedsReplacement();
+      if (current && !prevOpponentNeedsReplacement) {
+        this.toasts.show('El rival está eligiendo su nuevo Pokémon activo…', 'info');
+      }
+      prevOpponentNeedsReplacement = current;
+    });
   }
 
   /** Energy IDs the player selected to pay the retreat cost. Cleared after dispatch or cancel. */
