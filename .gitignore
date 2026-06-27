@@ -36,3 +36,6 @@ build/
 
 ### AI tooling (gentle-ai skill registry — per-machine, no versionar) ###
 .atl/
+
+### Claude Code (sesiones, worktrees y config local — per-machine, no versionar) ###
+.claude/

@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.mappers;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.CardDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ChooseStarterQuestionEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipQuestionEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
@@ -47,6 +48,12 @@ public class MatchEventMessageMapper {
             return message
                     .player(wire(condition.target()))
                     .condition(condition.condition().name())
+                    .build();
+        }
+        if (event instanceof CardDrawnEvent draw) {
+            return message
+                    .player(wire(draw.attacker()))
+                    .cardsDrawn(draw.cardsDrawn())
                     .build();
         }
         if (event instanceof HealedEvent heal) {
