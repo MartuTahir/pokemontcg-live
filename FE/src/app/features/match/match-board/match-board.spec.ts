@@ -1356,14 +1356,41 @@ describe('MatchBoard (MB-??) — bench replacement (AWAIT_REPLACEMENT)', () => {
     expect(fixture.componentInstance['handDisabled']()).toBeTrue();
   });
 
-  it('cuando opponentNeedsReplacement$ es true, el banner del rival se muestra', () => {
+  it('cuando opponentNeedsReplacement$ pasa a true dispara un toast info y no queda <p> en el grid', () => {
+    const subject = new BehaviorSubject<boolean>(false);
     setup({
       youNeedsReplacement$: of(false),
-      opponentNeedsReplacement$: of(true),
+      opponentNeedsReplacement$: subject,
     });
 
-    expect(el('match-board-opponent-replacing')).not.toBeNull();
-    expect(el('match-board-opponent-replacing')?.textContent).toContain('rival');
+    const toastsStub = TestBed.inject(GbaToastService) as unknown as StubToasts;
+    expect(toastsStub.show).not.toHaveBeenCalled();
+
+    subject.next(true);
+    fixture.detectChanges();
+
+    expect(toastsStub.show).toHaveBeenCalledTimes(1);
+    const [message, kind] = toastsStub.show.calls.mostRecent().args;
+    expect(message).toContain('rival');
+    expect(kind).toBe('info');
+    expect(el('match-board-opponent-replacing')).toBeNull();
+  });
+
+  it('cuando opponentNeedsReplacement$ se mantiene en true no dispara el toast otra vez', () => {
+    const subject = new BehaviorSubject<boolean>(false);
+    setup({
+      youNeedsReplacement$: of(false),
+      opponentNeedsReplacement$: subject,
+    });
+
+    const toastsStub = TestBed.inject(GbaToastService) as unknown as StubToasts;
+
+    subject.next(true);
+    fixture.detectChanges();
+    subject.next(true);
+    fixture.detectChanges();
+
+    expect(toastsStub.show).toHaveBeenCalledTimes(1);
   });
 
   it('cuando opponentNeedsReplacement$ es true, handDisabled es true', () => {
@@ -1500,14 +1527,41 @@ describe('MatchBoard — bench replacement (AWAIT_REPLACEMENT / #407)', () => {
     expect(fixture.componentInstance['handDisabled']()).toBeTrue();
   });
 
-  it('cuando opponentNeedsReplacement$ es true, el banner del rival se muestra', () => {
+  it('cuando opponentNeedsReplacement$ pasa a true dispara un toast info y no queda <p> en el grid', () => {
+    const subject = new BehaviorSubject<boolean>(false);
     setupWith({
       youNeedsReplacement$: of(false),
-      opponentNeedsReplacement$: of(true),
+      opponentNeedsReplacement$: subject,
     });
 
-    expect(el('match-board-opponent-replacing')).not.toBeNull();
-    expect(el('match-board-opponent-replacing')?.textContent).toContain('rival');
+    const toastsStub = TestBed.inject(GbaToastService) as unknown as StubToasts;
+    expect(toastsStub.show).not.toHaveBeenCalled();
+
+    subject.next(true);
+    fixture.detectChanges();
+
+    expect(toastsStub.show).toHaveBeenCalledTimes(1);
+    const [message, kind] = toastsStub.show.calls.mostRecent().args;
+    expect(message).toContain('rival');
+    expect(kind).toBe('info');
+    expect(el('match-board-opponent-replacing')).toBeNull();
+  });
+
+  it('cuando opponentNeedsReplacement$ se mantiene en true no dispara el toast otra vez', () => {
+    const subject = new BehaviorSubject<boolean>(false);
+    setupWith({
+      youNeedsReplacement$: of(false),
+      opponentNeedsReplacement$: subject,
+    });
+
+    const toastsStub = TestBed.inject(GbaToastService) as unknown as StubToasts;
+
+    subject.next(true);
+    fixture.detectChanges();
+    subject.next(true);
+    fixture.detectChanges();
+
+    expect(toastsStub.show).toHaveBeenCalledTimes(1);
   });
 
   it('cuando opponentNeedsReplacement$ es true, handDisabled es true', () => {
