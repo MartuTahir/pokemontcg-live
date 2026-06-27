@@ -21,6 +21,7 @@ import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DealDamageEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DrawCardsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.DefaultTrainerEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.DiscardEnergyEffect;
@@ -260,6 +261,10 @@ public class GameEngineConfig {
                                 NoEffect.INSTANCE,
                                 dealDamage(Target.ATTACKER, 30))),
                 Map.entry("Earthquake", dealDamage(Target.OWN_BENCH, 10)),
+                // -------- Draw family (#461) ---------------------------------
+                Map.entry("Me First",    drawCards(matchEventPublisher, 1)),   // Fletchling
+                Map.entry("Double Draw", drawCards(matchEventPublisher, 2)),   // Lunatone
+                Map.entry("Filch",       drawCards(matchEventPublisher, 1)),   // Sableye
                 // -------- Deterministic energy-discard family (#462) ---------
                 // Thunderbolt (Raichu): discard all energy from self.
                 Map.entry(
@@ -300,6 +305,10 @@ public class GameEngineConfig {
 
     private static DealDamageEffect dealDamage(Target target, int amount) {
         return new DealDamageEffect(target, amount);
+    }
+
+    private static DrawCardsEffect drawCards(MatchEventPublisher events, int amount) {
+        return new DrawCardsEffect(events, amount);
     }
 
     private static DiscardEnergyEffect discardEnergy(

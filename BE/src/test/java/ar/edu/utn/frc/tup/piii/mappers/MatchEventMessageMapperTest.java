@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.CardDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
@@ -74,6 +75,18 @@ class MatchEventMessageMapperTest {
             assertThat(message.player()).isEqualTo("TWO");
             assertThat(message.condition()).isEqualTo(condition.name());
         }
+    }
+
+    @Test
+    @DisplayName("CardDrawn → quién robó y cuántas cartas; sin campos de otros eventos")
+    void cardDrawn_mapsAttackerAndCount() {
+        MatchEventMessage message = mapper.toMessage(new CardDrawnEvent(Player.ONE, 2));
+
+        assertThat(message.type()).isEqualTo("CARD_DRAWN");
+        assertThat(message.player()).isEqualTo("ONE");
+        assertThat(message.cardsDrawn()).isEqualTo(2);
+        assertThat(message.condition()).isNull();
+        assertThat(message.defenderDamage()).isNull();
     }
 
     @Test
