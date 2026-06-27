@@ -57,12 +57,52 @@
   position: absolute;
   top: var(--space-1);
   left: var(--space-1);
-  width: 55%;
-  height: 55%;
+  width: 90%;
+  height: 90%;
   object-fit: contain;
   object-position: top left;
   pointer-events: none;
   z-index: 2;
+}
+
+// Número de daño flotante: aparece de a poco (fade-in) y se eleva de abajo
+// hacia arriba antes de desvanecerse. Centrado horizontalmente sobre la carta.
+.pokemon-slot__damage-number {
+  position: absolute;
+  top: 55%;
+  left: 50%;
+  z-index: 3;
+  pointer-events: none;
+  font-family: var(--font-pixel);
+  font-size: var(--font-md);
+  font-weight: bold;
+  color: var(--color-danger);
+  text-shadow: 0 1px 2px var(--ink-strong);
+  white-space: nowrap;
+  animation: pokemon-slot-damage-rise 1100ms ease-out forwards;
+}
+
+@keyframes pokemon-slot-damage-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 20%);
+  }
+  25% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pokemon-slot__damage-number {
+    animation: none;
+  }
 }
 
 // Íconos de energías adheridas — esquina inferior izquierda.

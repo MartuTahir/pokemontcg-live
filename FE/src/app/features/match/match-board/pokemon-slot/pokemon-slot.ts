@@ -19,6 +19,8 @@ import { normalizeElementType } from '../player-hand/hand-card/hand-card';
 const DAMAGE_FX_SRC = 'assets/ui/kuzu420-anime-16926_512.gif';
 /** Duración de una pasada del GIF (6 frames · 0.1s). Lo ocultamos al terminar para que no loopee. */
 const DAMAGE_FX_DURATION_MS = 600;
+/** Duración del número de daño flotante (fade-in + ascenso). Debe igualar la animación del SCSS. */
+const DAMAGE_NUMBER_DURATION_MS = 1100;
 
 /**
  * MB-04b (#335) — Slot del tablero con Pokémon o placeholder.
@@ -48,11 +50,13 @@ export class PokemonSlot {
 
   /** Último valor de `damage` observado, para detectar incrementos entre updates. */
   private previousDamage: number | null = null;
-  /** Timer activo del efecto de daño (se limpia al re-disparar o al destruir). */
-  private damageFxTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Timers activos del efecto de daño (se limpian al re-disparar o al destruir). */
+  private readonly damageFxTimers: ReturnType<typeof setTimeout>[] = [];
 
   /** Ruta del sprite con cache-buster: cambiarla reinicia el GIF desde el frame 0. */
   protected readonly damageFxSrc = signal<string | null>(null);
+  /** Daño del último golpe, para el número flotante. `null` cuando no hay animación. */
+  protected readonly damageAmount = signal<number | null>(null);
 
   protected readonly showImage = computed<boolean>(
     () => !!this.slot()?.card.imageUrl && !this.imageFailed(),
@@ -67,30 +71,31 @@ export class PokemonSlot {
       const previous = this.previousDamage;
       this.previousDamage = damage;
       if (previous !== null && damage > previous) {
-        this.playDamageFx();
+        this.playDamageFx(damage - previous);
       }
     });
 
-    this.destroyRef.onDestroy(() => this.clearDamageFxTimer());
+    this.destroyRef.onDestroy(() => this.clearDamageFxTimers());
   }
 
-  private playDamageFx(): void {
+  private playDamageFx(amount: number): void {
     if (this.prefersReducedMotion()) return;
 
-    this.clearDamageFxTimer();
+    this.clearDamageFxTimers();
     // El query param fuerza al navegador a reiniciar la animación del GIF.
     this.damageFxSrc.set(`${DAMAGE_FX_SRC}?t=${Date.now()}`);
-    this.damageFxTimer = setTimeout(() => {
-      this.damageFxSrc.set(null);
-      this.damageFxTimer = null;
-    }, DAMAGE_FX_DURATION_MS);
+    this.damageAmount.set(amount);
+    this.damageFxTimers.push(
+      setTimeout(() => this.damageFxSrc.set(null), DAMAGE_FX_DURATION_MS),
+      setTimeout(() => this.damageAmount.set(null), DAMAGE_NUMBER_DURATION_MS),
+    );
   }
 
-  private clearDamageFxTimer(): void {
-    if (this.damageFxTimer !== null) {
-      clearTimeout(this.damageFxTimer);
-      this.damageFxTimer = null;
+  private clearDamageFxTimers(): void {
+    for (const timer of this.damageFxTimers) {
+      clearTimeout(timer);
     }
+    this.damageFxTimers.length = 0;
   }
 
   private prefersReducedMotion(): boolean {

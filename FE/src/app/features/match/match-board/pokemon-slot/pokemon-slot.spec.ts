@@ -162,5 +162,31 @@ describe('PokemonSlot (MB-04b)', () => {
       setSlot(slotView({ damage: 10, currentHp: 60 }));
       expect(el('pokemon-slot-damage-fx')).toBeNull();
     });
+
+    it('muestra el número con el daño del golpe (delta)', () => {
+      create(slotView({ damage: 0 }));
+      setSlot(slotView({ damage: 10, currentHp: 60 }));
+
+      const number = el('pokemon-slot-damage-number');
+      expect(number).not.toBeNull();
+      expect(number?.textContent?.trim()).toBe('-10');
+    });
+
+    it('usa el delta, no el daño acumulado, para el número', () => {
+      create(slotView({ damage: 20, currentHp: 50 })); // ceba sin animar
+      setSlot(slotView({ damage: 50, currentHp: 20 }));
+
+      expect(el('pokemon-slot-damage-number')?.textContent?.trim()).toBe('-30');
+    });
+
+    it('oculta el número de daño cuando termina la animación', fakeAsync(() => {
+      create(slotView({ damage: 0 }));
+      setSlot(slotView({ damage: 10, currentHp: 60 }));
+      expect(el('pokemon-slot-damage-number')).not.toBeNull();
+
+      tick(1100);
+      fixture.detectChanges();
+      expect(el('pokemon-slot-damage-number')).toBeNull();
+    }));
   });
 });

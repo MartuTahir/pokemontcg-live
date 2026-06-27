@@ -31,6 +31,15 @@
       />
     }
 
+    @if (damageAmount(); as amount) {
+      <span
+        class="pokemon-slot__damage-number"
+        data-testid="pokemon-slot-damage-number"
+        aria-hidden="true"
+        >-{{ amount }}</span
+      >
+    }
+
     @if (pokemon.attachedEnergies.length > 0) {
       <div
         class="pokemon-slot__energies"
