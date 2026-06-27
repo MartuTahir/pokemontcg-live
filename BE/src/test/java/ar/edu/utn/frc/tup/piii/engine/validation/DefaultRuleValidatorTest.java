@@ -771,6 +771,21 @@ class DefaultRuleValidatorTest {
             assertThat(result.valid()).isFalse();
             assertThat(result.errorMessage()).contains("costo de retiro");
         }
+
+        @Test
+        @DisplayName("DisableRetreatModifier en el activo impide retirar")
+        void activeHasDisableRetreatModifier_isInvalid() {
+            CardInPlay active = pokemonInPlayWithEnergies(2, 2);
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.DisableRetreatModifier(Player.ONE, 1));
+            GameState state = gameWithActiveAndBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3,
+                    active, 1);
+
+            ValidationResult result = validator.validate(state,
+                    new RetreatAction(Player.ONE, BoardPosition.bench(0), List.of()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("cannot retreat");
+        }
     }
 
     @Nested
@@ -835,6 +850,44 @@ class DefaultRuleValidatorTest {
             assertThat(result.valid()).isFalse();
             assertThat(result.errorMessage()).contains("Activo");
         }
+
+        @Test
+        @DisplayName("DisableAttackModifier en el activo impide atacar")
+        void activeHasDisableAttackModifier_isInvalid() {
+            CardInPlay active = healthyActive();
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.DisableAttackModifier(Player.ONE, 1));
+            GameState state = gameWithActive(TurnPhase.ATTACK, Player.ONE, Player.TWO, 2, active);
+
+            ValidationResult result = validator.validate(state, new AttackAction(Player.ONE, sampleAttack()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("cannot attack");
+        }
+
+        @Test
+        @DisplayName("ReuseLockModifier en el activo impide usar el ataque bloqueado")
+        void activeHasReuseLockModifierForChosenAttack_isInvalid() {
+            CardInPlay active = healthyActive();
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.ReuseLockModifier("scratch", Player.ONE, 1));
+            GameState state = gameWithActive(TurnPhase.ATTACK, Player.ONE, Player.TWO, 2, active);
+
+            ValidationResult result = validator.validate(state, new AttackAction(Player.ONE, sampleAttack()));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("cannot reuse");
+        }
+
+        @Test
+        @DisplayName("ReuseLockModifier en el activo permite usar un ataque diferente")
+        void activeHasReuseLockModifierForOtherAttack_isValid() {
+            CardInPlay active = healthyActive();
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.ReuseLockModifier("other_attack", Player.ONE, 1));
+            GameState state = gameWithActive(TurnPhase.ATTACK, Player.ONE, Player.TWO, 2, active);
+
+            ValidationResult result = validator.validate(state, new AttackAction(Player.ONE, sampleAttack()));
+
+            assertThat(result.valid()).isTrue();
+        }
     }
 
     @Nested
@@ -861,6 +914,20 @@ class DefaultRuleValidatorTest {
                     new UseAbilityAction(Player.ONE, BoardPosition.active(), "intimidate"));
 
             assertThat(result.valid()).isFalse();
+        }
+
+        @Test
+        @DisplayName("DisableAbilityModifier en el target impide usar habilidad")
+        void targetHasDisableAbilityModifier_isInvalid() {
+            CardInPlay active = healthyActive();
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.DisableAbilityModifier(Player.ONE, 1));
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, active);
+
+            ValidationResult result = validator.validate(state,
+                    new UseAbilityAction(Player.ONE, BoardPosition.active(), "intimidate"));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("disabled");
         }
     }
 
