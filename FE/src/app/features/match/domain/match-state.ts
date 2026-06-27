@@ -67,6 +67,38 @@ export interface MatchCard {
   readonly attacks: MatchAttack[];
 }
 
+/**
+ * Tipos de modifier turn-spanning que emite el engine (#470). Viajan en el
+ * wire como SCREAMING_SNAKE — ver `MatchStateDtoMapper#toActiveModifierDto`
+ * en el BE; la tabla PascalCase de la issue #500 es ilustrativa, no el
+ * contrato real. `string` deja pasar tipos futuros sin romper compilación;
+ * `MatchActiveModifier` resuelve el fallback en runtime.
+ */
+export type ActiveModifierType =
+  | 'PREVENT_DAMAGE'
+  | 'DAMAGE_REDUCTION'
+  | 'DISABLE_ATTACK'
+  | 'DISABLE_RETREAT'
+  | 'DISABLE_ABILITY'
+  | 'REUSE_LOCK'
+  | 'PARRY_ON_ATTACK';
+
+/**
+ * Modifier turn-spanning activo sobre un Pokémon — espejo del
+ * `ActiveModifierDto` (#470). NO es una condición especial: es la secuela de
+ * un ataque/habilidad que sobrevive turnos (`turnsRemaining` = TTL). `owner`
+ * indica de qué lado del board nació; el badge se monta sobre el Pokémon
+ * cuyo `activeModifiers` no está vacío. `amount` solo aplica a
+ * `DAMAGE_REDUCTION`; `attackName` solo a `REUSE_LOCK`.
+ */
+export interface MatchActiveModifier {
+  readonly type: ActiveModifierType | string;
+  readonly owner: PlayerSlot;
+  readonly turnsRemaining: number;
+  readonly amount?: number | null;
+  readonly attackName?: string | null;
+}
+
 /** Pokémon en juego con su estado mutable — espejo del `CardInPlayDto`. */
 export interface MatchCardInPlay {
   readonly card: MatchCard;
@@ -75,6 +107,8 @@ export interface MatchCardInPlay {
   readonly attachedTool: MatchCard | null;
   readonly conditions: string[];
   readonly enteredPlayThisTurn: boolean;
+  /** Modifiers turn-spanning activos (#470). Vacío cuando no hay ninguno. */
+  readonly activeModifiers: readonly MatchActiveModifier[];
 }
 
 /** Progreso de premios — espejo del `PrizesDto`. */

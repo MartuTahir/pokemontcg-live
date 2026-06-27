@@ -17,6 +17,7 @@ public final class ParryOnAttackEffect implements AttackEffectStrategy {
     @Override
     public void applyPostDamage(AttackContext ctx) {
         Player owner = ctx.getAttackerOwner().opponent();
-        ctx.getAttacker().addModifier(new ParryOnAttackModifier(coinFlipper, owner, 1));
+        ctx.getAttacker().addModifier(new ParryOnAttackModifier(coinFlipper, owner,
+                ModifierDuration.oneOwnerTurn(owner, ctx.getAttackerOwner())));
     }
 }

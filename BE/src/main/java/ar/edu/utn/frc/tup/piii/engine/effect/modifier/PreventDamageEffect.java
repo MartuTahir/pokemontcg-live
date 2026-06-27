@@ -19,6 +19,6 @@ public final class PreventDamageEffect implements AttackEffectStrategy {
     public void applyPostDamage(AttackContext ctx) {
         CardInPlay card = target == Target.ATTACKER ? ctx.getAttacker() : ctx.getDefender();
         Player owner = target == Target.ATTACKER ? ctx.getAttackerOwner().opponent() : ctx.getAttackerOwner();
-        card.addModifier(new PreventDamageModifier(owner, 1));
+        card.addModifier(new PreventDamageModifier(owner, ModifierDuration.oneOwnerTurn(owner, ctx.getAttackerOwner())));
     }
 }
