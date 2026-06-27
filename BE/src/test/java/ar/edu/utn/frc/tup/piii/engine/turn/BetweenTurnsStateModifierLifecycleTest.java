@@ -2,6 +2,9 @@ package ar.edu.utn.frc.tup.piii.engine.turn;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutOutcome;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
@@ -49,6 +52,16 @@ class BetweenTurnsStateModifierLifecycleTest {
         public VictoryConditionChecker victoryConditionChecker() {
             return noVictory;
         }
+
+        @Override
+        public MatchEventPublisher matchEventPublisher() {
+            return NOOP_PUBLISHER;
+        }
+    };
+
+    private static final MatchEventPublisher NOOP_PUBLISHER = new MatchEventPublisher() {
+        @Override public void register(MatchEventListener listener) {}
+        @Override public void publish(MatchEvent event) {}
     };
 
     @Test

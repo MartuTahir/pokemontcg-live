@@ -1,13 +1,20 @@
 package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipForEffectEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class IfHeadsElseTailsEffectTest {
 
@@ -73,5 +80,33 @@ class IfHeadsElseTailsEffectTest {
                 .attacker(CardInPlay.builder().build())
                 .defender(defender)
                 .build();
+    }
+
+    @Test
+    @DisplayName("Con publisher: publica CoinFlipForEffectEvent con el resultado de la moneda")
+    void publishesCoinFlipEvent_whenPublisherProvided() {
+        MatchEventPublisher publisher = mock(MatchEventPublisher.class);
+        DefaultStatusEffectManager mgr = new DefaultStatusEffectManager(() -> true);
+        AttackEffectStrategy decorated = new IfHeadsElseTailsEffect(
+                () -> false,
+                new ApplyConditionEffect(mgr, Target.DEFENDER, StatusCondition.DORMIDO),
+                new ApplyConditionEffect(mgr, Target.DEFENDER, StatusCondition.CONFUNDIDO),
+                publisher);
+        AttackContext ctx = AttackContext.builder()
+                .attacker(CardInPlay.builder().build())
+                .defender(CardInPlay.builder().build())
+                .attackerOwner(Player.TWO)
+                .attack(Attack.builder().name("Hypnotic Gaze").build())
+                .build();
+
+        decorated.applyPostDamage(ctx);
+
+        ArgumentCaptor<CoinFlipForEffectEvent> captor = ArgumentCaptor.forClass(CoinFlipForEffectEvent.class);
+        verify(publisher).publish(captor.capture());
+        CoinFlipForEffectEvent event = captor.getValue();
+        assertThat(event.player()).isEqualTo(Player.TWO);
+        assertThat(event.attackName()).isEqualTo("Hypnotic Gaze");
+        assertThat(event.flipResults()).containsExactly("TAILS");
+        assertThat(event.tally()).isEqualTo(0);
     }
 }

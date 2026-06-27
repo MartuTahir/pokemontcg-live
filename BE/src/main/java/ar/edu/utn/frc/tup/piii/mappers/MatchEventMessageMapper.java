@@ -2,9 +2,11 @@ package ar.edu.utn.frc.tup.piii.mappers;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
 import ar.edu.utn.frc.tup.piii.engine.event.CardsDiscardedFromDeckEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipForEffectEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionsRemovedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.BenchDamagedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.DeckSearchResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CardDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.DamageCountersMovedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ChooseStarterQuestionEvent;
@@ -15,14 +17,18 @@ import ar.edu.utn.frc.tup.piii.engine.event.EnergyDiscardedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.EnergyMovedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.HandShuffledIntoDeckEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.HealedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.ForcedSwitchResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.ModifierExpiredEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.ModifierInstalledEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.RecoilAppliedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MulliganBonusDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MulliganDeclaredEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PlayCardEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.WeaknessResistanceCancelledEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ToolDiscardedEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
@@ -146,6 +152,60 @@ public class MatchEventMessageMapper {
             return message
                     .player(wire(shuffled.player()))
                     .cardsAffected(shuffled.cardsAffected())
+                    .build();
+        }
+        if (event instanceof ModifierInstalledEvent installed) {
+            Card target = installed.targetCard();
+            return message
+                    .player(wire(installed.player()))
+                    .modifierTargetCardName(target == null ? null : target.getName())
+                    .modifierType(installed.modifierType())
+                    .turnsRemaining(installed.turnsRemaining())
+                    .modifierAmount(installed.amount())
+                    .attackName(installed.attackName())
+                    .build();
+        }
+        if (event instanceof ModifierExpiredEvent expired) {
+            Card target = expired.targetCard();
+            return message
+                    .player(wire(expired.player()))
+                    .modifierTargetCardName(target == null ? null : target.getName())
+                    .modifierType(expired.modifierType())
+                    .build();
+        }
+        if (event instanceof WeaknessResistanceCancelledEvent cancelled) {
+            Card defender = cancelled.defenderCard();
+            return message
+                    .player(wire(cancelled.player()))
+                    .attackName(cancelled.attackName())
+                    .modifierTargetCardName(defender == null ? null : defender.getName())
+                    .weaknessCancelled(cancelled.weaknessCancelled())
+                    .resistanceCancelled(cancelled.resistanceCancelled())
+                    .allDefenderEffectsCancelled(cancelled.allDefenderEffectsCancelled())
+                    .build();
+        }
+        if (event instanceof CoinFlipForEffectEvent flip) {
+            return message
+                    .player(wire(flip.player()))
+                    .attackName(flip.attackName())
+                    .flipResults(flip.flipResults())
+                    .tally(flip.tally())
+                    .build();
+        }
+        if (event instanceof ForcedSwitchResolvedEvent forced) {
+            Card target = forced.newActiveCard();
+            return message
+                    .player(wire(forced.player()))
+                    .defendingPlayer(wire(forced.defendingPlayer()))
+                    .newActiveCardName(target == null ? null : target.getName())
+                    .build();
+        }
+        if (event instanceof DeckSearchResolvedEvent search) {
+            return message
+                    .player(wire(search.player()))
+                    .attackName(search.attackName())
+                    .pickedCardNames(search.pickedCardNames())
+                    .deckSearchDestination(search.destination())
                     .build();
         }
         if (event instanceof HealedEvent heal) {

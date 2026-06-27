@@ -53,5 +53,17 @@ public enum MatchEventType {
     /** An attack effect removed all special conditions from one or more Pokémon (#471). */
     CONDITIONS_REMOVED,
     /** An attack effect shuffled a hand into the deck and drew cards (#468). */
-    HAND_SHUFFLED_INTO_DECK
+    HAND_SHUFFLED_INTO_DECK,
+    /** An attack effect installed a temporary modifier on a Pokémon (#470). */
+    MODIFIER_INSTALLED,
+    /** A temporary modifier expired at the end of its owner's turn (#470). */
+    MODIFIER_EXPIRED,
+    /** An attack cancelled Weakness/Resistance or both on the defender (#469). */
+    WEAKNESS_RESISTANCE_CANCELLED,
+    /** A coin-flip-driven attack effect resolved and exposed its flip result(s) (#468/#470). */
+    COIN_FLIP_FOR_EFFECT,
+    /** An attack effect forced the defender to switch Active Pokémon (#464). */
+    FORCED_SWITCH_RESOLVED,
+    /** An attack effect finished a deck search selection (#464). */
+    DECK_SEARCH_RESOLVED
 }

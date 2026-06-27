@@ -63,5 +63,33 @@ public record MatchEventMessage(
         /** Generic "how many" field for events that report a count of units moved (#464). */
         Integer count,
         /** Number of cards affected by deck/hand shuffles or discards. */
-        Integer cardsAffected) {
+        Integer cardsAffected,
+        /** Kind of modifier installed or expired (#470). */
+        String modifierType,
+        /** Pokémon whose modifier was installed or expired (#470). */
+        String modifierTargetCardName,
+        /** Turns remaining on the modifier when installed. */
+        Integer turnsRemaining,
+        /** Generic amount carried by modifier/coin-flip events. */
+        Integer modifierAmount,
+        /** Name of the attack associated with a flip or weakness/resistance cancel. */
+        String attackName,
+        /** Result of each coin flip as HEADS/TAILS. */
+        java.util.List<String> flipResults,
+        /** Number of heads/tails counted by the flip event. */
+        Integer tally,
+        /** Player affected by a forced switch resolution. */
+        String defendingPlayer,
+        /** Destination chosen after a forced switch. */
+        String newActiveCardName,
+        /** Cards selected during deck search. */
+        java.util.List<String> pickedCardNames,
+        /** Destination chosen during deck search. */
+        String deckSearchDestination,
+        /** Whether weakness was cancelled for the attack. */
+        Boolean weaknessCancelled,
+        /** Whether resistance was cancelled for the attack. */
+        Boolean resistanceCancelled,
+        /** Whether every defender modifier was cancelled for the attack. */
+        Boolean allDefenderEffectsCancelled) {
 }

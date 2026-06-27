@@ -9,8 +9,14 @@ import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CardsDiscardedFromDeckEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CardDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.BenchDamagedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipForEffectEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionsRemovedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.DeckSearchResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.ForcedSwitchResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.ModifierExpiredEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.ModifierInstalledEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.WeaknessResistanceCancelledEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.DamageCountersMovedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.EnergyAttachedByEffectEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.EnergyMovedEvent;
@@ -245,6 +251,99 @@ class MatchEventMessageMapperTest {
         assertThat(message.player()).isEqualTo("TWO");
         assertThat(message.revealedHand()).containsExactly("xy1-1", "xy1-2");
         assertThat(message.cardsDrawn()).isNull();
+    }
+
+    @Test
+    @DisplayName("ModifierInstalled → jugador, target, tipo, turnos, amount y attackName")
+    void modifierInstalled_mapsAllFields() {
+        Card target = mock(Card.class);
+        when(target.getName()).thenReturn("Pikachu");
+
+        MatchEventMessage message = mapper.toMessage(
+                new ModifierInstalledEvent(Player.ONE, target, "DamageReductionModifier", 1, 20, "Thunder Wave"));
+
+        assertThat(message.type()).isEqualTo("MODIFIER_INSTALLED");
+        assertThat(message.player()).isEqualTo("ONE");
+        assertThat(message.modifierTargetCardName()).isEqualTo("Pikachu");
+        assertThat(message.modifierType()).isEqualTo("DamageReductionModifier");
+        assertThat(message.turnsRemaining()).isEqualTo(1);
+        assertThat(message.modifierAmount()).isEqualTo(20);
+        assertThat(message.attackName()).isEqualTo("Thunder Wave");
+        assertThat(message.defenderDamage()).isNull();
+    }
+
+    @Test
+    @DisplayName("ModifierExpired → jugador, target y tipo")
+    void modifierExpired_mapsCoreFields() {
+        Card target = mock(Card.class);
+        when(target.getName()).thenReturn("Pikachu");
+
+        MatchEventMessage message =
+                mapper.toMessage(new ModifierExpiredEvent(Player.TWO, target, "DisableAttackModifier"));
+
+        assertThat(message.type()).isEqualTo("MODIFIER_EXPIRED");
+        assertThat(message.player()).isEqualTo("TWO");
+        assertThat(message.modifierTargetCardName()).isEqualTo("Pikachu");
+        assertThat(message.modifierType()).isEqualTo("DisableAttackModifier");
+    }
+
+    @Test
+    @DisplayName("WeaknessResistanceCancelled → defensor, ataque y flags")
+    void weaknessResistanceCancelled_mapsFlagsAndDefender() {
+        Card defender = mock(Card.class);
+        when(defender.getName()).thenReturn("Charizard");
+
+        MatchEventMessage message = mapper.toMessage(
+                new WeaknessResistanceCancelledEvent(Player.ONE, "Wing Attack", defender, true, false, false));
+
+        assertThat(message.type()).isEqualTo("WEAKNESS_RESISTANCE_CANCELLED");
+        assertThat(message.player()).isEqualTo("ONE");
+        assertThat(message.attackName()).isEqualTo("Wing Attack");
+        assertThat(message.modifierTargetCardName()).isEqualTo("Charizard");
+        assertThat(message.weaknessCancelled()).isTrue();
+        assertThat(message.resistanceCancelled()).isFalse();
+        assertThat(message.allDefenderEffectsCancelled()).isFalse();
+    }
+
+    @Test
+    @DisplayName("CoinFlipForEffect → ataque, resultados y tally")
+    void coinFlipForEffect_mapsResults() {
+        MatchEventMessage message = mapper.toMessage(new CoinFlipForEffectEvent(
+                Player.ONE, "Double Slap", List.of("HEADS", "TAILS"), 1));
+
+        assertThat(message.type()).isEqualTo("COIN_FLIP_FOR_EFFECT");
+        assertThat(message.player()).isEqualTo("ONE");
+        assertThat(message.attackName()).isEqualTo("Double Slap");
+        assertThat(message.flipResults()).containsExactly("HEADS", "TAILS");
+        assertThat(message.tally()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("ForcedSwitchResolved → atacante, defensor y nueva activa")
+    void forcedSwitchResolved_mapsPlayersAndCard() {
+        Card incoming = mock(Card.class);
+        when(incoming.getName()).thenReturn("Snorlax");
+
+        MatchEventMessage message =
+                mapper.toMessage(new ForcedSwitchResolvedEvent(Player.ONE, Player.TWO, incoming));
+
+        assertThat(message.type()).isEqualTo("FORCED_SWITCH_RESOLVED");
+        assertThat(message.player()).isEqualTo("ONE");
+        assertThat(message.defendingPlayer()).isEqualTo("TWO");
+        assertThat(message.newActiveCardName()).isEqualTo("Snorlax");
+    }
+
+    @Test
+    @DisplayName("DeckSearchResolved → ataque, cartas elegidas y destino")
+    void deckSearchResolved_mapsPickedCards() {
+        MatchEventMessage message = mapper.toMessage(new DeckSearchResolvedEvent(
+                Player.TWO, "Magical Ribbon", List.of("Energy", "Sylveon"), "HAND"));
+
+        assertThat(message.type()).isEqualTo("DECK_SEARCH_RESOLVED");
+        assertThat(message.player()).isEqualTo("TWO");
+        assertThat(message.attackName()).isEqualTo("Magical Ribbon");
+        assertThat(message.pickedCardNames()).containsExactly("Energy", "Sylveon");
+        assertThat(message.deckSearchDestination()).isEqualTo("HAND");
     }
 
     @Test

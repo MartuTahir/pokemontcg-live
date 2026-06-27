@@ -90,6 +90,8 @@ class BetweenTurnsStateTest {
         when(context.statusEffectManager()).thenReturn(sem);
         when(context.knockoutResolver()).thenReturn(kr);
         when(context.victoryConditionChecker()).thenReturn(vcc);
+        when(context.matchEventPublisher())
+                .thenReturn(mock(ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher.class));
 
         // Invoke BetweenTurnsState.onEnter()
         BetweenTurnsState.INSTANCE.onEnter(state, context);

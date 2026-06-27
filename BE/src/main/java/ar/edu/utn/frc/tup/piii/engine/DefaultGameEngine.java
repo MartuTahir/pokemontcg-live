@@ -22,6 +22,8 @@ import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.event.ForcedSwitchResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.DeckSearchResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
@@ -268,6 +270,8 @@ public class DefaultGameEngine implements GameEngine {
         CardInPlay incoming = board.getBench().get(idx);
         board.getBench().set(idx, board.getActivePokemon());
         board.setActivePokemon(incoming);
+        eventPublisher.publish(new ForcedSwitchResolvedEvent(
+                action.actor(), action.actor().opponent(), incoming == null ? null : incoming.getCard()));
         state.setPendingForcedSwitch(null);
         if (state.getPendingDeckSearch() != null) {
             state.setCurrentPhase(TurnPhase.AWAIT_DECK_SEARCH);
@@ -305,7 +309,13 @@ public class DefaultGameEngine implements GameEngine {
         }
 
         deckShuffler.shuffle(deck);
+        eventPublisher.publish(new DeckSearchResolvedEvent(
+                action.actor(),
+                state.getPendingDeckSearchAttackName(),
+                selected.stream().map(Card::getName).toList(),
+                spec.destination().name()));
         state.setPendingDeckSearch(null);
+        state.setPendingDeckSearchAttackName(null);
         endTurnAndStartNext(state);
         return ValidationResult.ok();
     }

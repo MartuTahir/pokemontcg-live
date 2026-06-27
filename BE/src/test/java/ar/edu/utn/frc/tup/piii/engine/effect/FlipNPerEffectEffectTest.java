@@ -2,14 +2,21 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipForEffectEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 /**
  * The decorator flips N coins and invokes the inner {@code applyPostDamage}
@@ -87,6 +94,30 @@ class FlipNPerEffectEffectTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new FlipNPerEffectEffect(coin, 1, inner, null))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("Con publisher: publica un HEADS/TAILS por flip y el tally del lado configurado")
+    void publishesPerFlipResults_whenPublisherProvided() {
+        AtomicInteger calls = new AtomicInteger();
+        MatchEventPublisher publisher = mock(MatchEventPublisher.class);
+        CoinFlipper coin = scripted(List.of(true, false, true));
+        FlipNPerEffectEffect effect = new FlipNPerEffectEffect(
+                coin, 3, countingInner(calls), FlipNPerEffectEffect.Side.HEADS, publisher);
+        AttackContext ctx = AttackContext.builder()
+                .attackerOwner(Player.ONE)
+                .attack(Attack.builder().name("Multi Flip").build())
+                .build();
+
+        effect.applyPostDamage(ctx);
+
+        ArgumentCaptor<CoinFlipForEffectEvent> captor = ArgumentCaptor.forClass(CoinFlipForEffectEvent.class);
+        verify(publisher).publish(captor.capture());
+        CoinFlipForEffectEvent event = captor.getValue();
+        assertThat(event.player()).isEqualTo(Player.ONE);
+        assertThat(event.attackName()).isEqualTo("Multi Flip");
+        assertThat(event.flipResults()).containsExactlyInAnyOrder("HEADS", "HEADS", "TAILS");
+        assertThat(event.tally()).isEqualTo(2);
     }
 
     private static AttackEffectStrategy countingInner(AtomicInteger counter) {

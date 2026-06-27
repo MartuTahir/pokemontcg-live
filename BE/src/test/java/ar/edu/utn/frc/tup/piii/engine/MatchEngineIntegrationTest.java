@@ -148,11 +148,11 @@ class MatchEngineIntegrationTest {
                 new DefaultDamageCalculator(new DefaultAttackPipeline(handlers));
         KnockoutResolver knockoutResolver = new DefaultKnockoutResolver();
         VictoryConditionChecker victoryChecker = new DefaultVictoryConditionChecker();
+        MatchEventPublisher eventPublisher = new DefaultMatchEventPublisher();
         turnManager =
-                new DefaultTurnManager(statusEffectManager, knockoutResolver, victoryChecker);
+                new DefaultTurnManager(statusEffectManager, knockoutResolver, victoryChecker, eventPublisher);
         TrainerEffectExecutor trainerExecutor = mock(TrainerEffectExecutor.class);
         RuleValidator ruleValidator = new DefaultRuleValidator();
-        MatchEventPublisher eventPublisher = new DefaultMatchEventPublisher();
         AttackProcessor attackProcessor =
                 new DefaultAttackProcessor(
                         damageCalculator, knockoutResolver, victoryChecker, eventPublisher);
