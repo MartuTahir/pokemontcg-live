@@ -156,7 +156,7 @@
                         </p>
                       } @else if (newUsernameCtrl.hasError('pattern')) {
                         <p class="settings-overlay__field-error" role="alert">
-                          Sin espacios, entrenador.
+                          Sin espacios.
                         </p>
                       }
                     }
@@ -213,15 +213,15 @@
 
                   @if (submitState() === 'success') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--ok" role="status" data-testid="username-success">
-                      ¡Nombre actualizado! Bienvenido, {{ auth.username() }}.
+                      ¡Nombre actualizado, {{ auth.username() }}!
                     </p>
                   } @else if (submitState() === 'error409') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="username-error409">
-                      Ese nombre ya está en uso, entrenador. Probá con otro.
+                      Ese nombre ya está en uso. Probá con otro.
                     </p>
                   } @else if (submitState() === 'error400') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="username-error400">
-                      La contraseña actual no es correcta, entrenador.
+                      La contraseña actual no es correcta.
                     </p>
                   } @else if (submitState() === 'error') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="username-error">
@@ -323,7 +323,7 @@
                     @if (newPasswordCtrl.dirty && newPasswordCtrl.hasError('minlength')) {
                       <p class="settings-overlay__field-error" role="alert">Mínimo 8 caracteres.</p>
                     } @else if (newPasswordCtrl.dirty && newPasswordCtrl.hasError('pattern')) {
-                      <p class="settings-overlay__field-error" role="alert">Sin espacios, entrenador.</p>
+                      <p class="settings-overlay__field-error" role="alert">Sin espacios.</p>
                     }
 
                     <!-- Confirmar nueva contraseña -->
@@ -375,11 +375,11 @@
 
                   @if (passwordSubmitState() === 'success') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--ok" role="status" data-testid="password-success">
-                      ¡Contraseña actualizada! Seguridad al máximo, entrenador.
+                      ¡Contraseña actualizada! Seguridad al máximo.
                     </p>
                   } @else if (passwordSubmitState() === 'error401') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="password-error401">
-                      La contraseña actual no es correcta, entrenador.
+                      La contraseña actual no es correcta.
                     </p>
                   } @else if (passwordSubmitState() === 'error') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="password-error">
@@ -492,11 +492,11 @@
 
                   @if (avatarSubmitState() === 'success') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--ok" role="status" data-testid="avatar-success">
-                      ¡Personaje actualizado! Lucís genial, entrenador.
+                      ¡Personaje actualizado! Lucís genial.
                     </p>
                   } @else if (avatarSubmitState() === 'error400') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="avatar-error400">
-                      La contraseña actual no es correcta, entrenador.
+                      La contraseña actual no es correcta.
                     </p>
                   } @else if (avatarSubmitState() === 'error') {
                     <p class="settings-overlay__feedback settings-overlay__feedback--err" role="alert" data-testid="avatar-error">
@@ -526,7 +526,7 @@
     size="sm"
     label="Confirmar cambio de nombre"
     title="Cambiar nombre de entrenador"
-    body="¿Estás seguro que quieres cambiar tu nombre de entrenador?"
+    body="¿Estás seguro que querés cambiar tu nombre de entrenador?"
     (closed)="cancelUsernameChange()"
     data-testid="username-confirm"
   >
@@ -550,7 +550,7 @@
     size="sm"
     label="Confirmar cambio de contraseña"
     title="Cambiar contraseña"
-    body="¿Estás seguro que quieres cambiar a esta contraseña?"
+    body="¿Estás seguro que querés cambiar tu contraseña?"
     (closed)="cancelPasswordChange()"
     data-testid="password-confirm"
   >
@@ -574,7 +574,7 @@
     size="sm"
     label="Confirmar cambio de personaje"
     title="Cambiar personaje"
-    body="¿Estás seguro que quieres cambiar tu personaje?"
+    body="¿Estás seguro que querés cambiar tu personaje?"
     (closed)="cancelAvatarChange()"
     data-testid="avatar-confirm"
   >

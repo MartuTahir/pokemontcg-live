@@ -4,13 +4,13 @@
     [disabled]="!isMyTurn() || pending()"
     (pressed)="onEndTurnPressed()"
     data-testid="action-panel-end-turn"
-  >Terminar turno</gba-button>
+  >TERMINAR TURNO</gba-button>
 
   <gba-button
     variant="danger"
     (pressed)="openSurrenderDialog()"
     data-testid="action-panel-surrender"
-  >Rendirse</gba-button>
+  >RENDIRSE</gba-button>
 </div>
 
 <gba-confirm
@@ -25,11 +25,11 @@
       variant="standard"
       (pressed)="closeSurrenderDialog()"
       data-testid="action-panel-surrender-cancel"
-    >Cancelar</gba-button>
+    >CANCELAR</gba-button>
     <gba-button
       variant="primary"
       (pressed)="onSurrenderConfirmed()"
       data-testid="action-panel-surrender-confirm"
-    >Rendirse</gba-button>
+    >RENDIRSE</gba-button>
   </ng-container>
 </gba-confirm>
