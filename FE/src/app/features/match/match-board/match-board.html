@@ -454,6 +454,15 @@
     (previewRequested)="onPreviewRequested($event)"
   />
 
+  <app-deck-selection
+    [open]="deckSelectionOpen()"
+    [cards]="deckEligibleCards()"
+    [trainerCardId]="pendingDeckTrainerId()"
+    [maxSelect]="deckMaxSelect()"
+    (closed)="exitDeckTargetMode()"
+    (confirmed)="onDeckCardsConfirmed($event)"
+  />
+
   <!-- MB-11 (#308): pantalla de fin de partida. Se auto-activa cuando el facade
        reporta FINISHED; "Volver al overworld" corta el WS y navega. -->
   <app-match-end-overlay />
