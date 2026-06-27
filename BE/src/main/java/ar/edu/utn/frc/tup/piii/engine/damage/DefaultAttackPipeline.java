@@ -3,12 +3,10 @@ package ar.edu.utn.frc.tup.piii.engine.damage;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
-import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.List;
 
 /**
@@ -34,7 +32,8 @@ public class DefaultAttackPipeline implements AttackPipeline {
             CardInPlay attacker, CardInPlay defender, Attack attack,
             List<TargetRef> selectedTargets, StadiumInPlay activeStadium,
             Player attackerOwner, List<CardInPlay> attackerBench,
-            List<CardInPlay> oppBench, Deque<Card> attackerDeck, List<Card> attackerHand) {
+            List<CardInPlay> oppBench,
+            PlayerState attackerSide, PlayerState defenderSide) {
         AttackContext ctx = AttackContext.builder()
                 .attacker(attacker)
                 .defender(defender)
@@ -44,10 +43,8 @@ public class DefaultAttackPipeline implements AttackPipeline {
                 .attackerOwner(attackerOwner)
                 .attackerBench(attackerBench == null ? new ArrayList<>() : new ArrayList<>(attackerBench))
                 .oppBench(oppBench == null ? new ArrayList<>() : new ArrayList<>(oppBench))
-                // Deck and hand travel as LIVE references (no copy): DrawCardsEffect
-                // mutates them structurally and the change must reach the real PlayerState.
-                .attackerDeck(attackerDeck == null ? new ArrayDeque<>() : attackerDeck)
-                .attackerHand(attackerHand == null ? new ArrayList<>() : attackerHand)
+                .attackerSide(attackerSide)
+                .defenderSide(defenderSide)
                 .build();
 
         for (AttackHandler handler : handlers) {

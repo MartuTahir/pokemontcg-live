@@ -103,7 +103,9 @@ class EngineDomainContractTest {
                         MatchEventType.HEALED,
                         MatchEventType.KNOCKOUT, MatchEventType.PRIZE_TAKEN,
                         MatchEventType.PLAY_CARD,
-                        MatchEventType.MATCH_FINISHED);
+                        MatchEventType.MATCH_FINISHED,
+                        // #462 — energy discard event from attack effects.
+                        MatchEventType.ENERGY_DISCARDED);
     }
 
     @Test

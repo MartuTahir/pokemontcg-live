@@ -10,6 +10,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -95,6 +96,17 @@ class DrawCardsEffectTest {
         assertThat(events.drawn).isEmpty();
     }
 
+    @Test
+    @DisplayName("Sin attackerSide (pipeline sin player state): no roba, no explota, no publica")
+    void nullAttackerSide_isNoOp() {
+        RecordingPublisher events = new RecordingPublisher();
+        AttackContext ctx = AttackContext.builder().attackerOwner(Player.ONE).build();
+
+        new DrawCardsEffect(events, 2).applyPostDamage(ctx);
+
+        assertThat(events.drawn).isEmpty();
+    }
+
     private static Deque<Card> deckOf(Card... cards) {
         return new ArrayDeque<>(List.of(cards));
     }
@@ -102,8 +114,7 @@ class DrawCardsEffectTest {
     private static AttackContext context(Player owner, Deque<Card> deck, List<Card> hand) {
         return AttackContext.builder()
                 .attackerOwner(owner)
-                .attackerDeck(deck)
-                .attackerHand(hand)
+                .attackerSide(PlayerState.builder().deckPile(deck).hand(hand).build())
                 .build();
     }
 

@@ -5,12 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
-import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
-import java.util.Deque;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -149,7 +148,8 @@ class DefaultDamageCalculatorTest {
                 CardInPlay attacker, CardInPlay defender, Attack attack,
                 List<TargetRef> selectedTargets, StadiumInPlay activeStadium,
                 Player attackerOwner, List<CardInPlay> attackerBench,
-                List<CardInPlay> oppBench, Deque<Card> attackerDeck, List<Card> attackerHand) {
+                List<CardInPlay> oppBench,
+                PlayerState attackerSide, PlayerState defenderSide) {
             this.attacker = attacker;
             this.defender = defender;
             this.attack = attack;

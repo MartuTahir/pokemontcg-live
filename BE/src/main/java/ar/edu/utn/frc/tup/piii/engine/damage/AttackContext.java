@@ -3,12 +3,10 @@ package ar.edu.utn.frc.tup.piii.engine.damage;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
-import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -113,21 +111,18 @@ public class AttackContext {
     private List<CardInPlay> oppBench = new ArrayList<>();
 
     /**
-     * Live reference to the attacker's deck ({@code PlayerState.deckPile}), top
-     * card first. Travels by reference (not a copy) so draw leaves like
-     * {@code DrawCardsEffect} that structurally remove the top cards propagate
-     * to the real game state. Defaults to an empty deck when no leaf needs it
-     * (#461).
+     * The {@link PlayerState} that owns the attacking Pokémon (#462). Set by
+     * {@code DefaultDamageCalculator} when building the context; {@code null}
+     * when the pipeline is invoked without player-state context (e.g. unit tests
+     * that use the convenience {@code resolveContext} overload without sides).
+     * Effects that need to write to discard piles (e.g. {@code DiscardEnergyEffect})
+     * read this field to find the correct discard pile.
      */
-    @Builder.Default
-    private Deque<Card> attackerDeck = new ArrayDeque<>();
+    private PlayerState attackerSide;
 
     /**
-     * Live reference to the attacker's hand ({@code PlayerState.hand}). Travels
-     * by reference (not a copy) so draw leaves that add the drawn cards
-     * propagate to the real game state. Defaults to an empty hand when no leaf
-     * needs it (#461).
+     * The {@link PlayerState} that owns the defending Pokémon (#462). Symmetric
+     * counterpart of {@link #attackerSide}.
      */
-    @Builder.Default
-    private List<Card> attackerHand = new ArrayList<>();
+    private PlayerState defenderSide;
 }

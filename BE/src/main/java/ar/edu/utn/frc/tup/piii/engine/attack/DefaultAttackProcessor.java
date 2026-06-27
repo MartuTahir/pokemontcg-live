@@ -7,6 +7,7 @@ import ar.edu.utn.frc.tup.piii.engine.damage.AttackResolution;
 import ar.edu.utn.frc.tup.piii.engine.damage.DamageCalculator;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.EnergyDiscardedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
@@ -14,6 +15,7 @@ import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutEvent;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutOutcome;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
@@ -23,6 +25,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -64,6 +67,10 @@ public class DefaultAttackProcessor implements AttackProcessor {
         CardInPlay defenderActive = activePokemon(state, attacker.opponent());
         Set<StatusCondition> attackerConditionsBefore = conditionsOf(attackerActive);
         Set<StatusCondition> defenderConditionsBefore = conditionsOf(defenderActive);
+        // Snapshot attached energies before compute: effects (e.g. DiscardEnergyEffect) may
+        // remove cards during the pipeline, so we diff before vs. after to publish events (#462).
+        List<Card> attackerEnergiesBefore = energiesOf(attackerActive);
+        List<Card> defenderEnergiesBefore = energiesOf(defenderActive);
 
         AttackResolution resolution =
                 damageCalculator.compute(state, action.attack(), action.selectedTargets());
@@ -73,6 +80,8 @@ public class DefaultAttackProcessor implements AttackProcessor {
                 attacker, resolution.defenderDamage(), resolution.additionalAttackerDamage()));
         publishNewConditions(attacker, attackerActive, attackerConditionsBefore);
         publishNewConditions(attacker.opponent(), defenderActive, defenderConditionsBefore);
+        publishDiscardedEnergies(attacker, attackerActive, attackerEnergiesBefore);
+        publishDiscardedEnergies(attacker.opponent(), defenderActive, defenderEnergiesBefore);
 
         KnockoutOutcome outcome = knockoutResolver.resolve(state);
         publishKnockouts(outcome);
@@ -146,6 +155,28 @@ public class DefaultAttackProcessor implements AttackProcessor {
         for (StatusCondition condition : defenderActive.getConditions()) {
             if (!conditionsBefore.contains(condition)) {
                 eventPublisher.publish(new ConditionAppliedEvent(target, condition));
+            }
+        }
+    }
+
+    private static List<Card> energiesOf(CardInPlay pokemon) {
+        return pokemon == null ? List.of() : List.copyOf(pokemon.getAttachedEnergies());
+    }
+
+    /**
+     * Publishes one {@link EnergyDiscardedEvent} for every energy card that was
+     * present before {@code compute} but is absent after. Mirrors the
+     * {@link #publishNewConditions} pattern (RF-01c step 7, #462).
+     */
+    private void publishDiscardedEnergies(
+            Player owner, CardInPlay pokemon, List<Card> energiesBefore) {
+        if (pokemon == null) {
+            return;
+        }
+        List<Card> energiesAfter = pokemon.getAttachedEnergies();
+        for (Card energy : energiesBefore) {
+            if (!energiesAfter.contains(energy)) {
+                eventPublisher.publish(new EnergyDiscardedEvent(owner, energy));
             }
         }
     }

@@ -31,5 +31,8 @@ public enum MatchEventType {
      *  and, when the effect targeted a Pokémon or a discard card, its name. */
     PLAY_CARD,
     /** The match ended by rules (#452, RF-01f). Carries winner + VictoryReason. */
-    MATCH_FINISHED
+    MATCH_FINISHED,
+    /** An energy card was moved from a Pokémon's attached energies to the owner's discard pile
+     *  by an attack effect (#462). Degrades to type-only in the FE message mapper intentionally. */
+    ENERGY_DISCARDED
 }

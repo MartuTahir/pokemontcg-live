@@ -24,12 +24,15 @@ import ar.edu.utn.frc.tup.piii.engine.effect.DealDamageEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DrawCardsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.DefaultTrainerEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.DiscardEnergyEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DiscardMode;
 import ar.edu.utn.frc.tup.piii.engine.effect.HealEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsElseTailsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.NoEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.RandomDeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.Target;
+import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.CassiusEffect;
@@ -261,7 +264,29 @@ public class GameEngineConfig {
                 // -------- Draw family (#461) ---------------------------------
                 Map.entry("Me First",    drawCards(matchEventPublisher, 1)),   // Fletchling
                 Map.entry("Double Draw", drawCards(matchEventPublisher, 2)),   // Lunatone
-                Map.entry("Filch",       drawCards(matchEventPublisher, 1))    // Sableye
+                Map.entry("Filch",       drawCards(matchEventPublisher, 1)),   // Sableye
+                // -------- Deterministic energy-discard family (#462) ---------
+                // Thunderbolt (Raichu): discard all energy from self.
+                Map.entry(
+                        "Thunderbolt",
+                        discardEnergy(Target.ATTACKER, DiscardMode.ALL, 0, null)),
+                // Flare Blitz (Talonflame): discard all Fire energy from self.
+                Map.entry(
+                        "Flare Blitz",
+                        discardEnergy(Target.ATTACKER, DiscardMode.ALL, 0, ElementType.FIRE)),
+                // Fire Tail Slap (Braixen): discard 1 Fire energy from self.
+                Map.entry(
+                        "Fire Tail Slap",
+                        discardEnergy(Target.ATTACKER, DiscardMode.AMOUNT, 1, ElementType.FIRE)),
+                // Heartfelt Song (Jigglypuff): defender discards 1 Darkness energy.
+                Map.entry(
+                        "Heartfelt Song",
+                        discardEnergy(Target.DEFENDER, DiscardMode.AMOUNT, 1, ElementType.DARKNESS))
+                // NOTE: "Flamethrower" is intentionally omitted from this registry.
+                // Both Simisear (discard 1 Fire) and Slugma (discard any 1, interactive #464)
+                // share the same attack name, which is a known registry limitation.
+                // The ambiguity must be resolved by keying on card-id + attack-name before
+                // either entry can be registered. Tracked in #464.
         ));
     }
 
@@ -284,6 +309,11 @@ public class GameEngineConfig {
 
     private static DrawCardsEffect drawCards(MatchEventPublisher events, int amount) {
         return new DrawCardsEffect(events, amount);
+    }
+
+    private static DiscardEnergyEffect discardEnergy(
+            Target target, DiscardMode mode, int amount, ElementType energyType) {
+        return new DiscardEnergyEffect(target, mode, amount, energyType);
     }
 
     @Bean
