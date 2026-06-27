@@ -26,6 +26,24 @@ export const MATCH_EVENT_TYPES = [
   'MULLIGAN_BONUS_DRAWN',
   'MATCH_SETUP_COMPLETED',
   'PLAY_CARD',
+  'CARD_DRAWN',
+  'HEALED',
+  'ENERGY_DISCARDED',
+  'ENERGY_ATTACHED_BY_EFFECT',
+  'ENERGY_MOVED',
+  'TOOL_DISCARDED',
+  'CARDS_DISCARDED_FROM_DECK',
+  'CONDITIONS_REMOVED',
+  'HAND_SHUFFLED_INTO_DECK',
+  'BENCH_DAMAGED',
+  'RECOIL_APPLIED',
+  'DAMAGE_COUNTERS_MOVED',
+  'MODIFIER_INSTALLED',
+  'MODIFIER_EXPIRED',
+  'WEAKNESS_RESISTANCE_CANCELLED',
+  'COIN_FLIP_FOR_EFFECT',
+  'FORCED_SWITCH_RESOLVED',
+  'DECK_SEARCH_RESOLVED',
   'SURRENDER',
   'SUDDEN_DEATH_ROUND_START',
 ] as const;
@@ -90,6 +108,136 @@ export interface SuddenDeathRoundStartEvent extends BaseMatchEvent<'SUDDEN_DEATH
   readonly roundNumber: number;
 }
 
+/** Un efecto de ataque hizo robar cartas al atacante (#461, RF-01c step 7). */
+export interface CardDrawnEvent extends BaseMatchEvent<'CARD_DRAWN'> {
+  readonly player: PlayerSlot;
+  readonly cardsDrawn: number;
+}
+
+/** Un efecto de ataque de la familia Heal (#460) curó HP a un Pokémon (RF-01c step 7). */
+export interface HealedEvent extends BaseMatchEvent<'HEALED'> {
+  readonly player: PlayerSlot;
+  readonly healedCardName: string | null;
+  readonly healed: number;
+}
+
+/** Un efecto de ataque descartó una energía adjunta (#462, RF-01c step 7). */
+export interface EnergyDiscardedEvent extends BaseMatchEvent<'ENERGY_DISCARDED'> {
+  readonly player: PlayerSlot;
+  /** Nombre del enum BE `ElementType` (`FIRE`, `WATER`, …) o `null` cuando no hay tipo. */
+  readonly energyType: string | null;
+}
+
+export interface EnergyAttachedByEffectEvent extends BaseMatchEvent<'ENERGY_ATTACHED_BY_EFFECT'> {
+  readonly player: PlayerSlot;
+  readonly targetCardName: string | null;
+  readonly energyType: string | null;
+  readonly source: string | null;
+  readonly destination: string | null;
+}
+
+export interface EnergyMovedEvent extends BaseMatchEvent<'ENERGY_MOVED'> {
+  readonly player: PlayerSlot;
+  readonly fromCardName: string | null;
+  readonly toCardName: string | null;
+  readonly energyType: string | null;
+}
+
+export interface ToolDiscardedEvent extends BaseMatchEvent<'TOOL_DISCARDED'> {
+  readonly player: PlayerSlot;
+  readonly targetCardName: string | null;
+  readonly cardName: string;
+}
+
+export interface CardsDiscardedFromDeckEvent extends BaseMatchEvent<'CARDS_DISCARDED_FROM_DECK'> {
+  readonly player: PlayerSlot;
+  readonly count: number;
+}
+
+export interface ConditionsRemovedEvent extends BaseMatchEvent<'CONDITIONS_REMOVED'> {
+  readonly player: PlayerSlot;
+  readonly targetCardName: string | null;
+  readonly removedConditions: string[];
+}
+
+export interface HandShuffledIntoDeckEvent extends BaseMatchEvent<'HAND_SHUFFLED_INTO_DECK'> {
+  readonly player: PlayerSlot;
+  readonly cardsAffected: number;
+}
+
+/** Un efecto de ataque dañó a un Pokémon de la banca (#463 splash, #464 picker). */
+export interface BenchDamagedEvent extends BaseMatchEvent<'BENCH_DAMAGED'> {
+  readonly player: PlayerSlot;
+  readonly targetCardName: string | null;
+  readonly amount: number;
+}
+
+/** El atacante se hizo daño a sí mismo por un efecto de retroceso (#463). */
+export interface RecoilAppliedEvent extends BaseMatchEvent<'RECOIL_APPLIED'> {
+  readonly player: PlayerSlot;
+  /** Nombre del Pokémon atacante que sufrió el retroceso. */
+  readonly targetCardName: string | null;
+  readonly amount: number;
+}
+
+/** Un efecto de ataque movió contadores de daño entre Pokémon (#464, Dark Corridor). */
+export interface DamageCountersMovedEvent extends BaseMatchEvent<'DAMAGE_COUNTERS_MOVED'> {
+  readonly player: PlayerSlot;
+  readonly fromCardName: string | null;
+  readonly toCardName: string | null;
+  readonly count: number;
+}
+
+/** Un effect de la familia #470 instaló un modifier temporal sobre un Pokémon (#501 PR3). */
+export interface ModifierInstalledEvent extends BaseMatchEvent<'MODIFIER_INSTALLED'> {
+  readonly player: PlayerSlot;
+  readonly modifierTargetCardName: string | null;
+  readonly modifierType: string | null;
+  readonly turnsRemaining: number | null;
+  readonly modifierAmount: number | null;
+  readonly attackName: string | null;
+}
+
+/** Un modifier temporal expiró al cerrar el turno de su owner (#501 PR3). */
+export interface ModifierExpiredEvent extends BaseMatchEvent<'MODIFIER_EXPIRED'> {
+  readonly player: PlayerSlot;
+  readonly modifierTargetCardName: string | null;
+  readonly modifierType: string | null;
+}
+
+/** Un ataque canceló la Weakness/Resistencia del defensor (#469, #501 PR3). */
+export interface WeaknessResistanceCancelledEvent extends BaseMatchEvent<'WEAKNESS_RESISTANCE_CANCELLED'> {
+  readonly player: PlayerSlot;
+  readonly attackName: string | null;
+  readonly modifierTargetCardName: string | null;
+  readonly weaknessCancelled: boolean | null;
+  readonly resistanceCancelled: boolean | null;
+  readonly allDefenderEffectsCancelled: boolean | null;
+}
+
+/** Un effect tiró una o más monedas para decidir su resultado (#468/#470, #501 PR3). */
+export interface CoinFlipForEffectEvent extends BaseMatchEvent<'COIN_FLIP_FOR_EFFECT'> {
+  readonly player: PlayerSlot;
+  readonly attackName: string | null;
+  readonly flipResults: string[];
+  readonly tally: number | null;
+}
+
+/** El defensor terminó de elegir el Pokémon a promover tras un cambio forzado (#464, #501 PR3). */
+export interface ForcedSwitchResolvedEvent extends BaseMatchEvent<'FORCED_SWITCH_RESOLVED'> {
+  readonly player: PlayerSlot;
+  readonly defendingPlayer: PlayerSlot | null;
+  readonly newActiveCardName: string | null;
+}
+
+/** El atacante terminó de elegir las cartas en una búsqueda de mazo (#464, #501 PR3). */
+export interface DeckSearchResolvedEvent extends BaseMatchEvent<'DECK_SEARCH_RESOLVED'> {
+  readonly player: PlayerSlot;
+  readonly attackName: string | null;
+  readonly pickedCardNames: string[];
+  readonly deckSearchDestination: string | null;
+}
+
 export interface PlayCardEvent extends BaseMatchEvent<'PLAY_CARD'> {
   readonly player: PlayerSlot;
   /** Played Trainer/Item/Stadium/Tool id (xy1-122, etc.) (#402). */
@@ -110,6 +258,24 @@ export type MatchEvent =
   | MulliganBonusDrawnEvent
   | MulliganDeclaredEvent
   | PlayCardEvent
+  | CardDrawnEvent
+  | HealedEvent
+  | EnergyDiscardedEvent
+  | EnergyAttachedByEffectEvent
+  | EnergyMovedEvent
+  | ToolDiscardedEvent
+  | CardsDiscardedFromDeckEvent
+  | ConditionsRemovedEvent
+  | HandShuffledIntoDeckEvent
+  | BenchDamagedEvent
+  | RecoilAppliedEvent
+  | DamageCountersMovedEvent
+  | ModifierInstalledEvent
+  | ModifierExpiredEvent
+  | WeaknessResistanceCancelledEvent
+  | CoinFlipForEffectEvent
+  | ForcedSwitchResolvedEvent
+  | DeckSearchResolvedEvent
   | MatchFinishedEvent
   | SuddenDeathRoundStartEvent;
 

@@ -128,4 +128,13 @@ public class GameState {
      * player submits a {@code DeckSearchResultAction}.
      */
     private DeckSearchSpec pendingDeckSearch;
+
+    /**
+     * Name of the attack that triggered the current deck-search pause (#501 PR3).
+     * Populated alongside {@link #pendingDeckSearch} by
+     * {@code DefaultAttackProcessor} and consumed by
+     * {@code DefaultGameEngine.resolveDeckSearch} when publishing
+     * {@code DeckSearchResolvedEvent}. Cleared when the pause resolves.
+     */
+    private String pendingDeckSearchAttackName;
 }

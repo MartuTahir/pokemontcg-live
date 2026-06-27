@@ -67,7 +67,7 @@ class UseAbilityEngineIntegrationTest {
                 mock(AttackProcessor.class),
                 mock(TrainerEffectExecutor.class),
                 abilityRegistry,
-                new DefaultTurnManager(new DefaultStatusEffectManager(() -> true), knockoutResolver, victoryChecker),
+                new DefaultTurnManager(new DefaultStatusEffectManager(() -> true), knockoutResolver, victoryChecker, events),
                 victoryChecker,
                 events,
                 mock(SuddenDeathBoardResetter.class),

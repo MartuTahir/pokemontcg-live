@@ -17,7 +17,7 @@ import {
  * acá no se actualiza, estos asserts dejan de compilar.
  */
 describe('player-action — shape tests', () => {
-  it('acepta los 8 tipos del enum BE en el orden del sealed', () => {
+  it('acepta los tipos del enum BE en el orden del sealed', () => {
     expect(PLAYER_ACTION_TYPES).toEqual([
       // Setup actions (RF-01a, #349)
       'CHOOSE_SIDE',

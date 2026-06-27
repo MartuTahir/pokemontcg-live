@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutOutcome;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
@@ -54,7 +55,8 @@ class DefaultTurnManagerTest {
         when(knockoutResolver.resolve(any()))
                 .thenReturn(new KnockoutOutcome(List.of(), Set.of()));
         victoryConditionChecker = mock(VictoryConditionChecker.class);
-        turnManager = new DefaultTurnManager(statusEffectManager, knockoutResolver, victoryConditionChecker);
+        turnManager = new DefaultTurnManager(
+                statusEffectManager, knockoutResolver, victoryConditionChecker, mock(MatchEventPublisher.class));
     }
 
     // ----- startTurn -----

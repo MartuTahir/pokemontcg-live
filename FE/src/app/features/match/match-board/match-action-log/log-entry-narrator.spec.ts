@@ -195,6 +195,304 @@ describe('LogEntryNarrator', () => {
       expect(flatten(r)).toBe('Preparación lista');
     });
 
+    it('CARD_DRAWN propio en plural', () => {
+      const r = narrate(
+        entry({ type: 'CARD_DRAWN', player: 'ONE', cardsDrawn: 3 }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos robaste 3 cartas');
+    });
+
+    it('CARD_DRAWN del rival en singular', () => {
+      const r = narrate(
+        entry({ type: 'CARD_DRAWN', player: 'TWO', cardsDrawn: 1 }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Jero robó 1 carta');
+    });
+
+    it('HEALED propio con nombre del Pokémon', () => {
+      const r = narrate(
+        entry({
+          type: 'HEALED',
+          player: 'ONE',
+          healedCardName: 'Skitty',
+          healed: 20,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Tu Skitty se curó (+20 PS)');
+    });
+
+    it('HEALED del rival con nombre del Pokémon', () => {
+      const r = narrate(
+        entry({
+          type: 'HEALED',
+          player: 'TWO',
+          healedCardName: 'Vivillon',
+          healed: 30,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('El Vivillon del rival se curó (+30 PS)');
+    });
+
+    it('HEALED sin nombre cae al genérico con actor', () => {
+      const r = narrate(
+        entry({
+          type: 'HEALED',
+          player: 'ONE',
+          healedCardName: null,
+          healed: 10,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos curaste un Pokémon (+10 PS)');
+    });
+
+    it('ENERGY_DISCARDED propio con tipo', () => {
+      const r = narrate(
+        entry({ type: 'ENERGY_DISCARDED', player: 'ONE', energyType: 'FIRE' }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Tu Pokémon perdió una energía (Fuego)');
+    });
+
+    it('ENERGY_DISCARDED del rival sin tipo', () => {
+      const r = narrate(
+        entry({ type: 'ENERGY_DISCARDED', player: 'TWO', energyType: null }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Jero perdió una energía de su Pokémon');
+    });
+
+    it('BENCH_DAMAGED propio con targetCardName', () => {
+      const r = narrate(
+        entry({ type: 'BENCH_DAMAGED', player: 'ONE', targetCardName: 'Bulbasaur', amount: 30 }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos golpeaste a Bulbasaur (banca rival) — 30 de daño');
+    });
+
+    it('BENCH_DAMAGED del rival sin nombre', () => {
+      const r = narrate(
+        entry({ type: 'BENCH_DAMAGED', player: 'TWO', targetCardName: null, amount: 20 }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Jero golpeó a un Pokémon de la banca rival — 20 de daño');
+    });
+
+    it('RECOIL_APPLIED propio con nombre del atacante', () => {
+      const r = narrate(
+        entry({ type: 'RECOIL_APPLIED', player: 'ONE', targetCardName: 'Pikachu', amount: 10 }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Tu Pikachu se hizo daño a sí mismo (+10)');
+    });
+
+    it('RECOIL_APPLIED del rival con nombre', () => {
+      const r = narrate(
+        entry({ type: 'RECOIL_APPLIED', player: 'TWO', targetCardName: 'Charizard', amount: 30 }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('El Charizard del rival se hizo daño a sí mismo (+30)');
+    });
+
+    it('DAMAGE_COUNTERS_MOVED con from y to', () => {
+      const r = narrate(
+        entry({
+          type: 'DAMAGE_COUNTERS_MOVED',
+          player: 'ONE',
+          fromCardName: 'Gengar',
+          toCardName: 'Aegislash',
+          count: 2,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos moviste 2 contadores de daño de Gengar a Aegislash');
+    });
+
+    it('DAMAGE_COUNTERS_MOVED en singular', () => {
+      const r = narrate(
+        entry({
+          type: 'DAMAGE_COUNTERS_MOVED',
+          player: 'TWO',
+          fromCardName: 'Bulbasaur',
+          toCardName: 'Charmander',
+          count: 1,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Jero movió 1 contador de daño de Bulbasaur a Charmander');
+    });
+
+    it('ENERGY_ATTACHED_BY_EFFECT narra target, tipo y fuente', () => {
+      const r = narrate(
+        entry({
+          type: 'ENERGY_ATTACHED_BY_EFFECT',
+          player: 'ONE',
+          targetCardName: 'Pikachu',
+          energyType: 'WATER',
+          source: 'DISCARD',
+          destination: 'SELECTED',
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos adjuntaste una energía a Pikachu (Agua)');
+    });
+
+    it('ENERGY_MOVED narra origen, destino y tipo', () => {
+      const r = narrate(
+        entry({
+          type: 'ENERGY_MOVED',
+          player: 'TWO',
+          fromCardName: 'Pidgeotto',
+          toCardName: 'Pidgeot',
+          energyType: 'FIRE',
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Jero movió una energía (Fuego) de Pidgeotto a Pidgeot');
+    });
+
+    it('TOOL_DISCARDED narra la herramienta y el target', () => {
+      const r = narrate(
+        entry({
+          type: 'TOOL_DISCARDED',
+          player: 'ONE',
+          targetCardName: 'Bulbasaur',
+          cardName: 'Muscle Band',
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos descartaste Muscle Band de Bulbasaur');
+    });
+
+    it('CARDS_DISCARDED_FROM_DECK narra la cantidad', () => {
+      const r = narrate(
+        entry({
+          type: 'CARDS_DISCARDED_FROM_DECK',
+          player: 'TWO',
+          count: 3,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Jero descartó 3 cartas del mazo');
+    });
+
+    it('CONDITIONS_REMOVED narra target y condiciones', () => {
+      const r = narrate(
+        entry({
+          type: 'CONDITIONS_REMOVED',
+          player: 'ONE',
+          targetCardName: 'Skitty',
+          removedConditions: ['QUEMADO', 'ENVENENADO'],
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos curaste Skitty (QUEMADO, ENVENENADO)');
+    });
+
+    it('HAND_SHUFFLED_INTO_DECK narra cuántas cartas afectó', () => {
+      const r = narrate(
+        entry({
+          type: 'HAND_SHUFFLED_INTO_DECK',
+          player: 'TWO',
+          cardsAffected: 5,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Jero barajó la mano y robó 5 cartas');
+    });
+
+    it('MODIFIER_INSTALLED narra tipo de modifier, target y turnos', () => {
+      const r = narrate(
+        entry({
+          type: 'MODIFIER_INSTALLED',
+          player: 'ONE',
+          modifierTargetCardName: 'Pikachu',
+          modifierType: 'DamageReductionModifier',
+          turnsRemaining: 1,
+          modifierAmount: 20,
+          attackName: null,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos aplicaste reducción de daño sobre Pikachu por 1 turno');
+    });
+
+    it('MODIFIER_EXPIRED narra tipo y target', () => {
+      const r = narrate(
+        entry({
+          type: 'MODIFIER_EXPIRED',
+          player: 'ONE',
+          modifierTargetCardName: 'Pikachu',
+          modifierType: 'ReuseLockModifier',
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Expiró bloqueo de reutilización de Pikachu');
+    });
+
+    it('WEAKNESS_RESISTANCE_CANCELLED narra el ataque que canceló y el defensor', () => {
+      const r = narrate(
+        entry({
+          type: 'WEAKNESS_RESISTANCE_CANCELLED',
+          player: 'ONE',
+          attackName: 'Wing Attack',
+          modifierTargetCardName: 'Charizard',
+          weaknessCancelled: true,
+          resistanceCancelled: false,
+          allDefenderEffectsCancelled: false,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos cancelaste con Wing Attack la debilidad de Charizard');
+    });
+
+    it('COIN_FLIP_FOR_EFFECT narra la cantidad de monedas y resultados', () => {
+      const r = narrate(
+        entry({
+          type: 'COIN_FLIP_FOR_EFFECT',
+          player: 'ONE',
+          attackName: 'Coin Toss',
+          flipResults: ['HEADS', 'TAILS', 'HEADS'],
+          tally: 2,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos lanzaste 3 monedas para Coin Toss: cara, cruz, cara (2 a favor)');
+    });
+
+    it('FORCED_SWITCH_RESOLVED narra el nuevo activo', () => {
+      const r = narrate(
+        entry({
+          type: 'FORCED_SWITCH_RESOLVED',
+          player: 'TWO',
+          defendingPlayer: 'ONE',
+          newActiveCardName: 'Snorlax',
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Jero cambió su activo por Snorlax');
+    });
+
+    it('DECK_SEARCH_RESOLVED narra ataque, cartas elegidas y destino', () => {
+      const r = narrate(
+        entry({
+          type: 'DECK_SEARCH_RESOLVED',
+          player: 'ONE',
+          attackName: 'Magical Ribbon',
+          pickedCardNames: ['Fairy Energy', 'Sylveon'],
+          deckSearchDestination: 'HAND',
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe(
+        'Vos buscaste en tu mazo con Magical Ribbon y elegiste Fairy Energy, Sylveon (a la mano)',
+      );
+    });
+
     it('SURRENDER: si me rendí yo', () => {
       const r = narrate(entry({ type: 'SURRENDER', surrenderedBy: 1 }), CTX_YOU_ONE);
       expect(flatten(r)).toBe('Vos te rendiste');

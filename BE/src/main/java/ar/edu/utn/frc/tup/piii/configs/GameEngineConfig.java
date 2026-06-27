@@ -328,22 +328,22 @@ public class GameEngineConfig {
                 Map.entry("Jungle Hammer",
                         new CompositeEffect(List.of(
                                 heal(matchEventPublisher, Target.OWN_ACTIVE, 30),
-                                benchTargetDamage(30)))),
+                                benchTargetDamage(matchEventPublisher, 30)))),
                 Map.entry("Leech Seed",    heal(matchEventPublisher, Target.OWN_ACTIVE, 10)),
                 Map.entry("Touchdown",     heal(matchEventPublisher, Target.OWN_ACTIVE, 20)),
                 Map.entry("Draining Kiss", heal(matchEventPublisher, Target.OWN_ACTIVE, 30)),
                 Map.entry("Heal Bell",     heal(matchEventPublisher, Target.OWN_ALL,    10)),
                 // -------- Direct-damage family (#463) ------------------------
-                Map.entry("Reckless Charge", dealDamage(Target.ATTACKER, 10)),
-                Map.entry("Take Down",        dealDamage(Target.ATTACKER, 10)),
-                Map.entry("Wood Hammer",      dealDamage(Target.ATTACKER, 10)),
-                Map.entry("Double-Edge",      dealDamage(Target.ATTACKER, 10)),
+                Map.entry("Reckless Charge", dealDamage(matchEventPublisher, Target.ATTACKER, 10)),
+                Map.entry("Take Down",        dealDamage(matchEventPublisher, Target.ATTACKER, 10)),
+                Map.entry("Wood Hammer",      dealDamage(matchEventPublisher, Target.ATTACKER, 10)),
+                Map.entry("Double-Edge",      dealDamage(matchEventPublisher, Target.ATTACKER, 10)),
                 Map.entry("Splash Bomb",
                         new IfHeadsElseTailsEffect(
                                 coinFlipper,
                                 NoEffect.INSTANCE,
-                                dealDamage(Target.ATTACKER, 30))),
-                Map.entry("Earthquake", dealDamage(Target.OWN_BENCH, 10)),
+                                dealDamage(matchEventPublisher, Target.ATTACKER, 30))),
+                Map.entry("Earthquake", dealDamage(matchEventPublisher, Target.OWN_BENCH, 10)),
                 // -------- Draw family (#461) ---------------------------------
                 Map.entry("Me First",    drawCards(matchEventPublisher, 1)),   // Fletchling
                 Map.entry("Double Draw", drawCards(matchEventPublisher, 2)),   // Lunatone
@@ -370,9 +370,9 @@ public class GameEngineConfig {
                 //
                 // Snipe — BenchTargetDamageEffect: fixed damage to 1 opponent
                 // Benched Pokémon chosen before attacking (W/R never applied).
-                Map.entry("Mach Punch",    benchTargetDamage(10)),  // Ledian (xy1-7)
-                Map.entry("Wild Barking",  benchTargetDamage(20)),  // Stoutland (xy1-110)
-                Map.entry("Break Through", benchTargetDamage(30)),  // Xerneas-EX (xy1-97/146)
+                Map.entry("Mach Punch",    benchTargetDamage(matchEventPublisher, 10)),  // Ledian (xy1-7)
+                Map.entry("Wild Barking",  benchTargetDamage(matchEventPublisher, 20)),  // Stoutland (xy1-110)
+                Map.entry("Break Through", benchTargetDamage(matchEventPublisher, 30)),  // Xerneas-EX (xy1-97/146)
                 // Forced switch — defender swaps their Active with a Benched Pokémon.
                 Map.entry("Knock Back", new ForcedSwitchEffect()),  // Krookodile (xy1-71)
                 Map.entry("Whirlwind",  new ForcedSwitchEffect()),
@@ -392,7 +392,7 @@ public class GameEngineConfig {
                                 SearchDestination.HAND))),
                 // Cat. A interactive — per-energy damage / counter move / own-energy move.
                 Map.entry("Hyper Deep Sea", new DamagePerEnergyEffect(10)),
-                Map.entry("Dark Corridor",  new DamageCounterMoveEffect(1)),
+                Map.entry("Dark Corridor",  new DamageCounterMoveEffect(matchEventPublisher, 1)),
                 Map.entry("Entrainment",    new MoveOwnEnergyEffect()),
                 // Cat. C random-discard.
                 Map.entry("Vine Lasso", new RandomHandDiscardEffect(3, coinFlipper)),
@@ -429,23 +429,23 @@ public class GameEngineConfig {
                 // -------- Attach-energy family (#467) ------------------------
                 // Flame Charge (xy1-27): search deck for a Fire Energy -> self.
                 Map.entry("Flame Charge",
-                        attachFromDeck(ElementType.FIRE, AttachDestination.SELF, deckShuffler)),
+                        attachFromDeck(matchEventPublisher, ElementType.FIRE, AttachDestination.SELF, deckShuffler)),
                 // Gather Energy (xy1-89): search deck for any basic Energy -> chosen Pokemon.
                 Map.entry("Gather Energy",
-                        attachFromDeck(null, AttachDestination.SELECTED, deckShuffler)),
+                        attachFromDeck(matchEventPublisher, null, AttachDestination.SELECTED, deckShuffler)),
                 // Geomancy (xy1-96): search deck for a Fairy Energy -> each chosen Bench.
                 Map.entry("Geomancy",
-                        attachFromDeck(ElementType.FAIRY, AttachDestination.SELECTED, deckShuffler)),
+                        attachFromDeck(matchEventPublisher, ElementType.FAIRY, AttachDestination.SELECTED, deckShuffler)),
                 // Dig Out (xy1-60): discard top; if Fighting Energy, attach to self.
                 Map.entry("Dig Out",
-                        attachFromDeckTop(ElementType.FIGHTING, AttachDestination.SELF)),
+                        attachFromDeckTop(matchEventPublisher, ElementType.FIGHTING, AttachDestination.SELF)),
                 // Oblivion Wing (xy1-78): attach Darkness Energy from discard -> chosen Bench.
                 Map.entry("Oblivion Wing",
-                        attachFromDiscard(ElementType.DARKNESS, AttachDestination.SELECTED)),
+                        attachFromDiscard(matchEventPublisher, ElementType.DARKNESS, AttachDestination.SELECTED)),
                 // Y Cyclone (xy1-79/144): move an Energy from self -> chosen own Bench.
-                Map.entry("Y Cyclone", new MoveEnergyEffect(MoveEnergyEffect.Side.OWN)),
+                Map.entry("Y Cyclone", new MoveEnergyEffect(MoveEnergyEffect.Side.OWN, matchEventPublisher)),
                 // Tricky Steps (xy1-50): may move opp Active's Energy -> opp Bench.
-                Map.entry("Tricky Steps", new MoveEnergyEffect(MoveEnergyEffect.Side.OPPONENT)),
+                Map.entry("Tricky Steps", new MoveEnergyEffect(MoveEnergyEffect.Side.OPPONENT, matchEventPublisher)),
                 // -------- Turn-spanning effects family (#470) ----------------
                 Map.entry("Gastro Acid", new DisableAbilityEffect(Target.DEFENDER)),
                 Map.entry("Corner", new DisableRetreatEffect(Target.DEFENDER)),
@@ -485,24 +485,24 @@ public class GameEngineConfig {
                 Map.entry("Refresh",
                         new CompositeEffect(List.of(
                                 heal(matchEventPublisher, Target.OWN_ACTIVE, 30),
-                                removeConditions(statusEffectManager, Target.ATTACKER)))),
+                                removeConditions(matchEventPublisher, statusEffectManager, Target.ATTACKER)))),
                 // Gurdurr "Hammer Arm" (xy1-66): discard top-1 card of opponent's deck.
-                Map.entry("Hammer Arm", discardTopOfDeck(Target.DEFENDER, 1)),
+                Map.entry("Hammer Arm", discardTopOfDeck(matchEventPublisher, Target.DEFENDER, 1)),
                 // Skarmory-EX "Joust" (xy1-80): discard Tool attached to opponent's Active.
-                Map.entry("Joust", discardTool(Target.DEFENDER)),
+                Map.entry("Joust", discardTool(matchEventPublisher, Target.DEFENDER)),
                 // Phantump "Astonish" (xy1-54): shuffle 1 random card from opponent's hand into deck.
-                Map.entry("Astonish", shuffleRandomFromHand(Target.DEFENDER, deckShuffler, picker)),
+                Map.entry("Astonish", shuffleRandomFromHand(matchEventPublisher, Target.DEFENDER, deckShuffler, picker)),
                 // Talonflame "Devastating Wind" (xy1-28): opponent shuffles hand -> deck, draws 4.
-                Map.entry("Devastating Wind", shuffleHandIntoDeckAndDraw(Target.DEFENDER, 4, deckShuffler)),
+                Map.entry("Devastating Wind", shuffleHandIntoDeckAndDraw(matchEventPublisher, Target.DEFENDER, 4, deckShuffler)),
                 // -------- Cancel weakness/resistance family (#469) -----------
                 // Mist Slash (Greninja xy1-41): damage ignores Weakness, Resistance and any defender effect.
-                Map.entry("Mist Slash",   cancelModifiers(false, false, true)),
+                Map.entry("Mist Slash",   cancelModifiers(false, false, true, matchEventPublisher)),
                 // Rock Tumble (Dugtrio xy1-59) / Puncture (Inkay/Malamar) / Buster Swing (Aegislash xy1-85):
                 // damage ignores Resistance. NOTE: Rhyperior "Rock Wrecker" (W+R) is deferred to #470 — it
                 // also forbids attacking next turn (turn-spanning), so it lands there as a composite.
-                Map.entry("Rock Tumble",  cancelModifiers(false, true, false)),
-                Map.entry("Puncture",     cancelModifiers(false, true, false)),
-                Map.entry("Buster Swing", cancelModifiers(false, true, false)),
+                Map.entry("Rock Tumble",  cancelModifiers(false, true, false, matchEventPublisher)),
+                Map.entry("Puncture",     cancelModifiers(false, true, false, matchEventPublisher)),
+                Map.entry("Buster Swing", cancelModifiers(false, true, false, matchEventPublisher)),
                 // -------- DMG_TIMES_X family (#468), flip-based -----------
                 // Catalog base for these attacks is empty ("X×" suffix); the multiplied total
                 // arrives via extraBaseDamage and CalculateDamageHandler folds it into the base
@@ -560,20 +560,20 @@ public class GameEngineConfig {
     }
 
     private static IfHeadsEffect onHeads(CoinFlipper coin, AttackEffectStrategy inner) {
-        return new IfHeadsEffect(coin, inner);
+        return new IfHeadsEffect(coin, inner, null);
     }
 
     private static HealEffect heal(MatchEventPublisher events, Target target, int amount) {
         return new HealEffect(events, target, amount);
     }
 
-    private static DealDamageEffect dealDamage(Target target, int amount) {
-        return new DealDamageEffect(target, amount);
+    private static DealDamageEffect dealDamage(MatchEventPublisher events, Target target, int amount) {
+        return new DealDamageEffect(events, target, amount);
     }
 
     private static CancelDefenderModifiersEffect cancelModifiers(
-            boolean cancelWeakness, boolean cancelResistance, boolean cancelAll) {
-        return new CancelDefenderModifiersEffect(cancelWeakness, cancelResistance, cancelAll);
+            boolean cancelWeakness, boolean cancelResistance, boolean cancelAll, MatchEventPublisher events) {
+        return new CancelDefenderModifiersEffect(cancelWeakness, cancelResistance, cancelAll, events);
     }
 
     private static DrawCardsEffect drawCards(MatchEventPublisher events, int amount) {
@@ -585,8 +585,8 @@ public class GameEngineConfig {
         return new DiscardEnergyEffect(target, mode, amount, energyType);
     }
 
-    private static BenchTargetDamageEffect benchTargetDamage(int amount) {
-        return new BenchTargetDamageEffect(amount);
+    private static BenchTargetDamageEffect benchTargetDamage(MatchEventPublisher events, int amount) {
+        return new BenchTargetDamageEffect(events, amount);
     }
 
     private static ExtraDamageIfEffect extraDamageIf(DamageCondition condition, int extraPerUnit) {
@@ -599,41 +599,46 @@ public class GameEngineConfig {
     }
 
     private static AttachEnergyEffect attachFromDeck(
-            ElementType energyType, AttachDestination destination, DeckShuffler shuffler) {
-        return new AttachEnergyEffect(EnergySource.DECK_SEARCH, energyType, destination, shuffler);
+            MatchEventPublisher events, ElementType energyType, AttachDestination destination, DeckShuffler shuffler) {
+        return new AttachEnergyEffect(events, EnergySource.DECK_SEARCH, energyType, destination, shuffler);
     }
 
     private static AttachEnergyEffect attachFromDeckTop(
-            ElementType energyType, AttachDestination destination) {
-        return new AttachEnergyEffect(EnergySource.DECK_TOP, energyType, destination, null);
+            MatchEventPublisher events, ElementType energyType, AttachDestination destination) {
+        return new AttachEnergyEffect(events, EnergySource.DECK_TOP, energyType, destination, null);
+    }
+
+    private static AttachEnergyEffect attachFromDiscard(
+            MatchEventPublisher events, ElementType energyType, AttachDestination destination) {
+        return new AttachEnergyEffect(events, EnergySource.DISCARD, energyType, destination, null);
     }
 
     private static AttachEnergyEffect attachFromDiscard(
             ElementType energyType, AttachDestination destination) {
-        return new AttachEnergyEffect(EnergySource.DISCARD, energyType, destination, null);
+        return new AttachEnergyEffect(null, EnergySource.DISCARD, energyType, destination, null);
     }
 
     private static RemoveAllConditionsEffect removeConditions(
-            StatusEffectManager statusEffects, Target target) {
-        return new RemoveAllConditionsEffect(statusEffects, target);
+            MatchEventPublisher events, StatusEffectManager statusEffects, Target target) {
+        return new RemoveAllConditionsEffect(statusEffects, events, target);
     }
 
-    private static DiscardTopOfDeckEffect discardTopOfDeck(Target side, int amount) {
-        return new DiscardTopOfDeckEffect(side, amount);
+    private static DiscardTopOfDeckEffect discardTopOfDeck(MatchEventPublisher events, Target side, int amount) {
+        return new DiscardTopOfDeckEffect(events, side, amount);
     }
 
-    private static DiscardAttachedToolEffect discardTool(Target target) {
-        return new DiscardAttachedToolEffect(target);
+    private static DiscardAttachedToolEffect discardTool(MatchEventPublisher events, Target target) {
+        return new DiscardAttachedToolEffect(events, target);
     }
 
     private static ShuffleRandomFromHandEffect shuffleRandomFromHand(
-            Target target, DeckShuffler shuffler, RandomPicker picker) {
-        return new ShuffleRandomFromHandEffect(target, shuffler, picker);
+            MatchEventPublisher events, Target target, DeckShuffler shuffler, RandomPicker picker) {
+        return new ShuffleRandomFromHandEffect(events, target, shuffler, picker);
     }
 
     private static ShuffleHandIntoDeckAndDrawEffect shuffleHandIntoDeckAndDraw(
-            Target target, int drawCount, DeckShuffler shuffler) {
-        return new ShuffleHandIntoDeckAndDrawEffect(target, drawCount, shuffler);
+            MatchEventPublisher events, Target target, int drawCount, DeckShuffler shuffler) {
+        return new ShuffleHandIntoDeckAndDrawEffect(events, target, drawCount, shuffler);
     }
 
     @Bean
@@ -712,8 +717,9 @@ public class GameEngineConfig {
     @Bean
     public TurnManager turnManager(StatusEffectManager statusEffectManager,
                                    KnockoutResolver knockoutResolver,
-                                   VictoryConditionChecker victoryConditionChecker) {
-        return new DefaultTurnManager(statusEffectManager, knockoutResolver, victoryConditionChecker);
+                                   VictoryConditionChecker victoryConditionChecker,
+                                   MatchEventPublisher matchEventPublisher) {
+        return new DefaultTurnManager(statusEffectManager, knockoutResolver, victoryConditionChecker, matchEventPublisher);
     }
 
     // -------- Top — the facade --------------------------------------------

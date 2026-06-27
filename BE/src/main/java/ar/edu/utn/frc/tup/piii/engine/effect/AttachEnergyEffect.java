@@ -3,7 +3,10 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.EnergyAttachedByEffectEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import java.util.ArrayList;
@@ -42,6 +45,7 @@ import java.util.List;
  */
 public final class AttachEnergyEffect implements AttackEffectStrategy {
 
+    private final MatchEventPublisher events;
     private final EnergySource source;
     /** {@code null} matches any basic Energy ("a basic Energy card"). */
     private final ElementType energyType;
@@ -51,9 +55,15 @@ public final class AttachEnergyEffect implements AttackEffectStrategy {
 
     public AttachEnergyEffect(EnergySource source, ElementType energyType,
                               AttachDestination destination, DeckShuffler shuffler) {
+        this(null, source, energyType, destination, shuffler);
+    }
+
+    public AttachEnergyEffect(MatchEventPublisher events, EnergySource source, ElementType energyType,
+                              AttachDestination destination, DeckShuffler shuffler) {
         if (source == EnergySource.DECK_SEARCH && shuffler == null) {
             throw new IllegalArgumentException("DECK_SEARCH requires a DeckShuffler");
         }
+        this.events = events;
         this.source = source;
         this.energyType = energyType;
         this.destination = destination;
@@ -74,14 +84,14 @@ public final class AttachEnergyEffect implements AttackEffectStrategy {
             switch (source) {
                 case DECK_SEARCH -> {
                     EnergyTransfer.takeBasicEnergy(side.getDeckPile(), energyType)
-                            .ifPresent(energy -> EnergyTransfer.attach(target, energy));
+                            .ifPresent(energy -> attachAndEmit(ctx, target, energy, "DECK", "DECK_SEARCH"));
                     searchedDeck = true;
                 }
                 case DISCARD -> EnergyTransfer.takeBasicEnergy(side.getDiscardPile(), energyType)
-                        .ifPresent(energy -> EnergyTransfer.attach(target, energy));
+                        .ifPresent(energy -> attachAndEmit(ctx, target, energy, "DISCARD", "DISCARD"));
                 case DECK_TOP -> EnergyTransfer.pollTopCard(side.getDeckPile()).ifPresent(top -> {
                     if (EnergyTransfer.isBasicEnergy(top, energyType)) {
-                        EnergyTransfer.attach(target, top);
+                        attachAndEmit(ctx, target, top, "DECK_TOP", "DECK_TOP");
                     } else {
                         side.getDiscardPile().add(top);
                     }
@@ -90,6 +100,19 @@ public final class AttachEnergyEffect implements AttackEffectStrategy {
         }
         if (searchedDeck) {
             shuffler.shuffle(side.getDeckPile());
+        }
+    }
+
+    private void attachAndEmit(AttackContext ctx, CardInPlay target, Card energy, String sourceLabel,
+                                String destinationLabel) {
+        EnergyTransfer.attach(target, energy);
+        if (events != null) {
+            events.publish(new EnergyAttachedByEffectEvent(
+                    ctx.getAttackerOwner(),
+                    target.getCard(),
+                    energy.getElementType() == null ? null : energy.getElementType().name(),
+                    sourceLabel,
+                    destinationLabel));
         }
     }
 

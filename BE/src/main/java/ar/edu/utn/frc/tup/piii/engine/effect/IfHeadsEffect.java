@@ -1,7 +1,10 @@
 package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipForEffectEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
+import java.util.List;
 
 /**
  * Decorator (GoF) that gates an inner {@link AttackEffectStrategy} behind a
@@ -19,10 +22,16 @@ public final class IfHeadsEffect implements AttackEffectStrategy {
 
     private final CoinFlipper coinFlipper;
     private final AttackEffectStrategy inner;
+    private final MatchEventPublisher events;
 
     public IfHeadsEffect(CoinFlipper coinFlipper, AttackEffectStrategy inner) {
+        this(coinFlipper, inner, null);
+    }
+
+    public IfHeadsEffect(CoinFlipper coinFlipper, AttackEffectStrategy inner, MatchEventPublisher events) {
         this.coinFlipper = coinFlipper;
         this.inner = inner;
+        this.events = events;
     }
 
     @Override
@@ -48,7 +57,12 @@ public final class IfHeadsEffect implements AttackEffectStrategy {
 
     @Override
     public void applyPostDamage(AttackContext ctx) {
-        if (coinFlipper.flip()) {
+        boolean heads = coinFlipper.flip();
+        if (events != null) {
+            events.publish(new CoinFlipForEffectEvent(ctx.getAttackerOwner(), ctx.getAttack().getName(),
+                    List.of(heads ? "HEADS" : "TAILS"), heads ? 1 : 0));
+        }
+        if (heads) {
             inner.applyPostDamage(ctx);
         }
     }

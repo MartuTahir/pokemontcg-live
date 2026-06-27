@@ -15,10 +15,12 @@ import static org.mockito.Mockito.when;
 import ar.edu.utn.frc.tup.piii.engine.action.AttachEnergyAction;
 import ar.edu.utn.frc.tup.piii.engine.action.AttackAction;
 import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
+import ar.edu.utn.frc.tup.piii.engine.action.DeckSearchResultAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayerAction;
+import ar.edu.utn.frc.tup.piii.engine.action.PromoteAction;
 import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
@@ -502,6 +504,69 @@ class DefaultGameEngineTest {
                 .endsWith(MatchEventType.PRIZE_TAKEN);
         PrizeTakenEvent prizeEvent = (PrizeTakenEvent) received.get(received.size() - 1);
         assertThat(prizeEvent.taker()).isEqualTo(Player.ONE);
+    }
+
+    @Test
+    void publishesForcedSwitchResolvedEvent_onPromoteDuringAwaitForcedSwitch() {
+        CardInPlay defenderActive = inPlay(pokemon("def-active", 60));
+        CardInPlay defenderBench = inPlay(pokemon("def-bench", 60));
+        GameState state = stateWith(inPlay(pokemon("att", 60)), defenderActive);
+        state.getPlayers().get(Player.TWO).setBench(new ArrayList<>(List.of(defenderBench)));
+        state.setPendingForcedSwitch(Player.TWO);
+        state.setCurrentPhase(TurnPhase.AWAIT_FORCED_SWITCH);
+
+        PromoteAction action = new PromoteAction(Player.TWO, 0);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        List<MatchEvent> received = new ArrayList<>();
+        engine.register(received::add);
+
+        engine.play(state, action);
+
+        assertThat(received).extracting(MatchEvent::type)
+                .contains(MatchEventType.FORCED_SWITCH_RESOLVED);
+        ar.edu.utn.frc.tup.piii.engine.event.ForcedSwitchResolvedEvent event = (ar.edu.utn.frc.tup.piii.engine.event.ForcedSwitchResolvedEvent)
+                received.stream().filter(e -> e.type() == MatchEventType.FORCED_SWITCH_RESOLVED).findFirst().get();
+        assertThat(event.player()).isEqualTo(Player.TWO);
+        assertThat(event.defendingPlayer()).isEqualTo(Player.ONE);
+        assertThat(event.newActiveCard().getName()).isEqualTo("def-bench");
+    }
+
+    @Test
+    void publishesDeckSearchResolvedEvent_withAttackName_onDeckSearchResultAction() {
+        CardInPlay attActive = inPlay(pokemon("att", 60));
+        Card pickedCard = Card.builder().id("pick-1").name("Energy").build();
+        GameState state = stateWith(attActive, inPlay(pokemon("def", 60)));
+        state.getPlayers().get(Player.ONE).setDeckPile(new java.util.ArrayDeque<>(List.of(pickedCard)));
+        state.getPlayers().get(Player.ONE).setHand(new ArrayList<>());
+        ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec spec = new ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec(
+                1,
+                ar.edu.utn.frc.tup.piii.engine.effect.CardFilter.any(),
+                ar.edu.utn.frc.tup.piii.engine.effect.SearchDestination.HAND);
+        state.setPendingDeckSearch(spec);
+        state.setPendingDeckSearchAttackName("Magical Ribbon");
+        state.setCurrentPhase(TurnPhase.AWAIT_DECK_SEARCH);
+
+        DeckSearchResultAction action = new DeckSearchResultAction(Player.ONE, List.of("pick-1"), List.of());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        List<MatchEvent> received = new ArrayList<>();
+        engine.register(received::add);
+
+        engine.play(state, action);
+
+        assertThat(received).extracting(MatchEvent::type)
+                .contains(MatchEventType.DECK_SEARCH_RESOLVED);
+        ar.edu.utn.frc.tup.piii.engine.event.DeckSearchResolvedEvent event =
+                (ar.edu.utn.frc.tup.piii.engine.event.DeckSearchResolvedEvent)
+                received.stream().filter(e -> e.type() == MatchEventType.DECK_SEARCH_RESOLVED).findFirst().get();
+        assertThat(event.player()).isEqualTo(Player.ONE);
+        assertThat(event.attackName()).isEqualTo("Magical Ribbon");
+        assertThat(event.pickedCardNames()).containsExactly("Energy");
+        assertThat(event.destination()).isEqualTo("HAND");
+        assertThat(state.getPendingDeckSearchAttackName())
+                .as("attackName se limpia al resolverse el pause")
+                .isNull();
     }
 
     // --- sudden death --------------------------------------------------------

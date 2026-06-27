@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.engine.turn;
 
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 
@@ -15,6 +16,9 @@ interface TurnContext {
 
     /** Processes the special conditions between turns (RF-01e). */
     StatusEffectManager statusEffectManager();
+
+    /** Publishes match events for the current turn flow. */
+    MatchEventPublisher matchEventPublisher();
 
     /** Resolves Pokémon Knocked Out by the between-turns damage (RF-01d/RF-01f). */
     KnockoutResolver knockoutResolver();
