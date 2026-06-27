@@ -12,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventType;
 import ar.edu.utn.frc.tup.piii.engine.event.MulliganDeclaredEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.SuddenDeathRoundStartEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
@@ -98,5 +99,13 @@ class MatchEventMessageMapperTest {
         assertThat(message.type()).isEqualTo("TURN_STARTED");
         assertThat(message.player()).isNull();
         assertThat(message.defenderDamage()).isNull();
+    }
+
+    @Test
+    @DisplayName("SuddenDeathRoundStart → tipo y número de ronda")
+    void toMessage_suddenDeathRoundStart_hasTypeAndRoundNumber() {
+        MatchEventMessage msg = mapper.toMessage(new SuddenDeathRoundStartEvent(2));
+        assertThat(msg.type()).isEqualTo("SUDDEN_DEATH_ROUND_START");
+        assertThat(msg.roundNumber()).isEqualTo(2);
     }
 }
