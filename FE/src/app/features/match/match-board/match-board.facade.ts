@@ -21,6 +21,7 @@ import type {
   MulliganDeclaredEvent,
   PlayCardEvent,
   StatusConditionName,
+  SuddenDeathRoundStartEvent,
 } from '../domain/match-event';
 import type {
   MatchCard,
@@ -85,6 +86,14 @@ export class MatchBoardFacadeService {
     filter((event): event is PlayCardEvent => event.type === 'PLAY_CARD'),
   );
 
+  readonly suddenDeathRound$: Observable<number> = this.events$.pipe(
+    startWith([] as MatchEvent[]),
+    pairwise(),
+    mergeMap(([prev, curr]) => curr.slice(prev.length)),
+    filter((e): e is SuddenDeathRoundStartEvent => e.type === 'SUDDEN_DEATH_ROUND_START'),
+    map((e) => e.roundNumber),
+  );
+
   readonly myHand$: Observable<CardView[]> = this.select(
     (s) => s.you.hand.map(toCardView),
     [],
@@ -141,8 +150,11 @@ export class MatchBoardFacadeService {
   /** Slot propio (1|2) del jugador autenticado — estable durante toda la partida. */
   readonly youSlot$: Observable<1 | 2> = this.select((s) => s.youSlot, 1 as 1 | 2);
 
-  /** `true` una vez que la partida cerró (`FINISHED`). MB-11 gatea el overlay con esto. */
-  readonly isMatchFinished$: Observable<boolean> = this.select((s) => s.state === 'FINISHED', false);
+  /** `true` una vez que la partida cerró (`FINISHED`) con ganador definitivo. MB-11 gatea el overlay con esto. */
+  readonly isMatchFinished$: Observable<boolean> = this.select(
+    (s) => s.state === 'FINISHED' && s.winner !== null,
+    false,
+  );
 
   /**
    * Resultado desde la perspectiva del jugador autenticado (`WIN`/`LOSE`/`TIE`),
