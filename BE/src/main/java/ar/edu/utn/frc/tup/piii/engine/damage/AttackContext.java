@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.engine.damage;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -78,4 +79,22 @@ public class AttackContext {
      * (#119).
      */
     private StadiumInPlay activeStadium;
+
+    /**
+     * Owner of {@link #attacker} — i.e. the player currently attacking. Needed
+     * by leaves that emit per-owner events (e.g. {@code HealEffect} firing a
+     * {@code HealedEvent} tagged with the player whose Pokemon got healed).
+     * Set by the caller that builds the context; {@code null} when no leaf
+     * needs it.
+     */
+    private Player attackerOwner;
+
+    /**
+     * Live reference to the attacker's bench (the {@code PlayerState.bench}
+     * list). Travels by reference so leaves that mutate it (e.g. heal applied
+     * to {@code OWN_BENCH}) propagate to the actual game state. Defaults to an
+     * empty immutable list when no leaf needs it.
+     */
+    @Builder.Default
+    private List<CardInPlay> attackerBench = List.of();
 }
