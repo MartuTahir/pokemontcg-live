@@ -15,6 +15,12 @@ import { OVERHEAD_DEPTH } from './player/player-depth';
 /** Registry key for the game-scoped NPC pool (FD-13 Object Pool). */
 const NPC_POOL_KEY = 'npcPool';
 
+/** Bouncing ▼ indicator constants (#478). */
+const INDICATOR_CHAR = '▼';
+const INDICATOR_OFFSET_Y = 30;
+const INDICATOR_BOUNCE_PX = 7;
+const INDICATOR_DURATION_MS = 420;
+
 /** A Tiled object with real extent (a rectangle) rather than a point marker. */
 function isRect(obj: { width?: number; height?: number }): boolean {
   return (obj.width ?? 0) > 0 && (obj.height ?? 0) > 0;
@@ -415,13 +421,23 @@ export abstract class LocationScene extends Phaser.Scene {
         console.warn(`[${this.config.key}] NPC "${spec.object}" no encontrado en el mapa.`);
         continue;
       }
+
+      // Declare before acquire so the closure captures the ref by reference (#478).
+      let indicatorRef: Phaser.GameObjects.Text | null = null;
+
       const npc = pool.acquire(this, {
         textureKey: spec.textureKey,
         tileX: Math.floor((obj.x ?? 0) / map.tileWidth),
         tileY: Math.floor((obj.y ?? 0) / map.tileHeight),
         facing: spec.facing,
         routine: spec.routine,
-        onInteract: () => spec.interact(bridge),
+        onInteract: () => {
+          if (spec.indicator === 'once' && indicatorRef) {
+            indicatorRef.destroy();
+            indicatorRef = null;
+          }
+          spec.interact(bridge);
+        },
         deps: {
           isBlocked: (x, y) => this.isBlocked(map, x, y),
           isPaused: () => !bridge.inputEnabled(),
@@ -436,6 +452,10 @@ export abstract class LocationScene extends Phaser.Scene {
           ? this.toMapInteractable(obj, map, () => npc.interact())
           : npc,
       );
+
+      if (spec.indicator) {
+        indicatorRef = this.createBounceIndicator(npc.x, npc.y - INDICATOR_OFFSET_Y);
+      }
     }
 
     for (const spec of config.objects) {
@@ -445,6 +465,12 @@ export abstract class LocationScene extends Phaser.Scene {
         continue;
       }
       interactables.push(this.toMapInteractable(obj, map, () => spec.interact(bridge)));
+
+      if (spec.indicator) {
+        const cx = (obj.x ?? 0) + (obj.width ?? 0) / 2;
+        const ty = obj.y ?? 0;
+        this.createBounceIndicator(cx, ty - 8);
+      }
     }
 
     this.interactor = new NpcInteractor(
@@ -602,5 +628,37 @@ export abstract class LocationScene extends Phaser.Scene {
    */
   protected canTeleport(exit: SceneExit): boolean | Promise<boolean> {
     return !exit.gated;
+  }
+
+  // --- Interaction indicator (#478) ----------------------------------------
+
+  /**
+   * Creates a bouncing ▼ arrow above a point of interest in the Phaser scene.
+   *
+   * Rendered as a Phaser Text on the game canvas (not DOM) so it stays anchored
+   * to world coordinates without coordinate-sync infrastructure. The caller is
+   * responsible for destroying the returned object when the indicator should
+   * disappear permanently (e.g. after a one-shot onboarding interaction).
+   */
+  private createBounceIndicator(x: number, y: number): Phaser.GameObjects.Text {
+    const arrow = this.add
+      .text(x, y, INDICATOR_CHAR, {
+        fontFamily: '"Silkscreen", monospace',
+        fontSize: '8px',
+        color: '#ffcb05',
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(y + 999);
+
+    this.tweens.add({
+      targets: arrow,
+      y: y - INDICATOR_BOUNCE_PX,
+      duration: INDICATOR_DURATION_MS,
+      ease: 'Sine.easeInOut',
+      yoyo: true,
+      repeat: -1,
+    });
+
+    return arrow;
   }
 }

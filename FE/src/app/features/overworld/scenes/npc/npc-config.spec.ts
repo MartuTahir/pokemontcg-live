@@ -64,9 +64,9 @@ describe('NPC config (FD-13 wiring)', () => {
     sign?.interact(rec.bridge);
 
     expect(rec.dialogs[0].lines).toEqual([
-      'En este jardín están las tumbas de aquellos guerreros a los que se le acabaron los tokens... QEPD.',
+      'En este jardín descansan quienes se quedaron sin tokens... QEPD.',
       'El comando secreto para revivir es...',
-      '¡Ups! Te has quedado sin tokens.',
+      '¡Ups! Te quedaste sin tokens.',
     ]);
     expect(rec.dialogs[0].actions).toEqual([{ blockIndex: 1, label: 'REVIVIR' }]);
   });
@@ -105,13 +105,31 @@ describe('NPC config (FD-13 wiring)', () => {
     expect(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(text)).toBeFalse();
   });
 
-  it('the staffed table browses matches; the empty table creates one', () => {
+  it('the staffed table shows a dialog then browses matches on close; the empty table creates one', () => {
     const rec = fakeBridge();
 
+    // The attendant opens a dialog first; matchmaking fires on onClose.
     GYM_NPCS.npcs[0].interact(rec.bridge);
-    GYM_NPCS.objects[0].interact(rec.bridge);
+    expect(rec.dialogs.length).toBe(1);
+    expect(rec.dialogs[0].speaker).toBe('Asistente');
+    expect(rec.dialogs[0].lines.length).toBe(1);
+    expect(rec.matchmakings).toEqual([]);
+    rec.dialogs[0].onClose?.();
+    expect(rec.matchmakings).toEqual(['browse']);
 
+    GYM_NPCS.objects[0].interact(rec.bridge);
     expect(rec.matchmakings).toEqual(['browse', 'create']);
+  });
+
+  it('wires each blocked door to a dissuasion dialog', () => {
+    const doors = PEWTER_NPCS.objects.filter((o) => o.object.endsWith('_door'));
+    expect(doors.length).toBe(4);
+
+    const rec = fakeBridge();
+    doors.forEach((d) => d.interact(rec.bridge));
+
+    expect(rec.dialogs.length).toBe(4);
+    rec.dialogs.forEach((d) => expect(d.lines.join(' ').length).toBeGreaterThan(10));
   });
 
   it('keeps the professor copy within the GBA tone (no emojis)', () => {

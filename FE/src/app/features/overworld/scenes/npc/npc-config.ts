@@ -26,6 +26,12 @@ export interface NpcSpec {
   routine: (ctx: NpcContext) => NpcRoutineStrategy;
   /** What pressing `interact` while facing this NPC does. */
   interact: (bridge: GameBridge) => void;
+  /**
+   * Bouncing ▼ indicator rendered above this NPC in Phaser (#478).
+   * `'once'` — disappears after first interaction (e.g. professor during onboarding).
+   * `'always'` — persists for the lifetime of the scene (e.g. nurse, gym desk).
+   */
+  indicator?: 'once' | 'always';
 }
 
 /** A non-NPC interactable over a Tiled rectangle object (e.g. an empty table). */
@@ -33,6 +39,8 @@ export interface ObjectInteractableSpec {
   /** Name of the rectangle object in the map's `objects` layer. */
   object: string;
   interact: (bridge: GameBridge) => void;
+  /** Bouncing ▼ indicator rendered above this object in Phaser (#478). */
+  indicator?: boolean;
 }
 
 /** Everything FD-13 adds to one location. */
@@ -70,24 +78,24 @@ const SIGN_EGGS: Record<string, DialogPayload> = {
   cartel_spawn: {
     speaker: 'Cartel',
     lines: [
-      'Oh... sos nuevo por aquí. Un consejito:',
+      'Oh... primera vez por acá. Un consejito:',
       '¡Nunca! Pero ¡NUNCA! toques las ppt del maestro pokemon Hernán',
     ],
   },
   cartel_caidos: {
     speaker: 'Cartel',
     lines: [
-      'En este jardín están las tumbas de aquellos guerreros a los que se le acabaron los tokens... QEPD.',
+      'En este jardín descansan quienes se quedaron sin tokens... QEPD.',
       'El comando secreto para revivir es...',
-      '¡Ups! Te has quedado sin tokens.',
+      '¡Ups! Te quedaste sin tokens.',
     ],
     actions: [{ blockIndex: 1, label: 'REVIVIR' }],
   },
   cartel_museo: {
     speaker: 'Cartel del museo',
     lines: [
-      'Aquí está la casa de el maestro pokemon Hernán y el museo de sus patrones.',
-      'Pero esto ya lo deberías de saber...',
+      'Acá está la casa del maestro Pokémon Hernán y el museo de sus patrones.',
+      'Pero esto ya lo deberías saber...',
     ],
   },
 };
@@ -95,6 +103,37 @@ const SIGN_EGGS: Record<string, DialogPayload> = {
 /** Builds the sign interactables that open their easter-egg dialog. */
 const signObjects = (): ObjectInteractableSpec[] =>
   Object.entries(SIGN_EGGS).map(([object, dialog]) => ({
+    object,
+    interact: (bridge) => bridge.openDialog(dialog),
+  }));
+
+/** Dialogs for Pewter doors that block entry — dissuade without hinting at missing features. */
+const DOOR_DIALOGS: Record<string, DialogPayload> = {
+  museo_door: {
+    speaker: 'Puerta',
+    lines: [
+      'El museo del Prof. Hernán. Un santuario de los patrones de diseño que ningún parcial pudo doblegar.',
+    ],
+  },
+  casa1_door: {
+    speaker: 'Puerta',
+    lines: [
+      'Acá vive el Prof. Santoro. Está corrigiendo los parciales de MSI — mejor no interrumpirle la concentración.',
+    ],
+  },
+  mart_door: {
+    speaker: 'Puerta',
+    lines: ['El dueño salió a cazar Pokémon para reponer stock. Volvé pronto.'],
+  },
+  casa2_door: {
+    speaker: 'Puerta',
+    lines: ['¿Volvés a casa tan pronto? ¡Tu aventura recién empieza!'],
+  },
+};
+
+/** Builds the door interactables that show a dissuasion dialog. */
+const doorObjects = (): ObjectInteractableSpec[] =>
+  Object.entries(DOOR_DIALOGS).map(([object, dialog]) => ({
     object,
     interact: (bridge) => bridge.openDialog(dialog),
   }));
@@ -107,6 +146,7 @@ export const PEWTER_NPCS: LocationNpcs = {
       textureKey: 'profesor',
       facing: 'down',
       routine: idle,
+      indicator: 'once',
       interact: (bridge) =>
         bridge.openDialog({
           ...PROFESOR_DIALOG,
@@ -114,7 +154,7 @@ export const PEWTER_NPCS: LocationNpcs = {
         }),
     },
   ],
-  objects: signObjects(),
+  objects: [...signObjects(), ...doorObjects()],
 };
 
 /**
@@ -137,6 +177,7 @@ export const CENTRO_NPCS: LocationNpcs = {
       textureKey: 'enfermera',
       facing: 'down',
       routine: idle,
+      indicator: 'always',
       interact: (bridge) =>
         bridge.openDialog({
           ...ENFERMERA_DIALOG,
@@ -148,8 +189,19 @@ export const CENTRO_NPCS: LocationNpcs = {
 };
 
 /**
- * Gym / Trainer Fan Club — the attendant at the staffed table opens matchmaking
- * to browse open tables; the empty table opens it to create a new one.
+ * Short greeting from the attendant at the lower Gym desk (FD-13 / #478).
+ * Shown before browse matchmaking opens — tone of voice: warm, voseo neutro,
+ * sin masculino genérico (docs/design-system.md § "Tono de voz").
+ */
+const GYM_ATTENDANT_DIALOG = {
+  speaker: 'Asistente',
+  lines: ['¿Una partida? ¡Que el mejor equipo gane!'],
+};
+
+/**
+ * Gym / Trainer Fan Club — the attendant at the lower staffed table greets the
+ * player then opens matchmaking to browse; the upper empty table opens it to
+ * create a new one.
  */
 export const GYM_NPCS: LocationNpcs = {
   npcs: [
@@ -158,12 +210,18 @@ export const GYM_NPCS: LocationNpcs = {
       textureKey: 'npc_m2',
       facing: 'down',
       routine: idle,
-      interact: (bridge) => bridge.openMatchmaking('browse'),
+      indicator: 'always',
+      interact: (bridge) =>
+        bridge.openDialog({
+          ...GYM_ATTENDANT_DIALOG,
+          onClose: () => bridge.openMatchmaking('browse'),
+        }),
     },
   ],
   objects: [
     {
       object: 'mesa_vacia',
+      indicator: true,
       interact: (bridge) => bridge.openMatchmaking('create'),
     },
   ],
