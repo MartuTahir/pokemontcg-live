@@ -516,11 +516,17 @@ public class DefaultGameEngine implements GameEngine {
         if (strategy == NoAbilityEffect.INSTANCE) {
             return ValidationResult.invalid("Ability " + ability.getName() + " is not supported by the engine.");
         }
+        EffectContext ctx = EffectContext.forAbility(
+                action.targets(), action.handDiscardCardId(), action.source());
         try {
-            strategy.apply(state, EffectContext.none());
+            strategy.apply(state, ctx);
         } catch (AbilityEffectException ex) {
             return ValidationResult.invalid(ex.getMessage());
         }
+        // Mark-used and event fire unconditionally after strategy returns —
+        // even when the strategy paused flow (e.g. UpsideDownEvolutionEffect sets
+        // AWAIT_DECK_SEARCH) so the FE always receives AbilityUsedEvent before the
+        // deck-search prompt (#505).
         source.getAbilitiesUsedThisTurn().add(action.abilityId());
         eventPublisher.publish(new AbilityUsedEvent(
                 action.actor(), source.getCard().getName(), ability.getName()));

@@ -201,7 +201,7 @@ class DefaultGameEngineTest {
         List<String> calls = new ArrayList<>();
         AbilityEffectStrategy strategy = (s, ctx) -> {
             calls.add("called");
-            assertThat(ctx).isEqualTo(EffectContext.none());
+            // ctx now reflects action fields (forAbility factory) — not EffectContext.none()
             s.getPlayers().get(Player.ONE).getHand().add(pokemon("drawn", 40));
         };
         MatchEventPublisher abilityEvents = new DefaultMatchEventPublisher();
@@ -223,6 +223,33 @@ class DefaultGameEngineTest {
         assertThat(event.actor()).isEqualTo(Player.ONE);
         assertThat(event.sourceCardName()).isEqualTo("Delphox");
         assertThat(event.abilityName()).isEqualTo("Mystical Fire");
+    }
+
+    /**
+     * T12 — useAbility() must build the EffectContext from the action fields
+     * (forAbility factory) instead of EffectContext.none(), so strategies receive
+     * the player's picker selections.
+     */
+    @Test
+    void useAbilityBuildsContextFromAction() {
+        CardInPlay attacker = inPlay(pokemonWithAbility("greninja", "Greninja", "Water Shuriken", AbilityType.ACTIVATED));
+        GameState state = stateWith(attacker, inPlay(pokemon("def", 60)));
+        List<TargetRef> targets = List.of(TargetRef.active(Player.TWO));
+        UseAbilityAction action = new UseAbilityAction(
+                Player.ONE, BoardPosition.active(), "Water Shuriken", targets, "we-1");
+        List<EffectContext> capturedCtx = new ArrayList<>();
+        AbilityEffectStrategy strategy = (s, ctx) -> capturedCtx.add(ctx);
+        DefaultGameEngine eng = engineWithAbilityRegistry(
+                new AbilityEffectRegistry(Map.of("Water Shuriken", strategy)));
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        eng.play(state, action);
+
+        assertThat(capturedCtx).hasSize(1);
+        EffectContext ctx = capturedCtx.get(0);
+        assertThat(ctx.targets()).isEqualTo(targets);
+        assertThat(ctx.handDiscardTarget()).isPresent().contains("we-1");
+        assertThat(ctx.abilitySource()).isPresent().contains(BoardPosition.active());
     }
 
     @Test
