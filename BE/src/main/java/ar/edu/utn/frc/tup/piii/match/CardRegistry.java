@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.match;
 
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgAttackDto;
+import ar.edu.utn.frc.tup.piii.clients.tcgdex.dto.TcgDexAttackDto;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
@@ -9,6 +10,7 @@ import ar.edu.utn.frc.tup.piii.repositories.CardRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -96,8 +98,11 @@ public class CardRegistry {
     }
 
     /**
-     * Deserializes the entity's {@code attacksJson} into engine {@link Attack}s.
-     * Non-Pokémon cards (no attacks) yield an empty list, never {@code null}.
+     * Deserializes the entity's {@code attacksJson} into engine {@link Attack}s,
+     * pairing each attack with its Spanish name from {@code attacksJsonEs} by
+     * index (the same positional merge {@code CardServiceImpl} uses for the card
+     * browser). Non-Pokémon cards (no attacks) yield an empty list, never
+     * {@code null}; cards without Spanish data keep {@code nameEs == null}.
      */
     private List<Attack> toAttacks(CardEntity entity) {
         String json = entity.getAttacksJson();
@@ -111,15 +116,39 @@ public class CardRegistry {
             throw new IllegalStateException(
                     "Failed to parse attacksJson for card " + entity.getId(), ex);
         }
-        return dtos.stream().map(this::toAttack).toList();
+        List<TcgDexAttackDto> es = parseEsAttacks(entity);
+        List<Attack> attacks = new ArrayList<>(dtos.size());
+        for (int i = 0; i < dtos.size(); i++) {
+            String nameEs = i < es.size() && es.get(i) != null ? es.get(i).name() : null;
+            attacks.add(toAttack(dtos.get(i), nameEs));
+        }
+        return List.copyOf(attacks);
     }
 
-    private Attack toAttack(PokemonTcgAttackDto dto) {
+    /**
+     * Parses the entity's {@code attacksJsonEs} blob (TCGDex Spanish locale).
+     * Missing or malformed data degrades gracefully to an empty list so a card
+     * still loads with its English names.
+     */
+    private List<TcgDexAttackDto> parseEsAttacks(CardEntity entity) {
+        String json = entity.getAttacksJsonEs();
+        if (json == null || json.isBlank()) {
+            return List.of();
+        }
+        try {
+            return objectMapper.readValue(json, new TypeReference<>() {});
+        } catch (JsonProcessingException ex) {
+            return List.of();
+        }
+    }
+
+    private Attack toAttack(PokemonTcgAttackDto dto, String nameEs) {
         List<ElementType> energyCost = dto.cost() == null
                 ? List.of()
                 : dto.cost().stream().map(ElementType::fromApi).toList();
         return Attack.builder()
                 .name(dto.name())
+                .nameEs(nameEs)
                 .energyCost(energyCost)
                 .baseDamage(parseBaseDamage(dto.damage()))
                 .effectText(dto.text())

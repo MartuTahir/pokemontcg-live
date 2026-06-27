@@ -51,8 +51,14 @@ class MatchStateDtoMapperTest {
 
     private Attack attack(String name, Integer baseDamage,
             List<ElementType> energyCost, String effectText) {
+        return attack(name, null, baseDamage, energyCost, effectText);
+    }
+
+    private Attack attack(String name, String nameEs, Integer baseDamage,
+            List<ElementType> energyCost, String effectText) {
         return Attack.builder()
                 .name(name)
+                .nameEs(nameEs)
                 .baseDamage(baseDamage)
                 .energyCost(energyCost)
                 .effectText(effectText)
@@ -133,8 +139,9 @@ class MatchStateDtoMapperTest {
     @Test
     void mapsCardAttacksIntoTheMatchWire() {
         Card attacker = card("xy1-attack", List.of(
-                attack("Razor Leaf", 30, List.of(ElementType.GRASS, ElementType.COLORLESS), null),
-                attack("Poison Powder", null, List.of(ElementType.GRASS),
+                attack("Razor Leaf", "Hoja Afilada", 30,
+                        List.of(ElementType.GRASS, ElementType.COLORLESS), null),
+                attack("Poison Powder", null, null, List.of(ElementType.GRASS),
                         "The Defending Pokemon is now Poisoned.")));
         PlayerState one = PlayerState.builder()
                 .activePokemon(CardInPlay.builder().card(attacker).build())
@@ -161,6 +168,9 @@ class MatchStateDtoMapperTest {
         assertThat(dto.getYou().getActive().getCard().getAttacks())
                 .extracting(AttackDto::getName)
                 .containsExactly("Razor Leaf", "Poison Powder");
+        assertThat(dto.getYou().getActive().getCard().getAttacks())
+                .extracting(AttackDto::getNameEs)
+                .containsExactly("Hoja Afilada", null); // ES name carried; null when absent
         assertThat(dto.getYou().getActive().getCard().getAttacks().get(0).getBaseDamage()).isEqualTo(30);
         assertThat(dto.getYou().getActive().getCard().getAttacks().get(0).getEnergyCost())
                 .containsExactly("GRASS", "COLORLESS");

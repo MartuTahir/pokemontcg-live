@@ -42,6 +42,7 @@ export type TurnPhaseName =
 /** Definición pública de una carta — espejo del `CardDto`. */
 export interface MatchAttack {
   readonly name: string;
+  readonly nameEs?: string | null;
   readonly baseDamage: number | null;
   readonly energyCost: string[];
   readonly effectText: string | null;
