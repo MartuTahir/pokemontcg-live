@@ -67,6 +67,13 @@ export class AuthService {
     this._username.set(username);
   }
 
+  /** Updates the avatar in the session after a successful profile change. */
+  updateAvatar(avatar: 'MALE' | 'FEMALE'): void {
+    this.storage.saveAvatar(avatar);
+    this._avatar.set(avatar);
+    this.onboarding.syncOnboardingForCurrentUser();
+  }
+
   /** Persists the issued token and flips the session to authenticated. */
   private setSession(res: AuthResponse): void {
     if (!res.token) return;

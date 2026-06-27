@@ -21,6 +21,7 @@ import { ControlsPanel } from '../controls-panel/controls-panel';
 export type SettingsSection = 'main' | 'sound' | 'controls' | 'account';
 type SubmitState = 'idle' | 'loading' | 'success' | 'error400' | 'error409' | 'error';
 type PasswordSubmitState = 'idle' | 'loading' | 'success' | 'error401' | 'error';
+type AvatarSubmitState = 'idle' | 'loading' | 'success' | 'error400' | 'error';
 
 interface MenuItem {
   id: SettingsSection;
@@ -63,18 +64,23 @@ export class SettingsOverlay {
   protected readonly selectedIndex = signal(0);
   protected readonly submitState = signal<SubmitState>('idle');
   protected readonly passwordSubmitState = signal<PasswordSubmitState>('idle');
+  protected readonly avatarSubmitState = signal<AvatarSubmitState>('idle');
   protected readonly passwordConfirmPending = signal(false);
-  protected readonly expandedAccordion = signal<'username' | 'password' | null>(null);
+  protected readonly usernameConfirmPending = signal(false);
+  protected readonly avatarConfirmPending = signal(false);
+  protected readonly expandedAccordion = signal<'username' | 'password' | 'avatar' | null>(null);
 
   protected readonly showUsernamePassword = signal(false);
   protected readonly showCurrentPassword = signal(false);
   protected readonly showNewPassword = signal(false);
   protected readonly showConfirmPassword = signal(false);
+  protected readonly showAvatarPassword = signal(false);
 
   protected toggleUsernamePassword(): void { this.showUsernamePassword.update((v) => !v); }
   protected toggleCurrentPassword(): void { this.showCurrentPassword.update((v) => !v); }
   protected toggleNewPassword(): void { this.showNewPassword.update((v) => !v); }
   protected toggleConfirmPassword(): void { this.showConfirmPassword.update((v) => !v); }
+  protected toggleAvatarPassword(): void { this.showAvatarPassword.update((v) => !v); }
 
   protected readonly menuItems: MenuItem[] = [
     { id: 'sound', icon: '♪', label: 'Sonido' },
@@ -116,6 +122,14 @@ export class SettingsOverlay {
   protected get newPasswordCtrl() { return this.passwordForm.controls.newPassword; }
   protected get confirmPasswordCtrl() { return this.passwordForm.controls.confirmPassword; }
 
+  protected readonly avatarForm = this.fb.group({
+    avatar: [this.auth.avatar() as 'MALE' | 'FEMALE'],
+    currentPassword: ['', Validators.required],
+  });
+
+  protected get avatarCtrl() { return this.avatarForm.controls.avatar; }
+  protected get avatarPasswordCtrl() { return this.avatarForm.controls.currentPassword; }
+
   @HostListener('keydown', ['$event'])
   protected onKeydown(e: KeyboardEvent): void {
     if (this.activeSection() !== 'main') return;
@@ -132,17 +146,22 @@ export class SettingsOverlay {
     }
   }
 
-  protected toggleAccordion(panel: 'username' | 'password'): void {
+  protected toggleAccordion(panel: 'username' | 'password' | 'avatar'): void {
     this.expandedAccordion.update((current) => (current === panel ? null : panel));
     this.submitState.set('idle');
     this.passwordSubmitState.set('idle');
+    this.avatarSubmitState.set('idle');
     this.passwordConfirmPending.set(false);
+    this.usernameConfirmPending.set(false);
+    this.avatarConfirmPending.set(false);
     this.usernameForm.reset();
     this.passwordForm.reset();
+    this.avatarForm.reset({ avatar: this.auth.avatar() });
     this.showUsernamePassword.set(false);
     this.showCurrentPassword.set(false);
     this.showNewPassword.set(false);
     this.showConfirmPassword.set(false);
+    this.showAvatarPassword.set(false);
   }
 
   protected navigateTo(section: SettingsSection): void {
@@ -197,6 +216,15 @@ export class SettingsOverlay {
 
   protected submitUsername(): void {
     if (this.usernameForm.invalid || this.submitState() === 'loading') return;
+    this.usernameConfirmPending.set(true);
+  }
+
+  protected cancelUsernameChange(): void {
+    this.usernameConfirmPending.set(false);
+  }
+
+  protected confirmUsernameChange(): void {
+    if (this.usernameForm.invalid || this.submitState() === 'loading') return;
 
     this.submitState.set('loading');
     const { newUsername, currentPassword } = this.usernameForm.getRawValue();
@@ -204,11 +232,13 @@ export class SettingsOverlay {
     this.userService.changeUsername(newUsername, currentPassword).subscribe({
       next: (res) => {
         this.auth.updateUsername(res.username);
+        this.usernameConfirmPending.set(false);
         this.submitState.set('success');
         this.usernameForm.reset();
         this.showUsernamePassword.set(false);
       },
       error: (err) => {
+        this.usernameConfirmPending.set(false);
         if (err?.status === 409) {
           this.submitState.set('error409');
         } else if (err?.status === 400) {
@@ -216,6 +246,36 @@ export class SettingsOverlay {
         } else {
           this.submitState.set('error');
         }
+      },
+    });
+  }
+
+  protected submitAvatar(): void {
+    if (this.avatarForm.invalid || this.avatarSubmitState() === 'loading') return;
+    this.avatarConfirmPending.set(true);
+  }
+
+  protected cancelAvatarChange(): void {
+    this.avatarConfirmPending.set(false);
+  }
+
+  protected confirmAvatarChange(): void {
+    if (this.avatarForm.invalid || this.avatarSubmitState() === 'loading') return;
+
+    this.avatarSubmitState.set('loading');
+    const { avatar, currentPassword } = this.avatarForm.getRawValue();
+
+    this.userService.changeAvatar(avatar, currentPassword).subscribe({
+      next: (res) => {
+        this.auth.updateAvatar(res.avatar ?? avatar);
+        this.avatarConfirmPending.set(false);
+        this.avatarSubmitState.set('success');
+        this.avatarForm.reset({ avatar: res.avatar ?? avatar });
+        this.showAvatarPassword.set(false);
+      },
+      error: (err) => {
+        this.avatarConfirmPending.set(false);
+        this.avatarSubmitState.set(err?.status === 400 ? 'error400' : 'error');
       },
     });
   }

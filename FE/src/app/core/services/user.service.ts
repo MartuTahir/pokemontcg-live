@@ -12,6 +12,12 @@ export interface UpdateUsernameRequest {
 export interface UserResponse {
   id: number;
   username: string;
+  avatar?: 'MALE' | 'FEMALE';
+}
+
+export interface UpdateAvatarRequest {
+  avatar: 'MALE' | 'FEMALE';
+  currentPassword: string;
 }
 
 export interface UpdatePasswordRequest {
@@ -40,5 +46,12 @@ export class UserService {
       currentPassword,
       newPassword,
     } satisfies UpdatePasswordRequest);
+  }
+
+  changeAvatar(avatar: 'MALE' | 'FEMALE', currentPassword: string): Observable<UserResponse> {
+    return this.http.patch<UserResponse>(`${this.baseUrl}/me/avatar`, {
+      avatar,
+      currentPassword,
+    } satisfies UpdateAvatarRequest);
   }
 }

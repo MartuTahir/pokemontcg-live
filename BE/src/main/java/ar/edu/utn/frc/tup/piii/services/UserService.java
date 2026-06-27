@@ -1,7 +1,8 @@
 package ar.edu.utn.frc.tup.piii.services;
 
-import ar.edu.utn.frc.tup.piii.dtos.users.UpdatePasswordRequest;                                                                                                         
-import ar.edu.utn.frc.tup.piii.dtos.users.UpdateUsernameRequest;                                                                                                         
+import ar.edu.utn.frc.tup.piii.dtos.users.UpdateAvatarRequest;
+import ar.edu.utn.frc.tup.piii.dtos.users.UpdatePasswordRequest;
+import ar.edu.utn.frc.tup.piii.dtos.users.UpdateUsernameRequest;
 import ar.edu.utn.frc.tup.piii.dtos.users.UserResponse;                                                                                                                  
 import ar.edu.utn.frc.tup.piii.entities.UserEntity;                                                                                                                      
 import ar.edu.utn.frc.tup.piii.repositories.UserRepository;                                                                                                              
@@ -35,12 +36,26 @@ public class UserService {
                   .username(saved.getUsername())                                                                                                                           
                   .build();                                                                                                                                                
       }
-      @Transactional                                                                                                                                                       
-      public void updatePassword(UserEntity currentUser, UpdatePasswordRequest request) {                                                                                  
-          if (!passwordEncoder.matches(request.getCurrentPassword(), currentUser.getPasswordHash())) {                                                                     
-              throw new InvalidCurrentPasswordException();                                                                                                                 
-          }                                                                                                                                                                
-          currentUser.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));                                                                                   
-          userRepository.save(currentUser);                                                                                                                                
-      }  
+      @Transactional
+      public void updatePassword(UserEntity currentUser, UpdatePasswordRequest request) {
+          if (!passwordEncoder.matches(request.getCurrentPassword(), currentUser.getPasswordHash())) {
+              throw new InvalidCurrentPasswordException();
+          }
+          currentUser.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+          userRepository.save(currentUser);
+      }
+
+      @Transactional
+      public UserResponse updateAvatar(UserEntity currentUser, UpdateAvatarRequest request) {
+          if (!passwordEncoder.matches(request.getCurrentPassword(), currentUser.getPasswordHash())) {
+              throw new InvalidCurrentPasswordException();
+          }
+          currentUser.setAvatar(request.getAvatar());
+          UserEntity saved = userRepository.save(currentUser);
+          return UserResponse.builder()
+                  .id(saved.getId())
+                  .username(saved.getUsername())
+                  .avatar(saved.getAvatar())
+                  .build();
+      }
 }
