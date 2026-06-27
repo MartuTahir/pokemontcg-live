@@ -119,6 +119,7 @@ class GameStateCodecTest {
                     .attachedTool(card("xy1-tool"))
                     .conditions(new ArrayList<>(List.of(StatusCondition.ENVENENADO, StatusCondition.PARALIZADO)))
                     .enteredPlayThisTurn(true)
+                    .abilitiesUsedThisTurn(new java.util.HashSet<>(List.of("Mystical Fire")))
                     .build();
             PlayerState board = PlayerState.builder().activePokemon(active).build();
             GameState original = activeStateWith(board, emptyBoard());
@@ -134,6 +135,7 @@ class GameStateCodecTest {
             assertThat(back.getConditions())
                     .containsExactly(StatusCondition.ENVENENADO, StatusCondition.PARALIZADO);
             assertThat(back.isEnteredPlayThisTurn()).isTrue();
+            assertThat(back.getAbilitiesUsedThisTurn()).containsExactly("Mystical Fire");
         }
 
         @Test
@@ -178,6 +180,7 @@ class GameStateCodecTest {
             try {
                 CardInPlaySnapshot snapshot = mapper.readValue(json, CardInPlaySnapshot.class);
                 assertThat(snapshot.getActiveModifiers()).isNotNull().isEmpty();
+                assertThat(snapshot.getAbilitiesUsedThisTurn()).isNotNull().isEmpty();
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }

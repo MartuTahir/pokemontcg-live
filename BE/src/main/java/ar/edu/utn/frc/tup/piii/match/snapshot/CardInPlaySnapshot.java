@@ -30,6 +30,9 @@ public class CardInPlaySnapshot {
     private boolean enteredPlayThisTurn;
 
     @Builder.Default
+    private List<String> abilitiesUsedThisTurn = new ArrayList<>();
+
+    @Builder.Default
     private List<ActiveModifierSnapshot> activeModifiers = new ArrayList<>();
 }
 

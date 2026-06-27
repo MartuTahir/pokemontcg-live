@@ -516,12 +516,15 @@ class MatchStateDtoMapperTest {
     }
 
     @Test
-    void toCardInPlayDtoInitializesAbilitiesUsedThisTurnAsEmptyList() {
-        // D10 belt-and-braces: the mapper explicitly sets abilitiesUsedThisTurn(new ArrayList<>()).
+    void toCardInPlayDtoMapsAbilitiesUsedThisTurn() {
+        GameState state = activeState();
+        state.getPlayers().get(Player.ONE).getActivePokemon()
+                .getAbilitiesUsedThisTurn().add("Mystical Fire");
+
         MatchStateDto dto = mapper.toMatchStateDto(
-                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, null, null, null, null, List.of());
+                10L, MatchStatus.ACTIVE, state, Player.ONE, null, null, null, null, List.of());
 
         assertThat(dto.getYou().getActive().getAbilitiesUsedThisTurn())
-                .isNotNull().isEmpty();
+                .containsExactly("Mystical Fire");
     }
 }
