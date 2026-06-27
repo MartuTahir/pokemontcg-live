@@ -211,7 +211,7 @@ class DefaultRuleValidatorTest {
             GameState state = gameWithBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, 0);
             Card megaEx = card("m-charizard-ex", CardType.MEGA_EX);
 
-            ValidationResult result = validator.validate(state, new PlaceBasicAction(Player.ONE, megaEx));
+            ValidationResult result = validator.validate(state, new PlaceBasicAction(Player.ONE, megaEx, 0));
 
             assertThat(result.valid()).isFalse();
             assertThat(result.errorMessage()).contains("Básicos");
