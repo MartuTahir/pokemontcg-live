@@ -20,6 +20,8 @@ public enum MatchEventType {
     TURN_STARTED,
     ATTACK_RESOLVED,
     CONDITION_APPLIED,
+    /** An attack effect of the Heal family (#460) restored HP to a Pokemon (RF-01c step 7). */
+    HEALED,
     KNOCKOUT,
     PRIZE_TAKEN,
     /** A Trainer/Item/Stadium/Tool card was played (#402). Carries the played card id

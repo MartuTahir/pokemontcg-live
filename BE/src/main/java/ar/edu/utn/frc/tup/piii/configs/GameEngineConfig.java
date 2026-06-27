@@ -22,6 +22,7 @@ import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.DefaultTrainerEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.HealEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsElseTailsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.RandomDeckShuffler;
@@ -158,7 +159,8 @@ public class GameEngineConfig {
 
     @Bean
     public AttackEffectRegistry attackEffectRegistry(StatusEffectManager statusEffectManager,
-                                                     CoinFlipper coinFlipper) {
+                                                     CoinFlipper coinFlipper,
+                                                     MatchEventPublisher matchEventPublisher) {
         return new AttackEffectRegistry(Map.<String, AttackEffectStrategy>ofEntries(
                 Map.entry(
                         "Poison Powder",
@@ -235,7 +237,13 @@ public class GameEngineConfig {
                 Map.entry(
                         "Body Slam",
                         onHeads(coinFlipper,
-                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO)))
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
+                // -------- Heal family (#460) ---------------------------------
+                Map.entry("Jungle Hammer", heal(matchEventPublisher, Target.OWN_ACTIVE, 30)),
+                Map.entry("Leech Seed",    heal(matchEventPublisher, Target.OWN_ACTIVE, 10)),
+                Map.entry("Touchdown",     heal(matchEventPublisher, Target.OWN_ACTIVE, 20)),
+                Map.entry("Draining Kiss", heal(matchEventPublisher, Target.OWN_ACTIVE, 30)),
+                Map.entry("Heal Bell",     heal(matchEventPublisher, Target.OWN_ALL,    10))
         ));
     }
 
@@ -246,6 +254,10 @@ public class GameEngineConfig {
 
     private static IfHeadsEffect onHeads(CoinFlipper coin, AttackEffectStrategy inner) {
         return new IfHeadsEffect(coin, inner);
+    }
+
+    private static HealEffect heal(MatchEventPublisher events, Target target, int amount) {
+        return new HealEffect(events, target, amount);
     }
 
     @Bean

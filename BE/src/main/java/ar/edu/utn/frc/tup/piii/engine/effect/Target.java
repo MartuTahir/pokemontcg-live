@@ -9,10 +9,9 @@ import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
  * {@link ApplyConditionEffect} can be parameterised once and reused across
  * every attack that hits the same role.
  *
- * <p>Only the values needed by #459 (refactor of the status-condition family)
- * are declared today. The remaining roles in the audit of XY1
- * ({@code OWN_ACTIVE}, {@code OWN_BENCH}, {@code OWN_ALL}, {@code OPP_BENCH},
- * ...) will be added by the children of #458 as their families land.</p>
+ * <p>New roles get added by the children of #458 as their families land. Today
+ * the enum covers the status-condition family (#459) and the Heal family
+ * (#460). Future families will extend it with values like {@code OPP_BENCH}.</p>
  */
 public enum Target {
     /** Opposing Active Pokémon (the one receiving the attack). */
@@ -22,5 +21,14 @@ public enum Target {
     ATTACKER,
 
     /** Both Active Pokémon at once. */
-    BOTH_ACTIVE
+    BOTH_ACTIVE,
+
+    /** Attacker's own Active Pokémon — alias used by leaves that target "this Pokémon". */
+    OWN_ACTIVE,
+
+    /** Every Benched Pokémon owned by the attacker (mass-targeting, non-interactive). */
+    OWN_BENCH,
+
+    /** Attacker's Active plus every Benched Pokémon they own. */
+    OWN_ALL
 }

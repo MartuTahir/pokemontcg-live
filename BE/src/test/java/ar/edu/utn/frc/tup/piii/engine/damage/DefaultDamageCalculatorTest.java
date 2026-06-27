@@ -146,7 +146,8 @@ class DefaultDamageCalculatorTest {
         @Override
         public AttackContext resolveContext(
                 CardInPlay attacker, CardInPlay defender, Attack attack,
-                List<TargetRef> selectedTargets, StadiumInPlay activeStadium) {
+                List<TargetRef> selectedTargets, StadiumInPlay activeStadium,
+                Player attackerOwner, List<CardInPlay> attackerBench) {
             this.attacker = attacker;
             this.defender = defender;
             this.attack = attack;
@@ -161,6 +162,8 @@ class DefaultDamageCalculatorTest {
                     .aborted(aborted)
                     .selectedTargets(selectedTargets)
                     .activeStadium(activeStadium)
+                    .attackerOwner(attackerOwner)
+                    .attackerBench(attackerBench == null ? List.of() : attackerBench)
                     .build();
         }
     }
