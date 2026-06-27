@@ -117,7 +117,14 @@ class EngineDomainContractTest {
                         MatchEventType.TOOL_DISCARDED,
                         MatchEventType.CARDS_DISCARDED_FROM_DECK,
                         MatchEventType.CONDITIONS_REMOVED,
-                        MatchEventType.HAND_SHUFFLED_INTO_DECK);
+                        MatchEventType.HAND_SHUFFLED_INTO_DECK,
+                        // #501 PR3 — modifier / coin-flip / forced-switch / deck-search families.
+                        MatchEventType.MODIFIER_INSTALLED,
+                        MatchEventType.MODIFIER_EXPIRED,
+                        MatchEventType.WEAKNESS_RESISTANCE_CANCELLED,
+                        MatchEventType.COIN_FLIP_FOR_EFFECT,
+                        MatchEventType.FORCED_SWITCH_RESOLVED,
+                        MatchEventType.DECK_SEARCH_RESOLVED);
     }
 
     @Test

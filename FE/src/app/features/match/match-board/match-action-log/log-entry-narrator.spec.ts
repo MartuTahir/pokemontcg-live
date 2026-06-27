@@ -405,6 +405,94 @@ describe('LogEntryNarrator', () => {
       expect(flatten(r)).toBe('Jero barajó la mano y robó 5 cartas');
     });
 
+    it('MODIFIER_INSTALLED narra tipo de modifier, target y turnos', () => {
+      const r = narrate(
+        entry({
+          type: 'MODIFIER_INSTALLED',
+          player: 'ONE',
+          modifierTargetCardName: 'Pikachu',
+          modifierType: 'DamageReductionModifier',
+          turnsRemaining: 1,
+          modifierAmount: 20,
+          attackName: null,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos aplicaste reducción de daño sobre Pikachu por 1 turno');
+    });
+
+    it('MODIFIER_EXPIRED narra tipo y target', () => {
+      const r = narrate(
+        entry({
+          type: 'MODIFIER_EXPIRED',
+          player: 'ONE',
+          modifierTargetCardName: 'Pikachu',
+          modifierType: 'ReuseLockModifier',
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Expiró bloqueo de reutilización de Pikachu');
+    });
+
+    it('WEAKNESS_RESISTANCE_CANCELLED narra el ataque que canceló y el defensor', () => {
+      const r = narrate(
+        entry({
+          type: 'WEAKNESS_RESISTANCE_CANCELLED',
+          player: 'ONE',
+          attackName: 'Wing Attack',
+          modifierTargetCardName: 'Charizard',
+          weaknessCancelled: true,
+          resistanceCancelled: false,
+          allDefenderEffectsCancelled: false,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos cancelaste con Wing Attack la debilidad de Charizard');
+    });
+
+    it('COIN_FLIP_FOR_EFFECT narra la cantidad de monedas y resultados', () => {
+      const r = narrate(
+        entry({
+          type: 'COIN_FLIP_FOR_EFFECT',
+          player: 'ONE',
+          attackName: 'Coin Toss',
+          flipResults: ['HEADS', 'TAILS', 'HEADS'],
+          tally: 2,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos lanzaste 3 monedas para Coin Toss: cara, cruz, cara (2 a favor)');
+    });
+
+    it('FORCED_SWITCH_RESOLVED narra el nuevo activo', () => {
+      const r = narrate(
+        entry({
+          type: 'FORCED_SWITCH_RESOLVED',
+          player: 'TWO',
+          defendingPlayer: 'ONE',
+          newActiveCardName: 'Snorlax',
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Jero cambió su activo por Snorlax');
+    });
+
+    it('DECK_SEARCH_RESOLVED narra ataque, cartas elegidas y destino', () => {
+      const r = narrate(
+        entry({
+          type: 'DECK_SEARCH_RESOLVED',
+          player: 'ONE',
+          attackName: 'Magical Ribbon',
+          pickedCardNames: ['Fairy Energy', 'Sylveon'],
+          deckSearchDestination: 'HAND',
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe(
+        'Vos buscaste en tu mazo con Magical Ribbon y elegiste Fairy Energy, Sylveon (a la mano)',
+      );
+    });
+
     it('SURRENDER: si me rendí yo', () => {
       const r = narrate(entry({ type: 'SURRENDER', surrenderedBy: 1 }), CTX_YOU_ONE);
       expect(flatten(r)).toBe('Vos te rendiste');

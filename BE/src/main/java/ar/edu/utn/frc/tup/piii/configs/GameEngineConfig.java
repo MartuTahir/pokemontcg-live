@@ -458,13 +458,13 @@ public class GameEngineConfig {
                 Map.entry("Devastating Wind", shuffleHandIntoDeckAndDraw(matchEventPublisher, Target.DEFENDER, 4, deckShuffler)),
                 // -------- Cancel weakness/resistance family (#469) -----------
                 // Mist Slash (Greninja xy1-41): damage ignores Weakness, Resistance and any defender effect.
-                Map.entry("Mist Slash",   cancelModifiers(false, false, true)),
+                Map.entry("Mist Slash",   cancelModifiers(false, false, true, matchEventPublisher)),
                 // Rock Tumble (Dugtrio xy1-59) / Puncture (Inkay/Malamar) / Buster Swing (Aegislash xy1-85):
                 // damage ignores Resistance. NOTE: Rhyperior "Rock Wrecker" (W+R) is deferred to #470 — it
                 // also forbids attacking next turn (turn-spanning), so it lands there as a composite.
-                Map.entry("Rock Tumble",  cancelModifiers(false, true, false)),
-                Map.entry("Puncture",     cancelModifiers(false, true, false)),
-                Map.entry("Buster Swing", cancelModifiers(false, true, false)),
+                Map.entry("Rock Tumble",  cancelModifiers(false, true, false, matchEventPublisher)),
+                Map.entry("Puncture",     cancelModifiers(false, true, false, matchEventPublisher)),
+                Map.entry("Buster Swing", cancelModifiers(false, true, false, matchEventPublisher)),
                 // -------- DMG_TIMES_X family (#468), flip-based -----------
                 // Catalog base for these attacks is empty ("X×" suffix); the multiplied total
                 // arrives via extraBaseDamage and CalculateDamageHandler folds it into the base
@@ -516,7 +516,7 @@ public class GameEngineConfig {
     }
 
     private static IfHeadsEffect onHeads(CoinFlipper coin, AttackEffectStrategy inner) {
-        return new IfHeadsEffect(coin, inner);
+        return new IfHeadsEffect(coin, inner, null);
     }
 
     private static HealEffect heal(MatchEventPublisher events, Target target, int amount) {
@@ -528,8 +528,8 @@ public class GameEngineConfig {
     }
 
     private static CancelDefenderModifiersEffect cancelModifiers(
-            boolean cancelWeakness, boolean cancelResistance, boolean cancelAll) {
-        return new CancelDefenderModifiersEffect(cancelWeakness, cancelResistance, cancelAll);
+            boolean cancelWeakness, boolean cancelResistance, boolean cancelAll, MatchEventPublisher events) {
+        return new CancelDefenderModifiersEffect(cancelWeakness, cancelResistance, cancelAll, events);
     }
 
     private static DrawCardsEffect drawCards(MatchEventPublisher events, int amount) {
@@ -669,8 +669,9 @@ public class GameEngineConfig {
     @Bean
     public TurnManager turnManager(StatusEffectManager statusEffectManager,
                                    KnockoutResolver knockoutResolver,
-                                   VictoryConditionChecker victoryConditionChecker) {
-        return new DefaultTurnManager(statusEffectManager, knockoutResolver, victoryConditionChecker);
+                                   VictoryConditionChecker victoryConditionChecker,
+                                   MatchEventPublisher matchEventPublisher) {
+        return new DefaultTurnManager(statusEffectManager, knockoutResolver, victoryConditionChecker, matchEventPublisher);
     }
 
     // -------- Top — the facade --------------------------------------------

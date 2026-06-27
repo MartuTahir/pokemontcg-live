@@ -118,6 +118,8 @@ public class DefaultAttackProcessor implements AttackProcessor {
         // #464 — deck-search effects (Frogadier, Sylveon, Xerneas, Diancie).
         if (resolution.pendingDeckSearch() != null) {
             state.setPendingDeckSearch(resolution.pendingDeckSearch());
+            // #501 PR3 — remember the attack name so the resolution event can name it.
+            state.setPendingDeckSearchAttackName(action.attack().getName());
         }
         // Orden de pausa: PRIZE_SELECTION → REPLACEMENT → FORCED_SWITCH → DECK_SEARCH.
         if (state.getPendingPrizeSelections() > 0) {
