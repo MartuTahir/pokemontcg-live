@@ -84,7 +84,7 @@ class DefaultAttackPipelineTest {
         };
 
         AttackContext ctx = new DefaultAttackPipeline(List.of(step))
-                .resolveContext(null, null, ATTACK, List.of(), null, null, List.of());
+                .resolveContext(null, null, ATTACK, List.of(), null, null, List.of(), List.of());
 
         assertThat(ctx.getDamage()).isEqualTo(60);
         assertThat(ctx.getAdditionalAttackerDamage()).isEqualTo(30);
@@ -103,7 +103,7 @@ class DefaultAttackPipelineTest {
         };
 
         AttackContext ctx = new DefaultAttackPipeline(List.of(readsStadium))
-                .resolveContext(null, null, ATTACK, List.of(), stadium, null, List.of());
+                .resolveContext(null, null, ATTACK, List.of(), stadium, null, List.of(), List.of());
 
         assertThat(ctx.getActiveStadium()).isSameAs(stadium);
         assertThat(ctx.getDamage()).isEqualTo(50);
