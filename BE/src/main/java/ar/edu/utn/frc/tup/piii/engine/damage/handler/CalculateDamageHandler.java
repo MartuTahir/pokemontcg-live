@@ -12,8 +12,9 @@ import ar.edu.utn.frc.tup.piii.engine.modifier.PreventDamageModifier;
 
 /**
  * Step 6 of RF-01c. Computes the final damage of the attack in this order:
- * base → attacker modifiers (Muscle Band) → x2 weakness (cancelled by Shadow
- * Circle when the defender has Darkness Energy) → -20 resistance (min 0) →
+ * base → conditional attack bonus ({@code extraBaseDamage}, #466) → attacker
+ * modifiers (Muscle Band) → x2 weakness (cancelled by Shadow Circle when the
+ * defender has Darkness Energy) → -20 resistance (min 0) →
  * defender modifiers (Hard Charm, floor 0) → round down to a multiple of 10.
  * Writes the result to {@link AttackContext#setDamage(int)} and never aborts
  * the chain (effect-only attacks with no base damage flow through to step 7).
@@ -52,6 +53,12 @@ public class CalculateDamageHandler implements AttackHandler {
 
         Integer base = ctx.getAttack().getBaseDamage();
         int damage = base == null ? 0 : base;
+        // The attack's own conditional bonus (#466) is part of its damage, so it
+        // joins the base before Weakness doubles the result, matching the TCG
+        // ordering where "does more damage" effects feed the x2. It is added
+        // before the defender's damage reduction (#470) so "+X more" raises the
+        // amount the reduction then bites into.
+        damage += ctx.getExtraBaseDamage();
 
         // 3. Reduce
         if (ctx.getDefender().hasModifierOfType(DamageReductionModifier.class)) {

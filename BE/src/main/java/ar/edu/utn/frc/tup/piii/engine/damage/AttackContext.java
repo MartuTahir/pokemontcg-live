@@ -59,6 +59,19 @@ public class AttackContext {
     @Builder.Default
     private int additionalAttackerDamage = 0;
 
+    /**
+     * Conditional bonus to the attack's own damage coming from its effect text
+     * (RF-01c step 5.5, #466): the EXTRA_DAMAGE_IF family ("does 30 more damage
+     * if the Defending Pokémon is Asleep", "+20 for each Fire Energy attached",
+     * ...). Accumulated by {@code ExtraDamageIfEffect.applyDamageModifier} and
+     * folded into the base by {@code CalculateDamageHandler} <em>before</em> the
+     * x2 Weakness multiply, matching the TCG ordering where "does more damage"
+     * effects feed the number that Weakness then doubles. Stays {@code 0} for
+     * attacks whose damage is purely the printed value.
+     */
+    @Builder.Default
+    private int extraBaseDamage = 0;
+
     /** When true, the {@link AttackPipeline} stops iterating handlers. */
     @Builder.Default
     private boolean aborted = false;

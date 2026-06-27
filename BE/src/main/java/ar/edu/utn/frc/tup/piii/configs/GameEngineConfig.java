@@ -14,6 +14,7 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.AttackerSelectionsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.CalculateDamageHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.CancelModifiersHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ConfusionCheckHandler;
+import ar.edu.utn.frc.tup.piii.engine.damage.handler.DamageModifiersHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.PostDamageEffectsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
 import ar.edu.utn.frc.tup.piii.engine.effect.ApplyConditionEffect;
@@ -23,6 +24,16 @@ import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.CancelDefenderModifiersEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.Always;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfBenchHas;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderHasAnyDamageCounter;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderHasType;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderIsEX;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfHasAnyEnergyType;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerDamageCounter;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerDistinctBasicEnergyType;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerEnergyAttached;
 import ar.edu.utn.frc.tup.piii.engine.effect.DealDamageEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DrawCardsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
@@ -30,6 +41,7 @@ import ar.edu.utn.frc.tup.piii.engine.effect.DefaultTrainerEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.DiscardEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DiscardMode;
 import ar.edu.utn.frc.tup.piii.engine.effect.EnergySource;
+import ar.edu.utn.frc.tup.piii.engine.effect.ExtraDamageIfEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.HealEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsElseTailsEffect;
@@ -311,6 +323,36 @@ public class GameEngineConfig {
                 Map.entry(
                         "Heartfelt Song",
                         discardEnergy(Target.DEFENDER, DiscardMode.AMOUNT, 1, ElementType.DARKNESS)),
+                // -------- Conditional extra-damage family (#466) -------------
+                // Per-unit ("for each ...") bonuses.
+                Map.entry("Blaze Ball",
+                        extraDamageIf(new PerEnergyAttached(Target.ATTACKER, ElementType.FIRE), 20)),
+                Map.entry("Hydro Pump",
+                        extraDamageIf(new PerEnergyAttached(Target.ATTACKER, ElementType.WATER), 20)),
+                Map.entry("Rage",
+                        extraDamageIf(new PerDamageCounter(Target.ATTACKER), 10)),
+                Map.entry("Second Bite",
+                        extraDamageIf(new PerDamageCounter(Target.DEFENDER), 10)),
+                // Coin-flip flat bonuses: "Flip a coin. If heads, +X" (Always + onHeads).
+                // "Pummel" is shared by Gurdurr (xy1-66) and Timburr (xy1-65), same +20.
+                Map.entry("Pummel",       onHeads(coinFlipper, extraDamageIf(new Always(), 20))),
+                Map.entry("Jump On",      onHeads(coinFlipper, extraDamageIf(new Always(), 20))),
+                Map.entry("Water Splash", onHeads(coinFlipper, extraDamageIf(new Always(), 20))),
+                Map.entry("Aerial Ace",   onHeads(coinFlipper, extraDamageIf(new Always(), 30))),
+                // Game-state conditional flat bonuses.
+                Map.entry("Core Splash",
+                        extraDamageIf(new IfHasAnyEnergyType(Target.ATTACKER, ElementType.PSYCHIC), 30)),
+                // "Tailspin Piledriver" is shared by both Skarmory-EX prints (xy1-80, xy1-145).
+                Map.entry("Tailspin Piledriver",
+                        extraDamageIf(new IfDefenderHasAnyDamageCounter(), 40)),
+                Map.entry("Bite Off",
+                        extraDamageIf(new IfDefenderIsEX(), 60)),
+                Map.entry("Leaf Munch",
+                        extraDamageIf(new IfDefenderHasType(ElementType.GRASS), 20)),
+                Map.entry("Cosmic Spin",
+                        extraDamageIf(new IfBenchHas("Lunatone"), 30)),
+                Map.entry("Colorful Wind",
+                        extraDamageIf(new PerDistinctBasicEnergyType(Target.ATTACKER), 30)),
                 // -------- Attach-energy family (#467) ------------------------
                 // Flame Charge (xy1-27): search deck for a Fire Energy -> self.
                 Map.entry("Flame Charge",
@@ -418,6 +460,10 @@ public class GameEngineConfig {
         return new DiscardEnergyEffect(target, mode, amount, energyType);
     }
 
+    private static ExtraDamageIfEffect extraDamageIf(DamageCondition condition, int extraPerUnit) {
+        return new ExtraDamageIfEffect(condition, extraPerUnit);
+    }
+
     private static AttachEnergyEffect attachFromDeck(
             ElementType energyType, AttachDestination destination, DeckShuffler shuffler) {
         return new AttachEnergyEffect(EnergySource.DECK_SEARCH, energyType, destination, shuffler);
@@ -492,6 +538,7 @@ public class GameEngineConfig {
                 new AttackerSelectionsHandler(attackEffectRegistry),
                 new AttackPrerequisitesHandler(statusEffectManager),
                 new CancelModifiersHandler(attackEffectRegistry),
+                new DamageModifiersHandler(attackEffectRegistry),
                 new CalculateDamageHandler(),
                 new PostDamageEffectsHandler(attackEffectRegistry)
         );
