@@ -23,7 +23,13 @@ import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.Always;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfBenchHas;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderHasAnyDamageCounter;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderHasType;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderIsEX;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfHasAnyEnergyType;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerDamageCounter;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerDistinctBasicEnergyType;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerEnergyAttached;
 import ar.edu.utn.frc.tup.piii.engine.effect.DealDamageEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
@@ -298,7 +304,21 @@ public class GameEngineConfig {
                 Map.entry("Pummel",       onHeads(coinFlipper, extraDamageIf(new Always(), 20))),
                 Map.entry("Jump On",      onHeads(coinFlipper, extraDamageIf(new Always(), 20))),
                 Map.entry("Water Splash", onHeads(coinFlipper, extraDamageIf(new Always(), 20))),
-                Map.entry("Aerial Ace",   onHeads(coinFlipper, extraDamageIf(new Always(), 30)))
+                Map.entry("Aerial Ace",   onHeads(coinFlipper, extraDamageIf(new Always(), 30))),
+                // Game-state conditional flat bonuses.
+                Map.entry("Core Splash",
+                        extraDamageIf(new IfHasAnyEnergyType(Target.ATTACKER, ElementType.PSYCHIC), 30)),
+                // "Tailspin Piledriver" is shared by both Skarmory-EX prints (xy1-80, xy1-145).
+                Map.entry("Tailspin Piledriver",
+                        extraDamageIf(new IfDefenderHasAnyDamageCounter(), 40)),
+                Map.entry("Bite Off",
+                        extraDamageIf(new IfDefenderIsEX(), 60)),
+                Map.entry("Leaf Munch",
+                        extraDamageIf(new IfDefenderHasType(ElementType.GRASS), 20)),
+                Map.entry("Cosmic Spin",
+                        extraDamageIf(new IfBenchHas("Lunatone"), 30)),
+                Map.entry("Colorful Wind",
+                        extraDamageIf(new PerDistinctBasicEnergyType(Target.ATTACKER), 30))
                 // NOTE: "Flamethrower" is intentionally omitted from this registry.
                 // Both Simisear (discard 1 Fire) and Slugma (discard any 1, interactive #464)
                 // share the same attack name, which is a known registry limitation.

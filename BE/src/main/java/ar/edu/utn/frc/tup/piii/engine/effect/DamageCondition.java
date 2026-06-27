@@ -3,7 +3,10 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
+import java.util.HashSet;
+import java.util.Set;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 
 /**
@@ -141,6 +144,92 @@ public sealed interface DamageCondition {
     }
 
     /**
+     * "If your opponent's Active Pokémon already has any damage counters on it,
+     * this attack does N more damage." Fixed bonus gated on the defender being
+     * already hurt (e.g. Skarmory-EX "Tailspin Piledriver").
+     */
+    record IfDefenderHasAnyDamageCounter() implements DamageCondition {
+        @Override
+        public boolean matches(AttackContext ctx) {
+            return ctx.getDefender().getDamageCounters() > 0;
+        }
+
+        @Override
+        public int unitsIn(AttackContext ctx) {
+            return 1;
+        }
+    }
+
+    /**
+     * "If your opponent's Active Pokémon is a Pokémon-EX, this attack does N more
+     * damage." Fixed bonus gated on the defender being an EX/Mega-EX (e.g.
+     * Stoutland "Bite Off").
+     */
+    record IfDefenderIsEX() implements DamageCondition {
+        @Override
+        public boolean matches(AttackContext ctx) {
+            CardType type = ctx.getDefender().getCard().getType();
+            return type == CardType.POKEMON_EX || type == CardType.MEGA_EX;
+        }
+
+        @Override
+        public int unitsIn(AttackContext ctx) {
+            return 1;
+        }
+    }
+
+    /**
+     * "If your opponent's Active Pokémon is a {@code type} Pokémon, this attack
+     * does N more damage." Fixed bonus gated on the defender's element (e.g.
+     * Weedle "Leaf Munch" vs Grass Pokémon).
+     */
+    record IfDefenderHasType(ElementType type) implements DamageCondition {
+        public IfDefenderHasType {
+            if (type == null) {
+                throw new IllegalArgumentException("type must not be null");
+            }
+        }
+
+        @Override
+        public boolean matches(AttackContext ctx) {
+            return ctx.getDefender().getCard().getElementType() == type;
+        }
+
+        @Override
+        public int unitsIn(AttackContext ctx) {
+            return 1;
+        }
+    }
+
+    /**
+     * "If {@code pokemonName} is on your Bench, this attack does N more damage."
+     * Fixed bonus gated on the attacker having a specific Benched Pokémon (e.g.
+     * Solrock "Cosmic Spin" with Lunatone benched).
+     */
+    record IfBenchHas(String pokemonName) implements DamageCondition {
+        public IfBenchHas {
+            if (pokemonName == null || pokemonName.isBlank()) {
+                throw new IllegalArgumentException("pokemonName must not be blank");
+            }
+        }
+
+        @Override
+        public boolean matches(AttackContext ctx) {
+            for (CardInPlay benched : ctx.getAttackerBench()) {
+                if (benched != null && pokemonName.equals(benched.getCard().getName())) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public int unitsIn(AttackContext ctx) {
+            return 1;
+        }
+    }
+
+    /**
      * "This attack does N more damage for each {@code energyType} Energy
      * attached to {@code target}." Per-unit bonus counted once per matching
      * Energy (e.g. Delphox "Blaze Ball", Lapras "Hydro Pump").
@@ -181,6 +270,34 @@ public sealed interface DamageCondition {
         @Override
         public int unitsIn(AttackContext ctx) {
             return pokemonAt(ctx, target).getDamageCounters();
+        }
+    }
+
+    /**
+     * "This attack does N more damage for each different type of basic Energy
+     * attached to {@code target}." Per-unit bonus counted once per distinct
+     * basic-Energy element (e.g. Vivillon "Colorful Wind"). Special Energy cards
+     * carry no element ({@code elementType == null}) and are not counted.
+     */
+    record PerDistinctBasicEnergyType(Target target) implements DamageCondition {
+        public PerDistinctBasicEnergyType {
+            requireActiveTarget(target);
+        }
+
+        @Override
+        public boolean matches(AttackContext ctx) {
+            return unitsIn(ctx) > 0;
+        }
+
+        @Override
+        public int unitsIn(AttackContext ctx) {
+            Set<ElementType> types = new HashSet<>();
+            for (Card energy : pokemonAt(ctx, target).getAttachedEnergies()) {
+                if (energy.getElementType() != null) {
+                    types.add(energy.getElementType());
+                }
+            }
+            return types.size();
         }
     }
 

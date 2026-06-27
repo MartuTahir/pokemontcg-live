@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerDamageCounter;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerDistinctBasicEnergyType;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerEnergyAttached;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
@@ -75,6 +76,34 @@ class PerUnitDamageConditionTest {
         DamageCondition condition = new PerDamageCounter(Target.DEFENDER);
         AttackContext ctx = AttackContext.builder()
                 .defender(CardInPlay.builder().damageCounters(0).build())
+                .build();
+
+        assertThat(condition.unitsIn(ctx)).isZero();
+        assertThat(condition.matches(ctx)).isFalse();
+    }
+
+    // --- PerDistinctBasicEnergyType --------------------------------------
+
+    @Test
+    @DisplayName("PerDistinctBasicEnergyType — cuenta tipos distintos, no energías repetidas")
+    void perDistinctBasicEnergyType_countsDistinctTypes() {
+        DamageCondition condition = new PerDistinctBasicEnergyType(Target.ATTACKER);
+        AttackContext ctx = AttackContext.builder()
+                .attacker(pokemonWithEnergies(
+                        ElementType.FIRE, ElementType.FIRE, ElementType.WATER, ElementType.GRASS))
+                .build();
+
+        // FIRE, WATER, GRASS = 3 tipos distintos (los 2 FIRE cuentan una vez)
+        assertThat(condition.unitsIn(ctx)).isEqualTo(3);
+        assertThat(condition.matches(ctx)).isTrue();
+    }
+
+    @Test
+    @DisplayName("PerDistinctBasicEnergyType — sin energías: units 0 y no matchea")
+    void perDistinctBasicEnergyType_noEnergiesYieldsZero() {
+        DamageCondition condition = new PerDistinctBasicEnergyType(Target.ATTACKER);
+        AttackContext ctx = AttackContext.builder()
+                .attacker(pokemonWithEnergies())
                 .build();
 
         assertThat(condition.unitsIn(ctx)).isZero();

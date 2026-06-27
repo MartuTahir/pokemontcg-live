@@ -5,12 +5,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.Always;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfBenchHas;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderHasAnyDamageCounter;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderHasAnyStatus;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderHasStatus;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderHasType;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderIsEX;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfHasAnyEnergyType;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfOpponentLowPrizes;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
@@ -150,7 +155,122 @@ class DamageConditionTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    // --- IfDefenderHasAnyDamageCounter -----------------------------------
+
+    @Test
+    @DisplayName("IfDefenderHasAnyDamageCounter — matchea si el defensor ya tiene daño")
+    void ifDefenderHasAnyDamageCounter_matchesWhenDefenderHurt() {
+        DamageCondition condition = new IfDefenderHasAnyDamageCounter();
+        AttackContext ctx = AttackContext.builder()
+                .defender(CardInPlay.builder().damageCounters(2).build())
+                .build();
+
+        assertThat(condition.matches(ctx)).isTrue();
+        assertThat(condition.unitsIn(ctx)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("IfDefenderHasAnyDamageCounter — no matchea con el defensor sano")
+    void ifDefenderHasAnyDamageCounter_doesNotMatchWhenHealthy() {
+        DamageCondition condition = new IfDefenderHasAnyDamageCounter();
+        AttackContext ctx = AttackContext.builder()
+                .defender(CardInPlay.builder().damageCounters(0).build())
+                .build();
+
+        assertThat(condition.matches(ctx)).isFalse();
+    }
+
+    // --- IfDefenderIsEX ---------------------------------------------------
+
+    @Test
+    @DisplayName("IfDefenderIsEX — matchea con Pokémon-EX y con Mega-EX")
+    void ifDefenderIsEX_matchesExAndMega() {
+        DamageCondition condition = new IfDefenderIsEX();
+
+        assertThat(condition.matches(contextWithDefenderType(CardType.POKEMON_EX))).isTrue();
+        assertThat(condition.matches(contextWithDefenderType(CardType.MEGA_EX))).isTrue();
+    }
+
+    @Test
+    @DisplayName("IfDefenderIsEX — no matchea con un Pokémon normal")
+    void ifDefenderIsEX_doesNotMatchRegularPokemon() {
+        DamageCondition condition = new IfDefenderIsEX();
+
+        assertThat(condition.matches(contextWithDefenderType(CardType.POKEMON_BASICO))).isFalse();
+    }
+
+    // --- IfDefenderHasType ------------------------------------------------
+
+    @Test
+    @DisplayName("IfDefenderHasType — matchea cuando el tipo del defensor coincide")
+    void ifDefenderHasType_matchesOnSameType() {
+        DamageCondition condition = new IfDefenderHasType(ElementType.GRASS);
+        AttackContext ctx = AttackContext.builder()
+                .defender(CardInPlay.builder()
+                        .card(Card.builder().elementType(ElementType.GRASS).build())
+                        .build())
+                .build();
+
+        assertThat(condition.matches(ctx)).isTrue();
+        assertThat(condition.unitsIn(ctx)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("IfDefenderHasType — no matchea con otro tipo")
+    void ifDefenderHasType_doesNotMatchOtherType() {
+        DamageCondition condition = new IfDefenderHasType(ElementType.GRASS);
+        AttackContext ctx = AttackContext.builder()
+                .defender(CardInPlay.builder()
+                        .card(Card.builder().elementType(ElementType.WATER).build())
+                        .build())
+                .build();
+
+        assertThat(condition.matches(ctx)).isFalse();
+    }
+
+    // --- IfBenchHas -------------------------------------------------------
+
+    @Test
+    @DisplayName("IfBenchHas — matchea si el Pokémon nombrado está en la banca propia")
+    void ifBenchHas_matchesWhenNamedPokemonBenched() {
+        DamageCondition condition = new IfBenchHas("Lunatone");
+        AttackContext ctx = AttackContext.builder()
+                .attackerBench(List.of(benchedNamed("Solrock"), benchedNamed("Lunatone")))
+                .build();
+
+        assertThat(condition.matches(ctx)).isTrue();
+        assertThat(condition.unitsIn(ctx)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("IfBenchHas — no matchea si el Pokémon no está en la banca")
+    void ifBenchHas_doesNotMatchWhenAbsent() {
+        DamageCondition condition = new IfBenchHas("Lunatone");
+        AttackContext ctx = AttackContext.builder()
+                .attackerBench(List.of(benchedNamed("Solrock")))
+                .build();
+
+        assertThat(condition.matches(ctx)).isFalse();
+    }
+
+    @Test
+    @DisplayName("IfBenchHas — nombre en blanco es inválido")
+    void ifBenchHas_rejectsBlankName() {
+        assertThatThrownBy(() -> new IfBenchHas(" "))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     // --- helpers ----------------------------------------------------------
+
+    private static AttackContext contextWithDefenderType(CardType type) {
+        return AttackContext.builder()
+                .defender(CardInPlay.builder().card(Card.builder().type(type).build()).build())
+                .build();
+    }
+
+    private static CardInPlay benchedNamed(String name) {
+        return CardInPlay.builder().card(Card.builder().name(name).build()).build();
+    }
 
     private static AttackContext contextWithDefenderConditions(StatusCondition... conditions) {
         CardInPlay defender = CardInPlay.builder()
