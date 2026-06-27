@@ -228,6 +228,15 @@ export class SettingsOverlay {
     this.sound.toggle();
   }
 
+  protected onVolumeChange(event: Event): void {
+    const value = parseFloat((event.target as HTMLInputElement).value);
+    this.sound.setVolume(value);
+  }
+
+  protected volumePercent(): number {
+    return Math.round(this.sound.volume() * 100);
+  }
+
   protected logout(): void {
     this.bridge.closeSettings();
     this.auth.logout();
