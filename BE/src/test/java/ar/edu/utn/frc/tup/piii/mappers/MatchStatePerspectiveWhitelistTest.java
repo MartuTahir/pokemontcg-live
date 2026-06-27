@@ -60,7 +60,10 @@ class MatchStatePerspectiveWhitelistTest {
             "pendingPromotions",
             // #409 — contador de premios pendientes de elegir tras un KO; el mapper
             // lo surface como needsPrizeSelection en MatchPlayerViewDto.
-            "pendingPrizeSelections");
+            "pendingPrizeSelections",
+            // #464 — jugador defensor que debe hacer el cambio forzado (Whirlwind / Fling Away);
+            // el mapper lo surface como needsForcedSwitch en MatchPlayerViewDto.
+            "pendingForcedSwitch");
 
     /**
      * Engine-internal fields the mapper consumes but never serialises raw:

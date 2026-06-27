@@ -58,14 +58,15 @@ public class DefaultRuleValidator implements RuleValidator {
 
     @Override
     public ValidationResult validate(GameState state, PlayerAction action) {
-        // RF-03 — solo el jugador en turno puede actuar. Excepción #407: una
-        // PromoteAction la dispara el jugador KO'd (en pendingPromotions), que
-        // NO necesariamente es el turn-holder. TakePrize (#409) SÍ la dispara
-        // el turn-holder (el atacante gana el premio).
+        // RF-03 — solo el jugador en turno puede actuar. Excepciones:
+        // #407: PromoteAction por KO → actor está en pendingPromotions (no necesariamente turn-holder).
+        // #464: PromoteAction por cambio forzado → actor es pendingForcedSwitch.
         if (action.type() == PlayerAction.Type.PROMOTE) {
-            if (!state.getPendingPromotions().contains(action.actor())) {
+            boolean owesReplacement = state.getPendingPromotions().contains(action.actor());
+            boolean owesForcedSwitch = action.actor() == state.getPendingForcedSwitch();
+            if (!owesReplacement && !owesForcedSwitch) {
                 return ValidationResult.invalid(
-                        "No te corresponde promover: tu Activo no fue derrotado.");
+                        "No te corresponde promover en este momento.");
             }
         } else if (action.actor() != state.getCurrentPlayer()) {
             return ValidationResult.invalid(
@@ -114,6 +115,12 @@ public class DefaultRuleValidator implements RuleValidator {
             return ValidationResult.invalid(
                     "Esperando elección de carta de premio: nadie puede actuar todavía.");
         }
+        // #464 — durante AWAIT_FORCED_SWITCH solo se acepta PromoteAction del defensor.
+        if (state.getCurrentPhase() == TurnPhase.AWAIT_FORCED_SWITCH
+                && action.type() != PlayerAction.Type.PROMOTE) {
+            return ValidationResult.invalid(
+                    "Esperando cambio forzado del defensor: nadie puede actuar todavía.");
+        }
         if (action.type() == PlayerAction.Type.ATTACK) {
             return validateAttackTiming(state);
         }
@@ -131,13 +138,14 @@ public class DefaultRuleValidator implements RuleValidator {
     }
 
     /**
-     * A {@code PromoteAction} is legal only during {@link TurnPhase#AWAIT_REPLACEMENT}
-     * (#407). When the engine is in any other phase the promotion has no role.
+     * A {@code PromoteAction} is legal during {@link TurnPhase#AWAIT_REPLACEMENT}
+     * (#407) or {@link TurnPhase#AWAIT_FORCED_SWITCH} (#464).
      */
     private ValidationResult validatePromoteTiming(GameState state) {
-        if (state.getCurrentPhase() != TurnPhase.AWAIT_REPLACEMENT) {
+        TurnPhase phase = state.getCurrentPhase();
+        if (phase != TurnPhase.AWAIT_REPLACEMENT && phase != TurnPhase.AWAIT_FORCED_SWITCH) {
             return ValidationResult.invalid(
-                    "Solo podés promover tras un KO, mientras el juego espera tu elección.");
+                    "Solo podés promover tras un KO o un efecto de cambio forzado.");
         }
         return ValidationResult.ok();
     }

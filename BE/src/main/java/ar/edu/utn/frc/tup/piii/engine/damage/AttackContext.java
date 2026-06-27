@@ -125,4 +125,15 @@ public class AttackContext {
      * counterpart of {@link #attackerSide}.
      */
     private PlayerState defenderSide;
+
+    /**
+     * Signals that the attack's post-damage effect requires the defending player
+     * to switch their Active Pokémon with a Benched one (#464 Cat. B —
+     * Whirlwind / Fling Away family). Set to {@code true} by
+     * {@code ForcedSwitchEffect.applyPostDamage} when the opponent's Bench is
+     * non-empty; read by {@code DefaultDamageCalculator} to populate the
+     * matching flag on {@link ar.edu.utn.frc.tup.piii.engine.damage.AttackResolution}.
+     */
+    @Builder.Default
+    private boolean needsForcedSwitch = false;
 }

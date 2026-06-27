@@ -109,4 +109,13 @@ public class GameState {
      */
     @Builder.Default
     private Map<Player, Integer> setupMulliganBonusChoices = new EnumMap<>(Player.class);
+
+    /**
+     * The defending player who must swap their Active Pokémon with one of their
+     * Benched Pokémon as a result of an attack effect (Whirlwind / Fling Away —
+     * #464). Non-null while {@link #currentPhase} is
+     * {@link TurnPhase#AWAIT_FORCED_SWITCH}; cleared to {@code null} once the
+     * swap is resolved via a {@code PromoteAction} from that player.
+     */
+    private Player pendingForcedSwitch;
 }

@@ -105,6 +105,7 @@ public class DefaultTurnManager implements TurnManager, TurnContext {
             case BETWEEN_TURNS -> BetweenTurnsState.INSTANCE;
             case AWAIT_REPLACEMENT -> AwaitReplacementState.INSTANCE;
             case AWAIT_PRIZE_SELECTION -> AwaitPrizeSelectionState.INSTANCE;
+            case AWAIT_FORCED_SWITCH -> AwaitForcedSwitchState.INSTANCE;
         };
     }
 

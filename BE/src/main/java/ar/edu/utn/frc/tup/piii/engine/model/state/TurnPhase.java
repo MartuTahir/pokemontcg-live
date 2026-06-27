@@ -39,5 +39,15 @@ public enum TurnPhase {
      * {@code TakePrizeAction}s from the {@code currentPlayer}; the turn flow
      * resumes once {@code GameState.pendingPrizeSelections} drains (#409).
      */
-    AWAIT_PRIZE_SELECTION
+    AWAIT_PRIZE_SELECTION,
+
+    /**
+     * The defending player must switch their Active Pokémon with one of their
+     * Benched Pokémon due to an attack effect (e.g. Whirlwind, Fling Away —
+     * #464). Fires <strong>after</strong> {@link #AWAIT_PRIZE_SELECTION} and
+     * {@link #AWAIT_REPLACEMENT} are fully drained. Only accepts a
+     * {@code PromoteAction} from {@code GameState.pendingForcedSwitch}; the turn
+     * flow resumes once the swap is applied and the field clears.
+     */
+    AWAIT_FORCED_SWITCH
 }

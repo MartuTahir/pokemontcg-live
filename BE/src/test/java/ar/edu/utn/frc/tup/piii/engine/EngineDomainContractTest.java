@@ -59,15 +59,15 @@ class EngineDomainContractTest {
 
     @Test
     void turnPhase_declaresPhasesInStrictOrder_RF01b() {
-        // AWAIT_REPLACEMENT (#407) y AWAIT_PRIZE_SELECTION (#409) viven fuera
-        // del orden lineal DRAW→MAIN→ATTACK→BETWEEN_TURNS — son pausas
-        // insertadas en el flujo cuando un KO deja un slot vacío o cuando el
-        // atacante debe elegir su carta de premio. Las lockeamos al final.
+        // AWAIT_REPLACEMENT (#407), AWAIT_PRIZE_SELECTION (#409) y AWAIT_FORCED_SWITCH (#464)
+        // viven fuera del orden lineal DRAW→MAIN→ATTACK→BETWEEN_TURNS — son pausas
+        // insertadas en el flujo. Las lockeamos al final.
         assertThat(TurnPhase.values())
                 .containsExactly(TurnPhase.DRAW, TurnPhase.MAIN,
                         TurnPhase.ATTACK, TurnPhase.BETWEEN_TURNS,
                         TurnPhase.AWAIT_REPLACEMENT,
-                        TurnPhase.AWAIT_PRIZE_SELECTION);
+                        TurnPhase.AWAIT_PRIZE_SELECTION,
+                        TurnPhase.AWAIT_FORCED_SWITCH);
     }
 
     @Test

@@ -122,10 +122,12 @@ public class DefaultGameEngine implements GameEngine {
         };
     }
 
-    /** Whether the engine is currently paused on a player decision (#407 / #409). */
+    /** Whether the engine is currently paused on a player decision (#407 / #409 / #464). */
     private static boolean isFlowPaused(GameState state) {
-        return state.getCurrentPhase() == TurnPhase.AWAIT_REPLACEMENT
-                || state.getCurrentPhase() == TurnPhase.AWAIT_PRIZE_SELECTION;
+        TurnPhase phase = state.getCurrentPhase();
+        return phase == TurnPhase.AWAIT_REPLACEMENT
+                || phase == TurnPhase.AWAIT_PRIZE_SELECTION
+                || phase == TurnPhase.AWAIT_FORCED_SWITCH;
     }
 
     @Override
@@ -213,11 +215,17 @@ public class DefaultGameEngine implements GameEngine {
     }
 
     /**
-     * #407 — promueve el Pokémon de banca elegido al slot activo del jugador KO'd,
-     * lo saca de {@code pendingPromotions} y, si era la última promoción pendiente,
-     * resume el flujo de cierre/arranque de turno paused por el AWAIT_REPLACEMENT.
+     * #407 / #464 — dispatches a {@link PromoteAction} to the correct handler
+     * depending on the current pause phase.
+     * <ul>
+     *   <li>{@link TurnPhase#AWAIT_REPLACEMENT} — KO replacement: bench → empty active.</li>
+     *   <li>{@link TurnPhase#AWAIT_FORCED_SWITCH} — Whirlwind swap: bench ↔ current active.</li>
+     * </ul>
      */
     private ValidationResult resolvePromotion(GameState state, PromoteAction action) {
+        if (state.getCurrentPhase() == TurnPhase.AWAIT_FORCED_SWITCH) {
+            return resolveForcedSwitch(state, action);
+        }
         PlayerState board = state.getPlayers().get(action.actor());
         CardInPlay promoted = board.getBench().remove(action.benchIndex());
         board.setActivePokemon(promoted);
@@ -229,8 +237,28 @@ public class DefaultGameEngine implements GameEngine {
             // al rival + startTurn; endTurnAndStartNext re-corre BetweenTurnsState
             // pero sobre el activo recién promovido (sin condiciones), o sobre el
             // del atacante (que ahora SÍ recibe sus status effects).
-            endTurnAndStartNext(state);
+            if (state.getPendingForcedSwitch() != null) {
+                state.setCurrentPhase(TurnPhase.AWAIT_FORCED_SWITCH);
+            } else {
+                endTurnAndStartNext(state);
+            }
         }
+        return ValidationResult.ok();
+    }
+
+    /**
+     * #464 — resolves a forced-switch {@link PromoteAction}: swaps the chosen
+     * bench Pokémon into the Active slot and puts the previous Active onto the
+     * bench at the vacated index.
+     */
+    private ValidationResult resolveForcedSwitch(GameState state, PromoteAction action) {
+        PlayerState board = state.getPlayers().get(action.actor());
+        int idx = action.benchIndex();
+        CardInPlay incoming = board.getBench().get(idx);
+        board.getBench().set(idx, board.getActivePokemon());
+        board.setActivePokemon(incoming);
+        state.setPendingForcedSwitch(null);
+        endTurnAndStartNext(state);
         return ValidationResult.ok();
     }
 
@@ -259,10 +287,11 @@ public class DefaultGameEngine implements GameEngine {
             // Quedan premios por elegir (KOs simultáneos). Mantenemos la pausa.
             return ValidationResult.ok();
         }
-        // Drenamos AWAIT_PRIZE_SELECTION. Orden: si hay promociones pendientes,
-        // pasamos a AWAIT_REPLACEMENT (#407); si no, cerramos el turno.
+        // Drenamos AWAIT_PRIZE_SELECTION. Orden: AWAIT_REPLACEMENT → AWAIT_FORCED_SWITCH → endTurn.
         if (!state.getPendingPromotions().isEmpty()) {
             state.setCurrentPhase(TurnPhase.AWAIT_REPLACEMENT);
+        } else if (state.getPendingForcedSwitch() != null) {
+            state.setCurrentPhase(TurnPhase.AWAIT_FORCED_SWITCH);
         } else {
             endTurnAndStartNext(state);
         }

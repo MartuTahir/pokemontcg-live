@@ -20,6 +20,9 @@ import ar.edu.utn.frc.tup.piii.engine.effect.ApplyConditionEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.BenchTargetDamageEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCounterMoveEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamagePerEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DealDamageEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.DefaultTrainerEffectRegistry;
@@ -28,6 +31,8 @@ import ar.edu.utn.frc.tup.piii.engine.effect.DiscardMode;
 import ar.edu.utn.frc.tup.piii.engine.effect.HealEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsElseTailsEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.ForcedSwitchEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.MoveOwnEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.NoEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.RandomDeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.Target;
@@ -244,7 +249,11 @@ public class GameEngineConfig {
                         onHeads(coinFlipper,
                                 applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
                 // -------- Heal family (#460) ---------------------------------
-                Map.entry("Jungle Hammer", heal(matchEventPublisher, Target.OWN_ACTIVE, 30)),
+                // Jungle Hammer also hits 1 opponent bench slot chosen before attacking (#464).
+                Map.entry("Jungle Hammer",
+                        new CompositeEffect(List.of(
+                                heal(matchEventPublisher, Target.OWN_ACTIVE, 30),
+                                benchTargetDamage(30)))),
                 Map.entry("Leech Seed",    heal(matchEventPublisher, Target.OWN_ACTIVE, 10)),
                 Map.entry("Touchdown",     heal(matchEventPublisher, Target.OWN_ACTIVE, 20)),
                 Map.entry("Draining Kiss", heal(matchEventPublisher, Target.OWN_ACTIVE, 30)),
@@ -276,7 +285,18 @@ public class GameEngineConfig {
                 // Heartfelt Song (Jigglypuff): defender discards 1 Darkness energy.
                 Map.entry(
                         "Heartfelt Song",
-                        discardEnergy(Target.DEFENDER, DiscardMode.AMOUNT, 1, ElementType.DARKNESS))
+                        discardEnergy(Target.DEFENDER, DiscardMode.AMOUNT, 1, ElementType.DARKNESS)),
+                // -------- Cat. A interactive family (#464) -------------------
+                // Malamar-EX Hyper Deep Sea: 10 damage × energy on chosen opponent Pokémon.
+                Map.entry("Hyper Deep Sea", new DamagePerEnergyEffect(10)),
+                // Gengar-EX Dark Corridor: move 1 damage counter between opponent's Pokémon.
+                Map.entry("Dark Corridor", new DamageCounterMoveEffect(1)),
+                // Dedenne Entrainment: move 1 energy from own active to chosen own bench slot.
+                Map.entry("Entrainment", new MoveOwnEnergyEffect()),
+                // -------- Cat. B forced-switch family (#464) -----------------
+                // Pidgeot Whirlwind / Pangoro Fling Away: defender swaps their Active with a Bench Pokémon.
+                Map.entry("Whirlwind", new ForcedSwitchEffect()),
+                Map.entry("Fling Away", new ForcedSwitchEffect())
                 // NOTE: "Flamethrower" is intentionally omitted from this registry.
                 // Both Simisear (discard 1 Fire) and Slugma (discard any 1, interactive #464)
                 // share the same attack name, which is a known registry limitation.
@@ -305,6 +325,10 @@ public class GameEngineConfig {
     private static DiscardEnergyEffect discardEnergy(
             Target target, DiscardMode mode, int amount, ElementType energyType) {
         return new DiscardEnergyEffect(target, mode, amount, energyType);
+    }
+
+    private static BenchTargetDamageEffect benchTargetDamage(int amount) {
+        return new BenchTargetDamageEffect(amount);
     }
 
     @Bean
