@@ -71,6 +71,13 @@ import {
   StatusEffectOverlay,
 } from './status-effect-overlay/status-effect-overlay';
 import { DeckSearchOverlay } from './deck-search-overlay/deck-search-overlay';
+import { DrawCardAnimationLayer } from './draw-card-animation/draw-card-animation-layer';
+import {
+  detectDrawCues,
+  type DrawCue,
+  type DrawSide,
+  type DrawSnapshot,
+} from './draw-card-animation/draw-cue';
 import {
   activeSlotId,
   benchSlotId,
@@ -130,6 +137,7 @@ import {
     ActivePokemonCard,
     StatusEffectOverlay,
     DeckSearchOverlay,
+    DrawCardAnimationLayer,
   ],
   templateUrl: './match-board.html',
   styleUrl: './match-board.scss',
@@ -321,6 +329,10 @@ export class MatchBoard {
   });
 
   private readonly playerHandRef = viewChild<PlayerHand>(PlayerHand);
+  private readonly drawAnimationLayer = viewChild<DrawCardAnimationLayer>(DrawCardAnimationLayer);
+
+  /** #516 — Snapshot anterior de mazo/mano para detectar robos. `null` en el primer frame. */
+  private prevDrawSnapshot: DrawSnapshot | null = null;
 
   constructor() {
     this.destroyRef.onDestroy(() => this.clearPlayedTrainerTimer());
@@ -393,6 +405,53 @@ export class MatchBoard {
       }
       prevOpponentNeedsForcedSwitch = current;
     });
+
+    // #516 — Detección genérica de robo desde mazo hacia mano y disparo de
+    // la animación CSS. Se basa en deltas de mazo y mano entre snapshots
+    // consecutivos; el primer frame nunca anima (descarta reconnect/reload).
+    effect(() => {
+      const curr: DrawSnapshot = {
+        playerDeck: this.playerDeckCount(),
+        playerHand: this.myHand().length,
+        opponentDeck: this.opponentDeckCount(),
+        opponentHand: this.opponentHandCount(),
+      };
+      const cues = detectDrawCues(this.prevDrawSnapshot, curr);
+      this.prevDrawSnapshot = curr;
+      if (cues.length === 0) return;
+      // Salir del ciclo de change-detection para no bloquear el frame ni
+      // medir rects mientras Angular está aplicando el binding actual.
+      queueMicrotask(() => this.playDrawCues(cues));
+    });
+  }
+
+  private playDrawCues(cues: readonly DrawCue[]): void {
+    const layer = this.drawAnimationLayer();
+    if (!layer) return;
+    for (const cue of cues) {
+      const origin = this.deckSlotElement(cue.side);
+      const dest = this.drawDestinationElement(cue.side);
+      if (origin === null || dest === null) continue;
+      layer.enqueue(cue, origin, dest);
+    }
+  }
+
+  private deckSlotElement(side: DrawSide): Element | null {
+    const selector =
+      side === 'player'
+        ? '[data-slot="player-deck"]'
+        : '[data-slot="opponent-deck"]';
+    return document.querySelector(selector);
+  }
+
+  private drawDestinationElement(side: DrawSide): Element | null {
+    // Jugador local: zona de mano (no se revela ninguna carta).
+    // Rival: perfil con contador de mano, único feedback visible del rival.
+    const selector =
+      side === 'player'
+        ? '[data-testid="match-board-hand"]'
+        : '[data-slot="opponent-profile"]';
+    return document.querySelector(selector);
   }
 
   /** Energy IDs the player selected to pay the retreat cost. Cleared after dispatch or cancel. */

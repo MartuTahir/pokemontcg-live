@@ -503,4 +503,9 @@
   <!-- #464 Cat. B: búsqueda de mazo; solo visible para el atacante cuando la
        fase es AWAIT_DECK_SEARCH y pendingDeckSearch no es null. -->
   <app-deck-search-overlay />
+
+  <!-- #516: capa decorativa de animaciones de robo de cartas desde el mazo.
+       Renderiza dorsos temporales position:fixed; no captura punteros ni
+       desplaza layout. Se auto-gatea por prefers-reduced-motion. -->
+  <app-draw-card-animation-layer />
 </main>
