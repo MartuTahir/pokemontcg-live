@@ -34,6 +34,35 @@ export class DesignSystemPlayground {
   readonly confirmOpen = signal(false);
   readonly chipSelected = signal(false);
   readonly loading = signal(false);
+
+  // #464 preview — deck search mock
+  readonly deckSearchOpen = signal(false);
+  readonly deckSearchSelected = signal<Set<string>>(new Set());
+  readonly deckSearchMockCards = signal([
+    { id: 'xy1-15', name: 'Frogadier', imageUrl: 'https://images.pokemontcg.io/xy1/15.png' },
+    { id: 'xy1-1',  name: 'Venusaur-EX', imageUrl: 'https://images.pokemontcg.io/xy1/1.png' },
+    { id: 'xy1-25', name: 'Machamp-EX', imageUrl: 'https://images.pokemontcg.io/xy1/25.png' },
+    { id: 'xy1-38', name: 'Charmander', imageUrl: 'https://images.pokemontcg.io/xy1/38.png' },
+  ]);
+
+  toggleDeckSearchCard(id: string): void {
+    const current = new Set(this.deckSearchSelected());
+    if (current.has(id)) {
+      current.delete(id);
+    } else if (current.size < 1) {
+      current.add(id);
+    }
+    this.deckSearchSelected.set(current);
+  }
+
+  // #464 preview — forced switch bench highlight
+  readonly forcedSwitchBenchSlots = signal([
+    { index: 0, occupied: true,  imageUrl: 'https://images.pokemontcg.io/xy1/15.png' },
+    { index: 1, occupied: true,  imageUrl: 'https://images.pokemontcg.io/xy1/38.png' },
+    { index: 2, occupied: false, imageUrl: '' },
+    { index: 3, occupied: false, imageUrl: '' },
+    { index: 4, occupied: false, imageUrl: '' },
+  ]);
   readonly demoUsernames = ['juan', 'Ana', 'Leo', 'Sol', 'Martín', 'juanetecosmic'];
   /** GbaDialog (FD-16) mirrors this bridge, so the demo drives it through it. */
   private readonly bridge = inject(GameBridge);
