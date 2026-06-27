@@ -40,6 +40,13 @@ public final class IfHeadsEffect implements AttackEffectStrategy {
     }
 
     @Override
+    public void applyDamageModifier(AttackContext ctx) {
+        if (coinFlipper.flip()) {
+            inner.applyDamageModifier(ctx);
+        }
+    }
+
+    @Override
     public void applyPostDamage(AttackContext ctx) {
         if (coinFlipper.flip()) {
             inner.applyPostDamage(ctx);

@@ -144,29 +144,24 @@ class DefaultDamageCalculatorTest {
         }
 
         @Override
-        public AttackContext resolveContext(
-                CardInPlay attacker, CardInPlay defender, Attack attack,
-                List<TargetRef> selectedTargets, StadiumInPlay activeStadium,
-                Player attackerOwner, List<CardInPlay> attackerBench,
-                List<CardInPlay> oppBench,
-                PlayerState attackerSide, PlayerState defenderSide) {
-            this.attacker = attacker;
-            this.defender = defender;
-            this.attack = attack;
-            this.selectedTargets = selectedTargets;
-            this.activeStadium = activeStadium;
+        public AttackContext resolveContext(AttackContextInputs inputs) {
+            this.attacker = inputs.getAttacker();
+            this.defender = inputs.getDefender();
+            this.attack = inputs.getAttack();
+            this.selectedTargets = inputs.getSelectedTargets();
+            this.activeStadium = inputs.getActiveStadium();
             return AttackContext.builder()
-                    .attacker(attacker)
-                    .defender(defender)
-                    .attack(attack)
+                    .attacker(inputs.getAttacker())
+                    .defender(inputs.getDefender())
+                    .attack(inputs.getAttack())
                     .damage(defenderDamage)
                     .additionalAttackerDamage(additionalAttackerDamage)
                     .aborted(aborted)
-                    .selectedTargets(selectedTargets)
-                    .activeStadium(activeStadium)
-                    .attackerOwner(attackerOwner)
-                    .attackerBench(attackerBench == null ? List.of() : attackerBench)
-                    .oppBench(oppBench == null ? List.of() : oppBench)
+                    .selectedTargets(inputs.getSelectedTargets())
+                    .activeStadium(inputs.getActiveStadium())
+                    .attackerOwner(inputs.getAttackerOwner())
+                    .attackerBench(inputs.getAttackerBench())
+                    .oppBench(inputs.getOppBench())
                     .build();
         }
     }

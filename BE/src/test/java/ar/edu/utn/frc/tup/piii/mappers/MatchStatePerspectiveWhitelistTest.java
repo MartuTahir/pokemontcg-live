@@ -79,7 +79,7 @@ class MatchStatePerspectiveWhitelistTest {
 
     /** Everything on an in-play Pokémon is public (both boards are visible). */
     private static final Set<String> CARD_IN_PLAY_PUBLIC = Set.of(
-            "card", "damageCounters", "attachedEnergies", "attachedTool", "conditions", "enteredPlayThisTurn");
+            "card", "damageCounters", "attachedEnergies", "attachedTool", "conditions", "enteredPlayThisTurn", "activeModifiers");
 
     @Test
     @DisplayName("todo campo de PlayerState está clasificado (público/privado/interno)")

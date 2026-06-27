@@ -60,9 +60,47 @@ public class AttackContext {
     @Builder.Default
     private int additionalAttackerDamage = 0;
 
+    /**
+     * Conditional bonus to the attack's own damage coming from its effect text
+     * (RF-01c step 5.5, #466): the EXTRA_DAMAGE_IF family ("does 30 more damage
+     * if the Defending Pokémon is Asleep", "+20 for each Fire Energy attached",
+     * ...). Accumulated by {@code ExtraDamageIfEffect.applyDamageModifier} and
+     * folded into the base by {@code CalculateDamageHandler} <em>before</em> the
+     * x2 Weakness multiply, matching the TCG ordering where "does more damage"
+     * effects feed the number that Weakness then doubles. Stays {@code 0} for
+     * attacks whose damage is purely the printed value.
+     */
+    @Builder.Default
+    private int extraBaseDamage = 0;
+
     /** When true, the {@link AttackPipeline} stops iterating handlers. */
     @Builder.Default
     private boolean aborted = false;
+
+    /**
+     * Set by a step-5 {@code applyCancelModifiers} effect to nullify the
+     * defender's Weakness for this attack only (RF-01c, #469). Read by
+     * {@code CalculateDamageHandler} to skip the ×2 Weakness multiplier.
+     */
+    @Builder.Default
+    private boolean weaknessCancelled = false;
+
+    /**
+     * Set by a step-5 effect to nullify the defender's Resistance for this
+     * attack only (RF-01c, #469). Read by {@code CalculateDamageHandler} to skip
+     * the −20 Resistance reduction.
+     */
+    @Builder.Default
+    private boolean resistanceCancelled = false;
+
+    /**
+     * Set by a step-5 effect whose text reads "isn't affected by any effects on
+     * your opponent's Active Pokémon" (e.g. Greninja "Mist Slash", #469). Implies
+     * both Weakness and Resistance are cancelled and also suppresses the
+     * defender's Tool reduction (Hard Charm) in {@code CalculateDamageHandler}.
+     */
+    @Builder.Default
+    private boolean allDefenderEffectsCancelled = false;
 
     /**
      * Targets the attacker declared for the attack's effect text (#101, RF-01c

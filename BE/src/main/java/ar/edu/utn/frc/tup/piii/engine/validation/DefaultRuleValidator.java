@@ -13,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 
@@ -96,10 +97,20 @@ public class DefaultRuleValidator implements RuleValidator {
             case TakePrizeAction a    -> takePrize.validate(state, a);
             case DeckSearchResultAction a -> deckSearch.validate(state, a);
             // #59 solo ubica el uso de habilidad en MAIN; las reglas por
-            // habilidad (costo, restricciones, targets) quedan fuera de alcance.
-            case UseAbilityAction a   -> ValidationResult.ok();
+            // Habilidad (costo, restricciones, targets) quedan fuera de alcance.
+            // Pero de acuerdo con #470, si tiene DisableAbilityModifier, el uso de habilidad se rechaza.
+            case UseAbilityAction a   -> validateAbility(state, a);
             case EndTurnAction a      -> ValidationResult.ok();
         };
+    }
+
+    private ValidationResult validateAbility(GameState state, UseAbilityAction action) {
+        ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState ps = ValidatorSupport.playerStateOf(state, action.actor());
+        CardInPlay card = ValidatorSupport.resolveTarget(ps, action.source());
+        if (card != null && card.hasModifierOfType(ar.edu.utn.frc.tup.piii.engine.modifier.DisableAbilityModifier.class)) {
+            return ValidationResult.invalid("Ability disabled this turn.");
+        }
+        return ValidationResult.ok();
     }
 
     // ---------- layer 1: turn / phase / ownership ----------

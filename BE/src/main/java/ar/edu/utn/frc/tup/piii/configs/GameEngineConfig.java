@@ -14,6 +14,7 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.AttackerSelectionsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.CalculateDamageHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.CancelModifiersHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ConfusionCheckHandler;
+import ar.edu.utn.frc.tup.piii.engine.damage.handler.DamageModifiersHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.PostDamageEffectsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
 import ar.edu.utn.frc.tup.piii.engine.effect.ApplyConditionEffect;
@@ -21,10 +22,21 @@ import ar.edu.utn.frc.tup.piii.engine.effect.AttachDestination;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttachEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
+import ar.edu.utn.frc.tup.piii.engine.effect.CancelDefenderModifiersEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.BenchTargetDamageEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCounterMoveEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamagePerEnergyEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.Always;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfBenchHas;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderHasAnyDamageCounter;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderHasType;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfDefenderIsEX;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.IfHasAnyEnergyType;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerDamageCounter;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerDistinctBasicEnergyType;
+import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerEnergyAttached;
 import ar.edu.utn.frc.tup.piii.engine.effect.DealDamageEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DrawCardsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
@@ -32,6 +44,7 @@ import ar.edu.utn.frc.tup.piii.engine.effect.DefaultTrainerEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.DiscardEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DiscardMode;
 import ar.edu.utn.frc.tup.piii.engine.effect.EnergySource;
+import ar.edu.utn.frc.tup.piii.engine.effect.ExtraDamageIfEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.HealEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsElseTailsEffect;
@@ -88,6 +101,13 @@ import ar.edu.utn.frc.tup.piii.engine.victory.DefaultVictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 import java.util.List;
 import java.util.Map;
+import ar.edu.utn.frc.tup.piii.engine.effect.modifier.PreventDamageEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.modifier.DamageReductionEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.modifier.DisableAttackEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.modifier.DisableRetreatEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.modifier.DisableAbilityEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.modifier.ReuseLockEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.modifier.ParryOnAttackEffect;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -245,7 +265,10 @@ public class GameEngineConfig {
                         applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO)),
                 Map.entry(
                         "Poison Ring",
-                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO)),
+                        new CompositeEffect(List.of(
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO),
+                                new DisableRetreatEffect(Target.DEFENDER)
+                        ))),
                 Map.entry(
                         "Confuse Ray",
                         applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO)),
@@ -342,6 +365,36 @@ public class GameEngineConfig {
                 // Chesnaught-EX Vine Lasso: flip 3 coins; for each heads, discard
                 // a random card from the opponent's hand.
                 Map.entry("Vine Lasso", new RandomHandDiscardEffect(3, coinFlipper)),
+                // -------- Conditional extra-damage family (#466) -------------
+                // Per-unit ("for each ...") bonuses.
+                Map.entry("Blaze Ball",
+                        extraDamageIf(new PerEnergyAttached(Target.ATTACKER, ElementType.FIRE), 20)),
+                Map.entry("Hydro Pump",
+                        extraDamageIf(new PerEnergyAttached(Target.ATTACKER, ElementType.WATER), 20)),
+                Map.entry("Rage",
+                        extraDamageIf(new PerDamageCounter(Target.ATTACKER), 10)),
+                Map.entry("Second Bite",
+                        extraDamageIf(new PerDamageCounter(Target.DEFENDER), 10)),
+                // Coin-flip flat bonuses: "Flip a coin. If heads, +X" (Always + onHeads).
+                // "Pummel" is shared by Gurdurr (xy1-66) and Timburr (xy1-65), same +20.
+                Map.entry("Pummel",       onHeads(coinFlipper, extraDamageIf(new Always(), 20))),
+                Map.entry("Jump On",      onHeads(coinFlipper, extraDamageIf(new Always(), 20))),
+                Map.entry("Water Splash", onHeads(coinFlipper, extraDamageIf(new Always(), 20))),
+                Map.entry("Aerial Ace",   onHeads(coinFlipper, extraDamageIf(new Always(), 30))),
+                // Game-state conditional flat bonuses.
+                Map.entry("Core Splash",
+                        extraDamageIf(new IfHasAnyEnergyType(Target.ATTACKER, ElementType.PSYCHIC), 30)),
+                // "Tailspin Piledriver" is shared by both Skarmory-EX prints (xy1-80, xy1-145).
+                Map.entry("Tailspin Piledriver",
+                        extraDamageIf(new IfDefenderHasAnyDamageCounter(), 40)),
+                Map.entry("Bite Off",
+                        extraDamageIf(new IfDefenderIsEX(), 60)),
+                Map.entry("Leaf Munch",
+                        extraDamageIf(new IfDefenderHasType(ElementType.GRASS), 20)),
+                Map.entry("Cosmic Spin",
+                        extraDamageIf(new IfBenchHas("Lunatone"), 30)),
+                Map.entry("Colorful Wind",
+                        extraDamageIf(new PerDistinctBasicEnergyType(Target.ATTACKER), 30)),
                 // -------- Attach-energy family (#467) ------------------------
                 // Flame Charge (xy1-27): search deck for a Fire Energy -> self.
                 Map.entry("Flame Charge",
@@ -362,6 +415,26 @@ public class GameEngineConfig {
                 Map.entry("Y Cyclone", new MoveEnergyEffect(MoveEnergyEffect.Side.OWN)),
                 // Tricky Steps (xy1-50): may move opp Active's Energy -> opp Bench.
                 Map.entry("Tricky Steps", new MoveEnergyEffect(MoveEnergyEffect.Side.OPPONENT)),
+                // -------- Turn-spanning effects family (#470) ----------------
+                Map.entry("Gastro Acid", new DisableAbilityEffect(Target.DEFENDER)),
+                Map.entry("Corner", new DisableRetreatEffect(Target.DEFENDER)),
+                Map.entry("Harden", new PreventDamageEffect(Target.ATTACKER)),
+                Map.entry("Mental Panic", new ParryOnAttackEffect(coinFlipper)),
+                Map.entry("King's Shield", new CompositeEffect(List.of(
+                        new PreventDamageEffect(Target.ATTACKER),
+                        new ReuseLockEffect()
+                ))),
+                Map.entry("X Blast", new ReuseLockEffect()),
+                Map.entry("Rock Wrecker", new DisableAttackEffect(Target.ATTACKER)),
+                Map.entry("Darkness Blade", new IfHeadsElseTailsEffect(
+                        coinFlipper,
+                        NoEffect.INSTANCE,
+                        new DisableAttackEffect(Target.ATTACKER)
+                )),
+                Map.entry("Scrunch", new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER))),
+                Map.entry("Dig", new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER))),
+                Map.entry("Leaf Guard", new DamageReductionEffect(Target.ATTACKER, 20)),
+                Map.entry("Flash Needle", new IfHeadsEffect(coinFlipper, new IfHeadsEffect(coinFlipper, new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER))))),
                 // NOTE (#467): two XY1 attach attacks wait on combo families not yet merged:
                 //   - "Seafaring" (xy1-35) needs FLIP_PER_X (#468) to gate the per-heads count;
                 //     attachFromDiscard(WATER, SELECTED) is ready as its inner effect.
@@ -385,7 +458,16 @@ public class GameEngineConfig {
                 // Phantump "Astonish" (xy1-54): shuffle 1 random card from opponent's hand into deck.
                 Map.entry("Astonish", shuffleRandomFromHand(Target.DEFENDER, deckShuffler, picker)),
                 // Talonflame "Devastating Wind" (xy1-28): opponent shuffles hand -> deck, draws 4.
-                Map.entry("Devastating Wind", shuffleHandIntoDeckAndDraw(Target.DEFENDER, 4, deckShuffler))
+                Map.entry("Devastating Wind", shuffleHandIntoDeckAndDraw(Target.DEFENDER, 4, deckShuffler)),
+                // -------- Cancel weakness/resistance family (#469) -----------
+                // Mist Slash (Greninja xy1-41): damage ignores Weakness, Resistance and any defender effect.
+                Map.entry("Mist Slash",   cancelModifiers(false, false, true)),
+                // Rock Tumble (Dugtrio xy1-59) / Puncture (Inkay/Malamar) / Buster Swing (Aegislash xy1-85):
+                // damage ignores Resistance. NOTE: Rhyperior "Rock Wrecker" (W+R) is deferred to #470 — it
+                // also forbids attacking next turn (turn-spanning), so it lands there as a composite.
+                Map.entry("Rock Tumble",  cancelModifiers(false, true, false)),
+                Map.entry("Puncture",     cancelModifiers(false, true, false)),
+                Map.entry("Buster Swing", cancelModifiers(false, true, false))
         ));
     }
 
@@ -406,6 +488,11 @@ public class GameEngineConfig {
         return new DealDamageEffect(target, amount);
     }
 
+    private static CancelDefenderModifiersEffect cancelModifiers(
+            boolean cancelWeakness, boolean cancelResistance, boolean cancelAll) {
+        return new CancelDefenderModifiersEffect(cancelWeakness, cancelResistance, cancelAll);
+    }
+
     private static DrawCardsEffect drawCards(MatchEventPublisher events, int amount) {
         return new DrawCardsEffect(events, amount);
     }
@@ -417,6 +504,8 @@ public class GameEngineConfig {
 
     private static BenchTargetDamageEffect benchTargetDamage(int amount) {
         return new BenchTargetDamageEffect(amount);
+    private static ExtraDamageIfEffect extraDamageIf(DamageCondition condition, int extraPerUnit) {
+        return new ExtraDamageIfEffect(condition, extraPerUnit);
     }
 
     private static AttachEnergyEffect attachFromDeck(
@@ -493,6 +582,7 @@ public class GameEngineConfig {
                 new AttackerSelectionsHandler(attackEffectRegistry),
                 new AttackPrerequisitesHandler(statusEffectManager),
                 new CancelModifiersHandler(attackEffectRegistry),
+                new DamageModifiersHandler(attackEffectRegistry),
                 new CalculateDamageHandler(),
                 new PostDamageEffectsHandler(attackEffectRegistry)
         );
