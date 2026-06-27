@@ -42,5 +42,7 @@ public record MatchEventMessage(
         /** Winner of the match (#452: MATCH_FINISHED event). "ONE"/"TWO", or null on SUDDEN_DEATH. */
         String winner,
         /** Why the match ended (#452: MATCH_FINISHED event). VictoryReason enum name. */
-        String endReason) {
+        String endReason,
+        /** Round number for SUDDEN_DEATH_ROUND_START event. */
+        Integer roundNumber) {
 }

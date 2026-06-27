@@ -12,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.MulliganBonusDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MulliganDeclaredEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PlayCardEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.SuddenDeathRoundStartEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import org.springframework.stereotype.Component;
@@ -89,6 +90,9 @@ public class MatchEventMessageMapper {
                     .winner(wire(finished.winner()))
                     .endReason(finished.reason() == null ? null : finished.reason().name())
                     .build();
+        }
+        if (event instanceof SuddenDeathRoundStartEvent suddenDeath) {
+            return message.roundNumber(suddenDeath.roundNumber()).build();
         }
         return message.build();
     }
