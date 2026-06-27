@@ -179,6 +179,18 @@ class DefaultRuleValidatorTest {
             assertThat(result.valid()).isFalse();
             assertThat(result.errorMessage()).contains("Básicos");
         }
+
+        @Test
+        @DisplayName("Carta MEGA_EX no puede colocarse como Básico → inválida")
+        void megaExCardIsRejectedAsBasic_isInvalid() {
+            GameState state = gameWithBench(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, 0);
+            Card megaEx = card("m-charizard-ex", CardType.MEGA_EX);
+
+            ValidationResult result = validator.validate(state, new PlaceBasicAction(Player.ONE, megaEx));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Básicos");
+        }
     }
 
     @Nested

@@ -51,10 +51,26 @@ class PokemonTcgCardMapperTest {
         }
 
         @Test
-        void exTakesPrecedenceOverBasic() {
-            // Xerneas-EX in xy1 has subtypes ["Basic","EX"]; EX must win.
+        void basicAndExMapsToPokemonEx() {
+            // Plain EX Pokémon (e.g. Xerneas-EX xy1-91) have subtypes ["Basic","EX"].
             PokemonTcgCardDto dto = pokemonBuilder("xy1-91", List.of("Basic", "EX")).build();
             assertThat(mapper.toEntity(dto).getType()).isEqualTo(CardType.POKEMON_EX);
+        }
+
+        @Test
+        void megaAndExMapToMegaEx() {
+            // Mega Evolution cards (e.g. M Charizard-EX xy1-13) have subtypes ["Mega","EX"].
+            // They must resolve to MEGA_EX, not POKEMON_EX.
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-13", List.of("Mega", "EX"))
+                    .evolvesFrom("Charizard-EX").build();
+            assertThat(mapper.toEntity(dto).getType()).isEqualTo(CardType.MEGA_EX);
+        }
+
+        @Test
+        void megaExPreservesEvolvesFrom() {
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-13", List.of("Mega", "EX"))
+                    .evolvesFrom("Charizard-EX").build();
+            assertThat(mapper.toEntity(dto).getEvolvesFrom()).isEqualTo("Charizard-EX");
         }
 
         @Test

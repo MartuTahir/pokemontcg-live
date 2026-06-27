@@ -16,6 +16,7 @@ public enum CardType {
     POKEMON_FASE_1,
     POKEMON_FASE_2,
     POKEMON_EX,
+    MEGA_EX,
     ENERGIA_BASICA,
     ENERGIA_ESPECIAL,
     ENTRENADOR_OBJETO,
