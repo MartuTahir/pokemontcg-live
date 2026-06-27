@@ -126,6 +126,20 @@ export class ActiveCardModal {
     });
   });
 
+  /**
+   * Íconos del costo de retirada: N energías incoloras (una por `retreatCost`).
+   * Las que exceden las energías adjuntas se marcan `missing` (mismo criterio
+   * visual que `rows()`). Si `retreatCost === 0`, retirada gratis → sin íconos.
+   */
+  protected readonly retreatCostIcons = computed<readonly CostIcon[]>(() => {
+    const cost = this.slot()?.card.retreatCost ?? 0;
+    const available = this.slot()?.attachedEnergies.length ?? 0;
+    return Array.from({ length: cost }, (_, i) => ({
+      type: 'COLORLESS' as ElementType,
+      missing: i >= available,
+    }));
+  });
+
   protected canPlay(row: AttackRow): boolean {
     return (
       this.matchActive() &&

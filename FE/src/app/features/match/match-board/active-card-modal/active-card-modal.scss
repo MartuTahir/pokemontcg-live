@@ -71,10 +71,12 @@
   gap: var(--space-2);
 }
 
+// Fila de ataque en dos columnas: izquierda = íconos de costo,
+// derecha = botón (o span del rival) con el nombre y el daño integrados.
 .active-card-modal__attack {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   padding: var(--space-1) 0;
 }
 
@@ -89,13 +91,65 @@
   --type-color: var(--color-danger);
 }
 
-.active-card-modal__attack-name {
+// Columna derecha: ocupa el ancho restante; nombre a la izquierda y daño
+// pegado al extremo derecho vía space-between.
+.active-card-modal__attack-btn {
   flex: 1 1 auto;
   min-width: 0;
+
+  // El gba-button se estira al ancho de la columna y deja que su label
+  // crezca, para que el space-between del contenido empuje el daño a la
+  // derecha (patrón ::ng-deep ya usado en card-catalog para tocar ui-gba).
+  ::ng-deep .gba-button {
+    width: 100%;
+  }
+
+  ::ng-deep .gba-button__label {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &--disabled {
+    opacity: 0.5;
+    filter: grayscale(1);
+    cursor: not-allowed;
+  }
+}
+
+.active-card-modal__attack-label,
+.active-card-modal__attack-readonly {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+}
+
+// Span de ataque del rival (no clickeable): mismo layout, sin chrome de botón.
+.active-card-modal__attack-readonly {
+  flex: 1 1 auto;
+}
+
+.active-card-modal__attack-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--box-ink);
   font-family: var(--font-sans);
   font-size: var(--font-sm);
   font-weight: var(--font-weight-semibold);
+}
+
+// Nombre dentro del botón: hereda la pixel-font del gba-button, sólo
+// controlamos el truncado para nombres largos.
+.active-card-modal__attack-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
 }
 
 .active-card-modal__attack-damage {
@@ -106,22 +160,21 @@
   font-weight: var(--font-weight-bold);
 }
 
-.active-card-modal__attack-btn {
-  flex-shrink: 0;
-
-  &--disabled {
-    opacity: 0.5;
-    filter: grayscale(1);
-    cursor: not-allowed;
-  }
-}
-
 .active-card-modal__retreat-zone {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: var(--space-2);
   margin-top: var(--space-3);
   padding-top: var(--space-2);
   border-top: 1px solid var(--surface-border);
+}
+
+.active-card-modal__retreat-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
 }
 
 .active-card-modal__retreat-btn--disabled {
