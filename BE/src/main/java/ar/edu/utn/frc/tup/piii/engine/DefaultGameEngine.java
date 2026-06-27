@@ -23,6 +23,7 @@ import ar.edu.utn.frc.tup.piii.engine.attack.AttackProcessor;
 import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.NoAbilityEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
+import ar.edu.utn.frc.tup.piii.engine.event.AbilityUsedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
@@ -464,6 +465,8 @@ public class DefaultGameEngine implements GameEngine {
         }
         strategy.apply(state, EffectContext.none());
         source.getAbilitiesUsedThisTurn().add(action.abilityId());
+        eventPublisher.publish(new AbilityUsedEvent(
+                action.actor(), source.getCard().getName(), ability.getName()));
         return ValidationResult.ok();
     }
     private ValidationResult resolveRetreat(GameState state, RetreatAction action) {

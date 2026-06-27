@@ -23,6 +23,8 @@ public enum MatchEventType {
     /** An attack effect drew one or more cards from the attacker's deck into
      *  their hand (#461). Carries who drew and how many. */
     CARD_DRAWN,
+    /** An activated Pokemon ability resolved successfully (#504). */
+    ABILITY_USED,
     /** An attack effect of the Heal family (#460) restored HP to a Pokemon (RF-01c step 7). */
     HEALED,
     KNOCKOUT,

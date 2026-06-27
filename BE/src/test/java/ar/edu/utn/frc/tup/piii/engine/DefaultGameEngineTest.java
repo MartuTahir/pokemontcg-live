@@ -32,6 +32,7 @@ import ar.edu.utn.frc.tup.piii.engine.effect.AbilityEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.damage.DamageCalculator;
 import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
+import ar.edu.utn.frc.tup.piii.engine.event.AbilityUsedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.DefaultMatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
@@ -182,7 +183,7 @@ class DefaultGameEngineTest {
 
     @Test
     void useAbilityActionExecutesRegisteredStrategyAndMarksAbilityUsed() {
-        CardInPlay attacker = inPlay(pokemonWithAbility("delphox", "Mystical Fire", AbilityType.ACTIVATED));
+        CardInPlay attacker = inPlay(pokemonWithAbility("delphox", "Delphox", "Mystical Fire", AbilityType.ACTIVATED));
         GameState state = stateWith(attacker, inPlay(pokemon("def", 60)));
         UseAbilityAction action = new UseAbilityAction(Player.ONE, BoardPosition.active(), "Mystical Fire");
         List<String> calls = new ArrayList<>();
@@ -191,8 +192,11 @@ class DefaultGameEngineTest {
             assertThat(ctx).isEqualTo(EffectContext.none());
             s.getPlayers().get(Player.ONE).getHand().add(pokemon("drawn", 40));
         };
+        MatchEventPublisher abilityEvents = new DefaultMatchEventPublisher();
+        List<MatchEvent> published = new ArrayList<>();
+        abilityEvents.register(published::add);
         DefaultGameEngine abilityEngine = engineWithAbilityRegistry(
-                new AbilityEffectRegistry(Map.of("Mystical Fire", strategy)));
+                new AbilityEffectRegistry(Map.of("Mystical Fire", strategy)), abilityEvents);
         when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
 
         ValidationResult result = abilityEngine.play(state, action);
@@ -202,11 +206,16 @@ class DefaultGameEngineTest {
         assertThat(attacker.getAbilitiesUsedThisTurn()).containsExactly("Mystical Fire");
         assertThat(state.getPlayers().get(Player.ONE).getHand()).extracting(Card::getId)
                 .contains("drawn");
+        assertThat(published).hasSize(1);
+        AbilityUsedEvent event = (AbilityUsedEvent) published.get(0);
+        assertThat(event.actor()).isEqualTo(Player.ONE);
+        assertThat(event.sourceCardName()).isEqualTo("Delphox");
+        assertThat(event.abilityName()).isEqualTo("Mystical Fire");
     }
 
     @Test
     void useAbilityActionRejectsActivatedAbilityWithoutRegisteredStrategy() {
-        CardInPlay attacker = inPlay(pokemonWithAbility("delphox", "Mystical Fire", AbilityType.ACTIVATED));
+        CardInPlay attacker = inPlay(pokemonWithAbility("delphox", "Delphox", "Mystical Fire", AbilityType.ACTIVATED));
         GameState state = stateWith(attacker, inPlay(pokemon("def", 60)));
         UseAbilityAction action = new UseAbilityAction(Player.ONE, BoardPosition.active(), "Mystical Fire");
         when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
@@ -217,6 +226,7 @@ class DefaultGameEngineTest {
         assertThat(result.errorMessage()).contains("not supported");
         assertThat(attacker.getAbilitiesUsedThisTurn()).isEmpty();
     }
+
     @Test
     void routesEndTurnActionThroughTheTurnManager() {
         GameState state = stateWith(inPlay(pokemon("att", 60)), inPlay(pokemon("def", 60)));
@@ -533,10 +543,11 @@ class DefaultGameEngineTest {
 
     // --- fixtures ------------------------------------------------------------
 
-    private static Card pokemonWithAbility(String id, String abilityName, AbilityType abilityType) {
+    private static Card pokemonWithAbility(
+            String id, String name, String abilityName, AbilityType abilityType) {
         return Card.builder()
                 .id(id)
-                .name(id)
+                .name(name)
                 .hp(90)
                 .abilities(List.of(Ability.builder()
                         .name(abilityName)
@@ -545,6 +556,7 @@ class DefaultGameEngineTest {
                         .build()))
                 .build();
     }
+
     private static Card pokemon(String id, int hp) {
         return Card.builder().id(id).name(id).hp(hp).build();
     }
@@ -558,6 +570,11 @@ class DefaultGameEngineTest {
      * a KO of its Active leaves it owing a replacement.
      */
     private DefaultGameEngine engineWithAbilityRegistry(AbilityEffectRegistry registry) {
+        return engineWithAbilityRegistry(registry, new DefaultMatchEventPublisher());
+    }
+
+    private DefaultGameEngine engineWithAbilityRegistry(
+            AbilityEffectRegistry registry, MatchEventPublisher events) {
         return new DefaultGameEngine(
                 ruleValidator,
                 mock(AttackProcessor.class),
@@ -565,10 +582,11 @@ class DefaultGameEngineTest {
                 registry,
                 turnManager,
                 victoryConditionChecker,
-                new DefaultMatchEventPublisher(),
+                events,
                 boardResetter,
                 mock(ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler.class));
     }
+
     private static GameState stateWith(CardInPlay oneActive, CardInPlay twoActive) {
         Map<Player, PlayerState> players = new EnumMap<>(Player.class);
         players.put(Player.ONE, PlayerState.builder()

@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
+import ar.edu.utn.frc.tup.piii.engine.event.AbilityUsedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CardDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
@@ -88,6 +89,19 @@ class MatchEventMessageMapperTest {
         assertThat(message.cardsDrawn()).isEqualTo(2);
         assertThat(message.condition()).isNull();
         assertThat(message.defenderDamage()).isNull();
+    }
+
+    @Test
+    @DisplayName("AbilityUsed -> actor, source card and ability name")
+    void abilityUsed_mapsPublicPayload() {
+        MatchEventMessage message = mapper.toMessage(
+                new AbilityUsedEvent(Player.ONE, "Delphox", "Mystical Fire"));
+
+        assertThat(message.type()).isEqualTo("ABILITY_USED");
+        assertThat(message.player()).isEqualTo("ONE");
+        assertThat(message.sourceCardName()).isEqualTo("Delphox");
+        assertThat(message.abilityName()).isEqualTo("Mystical Fire");
+        assertThat(message.cardsDrawn()).isNull();
     }
 
     @Test

@@ -48,5 +48,9 @@ public record MatchEventMessage(
         /** Name of the healed Pokémon (#460: HEALED event). */
         String healedCardName,
         /** HP restored to the healed Pokémon (#460: HEALED event). Always multiple of 10. */
-        Integer healed) {
+        Integer healed,
+        /** Pokemon that used an activated ability (#504: ABILITY_USED event). */
+        String sourceCardName,
+        /** Activated ability name (#504: ABILITY_USED event). */
+        String abilityName) {
 }
