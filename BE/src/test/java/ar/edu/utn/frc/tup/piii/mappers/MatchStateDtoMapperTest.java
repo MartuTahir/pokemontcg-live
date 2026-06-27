@@ -262,12 +262,35 @@ class MatchStateDtoMapperTest {
     void needsActiveReplacementTrueForPerspectiveWithPendingPromotion() {
         GameState state = activeState();
         state.setPendingPromotions(EnumSet.of(Player.ONE));
+        // #409 — el flag se activa solo cuando estamos efectivamente en
+        // AWAIT_REPLACEMENT (no durante el AWAIT_PRIZE_SELECTION previo).
+        state.setCurrentPhase(TurnPhase.AWAIT_REPLACEMENT);
 
         MatchStateDto dto = mapper.toMatchStateDto(
                 10L, MatchStatus.ACTIVE, state, Player.ONE, "player", "opponent", null, null, List.of());
 
         assertThat(dto.getYou().isNeedsActiveReplacement()).isTrue();
         assertThat(dto.getOpponent().isNeedsActiveReplacement()).isFalse();
+    }
+
+    @Test
+    void needsActiveReplacementFalseDuringAwaitPrizeSelection() {
+        // #409 — durante AWAIT_PRIZE_SELECTION pendingPromotions ya está poblado
+        // (lo seteó el AttackProcessor), pero el FE NO debe activar la UI de
+        // promoción hasta que la pila de premios se drene y la fase pase a
+        // AWAIT_REPLACEMENT. Si el flag se activa antes, el defensor clickea
+        // bench y el validator rechaza (solo TAKE_PRIZE durante AWAIT_PRIZE).
+        GameState state = activeState();
+        state.setPendingPromotions(EnumSet.of(Player.ONE));
+        state.setPendingPrizeSelections(1);
+        state.setCurrentPhase(TurnPhase.AWAIT_PRIZE_SELECTION);
+
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.ONE, "player", "opponent", null, null, List.of());
+
+        assertThat(dto.getYou().isNeedsActiveReplacement())
+                .as("Aún durante AWAIT_PRIZE_SELECTION, needsActiveReplacement debe ser false")
+                .isFalse();
     }
 
     @Test

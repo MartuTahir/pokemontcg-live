@@ -17,6 +17,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.SetupPhase;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchLogEntity;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchStatus;
 import java.util.List;
@@ -75,10 +76,10 @@ public class MatchStateDtoMapper {
                 .mulliganBonusAvailable(mulliganBonusAvailable(state, perspective))
                 .currentTurn(toCurrentTurn(state))
                 .you(toPlayerView(perspectiveState,
-                        state.getPendingPromotions().contains(perspective),
+                        needsActiveReplacement(state, perspective),
                         needsPrizeSelection(state, perspective)))
                 .opponent(toOpponentView(state.getPlayers().get(perspective.opponent()),
-                        state.getPendingPromotions().contains(perspective.opponent()),
+                        needsActiveReplacement(state, perspective.opponent()),
                         needsPrizeSelection(state, perspective.opponent())))
                 .sharedStadium(toSharedStadium(state.getSharedField()))
                 .build();
@@ -144,6 +145,18 @@ public class MatchStateDtoMapper {
     private static boolean needsPrizeSelection(GameState state, Player perspective) {
         return state.getPendingPrizeSelections() > 0
                 && state.getCurrentPlayer() == perspective;
+    }
+
+    /**
+     * #407/#409 — la UI del defensor solo debe activarse cuando la fase es
+     * efectivamente AWAIT_REPLACEMENT. Durante AWAIT_PRIZE_SELECTION ya está
+     * en {@code pendingPromotions}, pero el validator del engine rechaza
+     * cualquier PROMOTE hasta drenar la pila de premios. Sin este gate el FE
+     * activaba la UI antes de tiempo y los taps morían con un toast de error.
+     */
+    private static boolean needsActiveReplacement(GameState state, Player perspective) {
+        return state.getCurrentPhase() == TurnPhase.AWAIT_REPLACEMENT
+                && state.getPendingPromotions().contains(perspective);
     }
 
     private CardInPlayDto toSharedStadium(StadiumInPlay stadium) {
