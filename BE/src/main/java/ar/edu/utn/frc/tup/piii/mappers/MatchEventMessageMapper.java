@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.mappers;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
+import ar.edu.utn.frc.tup.piii.engine.event.AbilityUsedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CardDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ChooseStarterQuestionEvent;
@@ -57,7 +58,13 @@ public class MatchEventMessageMapper {
                     .cardsDrawn(draw.cardsDrawn())
                     .build();
         }
-        if (event instanceof HealedEvent heal) {
+        if (event instanceof AbilityUsedEvent ability) {
+            return message
+                    .player(wire(ability.actor()))
+                    .sourceCardName(ability.sourceCardName())
+                    .abilityName(ability.abilityName())
+                    .build();
+        }        if (event instanceof HealedEvent heal) {
             Card pokemon = heal.pokemon();
             return message
                     .player(wire(heal.owner()))

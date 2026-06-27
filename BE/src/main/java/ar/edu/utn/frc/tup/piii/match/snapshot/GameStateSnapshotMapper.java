@@ -12,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.match.CardRegistry;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -132,6 +133,7 @@ public class GameStateSnapshotMapper {
                 .attachedToolId(tool == null ? null : tool.getId())
                 .conditions(new ArrayList<>(inPlay.getConditions()))
                 .enteredPlayThisTurn(inPlay.isEnteredPlayThisTurn())
+                .abilitiesUsedThisTurn(new ArrayList<>(inPlay.getAbilitiesUsedThisTurn()))
                 .activeModifiers(modifiersSnapshot)
                 .build();
     }
@@ -154,6 +156,7 @@ public class GameStateSnapshotMapper {
                 .attachedTool(toolId == null ? null : cardRegistry.forId(toolId))
                 .conditions(new ArrayList<>(snapshot.getConditions()))
                 .enteredPlayThisTurn(snapshot.isEnteredPlayThisTurn())
+                .abilitiesUsedThisTurn(new HashSet<>(safeList(snapshot.getAbilitiesUsedThisTurn())))
                 .activeModifiers(modifiers)
                 .build();
     }
@@ -200,6 +203,10 @@ public class GameStateSnapshotMapper {
                 .card(cardRegistry.forId(snapshot.getCardId()))
                 .owner(snapshot.getOwner())
                 .build();
+    }
+
+    private static <T> List<T> safeList(List<T> source) {
+        return source == null ? List.of() : source;
     }
 
     private List<String> toIds(List<Card> cards) {

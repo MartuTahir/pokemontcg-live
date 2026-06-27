@@ -112,6 +112,10 @@
             tone="damage"
             [playing]="opponentDamageText() !== null"
           />
+          <app-attack-effect-overlay
+            [elementType]="opponentAttackEffect()"
+            [playing]="opponentAttackEffect() !== null"
+          />
         </div>
         <app-hp-bar
           class="match-board__hp"
@@ -220,6 +224,10 @@
             [value]="playerDamageText()"
             tone="damage"
             [playing]="playerDamageText() !== null"
+          />
+          <app-attack-effect-overlay
+            [elementType]="playerAttackEffect()"
+            [playing]="playerAttackEffect() !== null"
           />
         </div>
         <div

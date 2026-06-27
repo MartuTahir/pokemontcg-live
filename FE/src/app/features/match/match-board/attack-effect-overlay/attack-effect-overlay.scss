@@ -1,0 +1,173 @@
+// #435 — Impacto de ataque por tipo de elemento. CSS-only, coloreado con los
+// tokens --type-* del design system (espejo del enfoque de #437). Cero HEX
+// literales: el destello blanco usa --box-bg-top (superficie casi blanca).
+
+:host {
+  position: absolute;
+  inset: 0;
+  z-index: 9; // entre el overlay de condiciones (8) y los modales/estadio (10)
+  pointer-events: none;
+}
+
+.attack-effect-overlay {
+  --fx: var(--type-colorless);
+  --fx-duration: 700ms;
+
+  position: absolute;
+  inset: 2%;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  animation: attack-pop var(--fx-duration) steps(8, end) both;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--fx) 80%, transparent));
+}
+
+.attack-effect-overlay__shockwave,
+.attack-effect-overlay__core {
+  position: absolute;
+  display: block;
+  border-radius: 999px;
+}
+
+.attack-effect-overlay__shockwave {
+  width: 90%;
+  aspect-ratio: 1;
+  border: 3px solid var(--fx);
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--fx) 34%, transparent) 0 38%, transparent 60%),
+    repeating-conic-gradient(
+      from 8deg,
+      color-mix(in srgb, var(--fx) 72%, transparent) 0 7deg,
+      transparent 7deg 26deg
+    );
+  opacity: 0.9;
+  animation: attack-shockwave var(--fx-duration) ease-out both;
+}
+
+.attack-effect-overlay__core {
+  width: 44%;
+  aspect-ratio: 1;
+  background: radial-gradient(
+    circle,
+    var(--box-bg-top) 0 20%,
+    var(--fx) 32%,
+    transparent 72%
+  );
+  animation: attack-core var(--fx-duration) ease-out both;
+}
+
+// --- Color + carácter por tipo ----------------------------------------------
+
+.attack-effect-overlay--fire {
+  --fx: var(--type-fire);
+  --fx-duration: 760ms;
+}
+
+.attack-effect-overlay--fire .attack-effect-overlay__shockwave {
+  border-radius: 58% 42% 60% 40%;
+}
+
+.attack-effect-overlay--water {
+  --fx: var(--type-water);
+  --fx-duration: 720ms;
+}
+
+.attack-effect-overlay--grass {
+  --fx: var(--type-grass);
+  --fx-duration: 700ms;
+}
+
+.attack-effect-overlay--grass .attack-effect-overlay__shockwave {
+  border-radius: 0 70% 0 70%;
+}
+
+.attack-effect-overlay--lightning {
+  --fx: var(--type-lightning);
+  --fx-duration: 600ms;
+}
+
+.attack-effect-overlay--lightning .attack-effect-overlay__shockwave {
+  clip-path: polygon(50% 0, 62% 34%, 100% 30%, 68% 52%, 82% 100%, 50% 68%, 18% 100%, 32% 52%, 0 30%, 38% 34%);
+}
+
+.attack-effect-overlay--psychic {
+  --fx: var(--type-psychic);
+  --fx-duration: 780ms;
+}
+
+.attack-effect-overlay--psychic .attack-effect-overlay__shockwave {
+  animation-name: attack-shockwave, attack-spin;
+}
+
+.attack-effect-overlay--fighting {
+  --fx: var(--type-fighting);
+  --fx-duration: 640ms;
+}
+
+.attack-effect-overlay--fighting .attack-effect-overlay__shockwave {
+  border-radius: 14%;
+}
+
+.attack-effect-overlay--darkness {
+  --fx: var(--type-darkness);
+  --fx-duration: 740ms;
+}
+
+.attack-effect-overlay--metal {
+  --fx: var(--type-metal);
+  --fx-duration: 680ms;
+}
+
+.attack-effect-overlay--metal .attack-effect-overlay__shockwave {
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+
+.attack-effect-overlay--fairy {
+  --fx: var(--type-fairy);
+  --fx-duration: 760ms;
+}
+
+.attack-effect-overlay--dragon {
+  --fx: var(--type-dragon);
+  --fx-duration: 800ms;
+}
+
+.attack-effect-overlay--dragon .attack-effect-overlay__shockwave {
+  animation-name: attack-shockwave, attack-spin;
+}
+
+.attack-effect-overlay--colorless {
+  --fx: var(--type-colorless);
+  --fx-duration: 700ms;
+}
+
+// --- Keyframes ---------------------------------------------------------------
+
+@keyframes attack-pop {
+  0% { opacity: 0; transform: scale(0.7); }
+  16% { opacity: 1; transform: scale(1.04); }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.16); }
+}
+
+@keyframes attack-shockwave {
+  0% { transform: scale(0.2); opacity: 0; }
+  26% { opacity: 0.94; }
+  100% { transform: scale(1.34); opacity: 0; }
+}
+
+@keyframes attack-core {
+  0% { transform: scale(0.4); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: scale(1.1); opacity: 0; }
+}
+
+@keyframes attack-spin {
+  to { rotate: 1turn; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    display: none;
+  }
+}
