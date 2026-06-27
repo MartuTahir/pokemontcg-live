@@ -38,6 +38,12 @@ export const MATCH_EVENT_TYPES = [
   'BENCH_DAMAGED',
   'RECOIL_APPLIED',
   'DAMAGE_COUNTERS_MOVED',
+  'MODIFIER_INSTALLED',
+  'MODIFIER_EXPIRED',
+  'WEAKNESS_RESISTANCE_CANCELLED',
+  'COIN_FLIP_FOR_EFFECT',
+  'FORCED_SWITCH_RESOLVED',
+  'DECK_SEARCH_RESOLVED',
   'SURRENDER',
 ] as const;
 
@@ -174,6 +180,56 @@ export interface DamageCountersMovedEvent extends BaseMatchEvent<'DAMAGE_COUNTER
   readonly count: number;
 }
 
+/** Un effect de la familia #470 instaló un modifier temporal sobre un Pokémon (#501 PR3). */
+export interface ModifierInstalledEvent extends BaseMatchEvent<'MODIFIER_INSTALLED'> {
+  readonly player: PlayerSlot;
+  readonly modifierTargetCardName: string | null;
+  readonly modifierType: string | null;
+  readonly turnsRemaining: number | null;
+  readonly modifierAmount: number | null;
+  readonly attackName: string | null;
+}
+
+/** Un modifier temporal expiró al cerrar el turno de su owner (#501 PR3). */
+export interface ModifierExpiredEvent extends BaseMatchEvent<'MODIFIER_EXPIRED'> {
+  readonly player: PlayerSlot;
+  readonly modifierTargetCardName: string | null;
+  readonly modifierType: string | null;
+}
+
+/** Un ataque canceló la Weakness/Resistencia del defensor (#469, #501 PR3). */
+export interface WeaknessResistanceCancelledEvent extends BaseMatchEvent<'WEAKNESS_RESISTANCE_CANCELLED'> {
+  readonly player: PlayerSlot;
+  readonly attackName: string | null;
+  readonly modifierTargetCardName: string | null;
+  readonly weaknessCancelled: boolean | null;
+  readonly resistanceCancelled: boolean | null;
+  readonly allDefenderEffectsCancelled: boolean | null;
+}
+
+/** Un effect tiró una o más monedas para decidir su resultado (#468/#470, #501 PR3). */
+export interface CoinFlipForEffectEvent extends BaseMatchEvent<'COIN_FLIP_FOR_EFFECT'> {
+  readonly player: PlayerSlot;
+  readonly attackName: string | null;
+  readonly flipResults: string[];
+  readonly tally: number | null;
+}
+
+/** El defensor terminó de elegir el Pokémon a promover tras un cambio forzado (#464, #501 PR3). */
+export interface ForcedSwitchResolvedEvent extends BaseMatchEvent<'FORCED_SWITCH_RESOLVED'> {
+  readonly player: PlayerSlot;
+  readonly defendingPlayer: PlayerSlot | null;
+  readonly newActiveCardName: string | null;
+}
+
+/** El atacante terminó de elegir las cartas en una búsqueda de mazo (#464, #501 PR3). */
+export interface DeckSearchResolvedEvent extends BaseMatchEvent<'DECK_SEARCH_RESOLVED'> {
+  readonly player: PlayerSlot;
+  readonly attackName: string | null;
+  readonly pickedCardNames: string[];
+  readonly deckSearchDestination: string | null;
+}
+
 export interface PlayCardEvent extends BaseMatchEvent<'PLAY_CARD'> {
   readonly player: PlayerSlot;
   /** Played Trainer/Item/Stadium/Tool id (xy1-122, etc.) (#402). */
@@ -206,6 +262,12 @@ export type MatchEvent =
   | BenchDamagedEvent
   | RecoilAppliedEvent
   | DamageCountersMovedEvent
+  | ModifierInstalledEvent
+  | ModifierExpiredEvent
+  | WeaknessResistanceCancelledEvent
+  | CoinFlipForEffectEvent
+  | ForcedSwitchResolvedEvent
+  | DeckSearchResolvedEvent
   | MatchFinishedEvent;
 
 /** Type guard runtime — útil para descartar eventos con `type` desconocido. */
