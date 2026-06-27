@@ -1,10 +1,24 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 
 import type { ElementType } from '../../../../shared/models/card.model';
 import { GbaEnergyIcon } from '../../../../shared/ui-gba/gba-energy-icon/gba-energy-icon';
 import { GbaSlotEmpty } from '../../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
 import type { PokemonSlotView } from '../board.models';
 import { normalizeElementType } from '../player-hand/hand-card/hand-card';
+
+/** Sprite de impacto que se superpone a la carta cuando recibe daño. */
+const DAMAGE_FX_SRC = 'assets/ui/kuzu420-anime-16926_512.gif';
+/** Duración de una pasada del GIF (6 frames · 0.1s). Lo ocultamos al terminar para que no loopee. */
+const DAMAGE_FX_DURATION_MS = 600;
 
 /**
  * MB-04b (#335) — Slot del tablero con Pokémon o placeholder.
@@ -25,14 +39,66 @@ import { normalizeElementType } from '../player-hand/hand-card/hand-card';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PokemonSlot {
+  private readonly destroyRef = inject(DestroyRef);
+
   readonly slot = input<PokemonSlotView | null>(null);
   readonly ariaLabel = input.required<string>();
 
   private readonly imageFailed = signal(false);
 
+  /** Último valor de `damage` observado, para detectar incrementos entre updates. */
+  private previousDamage: number | null = null;
+  /** Timer activo del efecto de daño (se limpia al re-disparar o al destruir). */
+  private damageFxTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Ruta del sprite con cache-buster: cambiarla reinicia el GIF desde el frame 0. */
+  protected readonly damageFxSrc = signal<string | null>(null);
+
   protected readonly showImage = computed<boolean>(
     () => !!this.slot()?.card.imageUrl && !this.imageFailed(),
   );
+
+  constructor() {
+    // Dispara el efecto de impacto cuando el daño del slot aumenta. En el primer
+    // valor observado (montaje o reconexión a mitad de partida) solo cebamos el
+    // valor previo: no animamos algo que ya venía dañado.
+    effect(() => {
+      const damage = this.slot()?.damage ?? 0;
+      const previous = this.previousDamage;
+      this.previousDamage = damage;
+      if (previous !== null && damage > previous) {
+        this.playDamageFx();
+      }
+    });
+
+    this.destroyRef.onDestroy(() => this.clearDamageFxTimer());
+  }
+
+  private playDamageFx(): void {
+    if (this.prefersReducedMotion()) return;
+
+    this.clearDamageFxTimer();
+    // El query param fuerza al navegador a reiniciar la animación del GIF.
+    this.damageFxSrc.set(`${DAMAGE_FX_SRC}?t=${Date.now()}`);
+    this.damageFxTimer = setTimeout(() => {
+      this.damageFxSrc.set(null);
+      this.damageFxTimer = null;
+    }, DAMAGE_FX_DURATION_MS);
+  }
+
+  private clearDamageFxTimer(): void {
+    if (this.damageFxTimer !== null) {
+      clearTimeout(this.damageFxTimer);
+      this.damageFxTimer = null;
+    }
+  }
+
+  private prefersReducedMotion(): boolean {
+    return (
+      typeof matchMedia === 'function' &&
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  }
 
   protected readonly elementType = computed<ElementType | null>(() => {
     const s = this.slot();

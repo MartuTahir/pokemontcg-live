@@ -20,6 +20,17 @@
       </div>
     }
 
+    @if (damageFxSrc(); as fxSrc) {
+      <img
+        class="pokemon-slot__damage-fx"
+        data-testid="pokemon-slot-damage-fx"
+        [src]="fxSrc"
+        alt=""
+        aria-hidden="true"
+        draggable="false"
+      />
+    }
+
     @if (pokemon.attachedEnergies.length > 0) {
       <div
         class="pokemon-slot__energies"
