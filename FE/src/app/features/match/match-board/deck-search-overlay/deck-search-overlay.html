@@ -1,0 +1,47 @@
+<gba-modal [open]="open()" [label]="title()">
+  <section class="deck-search-overlay" data-testid="deck-search-overlay">
+    <gba-box variant="box">
+      <div class="deck-search-overlay__content">
+        <p class="deck-search-overlay__subtitle">{{ subtitle() }}</p>
+
+        @if (eligibleCards().length === 0) {
+          <p class="deck-search-overlay__empty">No hay cartas elegibles en tu mazo.</p>
+        } @else {
+          <div class="deck-search-overlay__grid" role="listbox" [attr.aria-label]="title()">
+            @for (card of eligibleCards(); track card.id) {
+              <button
+                class="deck-search-overlay__card"
+                [class.deck-search-overlay__card--selected]="isSelected(card.id)"
+                role="option"
+                [attr.aria-selected]="isSelected(card.id)"
+                [attr.aria-label]="card.id"
+                [attr.data-testid]="'deck-search-card-' + card.id"
+                (click)="toggleCard(card.id)"
+                type="button"
+              >
+                <img
+                  class="deck-search-overlay__card-img"
+                  [src]="card.imageUrl"
+                  [alt]="card.id"
+                  loading="lazy"
+                />
+                @if (isSelected(card.id)) {
+                  <span class="deck-search-overlay__card-check" aria-hidden="true">✓</span>
+                }
+              </button>
+            }
+          </div>
+        }
+
+        <div class="deck-search-overlay__actions">
+          <gba-button
+            variant="primary"
+            data-testid="deck-search-confirm"
+            [disabled]="!canConfirm()"
+            (pressed)="onConfirm()"
+          >CONFIRMAR</gba-button>
+        </div>
+      </div>
+    </gba-box>
+  </section>
+</gba-modal>
