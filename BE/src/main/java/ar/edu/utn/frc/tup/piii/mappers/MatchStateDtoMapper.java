@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.mappers;
 
+import ar.edu.utn.frc.tup.piii.dtos.matches.AbilityDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.ActiveModifierDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.AttackDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
@@ -14,6 +15,7 @@ import ar.edu.utn.frc.tup.piii.dtos.matches.PrizesDto;
 import ar.edu.utn.frc.tup.piii.engine.effect.CardFilter;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Ability;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
@@ -24,6 +26,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchLogEntity;
 import ar.edu.utn.frc.tup.piii.entities.match.MatchStatus;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
@@ -241,6 +244,10 @@ public class MatchStateDtoMapper {
                 .conditions(inPlay.getConditions().stream().map(Enum::name).toList())
                 .enteredPlayThisTurn(inPlay.isEnteredPlayThisTurn())
                 .activeModifiers(modifiers)
+                // Belt-and-braces: explicitly set an empty mutable list so #504 can append
+                // ability names per turn. @Builder.Default on CardInPlayDto already covers
+                // the builder path; this explicit set guards against any future Lombok quirk.
+                .abilitiesUsedThisTurn(new ArrayList<>())
                 .build();
     }
 
@@ -308,6 +315,7 @@ public class MatchStateDtoMapper {
                 .imageUrl(card.getImageUrl())
                 .imageUrlEs(card.getImageUrlEs())
                 .attacks(toAttackDtos(card.getAttacks()))
+                .abilities(toAbilityDtos(card.getAbilities()))
                 .build();
     }
 
@@ -316,6 +324,29 @@ public class MatchStateDtoMapper {
             return List.of();
         }
         return attacks.stream().map(this::toAttackDto).toList();
+    }
+
+    /**
+     * Converts engine {@link Ability} objects to their wire representation.
+     *
+     * <p>{@code ability.getAbilityType().name()} converts the engine enum to the
+     * wire String (design D4 — enums on engine side, Strings on wire side). This is
+     * the sole bridge that calls {@code .name()}; no other layer should do this
+     * conversion (boundary mapper rule).</p>
+     */
+    private List<AbilityDto> toAbilityDtos(List<Ability> abilities) {
+        if (abilities == null || abilities.isEmpty()) {
+            return List.of();
+        }
+        return abilities.stream().map(this::toAbilityDto).toList();
+    }
+
+    private AbilityDto toAbilityDto(Ability ability) {
+        return AbilityDto.builder()
+                .name(ability.getName())
+                .text(ability.getText())
+                .abilityType(ability.getAbilityType().name())
+                .build();
     }
 
     private AttackDto toAttackDto(Attack attack) {
