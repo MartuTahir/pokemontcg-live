@@ -20,7 +20,7 @@ interface BridgeRec {
  * GameBridge double recording the overlay/dialog calls the NPCs trigger.
  * Returns the live record itself (no spread) so counter mutations are visible.
  */
-function fakeBridge(): BridgeRec {
+function fakeBridge(username: string | null = 'test_user'): BridgeRec {
   const rec: BridgeRec = {
     bridge: null as unknown as GameBridge,
     dialogs: [],
@@ -33,6 +33,7 @@ function fakeBridge(): BridgeRec {
     openDeckBuilder: () => (rec.deckBuilders += 1),
     openMatchmaking: (m: MatchmakingMode) => rec.matchmakings.push(m),
     unlockPokedex: () => (rec.unlocks += 1),
+    username,
   } as unknown as GameBridge;
   return rec;
 }
@@ -127,11 +128,32 @@ describe('NPC config (FD-13 wiring)', () => {
     );
     expect(doors.length).toBe(4);
 
-    const rec = fakeBridge();
+    // Verify all doors are step-triggered
+    doors.forEach((d) => expect(d.triggerOnStep).toBeTrue());
+
+    const rec = fakeBridge('Red');
     doors.forEach((d) => d.interact(rec.bridge));
 
     expect(rec.dialogs.length).toBe(4);
     rec.dialogs.forEach((d) => expect(d.lines.join(' ').length).toBeGreaterThan(10));
+
+    // Dynamic speaker for internal voice (museo and santoro) should be the username
+    const museoDialog = rec.dialogs.find((d) => d.lines[0].includes('museum') || d.lines[0].includes('museo') || d.lines[0].includes('Hernán'));
+    const santoroDialog = rec.dialogs.find((d) => d.lines[0].includes('Santoro'));
+    const martDialog = rec.dialogs.find((d) => d.lines[0].includes('cazar'));
+    const homeDialog = rec.dialogs.find((d) => d.lines[0].includes('aventura'));
+
+    expect(museoDialog).toBeDefined();
+    expect(museoDialog!.speaker).toBe('Red');
+
+    expect(santoroDialog).toBeDefined();
+    expect(santoroDialog!.speaker).toBe('Red');
+
+    expect(martDialog).toBeDefined();
+    expect(martDialog!.speaker).toBe('Cartel');
+
+    expect(homeDialog).toBeDefined();
+    expect(homeDialog!.speaker).toBe('Mamá');
   });
 
   it('keeps the professor copy within the GBA tone (no emojis)', () => {

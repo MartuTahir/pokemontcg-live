@@ -1,3 +1,4 @@
+import { signal, WritableSignal } from '@angular/core';
 import { CentroScene } from './centro.scene';
 import { GymScene } from './gym.scene';
 import {
@@ -10,6 +11,8 @@ import {
   SceneExit,
 } from './location-scene';
 import { Player } from './player/player';
+import { InputStrategy } from '../../../core/input/input-strategy';
+import { GameBridge } from '../../../core/services/game-bridge';
 import { OVERHEAD_DEPTH } from './player/player-depth';
 
 interface FakeLayer {
@@ -445,3 +448,134 @@ describe('LocationScene asset unload (FD-14 §2.4)', () => {
     expect(removeTexture).toHaveBeenCalledWith('interior');
   });
 });
+
+class StepTriggerTestScene extends LocationScene {
+  protected readonly config: LocationConfig = {
+    key: 'pewter',
+    tilemapKey: 'pewter',
+    tilesets: [{ name: 'interior', image: 'interior' }],
+    layers: ['ground', 'collision'],
+    collisionLayer: 'collision',
+    playerTexture: 'player_m',
+    exits: [],
+    npcs: {
+      npcs: [],
+      objects: [
+        {
+          object: 'step_door',
+          interact: (bridge) => bridge.openDialog({ speaker: '', lines: ['Step dialog'] }),
+          triggerOnStep: true,
+        },
+        {
+          object: 'normal_door',
+          interact: (bridge) => bridge.openDialog({ speaker: '', lines: ['Normal dialog'] }),
+        },
+      ],
+    },
+    queueAssets: () => undefined,
+  };
+
+  constructor() {
+    super('pewter');
+  }
+
+  placePlayerAt(tileX: number, tileY: number): void {
+    this.player = { gridX: tileX, gridY: tileY, step: () => undefined } as unknown as Player;
+  }
+}
+
+describe('LocationScene step-trigger object flow', () => {
+  let scene: StepTriggerTestScene;
+  let openDialog: jasmine.Spy;
+  let bridge: Partial<GameBridge>;
+  let inputEnabledSignal: WritableSignal<boolean>;
+
+  const objects = [
+    { name: 'step_door', x: 80, y: 80, width: 16, height: 16 },
+    { name: 'normal_door', x: 16, y: 16, width: 16, height: 16 },
+  ];
+
+  beforeEach(() => {
+    openDialog = jasmine.createSpy('openDialog');
+    inputEnabledSignal = signal(true);
+    bridge = {
+      inputEnabled: inputEnabledSignal,
+      openDialog,
+    };
+
+    const fakeLayer = {
+      setVisible: () => undefined,
+      setCollisionByExclusion: () => undefined,
+      setDepth: () => undefined,
+    };
+
+    scene = new StepTriggerTestScene();
+    const mockMap = {
+      addTilesetImage: () => ({ name: 'interior' }),
+      createLayer: () => fakeLayer,
+      findObject: (_layer: string, cb: (o: { name?: string }) => boolean) =>
+        objects.find(cb) ?? null,
+      tileWidth: 16,
+      tileHeight: 16,
+      widthInPixels: 256,
+      heightInPixels: 160,
+    } as unknown as Phaser.Tilemaps.Tilemap;
+
+    (scene as unknown as { make: unknown }).make = {
+      tilemap: () => mockMap,
+    };
+    (scene as unknown as { cameras: unknown }).cameras = {
+      main: {
+        setBounds: () => undefined,
+        startFollow: () => undefined,
+        setRoundPixels: () => undefined,
+      },
+    };
+    const registryMap = new Map<string, unknown>();
+    (scene as unknown as { registry: unknown }).registry = {
+      get: (key: string) => registryMap.get(key),
+      set: (key: string, val: unknown) => registryMap.set(key, val),
+    };
+
+    scene.create();
+
+    // Setup player and call spawnNpcs manually
+    scene.placePlayerAt(0, 0);
+    const mockInput = { justPressed: () => false, update: () => undefined } as unknown as InputStrategy;
+    (scene as unknown as { bridge: Partial<GameBridge> }).bridge = bridge;
+    scene['spawnNpcs'](mockMap, mockInput, bridge as GameBridge);
+  });
+
+  it('triggers dialogue when player steps onto a triggerOnStep object', () => {
+    // step_door is at x: 80, y: 80, which is shifted from tileY: 5 to tileY: 6
+    scene.placePlayerAt(5, 6);
+    scene.update(0, 16);
+
+    expect(openDialog).toHaveBeenCalled();
+  });
+
+  it('does not trigger dialogue when player steps onto a non-triggerOnStep object', () => {
+    // normal_door is at tileX: 1, tileY: 1 (no shift)
+    scene.placePlayerAt(1, 1);
+    scene.update(0, 16);
+
+    expect(openDialog).not.toHaveBeenCalled();
+  });
+
+  it('only triggers once on the rising edge (no repeat triggers while standing on it)', () => {
+    scene.placePlayerAt(5, 6);
+    scene.update(0, 16);
+    scene.update(0, 16);
+
+    expect(openDialog).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not trigger if input is disabled on the bridge', () => {
+    inputEnabledSignal.set(false);
+    scene.placePlayerAt(5, 6);
+    scene.update(0, 16);
+
+    expect(openDialog).not.toHaveBeenCalled();
+  });
+});
+

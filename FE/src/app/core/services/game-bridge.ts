@@ -111,6 +111,11 @@ export class GameBridge {
   );
   readonly avatarKey = this._avatarKey.asReadonly();
 
+  /** Current username of the logged-in player, or null if anonymous. */
+  get username(): string | null {
+    return this.tokens.username;
+  }
+
   /**
    * Whether the player has unlocked the Pokédex (the professor grants it once).
    * Persisted in localStorage, namespaced per user, so it survives reloads.

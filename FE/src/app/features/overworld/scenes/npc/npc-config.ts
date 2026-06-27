@@ -32,6 +32,12 @@ export interface NpcSpec {
    * `'always'` — persists for the lifetime of the scene (e.g. nurse, gym desk).
    */
   indicator?: 'once' | 'always';
+  /**
+   * localStorage key used to suppress the indicator after the first interaction.
+   * Only meaningful when `indicator === 'once'`. If the key is already set, the
+   * indicator is never created — so returning players don't see it again.
+   */
+  indicatorPersistKey?: string;
 }
 
 /** A non-NPC interactable over a Tiled rectangle object (e.g. an empty table). */
@@ -41,6 +47,8 @@ export interface ObjectInteractableSpec {
   interact: (bridge: GameBridge) => void;
   /** Bouncing ▼ indicator rendered above this object in Phaser (#478). */
   indicator?: boolean;
+  /** When true, the interaction triggers when the player steps on it instead of pressing E. */
+  triggerOnStep?: boolean;
 }
 
 /** Everything FD-13 adds to one location. */
@@ -131,7 +139,15 @@ const DOOR_DIALOGS: Record<string, DialogPayload> = {
 const doorObjects = (): ObjectInteractableSpec[] =>
   Object.entries(DOOR_DIALOGS).map(([object, dialog]) => ({
     object,
-    interact: (bridge) => bridge.openDialog(dialog),
+    interact: (bridge) => {
+      const isInternalVoice = object === 'museo_door' || object === 'santoro_house';
+      const speaker = isInternalVoice ? (bridge.username || '') : dialog.speaker;
+      bridge.openDialog({
+        ...dialog,
+        speaker,
+      });
+    },
+    triggerOnStep: true,
   }));
 
 /** Pewter City — the professor greets the player and unlocks the Pokédex. */
@@ -143,6 +159,7 @@ export const PEWTER_NPCS: LocationNpcs = {
       facing: 'down',
       routine: idle,
       indicator: 'once',
+      indicatorPersistKey: 'pewter_prof_dialog_seen',
       interact: (bridge) =>
         bridge.openDialog({
           ...PROFESOR_DIALOG,
