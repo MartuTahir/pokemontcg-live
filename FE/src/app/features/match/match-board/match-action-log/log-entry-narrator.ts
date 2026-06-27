@@ -61,6 +61,7 @@ const GENERIC_LABELS: Record<MatchEventType, string> = {
   FORCED_SWITCH_RESOLVED: 'Cambio forzado de Pokémon activo',
   DECK_SEARCH_RESOLVED: 'Búsqueda en el mazo',
   SURRENDER: 'Un jugador se rindió',
+  SUDDEN_DEATH_ROUND_START: 'Ronda de muerte súbita',
 };
 
 type Payload = Record<string, unknown>;
@@ -186,6 +187,8 @@ function segmentsFor(
       return deckSearchResolvedSegments(p, ctx);
     case 'SURRENDER':
       return surrenderSegments(p, ctx);
+    case 'SUDDEN_DEATH_ROUND_START':
+      return [text('Muerte súbita — ronda '), numberSeg(String(p['roundNumber'] ?? '?'))];
   }
 }
 

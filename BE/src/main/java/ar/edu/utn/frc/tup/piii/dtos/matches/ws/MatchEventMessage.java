@@ -43,6 +43,8 @@ public record MatchEventMessage(
         String winner,
         /** Why the match ended (#452: MATCH_FINISHED event). VictoryReason enum name. */
         String endReason,
+        /** Round number for SUDDEN_DEATH_ROUND_START event. */
+        Integer roundNumber,
         /** Name of the healed Pokémon (#460: HEALED event). */
         String healedCardName,
         /** HP restored to the healed Pokémon (#460: HEALED event). Always multiple of 10. */
@@ -91,5 +93,9 @@ public record MatchEventMessage(
         /** Whether resistance was cancelled for the attack. */
         Boolean resistanceCancelled,
         /** Whether every defender modifier was cancelled for the attack. */
-        Boolean allDefenderEffectsCancelled) {
+        Boolean allDefenderEffectsCancelled,
+        /** Pokemon that used an activated ability (#504: ABILITY_USED event). */
+        String sourceCardName,
+        /** Activated ability name (#504: ABILITY_USED event). */
+        String abilityName) {
 }

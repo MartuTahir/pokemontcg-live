@@ -4,8 +4,10 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 import ar.edu.utn.frc.tup.piii.engine.modifier.ActiveModifier;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -55,6 +57,17 @@ public class CardInPlay {
      * owner's next turn; the {@code RuleValidator} only reads it.
      */
     private boolean enteredPlayThisTurn;
+
+    /** Ability names this Pokemon has used during its owner's current turn. */
+    @Builder.Default
+    private Set<String> abilitiesUsedThisTurn = new HashSet<>();
+
+    public Set<String> getAbilitiesUsedThisTurn() {
+        if (abilitiesUsedThisTurn == null) {
+            abilitiesUsedThisTurn = new HashSet<>();
+        }
+        return abilitiesUsedThisTurn;
+    }
 
     public void addModifier(ActiveModifier modifier) {
         if (activeModifiers == null) {

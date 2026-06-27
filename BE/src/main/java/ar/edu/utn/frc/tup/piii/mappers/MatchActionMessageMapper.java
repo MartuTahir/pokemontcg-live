@@ -68,7 +68,7 @@ public class MatchActionMessageMapper {
                     new AttachEnergyAction(actor, requireCard(m.energyCardId()), toBoardPosition(m.target()));
             case PlayerActionMessage.PlayTrainer m -> new PlayTrainerAction(
                     actor, requireCard(m.trainerCardId()), toTargetRefs(m.targets()),
-                    m.discardTargetCardId());
+                    m.discardTargetCardId(), m.deckTargetCardIds());
             case PlayerActionMessage.UseAbility m ->
                     new UseAbilityAction(actor, toBoardPosition(m.source()), m.abilityId());
             case PlayerActionMessage.Retreat m -> new RetreatAction(

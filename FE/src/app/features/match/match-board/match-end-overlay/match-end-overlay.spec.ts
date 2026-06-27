@@ -81,4 +81,14 @@ describe('MatchEndOverlay (MB-11, #308)', () => {
     expect(leaveMatch).toHaveBeenCalledTimes(1);
     expect(router.navigate).toHaveBeenCalledWith(['/overworld'], { replaceUrl: true });
   });
+
+  it('finished=true con outcome=null no renderiza contenido (muerte súbita intermedia, #489)', () => {
+    const fixture = setup({ finished: true, outcome: null });
+    expect(q(fixture, 'match-end')).toBeNull();
+  });
+
+  it('narra la razón SUDDEN_DEATH al ganador definitivo (#489)', () => {
+    const fixture = setup({ finished: true, outcome: 'WIN', reason: 'SUDDEN_DEATH' });
+    expect(q(fixture, 'match-end-reason')?.textContent).toContain('Ganaste la ronda de muerte súbita.');
+  });
 });

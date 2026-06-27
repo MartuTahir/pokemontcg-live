@@ -38,7 +38,7 @@ describe('player-action — shape tests', () => {
       'PROMOTE',
       // #409 — selección de carta de premio.
       'TAKE_PRIZE',
-      // #464 — selección de cartas del mazo tras efecto de búsqueda.
+      // #464 Cat. B — resultado de búsqueda de mazo (Trainer search).
       'DECK_SEARCH_RESULT',
     ]);
 

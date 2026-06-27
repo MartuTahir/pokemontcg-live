@@ -28,7 +28,9 @@ import { TakePrizeCommand } from '../application/commands/take-prize.command';
 import { RetreatCommand } from '../application/commands/retreat.command';
 import { PlayerActionService } from '../application/player-action.service';
 import { MatchService } from '../../../core/services/match.service';
+import { MatchDeckService } from '../../../core/services/match-deck.service';
 import { MatchStateService } from '../../../core/services/match-state.service';
+import { SoundService } from '../../../core/services/sound.service';
 import { GbaToast } from '../../../shared/ui-gba/gba-toast/gba-toast';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import type { BoardPosition, TargetRef } from '../domain/player-action';
@@ -40,6 +42,7 @@ import { GbaSlotEmpty } from '../../../shared/ui-gba/gba-slot-empty/gba-slot-emp
 import { GbaStatusBadge } from '../../../shared/ui-gba/gba-status-badge/gba-status-badge';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import type { StatusConditionName } from '../domain/match-event';
+import type { ElementType } from '../../../shared/models/card.model';
 import type { MatchState, MatchStatusName } from '../domain/match-state';
 import { ActiveCardModal } from './active-card-modal/active-card-modal';
 import { ActivePokemonCard } from './active-pokemon-card/active-pokemon-card';
@@ -51,6 +54,7 @@ import { CardPreview } from './card-preview/card-preview';
 import type { CardPreviewAction } from './card-preview/card-preview';
 import { DiscardPile } from './discard-pile/discard-pile';
 import { DiscardPreview } from './discard-preview/discard-preview';
+import { DeckSelection } from './deck-selection/deck-selection';
 import { MatchBoardFacadeService } from './match-board.facade';
 import { PokemonSlot } from './pokemon-slot/pokemon-slot';
 import { MatchHpBar } from './hp-bar/hp-bar';
@@ -59,6 +63,7 @@ import { SetupCoinFlip } from './setup-coin-flip/setup-coin-flip';
 import { SetupChooseStarter } from './setup-choose-starter/setup-choose-starter';
 import { SetupMulliganBonus } from './setup-mulligan-bonus/setup-mulligan-bonus';
 import { MulliganOverlay } from './mulligan-overlay/mulligan-overlay';
+import { SuddenDeathOverlay } from './sudden-death-overlay/sudden-death-overlay';
 import { MatchPlayerProfile } from './player-profile/player-profile';
 import { HandCard } from './player-hand/hand-card/hand-card';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
@@ -70,6 +75,21 @@ import {
   StatusEffectOverlay,
 } from './status-effect-overlay/status-effect-overlay';
 import { DeckSearchOverlay } from './deck-search-overlay/deck-search-overlay';
+import { DrawCardAnimationLayer } from './draw-card-animation/draw-card-animation-layer';
+import {
+  detectDrawCues,
+  type DrawCue,
+  type DrawSide,
+  type DrawSnapshot,
+} from './draw-card-animation/draw-cue';
+import {
+  FLOATING_TEXT_DURATION_MS,
+  GbaFloatingText,
+} from '../../../shared/ui-gba/gba-floating-text/gba-floating-text';
+import {
+  ATTACK_EFFECT_DURATION_MS,
+  AttackEffectOverlay,
+} from './attack-effect-overlay/attack-effect-overlay';
 import {
   activeSlotId,
   benchSlotId,
@@ -112,11 +132,13 @@ import {
     CardPreview,
     DiscardPile,
     DiscardPreview,
+    DeckSelection,
     MatchEndOverlay,
     SetupCoinFlip,
     SetupChooseStarter,
     SetupMulliganBonus,
     MulliganOverlay,
+    SuddenDeathOverlay,
     MatchActionLog,
     MatchActionPanel,
     MatchChatPanel,
@@ -126,7 +148,10 @@ import {
     ActiveCardModal,
     ActivePokemonCard,
     StatusEffectOverlay,
+    GbaFloatingText,
+    AttackEffectOverlay,
     DeckSearchOverlay,
+    DrawCardAnimationLayer,
   ],
   templateUrl: './match-board.html',
   styleUrl: './match-board.scss',
@@ -139,7 +164,9 @@ export class MatchBoard {
   private readonly matchService = inject(MatchService);
   private readonly matchState = inject(MatchStateService);
   private readonly toasts = inject(GbaToastService);
+  private readonly deckService = inject(MatchDeckService);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly sound = inject(SoundService);
 
   protected readonly actionsPending = this.actions.pending;
 
@@ -199,6 +226,8 @@ export class MatchBoard {
     if (this._pendingBenchTargetAttack() !== null) return true;
     // #442 — durante la selección de banca para retirada, la mano no es jugable.
     if (this._retreatBenchTargets().length > 0) return true;
+    // #445 — durante la selección de cartas del mazo (Great Ball / Professor's Letter).
+    if (this._pendingDeckTargetTrainer() !== null) return true;
     if (this.isPlacementPending()) return false;
     return !this.isMyTurn();
   });
@@ -310,6 +339,20 @@ export class MatchBoard {
   } | null>(null);
   private statusEffectClearHandle: ReturnType<typeof setTimeout> | null = null;
 
+  // #502 — feedback de daño (−N) por lado: el golpe al defensor y el recoil del
+  // atacante pueden coexistir, así que cada activo tiene su propio signal/timer.
+  protected readonly playerDamage = signal<number | null>(null);
+  protected readonly opponentDamage = signal<number | null>(null);
+  private playerDamageClearHandle: ReturnType<typeof setTimeout> | null = null;
+  private opponentDamageClearHandle: ReturnType<typeof setTimeout> | null = null;
+
+  // #435 — impacto de ataque por tipo de elemento sobre el activo defensor.
+  protected readonly attackEffect = signal<{
+    readonly elementType: ElementType;
+    readonly target: 'player' | 'opponent';
+  } | null>(null);
+  private attackEffectClearHandle: ReturnType<typeof setTimeout> | null = null;
+
   protected readonly discardPreviewOpen = computed(() => this._openDiscard() !== null);
 
   /**
@@ -326,6 +369,17 @@ export class MatchBoard {
    */
   private readonly _pendingDiscardTargetTrainer = signal<CardView | null>(null);
 
+  private readonly _pendingDeckTargetTrainer = signal<CardView | null>(null);
+  protected readonly deckEligibleCards = signal<readonly CardView[]>([]);
+  protected readonly deckSelectionOpen = computed(() => this._pendingDeckTargetTrainer() !== null);
+  protected readonly deckMaxSelect = computed(() => {
+    const id = this._pendingDeckTargetTrainer()?.id;
+    return id ? (TRAINER_EFFECT_CATALOG[id]?.maxSelect ?? 1) : 1;
+  });
+  protected readonly pendingDeckTrainerId = computed(() =>
+    this._pendingDeckTargetTrainer()?.id ?? '',
+  );
+
   protected readonly activeDiscardPile = computed<CardView[]>(() => {
     const which = this._openDiscard();
     if (which === 'player') return this.playerDiscardPile();
@@ -341,10 +395,16 @@ export class MatchBoard {
   });
 
   private readonly playerHandRef = viewChild<PlayerHand>(PlayerHand);
+  private readonly drawAnimationLayer = viewChild<DrawCardAnimationLayer>(DrawCardAnimationLayer);
+
+  /** #516 — Snapshot anterior de mazo/mano para detectar robos. `null` en el primer frame. */
+  private prevDrawSnapshot: DrawSnapshot | null = null;
 
   constructor() {
     this.destroyRef.onDestroy(() => this.clearPlayedTrainerTimer());
     this.destroyRef.onDestroy(() => this.clearStatusEffectTimer());
+    this.destroyRef.onDestroy(() => this.clearDamageFeedbackTimers());
+    this.destroyRef.onDestroy(() => this.clearAttackEffectTimer());
 
     this.matchState.errors$
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -363,6 +423,21 @@ export class MatchBoard {
           this.statusEffect.set(null);
           this.statusEffectClearHandle = null;
         }, STATUS_EFFECT_DURATION_MS[effectCue.condition] + 50);
+      });
+
+    this.facade.damageFeedback$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((cue) => this.setDamageFeedback(cue.target, cue.amount));
+
+    this.facade.attackEffect$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((effectCue) => {
+        this.clearAttackEffectTimer();
+        this.attackEffect.set(effectCue);
+        this.attackEffectClearHandle = setTimeout(() => {
+          this.attackEffect.set(null);
+          this.attackEffectClearHandle = null;
+        }, ATTACK_EFFECT_DURATION_MS[effectCue.elementType] + 50);
       });
 
     // #402 — narración de Trainers jugados: el BE manda PLAY_CARD con el id de
@@ -413,6 +488,53 @@ export class MatchBoard {
       }
       prevOpponentNeedsForcedSwitch = current;
     });
+
+    // #516 — Detección genérica de robo desde mazo hacia mano y disparo de
+    // la animación CSS. Se basa en deltas de mazo y mano entre snapshots
+    // consecutivos; el primer frame nunca anima (descarta reconnect/reload).
+    effect(() => {
+      const curr: DrawSnapshot = {
+        playerDeck: this.playerDeckCount(),
+        playerHand: this.myHand().length,
+        opponentDeck: this.opponentDeckCount(),
+        opponentHand: this.opponentHandCount(),
+      };
+      const cues = detectDrawCues(this.prevDrawSnapshot, curr);
+      this.prevDrawSnapshot = curr;
+      if (cues.length === 0) return;
+      // Salir del ciclo de change-detection para no bloquear el frame ni
+      // medir rects mientras Angular está aplicando el binding actual.
+      queueMicrotask(() => this.playDrawCues(cues));
+    });
+  }
+
+  private playDrawCues(cues: readonly DrawCue[]): void {
+    const layer = this.drawAnimationLayer();
+    if (!layer) return;
+    for (const cue of cues) {
+      const origin = this.deckSlotElement(cue.side);
+      const dest = this.drawDestinationElement(cue.side);
+      if (origin === null || dest === null) continue;
+      layer.enqueue(cue, origin, dest);
+    }
+  }
+
+  private deckSlotElement(side: DrawSide): Element | null {
+    const selector =
+      side === 'player'
+        ? '[data-slot="player-deck"]'
+        : '[data-slot="opponent-deck"]';
+    return document.querySelector(selector);
+  }
+
+  private drawDestinationElement(side: DrawSide): Element | null {
+    // Jugador local: zona de mano (no se revela ninguna carta).
+    // Rival: perfil con contador de mano, único feedback visible del rival.
+    const selector =
+      side === 'player'
+        ? '[data-testid="match-board-hand"]'
+        : '[data-slot="opponent-profile"]';
+    return document.querySelector(selector);
   }
 
   /** #464 Cat. A — ataque con BenchTargetDamage en curso: guarda el ataque hasta que el jugador elija banca rival. */
@@ -623,6 +745,10 @@ export class MatchBoard {
   protected onTargetSelectionEscape(event: Event): void {
     if (!(event instanceof KeyboardEvent)) return;
     let handled = false;
+    if (this._pendingDeckTargetTrainer() !== null) {
+      this.exitDeckTargetMode();
+      handled = true;
+    }
     if (this._pendingDiscardTargetTrainer() !== null) {
       this.exitDiscardTargetMode();
       handled = true;
@@ -891,6 +1017,11 @@ export class MatchBoard {
       return;
     }
 
+    if (mode === 'deck') {
+      this.enterDeckTargetMode(card);
+      return;
+    }
+
     const command = buildHandCommand(card, slot);
     if (command === null) return;
     if (command instanceof PlayTrainerCommand) {
@@ -957,6 +1088,54 @@ export class MatchBoard {
     }
   }
 
+  private enterDeckTargetMode(card: CardView): void {
+    this.exitBoardTargetMode();
+    this.exitDiscardTargetMode();
+    this.previewCard.set(null);
+    this.playerHandRef()?.clearSelection();
+    this.hideHandCard(card.id);
+    this._pendingDeckTargetTrainer.set(card);
+    const matchId = this.matchState.activeMatchId();
+    if (matchId === null) return;
+    const expectedId = card.id;
+    this.deckService
+      .getEligibleCards(matchId, card.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (cards) => {
+          // Guard: descarta respuestas tardías si el jugador ya cambió de entrenador.
+          if (this._pendingDeckTargetTrainer()?.id === expectedId) {
+            this.deckEligibleCards.set(cards);
+          }
+        },
+        error: () => {
+          this.exitDeckTargetMode();
+          this.toasts.show('No se pudo cargar el mazo. Intentá de nuevo.', 'error');
+        },
+      });
+  }
+
+  protected exitDeckTargetMode(): void {
+    const pending = this._pendingDeckTargetTrainer();
+    if (pending === null) return;
+    this.restoreHandCard(pending.id);
+    this._pendingDeckTargetTrainer.set(null);
+    this.deckEligibleCards.set([]);
+  }
+
+  protected onDeckCardsConfirmed(ids: readonly string[]): void {
+    const pending = this._pendingDeckTargetTrainer();
+    if (pending === null) return;
+    // enterDeckTargetMode ya ocultó la carta (count +1). showPlayedTrainer la
+    // oculta otra vez; compensamos con un restore previo para quedar en count=1
+    // y no esconder copias adicionales de la misma carta que estén en mano.
+    this.restoreHandCard(pending.id);
+    this.showPlayedTrainer(pending, 'player-tool');
+    this.actions.dispatch(new PlayTrainerCommand(pending.id, [], undefined, [...ids]));
+    this._pendingDeckTargetTrainer.set(null);
+    this.deckEligibleCards.set([]);
+  }
+
   protected onConfirmPlacement(): void {
     this.actions.dispatch(new ConfirmPlacementCommand());
   }
@@ -1003,6 +1182,22 @@ export class MatchBoard {
   protected readonly opponentStatusEffect = computed(() => {
     const effectCue = this.statusEffect();
     return effectCue?.target === 'opponent' ? effectCue.condition : null;
+  });
+  protected readonly playerDamageText = computed(() => {
+    const amount = this.playerDamage();
+    return amount === null ? null : `−${amount}`;
+  });
+  protected readonly opponentDamageText = computed(() => {
+    const amount = this.opponentDamage();
+    return amount === null ? null : `−${amount}`;
+  });
+  protected readonly playerAttackEffect = computed(() => {
+    const effectCue = this.attackEffect();
+    return effectCue?.target === 'player' ? effectCue.elementType : null;
+  });
+  protected readonly opponentAttackEffect = computed(() => {
+    const effectCue = this.attackEffect();
+    return effectCue?.target === 'opponent' ? effectCue.elementType : null;
   });
 
   // ---------------------------------------------------------------------------
@@ -1096,6 +1291,7 @@ export class MatchBoard {
     this.playedTrainerCard.set(card);
     this.playedTrainerSlot.set(slot);
     this.playedTrainerClearHandle = setTimeout(() => {
+      this.restoreHandCard(card.id);
       this.optimisticPlayerDiscardTop.set(card);
       this.playedTrainerCard.set(null);
       this.playedTrainerSlot.set(null);
@@ -1114,6 +1310,46 @@ export class MatchBoard {
     if (this.statusEffectClearHandle !== null) {
       clearTimeout(this.statusEffectClearHandle);
       this.statusEffectClearHandle = null;
+    }
+  }
+
+  /**
+   * #502 — Muestra el `−N` sobre el activo del lado dado y lo limpia tras la
+   * animación. Reinicia el timer si llega otro golpe al mismo lado (re-trigger).
+   */
+  private setDamageFeedback(side: 'player' | 'opponent', amount: number): void {
+    if (side === 'player') {
+      if (this.playerDamageClearHandle !== null) clearTimeout(this.playerDamageClearHandle);
+      this.playerDamage.set(amount);
+      this.playerDamageClearHandle = setTimeout(() => {
+        this.playerDamage.set(null);
+        this.playerDamageClearHandle = null;
+      }, FLOATING_TEXT_DURATION_MS + 50);
+    } else {
+      if (this.opponentDamageClearHandle !== null) clearTimeout(this.opponentDamageClearHandle);
+      this.opponentDamage.set(amount);
+      this.opponentDamageClearHandle = setTimeout(() => {
+        this.opponentDamage.set(null);
+        this.opponentDamageClearHandle = null;
+      }, FLOATING_TEXT_DURATION_MS + 50);
+    }
+  }
+
+  private clearDamageFeedbackTimers(): void {
+    if (this.playerDamageClearHandle !== null) {
+      clearTimeout(this.playerDamageClearHandle);
+      this.playerDamageClearHandle = null;
+    }
+    if (this.opponentDamageClearHandle !== null) {
+      clearTimeout(this.opponentDamageClearHandle);
+      this.opponentDamageClearHandle = null;
+    }
+  }
+
+  private clearAttackEffectTimer(): void {
+    if (this.attackEffectClearHandle !== null) {
+      clearTimeout(this.attackEffectClearHandle);
+      this.attackEffectClearHandle = null;
     }
   }
 

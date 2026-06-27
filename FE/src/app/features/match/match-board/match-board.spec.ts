@@ -4,6 +4,7 @@ import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 
 import { MatchService } from '../../../core/services/match.service';
 import { MatchStateService } from '../../../core/services/match-state.service';
+import { SoundService } from '../../../core/services/sound.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import type { ActionRejected } from '../domain/action-rejected';
 import type { PlayCardEvent } from '../domain/match-event';
@@ -38,8 +39,8 @@ import { PlaceBenchSetupCommand } from '../application/commands/place-bench-setu
 import { MatchBoardFacadeService } from './match-board.facade';
 import { PointerCoarseDetector } from './player-hand/pointer-coarse-detector';
 import type { SlotId } from './target-slot';
-import type { TurnPhaseName } from '../domain/match-state';
-import type { StatusEffectCue } from './match-board.facade';
+import type { PendingDeckSearch, TurnPhaseName } from '../domain/match-state';
+import type { AttackEffectCue, DamageFeedbackCue, StatusEffectCue } from './match-board.facade';
 
 /**
  * Stubs por default para `MatchBoardFacadeService` cuando un describe no quiere
@@ -86,8 +87,14 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   opponentNeedsReplacement$: of(false),
   youNeedsPrizeSelection$: of(false),
   opponentNeedsPrizeSelection$: of(false),
+  youNeedsForcedSwitch$: of(false),
+  opponentNeedsForcedSwitch$: of(false),
+  pendingDeckSearch$: of(null),
   myRetreatedThisTurn$: of(false),
+  suddenDeathRound$: new Subject<number>(),
   statusEffect$: new Subject<StatusEffectCue>(),
+  damageFeedback$: new Subject<DamageFeedbackCue>(),
+  attackEffect$: new Subject<AttackEffectCue>(),
   leaveMatch: jasmine.createSpy('leaveMatch'),
 };
 
@@ -165,8 +172,14 @@ class StubFacade {
   readonly opponentNeedsReplacement$ = new BehaviorSubject<boolean>(false);
   readonly youNeedsPrizeSelection$ = new BehaviorSubject<boolean>(false);
   readonly opponentNeedsPrizeSelection$ = new BehaviorSubject<boolean>(false);
+  readonly youNeedsForcedSwitch$ = new BehaviorSubject<boolean>(false);
+  readonly opponentNeedsForcedSwitch$ = new BehaviorSubject<boolean>(false);
+  readonly pendingDeckSearch$ = new BehaviorSubject<PendingDeckSearch | null>(null);
   readonly myRetreatedThisTurn$ = new BehaviorSubject<boolean>(false);
+  readonly suddenDeathRound$ = new Subject<number>();
   readonly statusEffect$ = new Subject<StatusEffectCue>();
+  readonly damageFeedback$ = new Subject<DamageFeedbackCue>();
+  readonly attackEffect$ = new Subject<AttackEffectCue>();
   readonly leaveMatch = jasmine.createSpy('leaveMatch');
 }
 
@@ -210,6 +223,14 @@ class StubToasts {
   readonly dismiss = jasmine.createSpy('dismiss');
 }
 
+class StubSoundService {
+  private readonly _enabled = signal(true);
+  readonly enabled = this._enabled.asReadonly();
+  readonly toggle = jasmine.createSpy('toggle').and.callFake(() => {
+    this._enabled.set(!this._enabled());
+  });
+}
+
 describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
   let fixture: ComponentFixture<MatchBoard>;
   let facade: StubFacade;
@@ -236,6 +257,7 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
         { provide: MatchService, useValue: matchService },
         { provide: MatchStateService, useValue: matchState },
         { provide: GbaToastService, useValue: toasts },
+        { provide: SoundService, useClass: StubSoundService },
       ],
     });
     fixture = TestBed.createComponent(MatchBoard);
@@ -1725,5 +1747,59 @@ describe('validEvolutionSlots', () => {
     const active = makePokemonSlot({ card: makeCard({ name: 'Weedle' }), enteredPlayThisTurn: false });
     const slots = validEvolutionSlots(evoCard('Weedle'), active, []);
     expect(slots.every((s) => s.startsWith('player-'))).toBeTrue();
+  });
+});
+
+describe('MatchBoard — botón de sonido (#515)', () => {
+  let fixture: ComponentFixture<MatchBoard>;
+  let soundStub: StubSoundService;
+
+  beforeEach(() => {
+    soundStub = new StubSoundService();
+
+    TestBed.configureTestingModule({
+      imports: [MatchBoard],
+      providers: [
+        { provide: MatchBoardFacadeService, useValue: { ...NULL_FACADE } },
+        { provide: PlayerActionService, useValue: { pending: signal(false), dispatch: jasmine.createSpy() } },
+        { provide: PointerCoarseDetector, useValue: { isCoarse: signal(false) } },
+        { provide: MatchService, useValue: { surrender: jasmine.createSpy().and.returnValue(of({})) } },
+        { provide: MatchStateService, useValue: { activeMatchId: signal(null), errors$: new Subject() } },
+        { provide: GbaToastService, useValue: { show: jasmine.createSpy(), toasts: signal([]), dismiss: jasmine.createSpy() } },
+        { provide: SoundService, useValue: soundStub },
+      ],
+    });
+
+    fixture = TestBed.createComponent(MatchBoard);
+    fixture.detectChanges();
+  });
+
+  function btn(): HTMLButtonElement | null {
+    return fixture.nativeElement.querySelector('[data-testid="match-board-sound-toggle"]');
+  }
+
+  it('muestra el botón de sonido en el tablero', () => {
+    expect(btn()).not.toBeNull();
+  });
+
+  it('el botón tiene aria-label "Silenciar música" cuando el sonido está activo', () => {
+    expect(btn()?.getAttribute('aria-label')).toBe('Silenciar música');
+  });
+
+  it('llama a sound.toggle() al hacer click', () => {
+    btn()!.click();
+    expect(soundStub.toggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('aplica la clase --muted cuando el sonido está desactivado', () => {
+    soundStub.toggle();
+    fixture.detectChanges();
+    expect(btn()?.classList).toContain('match-board__sound-btn--muted');
+  });
+
+  it('cambia aria-label a "Activar música" cuando el sonido está desactivado', () => {
+    soundStub.toggle();
+    fixture.detectChanges();
+    expect(btn()?.getAttribute('aria-label')).toBe('Activar música');
   });
 });

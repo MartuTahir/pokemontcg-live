@@ -1,0 +1,10 @@
+@for (flight of flights(); track flight.id) {
+  <div
+    class="draw-card-animation-layer__flight"
+    data-testid="draw-card-flight"
+    [style]="flightStyle(flight)"
+    (animationend)="onAnimationEnd(flight.id)"
+  >
+    <gba-card-back />
+  </div>
+}

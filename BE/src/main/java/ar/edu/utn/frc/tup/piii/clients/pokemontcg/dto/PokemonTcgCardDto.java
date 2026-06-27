@@ -29,6 +29,7 @@ public record PokemonTcgCardDto(
         String hp,
         List<String> types,
         List<PokemonTcgAttackDto> attacks,
+        List<PokemonTcgAbilityDto> abilities,
         List<PokemonTcgTypeValueDto> weaknesses,
         List<PokemonTcgTypeValueDto> resistances,
         Integer convertedRetreatCost,

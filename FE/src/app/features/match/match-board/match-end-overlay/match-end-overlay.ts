@@ -36,6 +36,11 @@ const REASON_COPY: Record<Exclude<MatchEndReason, null>, Record<MatchOutcome, st
     LOSE: 'Te rendiste.',
     TIE: 'La partida se cerró por abandono.',
   },
+  SUDDEN_DEATH: {
+    WIN: 'Ganaste la ronda de muerte súbita.',
+    LOSE: 'Perdiste la ronda de muerte súbita.',
+    TIE: 'La muerte súbita terminó en empate.',
+  },
 };
 
 const TITLE: Record<MatchOutcome, string> = {

@@ -1,0 +1,42 @@
+<gba-modal [open]="open()" [label]="title()" (closed)="onClose()">
+  <div class="deck-selection__frame" data-testid="deck-selection-frame">
+    @if (cards().length === 0) {
+      <p class="deck-selection__empty" data-testid="deck-selection-empty">
+        No hay cartas elegibles en tu mazo.
+      </p>
+    } @else {
+      <div
+        class="deck-selection__grid"
+        role="list"
+        data-testid="deck-selection-grid"
+      >
+        @for (card of cards(); track card.id) {
+          <app-hand-card
+            class="deck-selection__cell"
+            [class.deck-selection__cell--disabled]="isDisabled(card.id)"
+            role="listitem"
+            tabindex="0"
+            [attr.data-testid]="'deck-selection-cell'"
+            [card]="card"
+            [selected]="isSelected(card.id)"
+            (click)="onCardClick(card)"
+            (keydown.enter)="onCardClick(card)"
+            (keydown.space)="onCardClick(card)"
+          />
+        }
+      </div>
+      @if (showConfirmButton()) {
+        <div class="deck-selection__actions">
+          <gba-button
+            data-testid="deck-selection-confirm"
+            [disabled]="!confirmEnabled()"
+            [hint]="confirmEnabled() ? '' : 'Seleccioná ' + maxSelect() + ' cartas para confirmar'"
+            (pressed)="onConfirm()"
+          >
+            Confirmar
+          </gba-button>
+        </div>
+      }
+    }
+  </div>
+</gba-modal>

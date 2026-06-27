@@ -15,5 +15,6 @@ public enum MatchEndReason {
     PRIZES,
     KNOCKOUT,
     DECK_OUT,
-    SURRENDER
+    SURRENDER,
+    SUDDEN_DEATH
 }

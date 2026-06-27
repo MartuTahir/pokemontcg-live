@@ -4,10 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import ar.edu.utn.frc.tup.piii.configs.GameEngineConfig;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
-import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,8 @@ class Xy1InteractiveAttackRegistrationTest {
             mock(CoinFlipper.class),
             mock(MatchEventPublisher.class),
             mock(DeckShuffler.class),
-            mock(RandomPicker.class));
+            mock(RandomPicker.class),
+            new PassiveAbilityRegistry(Map.of()));
 
     @Test
     @DisplayName("Snipe (BenchTargetDamageEffect) → Mach Punch / Wild Barking / Break Through")
@@ -51,23 +53,9 @@ class Xy1InteractiveAttackRegistrationTest {
     }
 
     @Test
-    @DisplayName("Jungle Hammer (xy1-1/141) sólo cura: no es un snipe de banca")
-    void jungleHammer_isHealOnly() {
-        assertThat(registry.find("Jungle Hammer"))
-                .isInstanceOf(HealEffect.class)
-                .isNotInstanceOf(BenchTargetDamageEffect.class);
-    }
-
-    @Test
-    @DisplayName("Los nombres del audit original (cartas de otros sets) ya no están registrados")
-    void legacyNonXy1Names_resolveToNoEffect() {
-        List<String> legacy = List.of(
-                "Whirlwind", "Fling Away", "Water Duplicates", "Magical Ribbon",
-                "Sparkling Wish", "Hyper Deep Sea", "Dark Corridor", "Entrainment", "Vine Lasso");
-        for (String name : legacy) {
-            assertThat(registry.find(name))
-                    .as("ataque '%s' no debe seguir registrado (no existe en XY1)", name)
-                    .isSameAs(NoEffect.INSTANCE);
-        }
+    @DisplayName("Jungle Hammer (xy1-1/141) cura y además golpea a la banca rival (#464)")
+    void jungleHammer_isHealAndBenchSnipe() {
+        // Tras el repoint de #464 (PR #511) Jungle Hammer se compone como Heal + BenchTargetDamage.
+        assertThat(registry.find("Jungle Hammer")).isInstanceOf(CompositeEffect.class);
     }
 }

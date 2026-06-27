@@ -139,13 +139,14 @@ public class DefaultTurnManager implements TurnManager, TurnContext {
         player.setRetreatedThisTurn(false);
         player.setSupporterPlayedThisTurn(false);
         player.setStadiumPlayedThisTurn(false);
-        clearEnteredPlay(player.getActivePokemon());
-        player.getBench().forEach(this::clearEnteredPlay);
+        clearPokemonTurnState(player.getActivePokemon());
+        player.getBench().forEach(this::clearPokemonTurnState);
     }
 
-    private void clearEnteredPlay(CardInPlay pokemon) {
+    private void clearPokemonTurnState(CardInPlay pokemon) {
         if (pokemon != null) {
             pokemon.setEnteredPlayThisTurn(false);
+            pokemon.getAbilitiesUsedThisTurn().clear();
         }
     }
 }

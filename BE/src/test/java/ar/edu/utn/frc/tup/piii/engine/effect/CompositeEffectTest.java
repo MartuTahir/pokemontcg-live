@@ -3,15 +3,19 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class CompositeEffectTest {
+
+    private static final PassiveAbilityRegistry NO_PASSIVES = new PassiveAbilityRegistry(Map.of());
 
     @Test
     @DisplayName("applyPostDamage delega en los hijos en orden de declaracion")
@@ -20,8 +24,8 @@ class CompositeEffectTest {
         DefaultStatusEffectManager mgr = new DefaultStatusEffectManager(() -> true);
 
         AttackEffectStrategy composite = new CompositeEffect(List.of(
-                new ApplyConditionEffect(mgr, Target.DEFENDER, StatusCondition.PARALIZADO),
-                new ApplyConditionEffect(mgr, Target.DEFENDER, StatusCondition.ENVENENADO)));
+                new ApplyConditionEffect(mgr, Target.DEFENDER, StatusCondition.PARALIZADO, NO_PASSIVES),
+                new ApplyConditionEffect(mgr, Target.DEFENDER, StatusCondition.ENVENENADO, NO_PASSIVES)));
 
         composite.applyPostDamage(context(defender));
 
