@@ -227,15 +227,22 @@ describe('MatchBoardFacadeService (MB-07)', () => {
       expect(toSlotView(inPlay)!.currentHp).toBe(0);
     });
 
-    it('toCardView conserva los ataques para el panel de acciones', () => {
+    it('toCardView conserva los ataques (incluido nameEs) para el panel de acciones', () => {
       const card = {
         ...BOARD_MIDGAME_FIXTURE.you.active!.card,
         attacks: [
           {
             name: 'Ember',
+            nameEs: 'Ascuas',
             baseDamage: 30,
             energyCost: ['FIRE', 'COLORLESS'],
             effectText: 'Discard an Energy attached to this Pokemon.',
+          },
+          {
+            name: 'Tackle',
+            baseDamage: 10,
+            energyCost: ['COLORLESS'],
+            effectText: null,
           },
         ],
       };
@@ -243,9 +250,17 @@ describe('MatchBoardFacadeService (MB-07)', () => {
       expect(toCardView(card).attacks).toEqual([
         {
           name: 'Ember',
+          nameEs: 'Ascuas',
           baseDamage: 30,
           energyCost: ['FIRE', 'COLORLESS'],
           effectText: 'Discard an Energy attached to this Pokemon.',
+        },
+        {
+          name: 'Tackle',
+          nameEs: undefined,
+          baseDamage: 10,
+          energyCost: ['COLORLESS'],
+          effectText: null,
         },
       ]);
     });

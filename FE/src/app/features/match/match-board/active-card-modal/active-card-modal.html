@@ -59,10 +59,10 @@
                     [attr.aria-disabled]="!canPlay(row)"
                     (pressed)="onAttack(row)"
                   >
-                    {{ row.attack.name }}
+                    {{ row.attack.nameEs ?? row.attack.name }}
                   </gba-button>
                 } @else {
-                  <span class="active-card-modal__attack-name">{{ row.attack.name }}</span>
+                  <span class="active-card-modal__attack-name">{{ row.attack.nameEs ?? row.attack.name }}</span>
                 }
 
                 @if (row.attack.baseDamage !== null) {

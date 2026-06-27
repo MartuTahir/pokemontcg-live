@@ -396,6 +396,7 @@ export function cardImageUrl(id: string): string {
 function toAttackView(attack: MatchCard['attacks'][number]): AttackView {
   return {
     name: attack.name,
+    nameEs: attack.nameEs,
     baseDamage: attack.baseDamage,
     energyCost: [...attack.energyCost],
     effectText: attack.effectText,

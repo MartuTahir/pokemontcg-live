@@ -25,6 +25,7 @@ export type MatchOutcome = 'WIN' | 'LOSE' | 'TIE';
 /** Ataque listo para render: copia estable del wire de match. */
 export interface AttackView {
   readonly name: string;
+  readonly nameEs?: string | null;
   readonly baseDamage: number | null;
   readonly energyCost: string[];
   readonly effectText: string | null;
