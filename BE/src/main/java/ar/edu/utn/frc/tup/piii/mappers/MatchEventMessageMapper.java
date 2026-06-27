@@ -2,9 +2,11 @@ package ar.edu.utn.frc.tup.piii.mappers;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.CardDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ChooseStarterQuestionEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipQuestionEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.HealedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
@@ -47,6 +49,20 @@ public class MatchEventMessageMapper {
             return message
                     .player(wire(condition.target()))
                     .condition(condition.condition().name())
+                    .build();
+        }
+        if (event instanceof CardDrawnEvent draw) {
+            return message
+                    .player(wire(draw.attacker()))
+                    .cardsDrawn(draw.cardsDrawn())
+                    .build();
+        }
+        if (event instanceof HealedEvent heal) {
+            Card pokemon = heal.pokemon();
+            return message
+                    .player(wire(heal.owner()))
+                    .healedCardName(pokemon == null ? null : pokemon.getName())
+                    .healed(heal.hpHealed())
                     .build();
         }
         if (event instanceof KnockedOutEvent knockout) {

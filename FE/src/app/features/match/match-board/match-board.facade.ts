@@ -32,6 +32,7 @@ import type {
   MatchEndReason,
   MatchLogEntry,
   MatchState,
+  PendingDeckSearch,
   PlayerSlot,
   SetupPhase,
   TurnPhaseName,
@@ -367,8 +368,30 @@ export class MatchBoardFacadeService {
     false,
   );
 
+  /** #464 — `true` cuando este jugador debe elegir un bench para el forced switch. */
+  readonly youNeedsForcedSwitch$: Observable<boolean> = this.select(
+    (s) => s.you.needsForcedSwitch,
+    false,
+  );
+
+  /** #464 — `true` cuando el rival debe elegir un bench para el forced switch. */
+  readonly opponentNeedsForcedSwitch$: Observable<boolean> = this.select(
+    (s) => s.opponent.needsForcedSwitch,
+    false,
+  );
+
+  /**
+   * #464 Cat. B — spec de búsqueda de mazo, solo presente para el atacante
+   * durante `AWAIT_DECK_SEARCH`. `null` para el defensor o fuera de esa fase.
+   */
+  readonly pendingDeckSearch$: Observable<PendingDeckSearch | null> = this.select(
+    (s) => s.pendingDeckSearch ?? null,
+    null,
+  );
+
   private _prevYouNeedsReplacement = false;
   private _prevYouNeedsPrizeSelection = false;
+  private _prevYouNeedsForcedSwitch = false;
 
   constructor() {
     // Entregable 2: cada rechazo del backend dispara un toast de error.
@@ -400,6 +423,15 @@ export class MatchBoardFacadeService {
         this.toasts.show('¡KO! Elegí una carta de premio.', 'info');
       }
       this._prevYouNeedsPrizeSelection = current;
+    });
+
+    const youNeedsForcedSwitch = toSignal(this.youNeedsForcedSwitch$, { initialValue: false });
+    effect(() => {
+      const current = youNeedsForcedSwitch();
+      if (current && !this._prevYouNeedsForcedSwitch) {
+        this.toasts.show('¡Tu rival te forzó a cambiar! Elegí un Pokémon de tu banca.', 'warning');
+      }
+      this._prevYouNeedsForcedSwitch = current;
     });
   }
 

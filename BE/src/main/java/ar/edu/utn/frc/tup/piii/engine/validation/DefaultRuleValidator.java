@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.engine.validation;
 
 import ar.edu.utn.frc.tup.piii.engine.action.AttachEnergyAction;
 import ar.edu.utn.frc.tup.piii.engine.action.AttackAction;
+import ar.edu.utn.frc.tup.piii.engine.action.DeckSearchResultAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EndTurnAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
@@ -12,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 
@@ -55,17 +57,20 @@ public class DefaultRuleValidator implements RuleValidator {
     private final ActionRuleValidator<AttackAction> attackTarget = new AttackTargetRuleValidator();
     private final ActionRuleValidator<PromoteAction> promote = new PromoteRuleValidator();
     private final ActionRuleValidator<TakePrizeAction> takePrize = new TakePrizeRuleValidator();
+    private final ActionRuleValidator<DeckSearchResultAction> deckSearch =
+            new DeckSearchRuleValidator();
 
     @Override
     public ValidationResult validate(GameState state, PlayerAction action) {
-        // RF-03 — solo el jugador en turno puede actuar. Excepción #407: una
-        // PromoteAction la dispara el jugador KO'd (en pendingPromotions), que
-        // NO necesariamente es el turn-holder. TakePrize (#409) SÍ la dispara
-        // el turn-holder (el atacante gana el premio).
+        // RF-03 — solo el jugador en turno puede actuar. Excepciones:
+        // #407: PromoteAction por KO → actor está en pendingPromotions (no necesariamente turn-holder).
+        // #464: PromoteAction por cambio forzado → actor es pendingForcedSwitch.
         if (action.type() == PlayerAction.Type.PROMOTE) {
-            if (!state.getPendingPromotions().contains(action.actor())) {
+            boolean owesReplacement = state.getPendingPromotions().contains(action.actor());
+            boolean owesForcedSwitch = action.actor() == state.getPendingForcedSwitch();
+            if (!owesReplacement && !owesForcedSwitch) {
                 return ValidationResult.invalid(
-                        "No te corresponde promover: tu Activo no fue derrotado.");
+                        "No te corresponde promover en este momento.");
             }
         } else if (action.actor() != state.getCurrentPlayer()) {
             return ValidationResult.invalid(
@@ -90,11 +95,22 @@ public class DefaultRuleValidator implements RuleValidator {
             case AttackAction a       -> attackTarget.validate(state, a);
             case PromoteAction a      -> promote.validate(state, a);
             case TakePrizeAction a    -> takePrize.validate(state, a);
+            case DeckSearchResultAction a -> deckSearch.validate(state, a);
             // #59 solo ubica el uso de habilidad en MAIN; las reglas por
-            // habilidad (costo, restricciones, targets) quedan fuera de alcance.
-            case UseAbilityAction a   -> ValidationResult.ok();
+            // Habilidad (costo, restricciones, targets) quedan fuera de alcance.
+            // Pero de acuerdo con #470, si tiene DisableAbilityModifier, el uso de habilidad se rechaza.
+            case UseAbilityAction a   -> validateAbility(state, a);
             case EndTurnAction a      -> ValidationResult.ok();
         };
+    }
+
+    private ValidationResult validateAbility(GameState state, UseAbilityAction action) {
+        ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState ps = ValidatorSupport.playerStateOf(state, action.actor());
+        CardInPlay card = ValidatorSupport.resolveTarget(ps, action.source());
+        if (card != null && card.hasModifierOfType(ar.edu.utn.frc.tup.piii.engine.modifier.DisableAbilityModifier.class)) {
+            return ValidationResult.invalid("Ability disabled this turn.");
+        }
+        return ValidationResult.ok();
     }
 
     // ---------- layer 1: turn / phase / ownership ----------
@@ -114,6 +130,18 @@ public class DefaultRuleValidator implements RuleValidator {
             return ValidationResult.invalid(
                     "Esperando elección de carta de premio: nadie puede actuar todavía.");
         }
+        // #464 — durante AWAIT_FORCED_SWITCH solo se acepta PromoteAction del defensor.
+        if (state.getCurrentPhase() == TurnPhase.AWAIT_FORCED_SWITCH
+                && action.type() != PlayerAction.Type.PROMOTE) {
+            return ValidationResult.invalid(
+                    "Esperando cambio forzado del defensor: nadie puede actuar todavía.");
+        }
+        // #464 — durante AWAIT_DECK_SEARCH solo se acepta DeckSearchResultAction del atacante.
+        if (state.getCurrentPhase() == TurnPhase.AWAIT_DECK_SEARCH
+                && action.type() != PlayerAction.Type.DECK_SEARCH_RESULT) {
+            return ValidationResult.invalid(
+                    "Esperando la búsqueda de mazo: nadie puede actuar todavía.");
+        }
         if (action.type() == PlayerAction.Type.ATTACK) {
             return validateAttackTiming(state);
         }
@@ -131,13 +159,14 @@ public class DefaultRuleValidator implements RuleValidator {
     }
 
     /**
-     * A {@code PromoteAction} is legal only during {@link TurnPhase#AWAIT_REPLACEMENT}
-     * (#407). When the engine is in any other phase the promotion has no role.
+     * A {@code PromoteAction} is legal during {@link TurnPhase#AWAIT_REPLACEMENT}
+     * (#407) or {@link TurnPhase#AWAIT_FORCED_SWITCH} (#464).
      */
     private ValidationResult validatePromoteTiming(GameState state) {
-        if (state.getCurrentPhase() != TurnPhase.AWAIT_REPLACEMENT) {
+        TurnPhase phase = state.getCurrentPhase();
+        if (phase != TurnPhase.AWAIT_REPLACEMENT && phase != TurnPhase.AWAIT_FORCED_SWITCH) {
             return ValidationResult.invalid(
-                    "Solo podés promover tras un KO, mientras el juego espera tu elección.");
+                    "Solo podés promover tras un KO o un efecto de cambio forzado.");
         }
         return ValidationResult.ok();
     }
@@ -179,7 +208,7 @@ public class DefaultRuleValidator implements RuleValidator {
     private boolean isMainPhaseAction(PlayerAction.Type type) {
         return switch (type) {
             case PLACE_BASIC, EVOLVE, ATTACH_ENERGY, PLAY_TRAINER, USE_ABILITY, RETREAT -> true;
-            case ATTACK, END_TURN, PROMOTE, TAKE_PRIZE -> false;
+            case ATTACK, END_TURN, PROMOTE, TAKE_PRIZE, DECK_SEARCH_RESULT -> false;
         };
     }
 }

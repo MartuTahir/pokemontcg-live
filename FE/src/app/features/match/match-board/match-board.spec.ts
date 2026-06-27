@@ -38,7 +38,7 @@ import { PlaceBenchSetupCommand } from '../application/commands/place-bench-setu
 import { MatchBoardFacadeService } from './match-board.facade';
 import { PointerCoarseDetector } from './player-hand/pointer-coarse-detector';
 import type { SlotId } from './target-slot';
-import type { TurnPhaseName } from '../domain/match-state';
+import type { PendingDeckSearch, TurnPhaseName } from '../domain/match-state';
 import type { AttackEffectCue, StatusEffectCue } from './match-board.facade';
 
 /**
@@ -86,6 +86,9 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   opponentNeedsReplacement$: of(false),
   youNeedsPrizeSelection$: of(false),
   opponentNeedsPrizeSelection$: of(false),
+  youNeedsForcedSwitch$: of(false),
+  opponentNeedsForcedSwitch$: of(false),
+  pendingDeckSearch$: of(null),
   myRetreatedThisTurn$: of(false),
   suddenDeathRound$: new Subject<number>(),
   statusEffect$: new Subject<StatusEffectCue>(),
@@ -167,6 +170,9 @@ class StubFacade {
   readonly opponentNeedsReplacement$ = new BehaviorSubject<boolean>(false);
   readonly youNeedsPrizeSelection$ = new BehaviorSubject<boolean>(false);
   readonly opponentNeedsPrizeSelection$ = new BehaviorSubject<boolean>(false);
+  readonly youNeedsForcedSwitch$ = new BehaviorSubject<boolean>(false);
+  readonly opponentNeedsForcedSwitch$ = new BehaviorSubject<boolean>(false);
+  readonly pendingDeckSearch$ = new BehaviorSubject<PendingDeckSearch | null>(null);
   readonly myRetreatedThisTurn$ = new BehaviorSubject<boolean>(false);
   readonly suddenDeathRound$ = new Subject<number>();
   readonly statusEffect$ = new Subject<StatusEffectCue>();

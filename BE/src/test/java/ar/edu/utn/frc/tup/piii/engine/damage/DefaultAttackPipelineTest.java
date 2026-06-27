@@ -70,7 +70,10 @@ class DefaultAttackPipelineTest {
         AttackHandler readsTargets = ctx -> ctx.setDamage(ctx.getSelectedTargets().size() * 10);
 
         AttackContext ctx = new DefaultAttackPipeline(List.of(readsTargets))
-                .resolveContext(null, null, ATTACK, targets, null);
+                .resolveContext(AttackContextInputs.builder()
+                        .attack(ATTACK)
+                        .selectedTargets(targets)
+                        .build());
 
         assertThat(ctx.getSelectedTargets()).isEqualTo(targets);
         assertThat(ctx.getDamage()).isEqualTo(10);
@@ -84,7 +87,9 @@ class DefaultAttackPipelineTest {
         };
 
         AttackContext ctx = new DefaultAttackPipeline(List.of(step))
-                .resolveContext(null, null, ATTACK, List.of(), null);
+                .resolveContext(AttackContextInputs.builder()
+                        .attack(ATTACK)
+                        .build());
 
         assertThat(ctx.getDamage()).isEqualTo(60);
         assertThat(ctx.getAdditionalAttackerDamage()).isEqualTo(30);
@@ -103,7 +108,10 @@ class DefaultAttackPipelineTest {
         };
 
         AttackContext ctx = new DefaultAttackPipeline(List.of(readsStadium))
-                .resolveContext(null, null, ATTACK, List.of(), stadium);
+                .resolveContext(AttackContextInputs.builder()
+                        .attack(ATTACK)
+                        .activeStadium(stadium)
+                        .build());
 
         assertThat(ctx.getActiveStadium()).isSameAs(stadium);
         assertThat(ctx.getDamage()).isEqualTo(50);

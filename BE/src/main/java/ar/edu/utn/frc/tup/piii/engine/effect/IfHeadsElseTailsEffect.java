@@ -39,6 +39,11 @@ public final class IfHeadsElseTailsEffect implements AttackEffectStrategy {
     }
 
     @Override
+    public void applyDamageModifier(AttackContext ctx) {
+        dispatch(ctx, AttackEffectStrategy::applyDamageModifier);
+    }
+
+    @Override
     public void applyPostDamage(AttackContext ctx) {
         dispatch(ctx, AttackEffectStrategy::applyPostDamage);
     }

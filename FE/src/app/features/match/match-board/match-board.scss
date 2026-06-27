@@ -407,8 +407,31 @@
   // Tamaño calculado para que dos pilas (mazo + descarte) quepan
   // side-by-side en el flanco horizontal con gap. ~10% más grande que
   // el ajuste original tras el primer checkpoint visual.
+  position: relative;
   width: clamp(68px, 9.1vw, 107px);
   aspect-ratio: 5 / 7;
+}
+
+.match-board__deck-count {
+  position: absolute;
+  top: var(--space-1);
+  left: var(--space-1);
+  z-index: 2;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--box-bg-top);
+  color: var(--box-ink);
+  border: 2px solid var(--box-border);
+  box-shadow: 0 1px 0 var(--box-shadow-hard);
+  font-family: var(--font-pixel);
+  font-size: clamp(10px, 1.4vw, 14px);
+  line-height: 1;
+  pointer-events: none;
 }
 
 .match-board__played-card,
