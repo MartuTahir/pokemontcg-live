@@ -103,6 +103,8 @@ export interface PlayTrainerAction extends BasePlayerAction<'PLAY_TRAINER'> {
   readonly targets: readonly TargetRef[];
   /** Id de la carta del descarte propio elegida por el jugador (#402: Max Revive). */
   readonly discardTargetCardId?: string;
+  /** Ids de las cartas del mazo elegidas por el jugador (#445: Great Ball / Professor's Letter). */
+  readonly deckTargetCardIds?: readonly string[];
 }
 
 export interface UseAbilityAction extends BasePlayerAction<'USE_ABILITY'> {
