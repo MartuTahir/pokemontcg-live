@@ -58,9 +58,15 @@ import ar.edu.utn.frc.tup.piii.engine.victory.VictoryReason;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryResult;
 import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveContext;
+import ar.edu.utn.frc.tup.piii.engine.action.DeckSearchResultAction;
+import ar.edu.utn.frc.tup.piii.engine.effect.CardFilter;
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
+import ar.edu.utn.frc.tup.piii.engine.effect.SearchDestination;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.TriggerKind;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
+import java.util.ArrayDeque;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -579,6 +585,88 @@ class DefaultGameEngineTest {
         eng.play(state, action);
 
         verify(spyRegistry).fireOnEnterPlay(any(PassiveContext.class), eq(slot));
+    }
+
+    // --- deck search resolution (T11) ----------------------------------------
+
+    /**
+     * Backward-compat (null triggerKind = ATTACK path): cards go to the destination
+     * declared by the spec and turn ends normally. No slot mutation should occur.
+     */
+    @Test
+    void resolveDeckSearchLegacyNullTriggerKindEndsTurn() {
+        Card drawn = Card.builder().id("froakie-1").name("Froakie")
+                .type(CardType.POKEMON_BASICO).hp(60).build();
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(Player.ONE, PlayerState.builder()
+                .activePokemon(inPlay(pokemon("att", 60)))
+                .deckPile(new ArrayDeque<>(List.of(drawn)))
+                .build());
+        players.put(Player.TWO, PlayerState.builder()
+                .activePokemon(inPlay(pokemon("def", 60)))
+                .build());
+        GameState state = GameState.builder()
+                .currentPlayer(Player.ONE)
+                .currentPhase(TurnPhase.AWAIT_DECK_SEARCH)
+                .players(players)
+                .pendingDeckSearch(new DeckSearchSpec(1, CardFilter.byName("Froakie"),
+                        SearchDestination.HAND))
+                // pendingTriggerKind intentionally left null (legacy attack path)
+                .build();
+        DeckSearchResultAction action =
+                new DeckSearchResultAction(Player.ONE, List.of("froakie-1"), List.of());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(state.getPlayers().get(Player.ONE).getHand()).contains(drawn);
+        assertThat(state.getPlayers().get(Player.ONE).getDeckPile()).isEmpty();
+        assertThat(state.getPendingDeckSearch()).isNull();
+        assertThat(state.getPendingTriggerKind()).isNull();
+    }
+
+    /**
+     * New path (#505): ABILITY trigger + EVOLVE_FROM_DECK → the selected card is placed
+     * on the source slot (in-place evolution), discriminators are cleared, and the turn ends.
+     */
+    @Test
+    void resolveDeckSearchEvolvesFromDeckWhenTriggerKindIsAbility() {
+        CardInPlay inkaySlot = inPlay(pokemon("inkay", 60));
+        Card malamar = Card.builder().id("malamar-1").name("Malamar")
+                .type(CardType.POKEMON_FASE_1).hp(90).build();
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(Player.ONE, PlayerState.builder()
+                .activePokemon(inkaySlot)
+                .deckPile(new ArrayDeque<>(List.of(malamar)))
+                .build());
+        players.put(Player.TWO, PlayerState.builder()
+                .activePokemon(inPlay(pokemon("def", 60)))
+                .build());
+        GameState state = GameState.builder()
+                .currentPlayer(Player.ONE)
+                .currentPhase(TurnPhase.AWAIT_DECK_SEARCH)
+                .players(players)
+                .pendingDeckSearch(new DeckSearchSpec(1, CardFilter.byName("Malamar"),
+                        SearchDestination.EVOLVE_FROM_DECK))
+                .pendingTriggerKind(TriggerKind.ABILITY)
+                .pendingTriggerSource(BoardPosition.active())
+                .build();
+        DeckSearchResultAction action =
+                new DeckSearchResultAction(Player.ONE, List.of("malamar-1"), List.of());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        // Slot must now hold Malamar (in-place evolution)
+        assertThat(inkaySlot.getCard()).isEqualTo(malamar);
+        // Deck must be empty (Malamar removed)
+        assertThat(state.getPlayers().get(Player.ONE).getDeckPile()).isEmpty();
+        // Discriminators must be cleared
+        assertThat(state.getPendingDeckSearch()).isNull();
+        assertThat(state.getPendingTriggerKind()).isNull();
+        assertThat(state.getPendingTriggerSource()).isNull();
     }
 
     // --- fixtures ------------------------------------------------------------

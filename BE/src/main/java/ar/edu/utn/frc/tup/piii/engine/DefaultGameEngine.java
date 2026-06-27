@@ -300,6 +300,11 @@ public class DefaultGameEngine implements GameEngine {
         board.getBench().set(idx, board.getActivePokemon());
         board.setActivePokemon(incoming);
         state.setPendingForcedSwitch(null);
+        // Defensive clear of ability-trigger discriminators (#505).
+        // Forced-switch never follows an ability-triggered deck search, but clearing
+        // defensively prevents stale state if the phase queue is ever reordered.
+        state.setPendingTriggerKind(null);
+        state.setPendingTriggerSource(null);
         if (state.getPendingDeckSearch() != null) {
             state.setCurrentPhase(TurnPhase.AWAIT_DECK_SEARCH);
         } else {
@@ -333,10 +338,20 @@ public class DefaultGameEngine implements GameEngine {
             case HAND -> board.getHand().addAll(selected);
             case BENCH -> placeToBench(board, selected);
             case ATTACH_TO_ANY -> attachToTargets(state, action, selected);
+            // #505 — Inkay's Upside-Down Evolution: in-place evolve the source slot.
+            case EVOLVE_FROM_DECK -> {
+                BoardPosition src = state.getPendingTriggerSource() != null
+                        ? state.getPendingTriggerSource() : BoardPosition.active();
+                applyEvolutionToSlot(resolveTargetSlot(board, src), selected.get(0), board);
+            }
         }
 
         deckShuffler.shuffle(deck);
         state.setPendingDeckSearch(null);
+        // Clear ability-trigger discriminators set by UpsideDownEvolutionEffect (#505).
+        // No-op when null (attack-path deck searches never set these fields).
+        state.setPendingTriggerKind(null);
+        state.setPendingTriggerSource(null);
         endTurnAndStartNext(state);
         return ValidationResult.ok();
     }
