@@ -175,6 +175,8 @@ export class MatchBoard {
     // #409 — cualquier pausa de selección de premio (mía o del rival) bloquea
     // el resto de las acciones hasta que se resuelva.
     if (this.youNeedsPrizeSelection() || this.opponentNeedsPrizeSelection()) return true;
+    // #442 — durante la selección de banca para retirada, la mano no es jugable.
+    if (this._retreatBenchTargets().length > 0) return true;
     if (this.isPlacementPending()) return false;
     return !this.isMyTurn();
   });
@@ -521,6 +523,24 @@ export class MatchBoard {
   }
 
   protected onPreviewRequested(card: CardView): void {
+    // #442 — en modo retirada, el tap en banca debe despachar RetreatCommand
+    // en lugar de abrir el preview (pokemon-slot hace stopPropagation, por lo
+    // que onSlotTapped nunca se llama; interceptamos aquí).
+    if (this._retreatBenchTargets().length > 0) {
+      const benchIndex = this.myBench().findIndex(
+        (slot) => slot !== null && slot.card.id === card.id,
+      );
+      if (benchIndex !== -1) {
+        const slotId = benchSlotId('player', benchIndex as BoardBenchIndex);
+        if (this.validTargetSet().has(slotId)) {
+          this.actions.dispatch(
+            new RetreatCommand({ slot: 'BENCH', benchIndex }, this._retreatEnergyIds()),
+          );
+          this.cancelRetreatSelection();
+        }
+      }
+      return;
+    }
     this.previewCard.set(card);
   }
 

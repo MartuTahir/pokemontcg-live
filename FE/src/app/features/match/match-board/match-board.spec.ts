@@ -15,6 +15,7 @@ import {
   PlaceBasicCommand,
   PlayTrainerCommand,
   PromoteCommand,
+  RetreatCommand,
   type PlayerActionCommand,
 } from '../application/commands';
 import { BOARD_EMPTY_FIXTURE } from './board.empty.fixture';
@@ -147,7 +148,7 @@ class StubFacade {
   readonly myMulligansDeclared$ = of([]);
   readonly myUsername$ = of('Tú');
   readonly opponentUsername$ = of('Rival');
-  readonly myBench$ = of([] as PokemonSlotView[]);
+  readonly myBench$ = new BehaviorSubject<(PokemonSlotView | null)[]>([]);
   readonly opponentBench$ = of([] as PokemonSlotView[]);
   readonly matchStatus$ = of('WAITING' as const);
   readonly isMatchFinished$ = of(false);
@@ -739,6 +740,41 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     facade.isMyTurn$.next(false);
     fixture.detectChanges();
     expect(fixture.componentInstance['handDisabled']()).toBeTrue();
+  });
+
+  // #442 — retirada: mano bloqueada y tap en banca ejecuta retreat.
+
+  it('#442 handDisabled es true mientras _retreatBenchTargets no está vacío', () => {
+    facade.isMyTurn$.next(true);
+    fixture.detectChanges();
+    expect(fixture.componentInstance['handDisabled']()).toBeFalse();
+
+    fixture.componentInstance['_retreatBenchTargets'].set(['player-bench-0']);
+    fixture.detectChanges();
+    expect(fixture.componentInstance['handDisabled']()).toBeTrue();
+
+    fixture.componentInstance['_retreatBenchTargets'].set([]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance['handDisabled']()).toBeFalse();
+  });
+
+  it('#442 onPreviewRequested en modo retirada despacha RetreatCommand y no abre preview', () => {
+    const benchPokemon = makePokemonSlot({ card: makeCard({ id: 'bench-mon' }) });
+    facade.isMyTurn$.next(true);
+    facade.myBench$.next([null, benchPokemon, null, null, null]);
+    fixture.componentInstance['_retreatBenchTargets'].set(['player-bench-1']);
+    fixture.componentInstance['_retreatEnergyIds'].set(['energy-1']);
+    fixture.detectChanges();
+
+    fixture.componentInstance['onPreviewRequested'](benchPokemon.card);
+    fixture.detectChanges();
+
+    expect(actions.dispatch).toHaveBeenCalledTimes(1);
+    const command = actions.dispatch.calls.mostRecent().args[0] as RetreatCommand;
+    expect(command).toBeInstanceOf(RetreatCommand);
+    expect(command.action.type).toBe('RETREAT');
+    expect(fixture.componentInstance['previewCard']()).toBeNull();
+    expect(fixture.componentInstance['_retreatBenchTargets']().length).toBe(0);
   });
 
   // ---------------------------------------------------------------------------
