@@ -555,6 +555,8 @@ public class GameEngineConfig {
 
     private static BenchTargetDamageEffect benchTargetDamage(int amount) {
         return new BenchTargetDamageEffect(amount);
+    }
+
     private static ExtraDamageIfEffect extraDamageIf(DamageCondition condition, int extraPerUnit) {
         return new ExtraDamageIfEffect(condition, extraPerUnit);
     }
