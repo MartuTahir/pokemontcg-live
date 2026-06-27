@@ -46,6 +46,6 @@ public class AttackEffectRegistry {
      *         is no match
      */
     public AttackEffectStrategy find(Attack attack) {
-        return find(attack == null ? null : attack.getName());
+        return find(attack == null ? (String) null : attack.getName());
     }
 }

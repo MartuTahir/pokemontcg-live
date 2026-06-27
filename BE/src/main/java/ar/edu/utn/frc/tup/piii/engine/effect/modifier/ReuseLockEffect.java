@@ -10,6 +10,7 @@ public final class ReuseLockEffect implements AttackEffectStrategy {
     @Override
     public void applyPostDamage(AttackContext ctx) {
         Player owner = ctx.getAttackerOwner();
-        ctx.getAttacker().addModifier(new ReuseLockModifier(ctx.getAttack().getName(), owner, 1));
+        int turns = ModifierDuration.oneOwnerTurn(owner, ctx.getAttackerOwner());
+        ctx.getAttacker().addModifier(new ReuseLockModifier(ctx.getAttack().getName(), owner, turns));
     }
 }

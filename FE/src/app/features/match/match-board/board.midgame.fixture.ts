@@ -1,4 +1,9 @@
-import type { MatchState, MatchCard, MatchCardInPlay } from '../domain/match-state';
+import type {
+  MatchActiveModifier,
+  MatchCard,
+  MatchCardInPlay,
+  MatchState,
+} from '../domain/match-state';
 
 /**
  * Fixture mid-game del tablero (la issue #245 lo pide explícito como dato
@@ -35,7 +40,12 @@ function card(
   };
 }
 
-function inPlay(card: MatchCard, damageCounters = 0, attachedEnergies: MatchCard[] = []): MatchCardInPlay {
+function inPlay(
+  card: MatchCard,
+  damageCounters = 0,
+  attachedEnergies: MatchCard[] = [],
+  activeModifiers: MatchActiveModifier[] = [],
+): MatchCardInPlay {
   return {
     card,
     damageCounters,
@@ -43,6 +53,7 @@ function inPlay(card: MatchCard, damageCounters = 0, attachedEnergies: MatchCard
     attachedTool: null,
     conditions: [],
     enteredPlayThisTurn: false,
+    activeModifiers,
   };
 }
 
@@ -68,7 +79,9 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
     turnNumber: 5,
   },
   you: {
-    active: inPlay(CHARMANDER, 2, [FIRE_ENERGY]),
+    active: inPlay(CHARMANDER, 2, [FIRE_ENERGY], [
+      { type: 'PREVENT_DAMAGE', owner: 'ONE', turnsRemaining: 1 },
+    ]),
     bench: [inPlay(BULBASAUR), inPlay(PIKACHU)],
     hand: [FIRE_ENERGY, FIRE_ENERGY, ENERGY_SEARCH, POTION, BULBASAUR],
     deckCount: 40,
@@ -80,7 +93,10 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
     retreatedThisTurn: false,
   },
   opponent: {
-    active: inPlay(SQUIRTLE),
+    active: inPlay(SQUIRTLE, 0, [], [
+      { type: 'DISABLE_RETREAT', owner: 'TWO', turnsRemaining: 1 },
+      { type: 'DAMAGE_REDUCTION', owner: 'TWO', turnsRemaining: 2, amount: 20 },
+    ]),
     bench: [inPlay(EEVEE)],
     handCount: 4,
     deckCount: 42,

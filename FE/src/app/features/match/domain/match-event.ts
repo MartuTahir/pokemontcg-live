@@ -26,6 +26,18 @@ export const MATCH_EVENT_TYPES = [
   'MULLIGAN_BONUS_DRAWN',
   'MATCH_SETUP_COMPLETED',
   'PLAY_CARD',
+  'CARD_DRAWN',
+  'HEALED',
+  'ENERGY_DISCARDED',
+  'ENERGY_ATTACHED_BY_EFFECT',
+  'ENERGY_MOVED',
+  'TOOL_DISCARDED',
+  'CARDS_DISCARDED_FROM_DECK',
+  'CONDITIONS_REMOVED',
+  'HAND_SHUFFLED_INTO_DECK',
+  'BENCH_DAMAGED',
+  'RECOIL_APPLIED',
+  'DAMAGE_COUNTERS_MOVED',
   'SURRENDER',
 ] as const;
 
@@ -82,6 +94,86 @@ export interface MulliganDeclaredEvent extends BaseMatchEvent<'MULLIGAN_DECLARED
 
 export type MatchFinishedEvent = BaseMatchEvent<'MATCH_FINISHED'>;
 
+/** Un efecto de ataque hizo robar cartas al atacante (#461, RF-01c step 7). */
+export interface CardDrawnEvent extends BaseMatchEvent<'CARD_DRAWN'> {
+  readonly player: PlayerSlot;
+  readonly cardsDrawn: number;
+}
+
+/** Un efecto de ataque de la familia Heal (#460) curó HP a un Pokémon (RF-01c step 7). */
+export interface HealedEvent extends BaseMatchEvent<'HEALED'> {
+  readonly player: PlayerSlot;
+  readonly healedCardName: string | null;
+  readonly healed: number;
+}
+
+/** Un efecto de ataque descartó una energía adjunta (#462, RF-01c step 7). */
+export interface EnergyDiscardedEvent extends BaseMatchEvent<'ENERGY_DISCARDED'> {
+  readonly player: PlayerSlot;
+  /** Nombre del enum BE `ElementType` (`FIRE`, `WATER`, …) o `null` cuando no hay tipo. */
+  readonly energyType: string | null;
+}
+
+export interface EnergyAttachedByEffectEvent extends BaseMatchEvent<'ENERGY_ATTACHED_BY_EFFECT'> {
+  readonly player: PlayerSlot;
+  readonly targetCardName: string | null;
+  readonly energyType: string | null;
+  readonly source: string | null;
+  readonly destination: string | null;
+}
+
+export interface EnergyMovedEvent extends BaseMatchEvent<'ENERGY_MOVED'> {
+  readonly player: PlayerSlot;
+  readonly fromCardName: string | null;
+  readonly toCardName: string | null;
+  readonly energyType: string | null;
+}
+
+export interface ToolDiscardedEvent extends BaseMatchEvent<'TOOL_DISCARDED'> {
+  readonly player: PlayerSlot;
+  readonly targetCardName: string | null;
+  readonly cardName: string;
+}
+
+export interface CardsDiscardedFromDeckEvent extends BaseMatchEvent<'CARDS_DISCARDED_FROM_DECK'> {
+  readonly player: PlayerSlot;
+  readonly count: number;
+}
+
+export interface ConditionsRemovedEvent extends BaseMatchEvent<'CONDITIONS_REMOVED'> {
+  readonly player: PlayerSlot;
+  readonly targetCardName: string | null;
+  readonly removedConditions: string[];
+}
+
+export interface HandShuffledIntoDeckEvent extends BaseMatchEvent<'HAND_SHUFFLED_INTO_DECK'> {
+  readonly player: PlayerSlot;
+  readonly cardsAffected: number;
+}
+
+/** Un efecto de ataque dañó a un Pokémon de la banca (#463 splash, #464 picker). */
+export interface BenchDamagedEvent extends BaseMatchEvent<'BENCH_DAMAGED'> {
+  readonly player: PlayerSlot;
+  readonly targetCardName: string | null;
+  readonly amount: number;
+}
+
+/** El atacante se hizo daño a sí mismo por un efecto de retroceso (#463). */
+export interface RecoilAppliedEvent extends BaseMatchEvent<'RECOIL_APPLIED'> {
+  readonly player: PlayerSlot;
+  /** Nombre del Pokémon atacante que sufrió el retroceso. */
+  readonly targetCardName: string | null;
+  readonly amount: number;
+}
+
+/** Un efecto de ataque movió contadores de daño entre Pokémon (#464, Dark Corridor). */
+export interface DamageCountersMovedEvent extends BaseMatchEvent<'DAMAGE_COUNTERS_MOVED'> {
+  readonly player: PlayerSlot;
+  readonly fromCardName: string | null;
+  readonly toCardName: string | null;
+  readonly count: number;
+}
+
 export interface PlayCardEvent extends BaseMatchEvent<'PLAY_CARD'> {
   readonly player: PlayerSlot;
   /** Played Trainer/Item/Stadium/Tool id (xy1-122, etc.) (#402). */
@@ -102,6 +194,18 @@ export type MatchEvent =
   | MulliganBonusDrawnEvent
   | MulliganDeclaredEvent
   | PlayCardEvent
+  | CardDrawnEvent
+  | HealedEvent
+  | EnergyDiscardedEvent
+  | EnergyAttachedByEffectEvent
+  | EnergyMovedEvent
+  | ToolDiscardedEvent
+  | CardsDiscardedFromDeckEvent
+  | ConditionsRemovedEvent
+  | HandShuffledIntoDeckEvent
+  | BenchDamagedEvent
+  | RecoilAppliedEvent
+  | DamageCountersMovedEvent
   | MatchFinishedEvent;
 
 /** Type guard runtime — útil para descartar eventos con `type` desconocido. */

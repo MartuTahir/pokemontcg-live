@@ -1,19 +1,29 @@
 package ar.edu.utn.frc.tup.piii.mappers;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
+import ar.edu.utn.frc.tup.piii.engine.event.CardsDiscardedFromDeckEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.ConditionsRemovedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.BenchDamagedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CardDrawnEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.DamageCountersMovedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ChooseStarterQuestionEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipQuestionEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.EnergyAttachedByEffectEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.EnergyDiscardedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.EnergyMovedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.HandShuffledIntoDeckEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.HealedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.RecoilAppliedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MulliganBonusDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MulliganDeclaredEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PlayCardEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.ToolDiscardedEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import org.springframework.stereotype.Component;
@@ -54,6 +64,88 @@ public class MatchEventMessageMapper {
             return message
                     .player(wire(draw.attacker()))
                     .cardsDrawn(draw.cardsDrawn())
+                    .build();
+        }
+        if (event instanceof BenchDamagedEvent bench) {
+            Card target = bench.targetCard();
+            return message
+                    .player(wire(bench.attacker()))
+                    .targetCardName(target == null ? null : target.getName())
+                    .amount(bench.amount())
+                    .build();
+        }
+        if (event instanceof RecoilAppliedEvent recoil) {
+            Card attacker = recoil.attackerCard();
+            return message
+                    .player(wire(recoil.attacker()))
+                    .targetCardName(attacker == null ? null : attacker.getName())
+                    .amount(recoil.amount())
+                    .build();
+        }
+        if (event instanceof DamageCountersMovedEvent move) {
+            Card from = move.fromCard();
+            Card to = move.toCard();
+            return message
+                    .player(wire(move.attacker()))
+                    .fromCardName(from == null ? null : from.getName())
+                    .toCardName(to == null ? null : to.getName())
+                    .count(move.count())
+                    .build();
+        }
+        if (event instanceof EnergyDiscardedEvent discard) {
+            Card energy = discard.energyCard();
+            return message
+                    .player(wire(discard.owner()))
+                    .energyType(energy == null || energy.getElementType() == null
+                            ? null : energy.getElementType().name())
+                    .build();
+        }
+        if (event instanceof EnergyAttachedByEffectEvent attach) {
+            Card target = attach.targetCard();
+            return message
+                    .player(wire(attach.player()))
+                    .targetCardName(target == null ? null : target.getName())
+                    .energyType(attach.energyType())
+                    .source(attach.source())
+                    .destination(attach.destination())
+                    .build();
+        }
+        if (event instanceof EnergyMovedEvent moved) {
+            Card from = moved.fromCard();
+            Card to = moved.toCard();
+            return message
+                    .player(wire(moved.player()))
+                    .fromCardName(from == null ? null : from.getName())
+                    .toCardName(to == null ? null : to.getName())
+                    .energyType(moved.energyType())
+                    .build();
+        }
+        if (event instanceof ToolDiscardedEvent tool) {
+            Card target = tool.targetCard();
+            return message
+                    .player(wire(tool.player()))
+                    .targetCardName(target == null ? null : target.getName())
+                    .cardName(tool.toolName())
+                    .build();
+        }
+        if (event instanceof CardsDiscardedFromDeckEvent disc) {
+            return message
+                    .player(wire(disc.player()))
+                    .count(disc.count())
+                    .build();
+        }
+        if (event instanceof ConditionsRemovedEvent removed) {
+            Card target = removed.targetCard();
+            return message
+                    .player(wire(removed.player()))
+                    .targetCardName(target == null ? null : target.getName())
+                    .removedConditions(removed.removedConditions())
+                    .build();
+        }
+        if (event instanceof HandShuffledIntoDeckEvent shuffled) {
+            return message
+                    .player(wire(shuffled.player()))
+                    .cardsAffected(shuffled.cardsAffected())
                     .build();
         }
         if (event instanceof HealedEvent heal) {

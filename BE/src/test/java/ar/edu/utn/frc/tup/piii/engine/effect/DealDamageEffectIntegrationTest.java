@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackResolution;
@@ -14,6 +15,7 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.CancelModifiersHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ConfusionCheckHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.PostDamageEffectsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
@@ -44,9 +46,11 @@ class DealDamageEffectIntegrationTest {
     private static final StatusEffectManager STATUS_EFFECTS =
             new DefaultStatusEffectManager(ALWAYS_HEADS);
 
+    private static final MatchEventPublisher NO_EVENTS = mock(MatchEventPublisher.class);
+
     private static final AttackEffectRegistry REGISTRY = new AttackEffectRegistry(Map.of(
-            "Wood Hammer", new DealDamageEffect(Target.ATTACKER, 10),
-            "Earthquake",  new DealDamageEffect(Target.OWN_BENCH, 10)));
+            "Wood Hammer", new DealDamageEffect(NO_EVENTS, Target.ATTACKER, 10),
+            "Earthquake",  new DealDamageEffect(NO_EVENTS, Target.OWN_BENCH, 10)));
 
     private static final List<AttackHandler> FULL_CHAIN = List.of(
             new ValidateEnergyHandler(),

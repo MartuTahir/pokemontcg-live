@@ -1,9 +1,12 @@
 package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.ConditionsRemovedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Post-damage strategy (RF-01c step 7) that removes every active special
@@ -24,17 +27,27 @@ import java.util.List;
 public final class RemoveAllConditionsEffect implements AttackEffectStrategy {
 
     private final StatusEffectManager statusEffects;
+    private final MatchEventPublisher events;
     private final Target target;
 
     public RemoveAllConditionsEffect(StatusEffectManager statusEffects, Target target) {
+        this(statusEffects, null, target);
+    }
+
+    public RemoveAllConditionsEffect(StatusEffectManager statusEffects, MatchEventPublisher events, Target target) {
         this.statusEffects = statusEffects;
+        this.events = events;
         this.target = target;
     }
 
     @Override
     public void applyPostDamage(AttackContext ctx) {
         for (CardInPlay card : resolve(target, ctx)) {
+            List<String> removed = card.getConditions().stream().map(Enum::name).collect(Collectors.toList());
             statusEffects.clear(card);
+            if (events != null && !removed.isEmpty()) {
+                events.publish(new ConditionsRemovedEvent(ctx.getAttackerOwner(), card.getCard(), removed));
+            }
         }
     }
 
