@@ -119,6 +119,7 @@ function makePokemonSlot(overrides: Partial<PokemonSlotView> = {}): PokemonSlotV
     attachedTool: null,
     conditions: [],
     enteredPlayThisTurn: false,
+    activeModifiers: [],
     ...overrides,
   };
 }
@@ -976,6 +977,7 @@ describe('MatchBoard (MB-02) — stream WS reactivo', () => {
       attachedTool: null,
       conditions,
       enteredPlayThisTurn: false,
+      activeModifiers: [],
     };
   }
 

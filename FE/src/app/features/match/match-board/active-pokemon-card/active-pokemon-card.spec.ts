@@ -19,7 +19,7 @@ function makeCard(): CardView {
   };
 }
 
-function makeSlot(): PokemonSlotView {
+function makeSlot(overrides: Partial<PokemonSlotView> = {}): PokemonSlotView {
   return {
     card: makeCard(),
     maxHp: 60,
@@ -30,6 +30,8 @@ function makeSlot(): PokemonSlotView {
     attachedTool: null,
     conditions: [],
     enteredPlayThisTurn: false,
+    activeModifiers: [],
+    ...overrides,
   };
 }
 
@@ -94,6 +96,22 @@ describe('ActivePokemonCard', () => {
     slotEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
     expect(parentClicked).not.toHaveBeenCalled();
+  });
+
+  it('muestra el badge de modifier sobre la carta activa (#500)', () => {
+    fixture.componentRef.setInput(
+      'slot',
+      makeSlot({
+        activeModifiers: [{ type: 'PREVENT_DAMAGE', owner: 'ONE', turnsRemaining: 1 }],
+      }),
+    );
+    fixture.detectChanges();
+
+    const stack = fixture.nativeElement.querySelector(
+      '[data-testid="pokemon-slot-modifiers"]',
+    ) as HTMLElement | null;
+    expect(stack).not.toBeNull();
+    expect(stack?.querySelectorAll('gba-modifier-badge').length).toBe(1);
   });
 
   it('emite slotClicked cuando pokemon-slot emite previewRequested', () => {

@@ -49,6 +49,18 @@
       >
     }
 
+    @if (pokemon.activeModifiers.length > 0) {
+      <div
+        class="pokemon-slot__modifiers"
+        data-testid="pokemon-slot-modifiers"
+        aria-label="Efectos activos"
+      >
+        @for (modifier of pokemon.activeModifiers; track $index) {
+          <gba-modifier-badge [modifier]="modifier" />
+        }
+      </div>
+    }
+
     @if (pokemon.attachedEnergies.length > 0) {
       <div
         class="pokemon-slot__energies"

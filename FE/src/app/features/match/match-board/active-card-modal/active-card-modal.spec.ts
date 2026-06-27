@@ -57,6 +57,7 @@ function makeSlot(retreatCost: number, energies: CardView[]): PokemonSlotView {
     attachedTool: null,
     conditions: [],
     enteredPlayThisTurn: false,
+    activeModifiers: [],
   };
 }
 

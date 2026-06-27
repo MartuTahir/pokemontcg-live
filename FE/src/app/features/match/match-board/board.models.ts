@@ -5,7 +5,7 @@
  * directamente (criterio de aceptación de #307).
  */
 
-import type { MatchStatusName } from '../domain/match-state';
+import type { MatchActiveModifier, MatchStatusName } from '../domain/match-state';
 
 /**
  * Estado de alto nivel de la partida que el tablero consume. Alias del
@@ -68,6 +68,12 @@ export interface PokemonSlotView {
   /** Condiciones especiales activas (`ENVENENADO`, `DORMIDO`, …). */
   readonly conditions: string[];
   readonly enteredPlayThisTurn: boolean;
+  /**
+   * Modifiers turn-spanning activos (#470/#500) — secuelas de ataques que
+   * sobreviven turnos. Distintos de `conditions`: el tablero los pinta con
+   * `gba-modifier-badge`. Vacío cuando no hay ninguno.
+   */
+  readonly activeModifiers: readonly MatchActiveModifier[];
 }
 
 /** Entrada del registro lista para el panel `<match-action-log>` (Entregable 3). */
