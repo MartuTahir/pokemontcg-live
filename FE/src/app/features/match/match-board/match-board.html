@@ -35,6 +35,11 @@
       <div class="match-board__slot match-board__slot--pile" data-slot="opponent-deck">
         @if (opponentDeckCount() > 0) {
           <gba-card-back data-testid="match-board-opponent-deck-back" />
+          <span
+            class="match-board__deck-count"
+            data-testid="match-board-opponent-deck-count"
+            aria-hidden="true"
+          >{{ opponentDeckCount() }}</span>
         } @else {
           <gba-slot-empty ariaLabel="Mazo del rival" />
         }
@@ -279,6 +284,11 @@
       <div class="match-board__slot match-board__slot--pile" data-slot="player-deck">
         @if (playerDeckCount() > 0) {
           <gba-card-back data-testid="match-board-player-deck-back" />
+          <span
+            class="match-board__deck-count"
+            data-testid="match-board-player-deck-count"
+            aria-hidden="true"
+          >{{ playerDeckCount() }}</span>
         } @else {
           <gba-slot-empty ariaLabel="Tu mazo" />
         }
@@ -493,4 +503,9 @@
   <!-- #464 Cat. B: búsqueda de mazo; solo visible para el atacante cuando la
        fase es AWAIT_DECK_SEARCH y pendingDeckSearch no es null. -->
   <app-deck-search-overlay />
+
+  <!-- #516: capa decorativa de animaciones de robo de cartas desde el mazo.
+       Renderiza dorsos temporales position:fixed; no captura punteros ni
+       desplaza layout. Se auto-gatea por prefers-reduced-motion. -->
+  <app-draw-card-animation-layer />
 </main>
