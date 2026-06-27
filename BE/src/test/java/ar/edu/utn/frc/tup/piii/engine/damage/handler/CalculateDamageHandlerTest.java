@@ -217,6 +217,67 @@ class CalculateDamageHandlerTest {
         assertThat(ctx.getDamage()).isEqualTo(100);
     }
 
+    // --- cancel weakness/resistance (#469) -------------------------------
+
+    @Test
+    @DisplayName("#469 — weaknessCancelled: defensor débil pero el flag saltea el ×2")
+    void handle_whenWeaknessCancelled_skipsDoubling() {
+        AttackContext ctx = matchupContext(50, ElementType.FIRE, ElementType.FIRE, null);
+        ctx.setWeaknessCancelled(true);
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isEqualTo(50);
+    }
+
+    @Test
+    @DisplayName("#469 — resistanceCancelled: defensor resiste pero el flag saltea el −20")
+    void handle_whenResistanceCancelled_skipsReduction() {
+        AttackContext ctx = matchupContext(30, ElementType.FIRE, null, ElementType.FIRE);
+        ctx.setResistanceCancelled(true);
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isEqualTo(30);
+    }
+
+    @Test
+    @DisplayName("#469 — allDefenderEffectsCancelled saltea debilidad y resistencia juntas")
+    void handle_whenAllDefenderEffectsCancelled_skipsWeaknessAndResistance() {
+        AttackContext ctx = matchupContext(50, ElementType.FIRE, ElementType.FIRE, ElementType.FIRE);
+        ctx.setAllDefenderEffectsCancelled(true);
+
+        handler.handle(ctx);
+
+        // sin cancelar: 50×2 −20 = 80; con allCancelled queda 50.
+        assertThat(ctx.getDamage()).isEqualTo(50);
+    }
+
+    @Test
+    @DisplayName("#469 — allDefenderEffectsCancelled también saltea el Hard Charm del defensor")
+    void handle_whenAllDefenderEffectsCancelled_skipsHardCharm() {
+        AttackContext ctx = neutralContext(50);
+        ctx.getDefender().setAttachedTool(toolCard("xy1-119"));
+        ctx.setAllDefenderEffectsCancelled(true);
+
+        handler.handle(ctx);
+
+        // sin cancelar: 50 −20 Hard Charm = 30; con allCancelled queda 50.
+        assertThat(ctx.getDamage()).isEqualTo(50);
+    }
+
+    @Test
+    @DisplayName("#469 — weaknessCancelled NO afecta la resistencia (sigue restando −20)")
+    void handle_whenOnlyWeaknessCancelled_resistanceStillApplies() {
+        AttackContext ctx = matchupContext(30, ElementType.FIRE, ElementType.FIRE, ElementType.FIRE);
+        ctx.setWeaknessCancelled(true);
+
+        handler.handle(ctx);
+
+        // weakness cancelada (sin ×2), resistencia sigue: 30 −20 = 10.
+        assertThat(ctx.getDamage()).isEqualTo(10);
+    }
+
     // --- turn-spanning modifiers (#470) ---------------------------------
 
     @Test

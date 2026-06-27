@@ -21,6 +21,7 @@ import ar.edu.utn.frc.tup.piii.engine.effect.AttachDestination;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttachEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
+import ar.edu.utn.frc.tup.piii.engine.effect.CancelDefenderModifiersEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DealDamageEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DrawCardsEffect;
@@ -32,9 +33,16 @@ import ar.edu.utn.frc.tup.piii.engine.effect.EnergySource;
 import ar.edu.utn.frc.tup.piii.engine.effect.HealEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsElseTailsEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DiscardAttachedToolEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DiscardTopOfDeckEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.MoveEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.NoEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.RandomDeckShuffler;
+import ar.edu.utn.frc.tup.piii.engine.effect.RandomIndexPicker;
+import ar.edu.utn.frc.tup.piii.engine.effect.RandomPicker;
+import ar.edu.utn.frc.tup.piii.engine.effect.RemoveAllConditionsEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.ShuffleHandIntoDeckAndDrawEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.ShuffleRandomFromHandEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.Target;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
@@ -167,6 +175,11 @@ public class GameEngineConfig {
         return new RandomDeckShuffler();
     }
 
+    @Bean
+    public RandomPicker randomPicker() {
+        return new RandomIndexPicker();
+    }
+
     // -------- Level 1 ------------------------------------------------------
 
     @Bean
@@ -178,7 +191,8 @@ public class GameEngineConfig {
     public AttackEffectRegistry attackEffectRegistry(StatusEffectManager statusEffectManager,
                                                      CoinFlipper coinFlipper,
                                                      MatchEventPublisher matchEventPublisher,
-                                                     DeckShuffler deckShuffler) {
+                                                     DeckShuffler deckShuffler,
+                                                     RandomPicker picker) {
         return new AttackEffectRegistry(Map.<String, AttackEffectStrategy>ofEntries(
                 Map.entry(
                         "Poison Powder",
@@ -336,7 +350,7 @@ public class GameEngineConfig {
                 Map.entry("Scrunch", new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER))),
                 Map.entry("Dig", new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER))),
                 Map.entry("Leaf Guard", new DamageReductionEffect(Target.ATTACKER, 20)),
-                Map.entry("Flash Needle", new IfHeadsEffect(coinFlipper, new IfHeadsEffect(coinFlipper, new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER)))))
+                Map.entry("Flash Needle", new IfHeadsEffect(coinFlipper, new IfHeadsEffect(coinFlipper, new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER))))),
                 // NOTE (#467): two XY1 attach attacks wait on combo families not yet merged:
                 //   - "Seafaring" (xy1-35) needs FLIP_PER_X (#468) to gate the per-heads count;
                 //     attachFromDiscard(WATER, SELECTED) is ready as its inner effect.
@@ -347,6 +361,29 @@ public class GameEngineConfig {
                 // share the same attack name, which is a known registry limitation.
                 // The ambiguity must be resolved by keying on card-id + attack-name before
                 // either entry can be registered. Tracked in #464.
+                // -------- Misc effect families (#471) ------------------------
+                // Corsola "Refresh" (xy1-36): heal 30 on self + remove all conditions from self.
+                Map.entry("Refresh",
+                        new CompositeEffect(List.of(
+                                heal(matchEventPublisher, Target.OWN_ACTIVE, 30),
+                                removeConditions(statusEffectManager, Target.ATTACKER)))),
+                // Gurdurr "Hammer Arm" (xy1-66): discard top-1 card of opponent's deck.
+                Map.entry("Hammer Arm", discardTopOfDeck(Target.DEFENDER, 1)),
+                // Skarmory-EX "Joust" (xy1-80): discard Tool attached to opponent's Active.
+                Map.entry("Joust", discardTool(Target.DEFENDER)),
+                // Phantump "Astonish" (xy1-54): shuffle 1 random card from opponent's hand into deck.
+                Map.entry("Astonish", shuffleRandomFromHand(Target.DEFENDER, deckShuffler, picker)),
+                // Talonflame "Devastating Wind" (xy1-28): opponent shuffles hand -> deck, draws 4.
+                Map.entry("Devastating Wind", shuffleHandIntoDeckAndDraw(Target.DEFENDER, 4, deckShuffler)),
+                // -------- Cancel weakness/resistance family (#469) -----------
+                // Mist Slash (Greninja xy1-41): damage ignores Weakness, Resistance and any defender effect.
+                Map.entry("Mist Slash",   cancelModifiers(false, false, true)),
+                // Rock Tumble (Dugtrio xy1-59) / Puncture (Inkay/Malamar) / Buster Swing (Aegislash xy1-85):
+                // damage ignores Resistance. NOTE: Rhyperior "Rock Wrecker" (W+R) is deferred to #470 — it
+                // also forbids attacking next turn (turn-spanning), so it lands there as a composite.
+                Map.entry("Rock Tumble",  cancelModifiers(false, true, false)),
+                Map.entry("Puncture",     cancelModifiers(false, true, false)),
+                Map.entry("Buster Swing", cancelModifiers(false, true, false))
         ));
     }
 
@@ -365,6 +402,11 @@ public class GameEngineConfig {
 
     private static DealDamageEffect dealDamage(Target target, int amount) {
         return new DealDamageEffect(target, amount);
+    }
+
+    private static CancelDefenderModifiersEffect cancelModifiers(
+            boolean cancelWeakness, boolean cancelResistance, boolean cancelAll) {
+        return new CancelDefenderModifiersEffect(cancelWeakness, cancelResistance, cancelAll);
     }
 
     private static DrawCardsEffect drawCards(MatchEventPublisher events, int amount) {
@@ -389,6 +431,29 @@ public class GameEngineConfig {
     private static AttachEnergyEffect attachFromDiscard(
             ElementType energyType, AttachDestination destination) {
         return new AttachEnergyEffect(EnergySource.DISCARD, energyType, destination, null);
+    }
+
+    private static RemoveAllConditionsEffect removeConditions(
+            StatusEffectManager statusEffects, Target target) {
+        return new RemoveAllConditionsEffect(statusEffects, target);
+    }
+
+    private static DiscardTopOfDeckEffect discardTopOfDeck(Target side, int amount) {
+        return new DiscardTopOfDeckEffect(side, amount);
+    }
+
+    private static DiscardAttachedToolEffect discardTool(Target target) {
+        return new DiscardAttachedToolEffect(target);
+    }
+
+    private static ShuffleRandomFromHandEffect shuffleRandomFromHand(
+            Target target, DeckShuffler shuffler, RandomPicker picker) {
+        return new ShuffleRandomFromHandEffect(target, shuffler, picker);
+    }
+
+    private static ShuffleHandIntoDeckAndDrawEffect shuffleHandIntoDeckAndDraw(
+            Target target, int drawCount, DeckShuffler shuffler) {
+        return new ShuffleHandIntoDeckAndDrawEffect(target, drawCount, shuffler);
     }
 
     @Bean

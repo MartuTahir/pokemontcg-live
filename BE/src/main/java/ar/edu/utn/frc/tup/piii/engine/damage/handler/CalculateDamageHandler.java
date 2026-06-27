@@ -62,13 +62,14 @@ public class CalculateDamageHandler implements AttackHandler {
         if (damage > 0) {
             damage += attackerToolBonus(ctx);
         }
-        if (defenderIsWeakToAttacker(ctx) && !weaknessCancelledByStadium(ctx)) {
+        if (defenderIsWeakToAttacker(ctx) && !weaknessCancelledByStadium(ctx)
+                && !weaknessCancelled(ctx)) {
             damage *= 2;
         }
-        if (defenderResistsAttacker(ctx)) {
+        if (defenderResistsAttacker(ctx) && !resistanceCancelled(ctx)) {
             damage = Math.max(0, damage - RESISTANCE_DAMAGE_REDUCTION);
         }
-        if (damage > 0) {
+        if (damage > 0 && !ctx.isAllDefenderEffectsCancelled()) {
             damage = Math.max(0, damage - defenderToolReduction(ctx));
         }
         ctx.setDamage((damage / DAMAGE_COUNTER_HP) * DAMAGE_COUNTER_HP);
@@ -85,6 +86,18 @@ public class CalculateDamageHandler implements AttackHandler {
         ElementType attackerType = ctx.getAttacker().getCard().getElementType();
         ElementType defenderResistance = ctx.getDefender().getCard().getResistanceType();
         return defenderResistance != null && defenderResistance == attackerType;
+    }
+
+    /** Weakness is cancelled for this attack (#469) by an explicit Weakness
+     *  cancel or a blanket "any effects on the defender" cancel. */
+    private static boolean weaknessCancelled(AttackContext ctx) {
+        return ctx.isWeaknessCancelled() || ctx.isAllDefenderEffectsCancelled();
+    }
+
+    /** Resistance is cancelled for this attack (#469) by an explicit Resistance
+     *  cancel or a blanket "any effects on the defender" cancel. */
+    private static boolean resistanceCancelled(AttackContext ctx) {
+        return ctx.isResistanceCancelled() || ctx.isAllDefenderEffectsCancelled();
     }
 
     private int attackerToolBonus(AttackContext ctx) {

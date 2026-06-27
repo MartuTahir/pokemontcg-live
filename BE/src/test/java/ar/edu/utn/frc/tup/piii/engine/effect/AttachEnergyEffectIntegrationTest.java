@@ -49,10 +49,11 @@ class AttachEnergyEffectIntegrationTest {
     private static final StatusEffectManager STATUS_EFFECTS =
             new DefaultStatusEffectManager(ALWAYS_HEADS);
     private static final DeckShuffler NOOP_SHUFFLER = deck -> { };
+    private static final RandomPicker FIRST_PICKER = bound -> 0;
 
     private final MatchEventPublisher events = new DefaultMatchEventPublisher();
     private final AttackEffectRegistry registry = new GameEngineConfig()
-            .attackEffectRegistry(STATUS_EFFECTS, ALWAYS_HEADS, events, NOOP_SHUFFLER);
+            .attackEffectRegistry(STATUS_EFFECTS, ALWAYS_HEADS, events, NOOP_SHUFFLER, FIRST_PICKER);
 
     private final DamageCalculator calculator = new DefaultDamageCalculator(
             new DefaultAttackPipeline(List.of(
