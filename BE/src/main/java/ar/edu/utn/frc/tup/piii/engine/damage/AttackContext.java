@@ -64,6 +64,31 @@ public class AttackContext {
     private boolean aborted = false;
 
     /**
+     * Set by a step-5 {@code applyCancelModifiers} effect to nullify the
+     * defender's Weakness for this attack only (RF-01c, #469). Read by
+     * {@code CalculateDamageHandler} to skip the ×2 Weakness multiplier.
+     */
+    @Builder.Default
+    private boolean weaknessCancelled = false;
+
+    /**
+     * Set by a step-5 effect to nullify the defender's Resistance for this
+     * attack only (RF-01c, #469). Read by {@code CalculateDamageHandler} to skip
+     * the −20 Resistance reduction.
+     */
+    @Builder.Default
+    private boolean resistanceCancelled = false;
+
+    /**
+     * Set by a step-5 effect whose text reads "isn't affected by any effects on
+     * your opponent's Active Pokémon" (e.g. Greninja "Mist Slash", #469). Implies
+     * both Weakness and Resistance are cancelled and also suppresses the
+     * defender's Tool reduction (Hard Charm) in {@code CalculateDamageHandler}.
+     */
+    @Builder.Default
+    private boolean allDefenderEffectsCancelled = false;
+
+    /**
      * Targets the attacker declared for the attack's effect text (#101, RF-01c
      * step 3), copied from {@code AttackAction.selectedTargets} by the caller
      * that builds this context. Read by the attack's
