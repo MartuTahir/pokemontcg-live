@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Professor's Letter (xy1-123, Objeto): search your deck for up to 2 basic
@@ -43,6 +44,31 @@ public final class ProfessorsLetterEffect implements TrainerEffectStrategy {
     public void apply(GameState state, EffectContext context) {
         PlayerState player = state.getPlayers().get(state.getCurrentPlayer());
         Deque<Card> deck = player.getDeckPile();
+
+        List<String> targets = context.deckTargets();
+        if (!targets.isEmpty()) {
+            applyWithTargets(player, deck, targets);
+        } else {
+            applyAutomatic(player, deck);
+        }
+    }
+
+    private void applyWithTargets(PlayerState player, Deque<Card> deck, List<String> targetIds) {
+        Set<String> wanted = new java.util.HashSet<>(targetIds);
+        List<Card> taken = new ArrayList<>();
+        Iterator<Card> it = deck.iterator();
+        while (it.hasNext() && taken.size() < MAX_ENERGIES) {
+            Card card = it.next();
+            if (wanted.contains(card.getId())) {
+                taken.add(card);
+                it.remove();
+            }
+        }
+        player.getHand().addAll(taken);
+        shuffler.shuffle(deck);
+    }
+
+    private void applyAutomatic(PlayerState player, Deque<Card> deck) {
         List<Card> taken = new ArrayList<>();
         Iterator<Card> it = deck.iterator();
         while (it.hasNext() && taken.size() < MAX_ENERGIES) {
