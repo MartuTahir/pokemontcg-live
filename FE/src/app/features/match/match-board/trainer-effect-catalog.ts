@@ -25,6 +25,8 @@ export interface TrainerEffectSpec {
   readonly toast: string;
   /** Lado del tablero que acepta target — solo aplica a `mode: 'board'`. */
   readonly side?: 'self' | 'opponent';
+  /** Cuántas cartas puede elegir el jugador en `mode: 'deck'`. Default: 1. */
+  readonly maxSelect?: number;
 }
 
 export const TRAINER_EFFECT_CATALOG: Readonly<Record<string, TrainerEffectSpec>> = {
@@ -47,9 +49,9 @@ export const TRAINER_EFFECT_CATALOG: Readonly<Record<string, TrainerEffectSpec>>
   // ---- mode 'discard' (elegís una carta del descarte propio) ----------------
   'xy1-120': { mode: 'discard', toast: '¡Max Revive! {name} volvió al tope del mazo.' },
 
-  // ---- mode 'deck' (fuera de scope en #402 — follow-up) ---------------------
-  // 'xy1-118': { mode: 'deck', toast: '¡Great Ball! Buscaste {name} en el mazo.' },
-  // 'xy1-123': { mode: 'deck', toast: '¡Professor's Letter! Buscaste energías.' },
+  // ---- mode 'deck' (#445 — Great Ball / Professor's Letter) -----------------
+  'xy1-118': { mode: 'deck', toast: '¡Great Ball! Buscaste a {name} en el mazo.' },
+  'xy1-123': { mode: 'deck', maxSelect: 2, toast: '¡Professor\'s Letter! Buscaste energías en el mazo.' },
 };
 
 /** Devuelve el toast renderizado o `null` si la carta no está en el catálogo. */

@@ -34,10 +34,6 @@ describe('DeckSelection', () => {
   function cells(): HTMLElement[] {
     return Array.from(document.querySelectorAll('[data-testid="deck-selection-cell"]'));
   }
-  function confirmBtn(): HTMLElement | null {
-    return document.querySelector('[data-testid="deck-selection-confirm"]') as HTMLElement | null;
-  }
-
   it('muestra mensaje de vacío cuando cards=[]', () => {
     fixture.componentRef.setInput('open', true);
     fixture.componentRef.setInput('cards', []);
@@ -124,7 +120,7 @@ describe('DeckSelection', () => {
     fixture.detectChanges();
     cells()[1].click();
     fixture.detectChanges();
-    confirmBtn()!.click();
+    fixture.componentInstance['onConfirm']();
     expect(emitted).toEqual(['e1', 'e2']);
   });
 
@@ -141,6 +137,21 @@ describe('DeckSelection', () => {
     cells()[0].click();
     fixture.detectChanges();
     expect(cells()[0].classList.contains('hand-card--selected')).toBeFalse();
+  });
+
+  it('Bug 4: la selección se reinicia cuando open pasa a false externamente', () => {
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('cards', [makeCard('e1', 'Fire Energy'), makeCard('e2', 'Water Energy')]);
+    fixture.componentRef.setInput('maxSelect', 2);
+    fixture.detectChanges();
+
+    cells()[0].click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance['selectedIds']()).toContain('e1');
+
+    fixture.componentRef.setInput('open', false);
+    fixture.detectChanges();
+    expect(fixture.componentInstance['selectedIds']()).toEqual([]);
   });
 
   it('emite closed al cerrar el modal', () => {
