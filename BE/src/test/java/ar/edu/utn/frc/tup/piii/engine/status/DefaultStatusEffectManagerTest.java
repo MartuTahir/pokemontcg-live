@@ -169,6 +169,18 @@ class DefaultStatusEffectManagerTest {
         assertThat(pokemon.getConditions()).isEmpty();
     }
 
+    @Test
+    @DisplayName("RF-01e — PARALIZADO del rival no se cura al cierre del turno atacante")
+    void processBetweenTurns_whenOpponentIsParalyzed_isNotCuredBeforeTheirTurn() {
+        DefaultStatusEffectManager manager = managerWithNoFlips();
+        CardInPlay attacker = pokemonWith();
+        CardInPlay opponent = pokemonWith(StatusCondition.PARALIZADO);
+
+        manager.processBetweenTurns(gameWith(attacker, opponent));
+
+        assertThat(opponent.getConditions()).containsExactly(StatusCondition.PARALIZADO);
+    }
+
     // ===== processBetweenTurns — orden de procesamiento (RF-01e) =====
 
     @Test
@@ -264,7 +276,7 @@ class DefaultStatusEffectManagerTest {
         Map<Player, PlayerState> players = new EnumMap<>(Player.class);
         players.put(Player.ONE, PlayerState.builder().activePokemon(activeOne).build());
         players.put(Player.TWO, PlayerState.builder().activePokemon(activeTwo).build());
-        return GameState.builder().players(players).build();
+        return GameState.builder().currentPlayer(Player.ONE).players(players).build();
     }
 
     /**

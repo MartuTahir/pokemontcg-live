@@ -18,8 +18,14 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.PostDamageEffectsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
+import ar.edu.utn.frc.tup.piii.engine.effect.CoinFlipConditionEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.DefaultTrainerEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.DualCoinFlipConditionEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.InflictBothActiveConditionEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.InflictConditionEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.InflictMultipleConditionsEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.InflictSelfConditionEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.RandomDeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectRegistry;
@@ -42,6 +48,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.DefaultMatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.knockout.DefaultKnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
+import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
 import ar.edu.utn.frc.tup.piii.engine.status.RandomCoinFlipper;
@@ -149,11 +156,79 @@ public class GameEngineConfig {
     }
 
     @Bean
-    public AttackEffectRegistry attackEffectRegistry() {
-        // No per-attack strategies are part of the mandatory xy1 scope (#82);
-        // every attack falls back to NoEffect.INSTANCE. Wire concrete
-        // strategies here when new ones are implemented.
-        return new AttackEffectRegistry(Map.<String, AttackEffectStrategy>of());
+    public AttackEffectRegistry attackEffectRegistry(StatusEffectManager statusEffectManager,
+                                                     CoinFlipper coinFlipper) {
+        return new AttackEffectRegistry(Map.<String, AttackEffectStrategy>ofEntries(
+                Map.entry(
+                        "Poison Powder",
+                        new InflictConditionEffect(statusEffectManager, StatusCondition.ENVENENADO)),
+                Map.entry(
+                        "Crisis Vine",
+                        new InflictMultipleConditionsEffect(statusEffectManager, List.of(
+                        StatusCondition.PARALIZADO,
+                        StatusCondition.ENVENENADO))),
+                Map.entry(
+                        "Glare",
+                        new CoinFlipConditionEffect(statusEffectManager, coinFlipper, StatusCondition.PARALIZADO)),
+                Map.entry(
+                        "Fake Out",
+                        new CoinFlipConditionEffect(statusEffectManager, coinFlipper, StatusCondition.PARALIZADO)),
+                Map.entry(
+                        "Hypno Headbutt",
+                        new InflictSelfConditionEffect(statusEffectManager, StatusCondition.DORMIDO)),
+                Map.entry(
+                        "Stun Spore",
+                        new CoinFlipConditionEffect(statusEffectManager, coinFlipper, StatusCondition.PARALIZADO)),
+                Map.entry(
+                        "Yawn",
+                        new InflictConditionEffect(statusEffectManager, StatusCondition.DORMIDO)),
+                Map.entry(
+                        "Clamp Crush",
+                        new CoinFlipConditionEffect(statusEffectManager, coinFlipper, StatusCondition.PARALIZADO)),
+                Map.entry(
+                        "Lick",
+                        new CoinFlipConditionEffect(statusEffectManager, coinFlipper, StatusCondition.PARALIZADO)),
+                Map.entry(
+                        "Nuzzle",
+                        new CoinFlipConditionEffect(statusEffectManager, coinFlipper, StatusCondition.PARALIZADO)),
+                Map.entry(
+                        "Poison Jab",
+                        new InflictConditionEffect(statusEffectManager, StatusCondition.ENVENENADO)),
+                Map.entry(
+                        "Psybeam",
+                        new InflictConditionEffect(statusEffectManager, StatusCondition.CONFUNDIDO)),
+                Map.entry(
+                        "Poison Sting",
+                        new InflictConditionEffect(statusEffectManager, StatusCondition.ENVENENADO)),
+                Map.entry(
+                        "Poison Ring",
+                        new InflictConditionEffect(statusEffectManager, StatusCondition.ENVENENADO)),
+                Map.entry(
+                        "Confuse Ray",
+                        new InflictConditionEffect(statusEffectManager, StatusCondition.CONFUNDIDO)),
+                Map.entry(
+                        "Dynamic Punch",
+                        new CoinFlipConditionEffect(statusEffectManager, coinFlipper, StatusCondition.CONFUNDIDO)),
+                Map.entry(
+                        "Confusion Wave",
+                        new InflictBothActiveConditionEffect(statusEffectManager, StatusCondition.CONFUNDIDO)),
+                Map.entry(
+                        "Distortion Beam",
+                        new DualCoinFlipConditionEffect(
+                                statusEffectManager,
+                                coinFlipper,
+                                StatusCondition.DORMIDO,
+                                StatusCondition.CONFUNDIDO)),
+                Map.entry(
+                        "Signal Beam",
+                        new InflictConditionEffect(statusEffectManager, StatusCondition.CONFUNDIDO)),
+                Map.entry(
+                        "Metal Sound",
+                        new InflictConditionEffect(statusEffectManager, StatusCondition.CONFUNDIDO)),
+                Map.entry(
+                        "Body Slam",
+                        new CoinFlipConditionEffect(statusEffectManager, coinFlipper, StatusCondition.PARALIZADO))
+        ));
     }
 
     @Bean

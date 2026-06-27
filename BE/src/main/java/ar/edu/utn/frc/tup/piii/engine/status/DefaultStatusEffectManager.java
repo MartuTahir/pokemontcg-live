@@ -83,6 +83,10 @@ public class DefaultStatusEffectManager implements StatusEffectManager {
                 processConditions(active);
             }
         }
+        PlayerState endingTurnPlayer = state.getPlayers().get(state.getCurrentPlayer());
+        if (endingTurnPlayer != null && endingTurnPlayer.getActivePokemon() != null) {
+            endingTurnPlayer.getActivePokemon().getConditions().remove(StatusCondition.PARALIZADO);
+        }
     }
 
     @Override
@@ -113,8 +117,9 @@ public class DefaultStatusEffectManager implements StatusEffectManager {
             conditions.remove(StatusCondition.DORMIDO);
         }
 
-        // 4. PARALIZADO — cured at the end of the turn it was applied (this phase).
-        conditions.remove(StatusCondition.PARALIZADO);
+        // 4. PARALIZADO is removed by processBetweenTurns only for the player
+        // whose full turn just ended. This prevents curing it immediately after
+        // it was applied by the opponent's attack.
     }
 
     private void addDamageCounters(CardInPlay pokemon, int counters) {

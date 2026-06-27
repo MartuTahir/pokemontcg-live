@@ -44,7 +44,17 @@ export interface AttackResolvedEvent extends BaseMatchEvent<'ATTACK_RESOLVED'> {
   readonly attackerSelfDamage: number;
 }
 
-export type ConditionAppliedEvent = BaseMatchEvent<'CONDITION_APPLIED'>;
+export type StatusConditionName =
+  | 'DORMIDO'
+  | 'QUEMADO'
+  | 'CONFUNDIDO'
+  | 'PARALIZADO'
+  | 'ENVENENADO';
+
+export interface ConditionAppliedEvent extends BaseMatchEvent<'CONDITION_APPLIED'> {
+  readonly player: PlayerSlot;
+  readonly condition: StatusConditionName;
+}
 
 export interface KnockoutEvent extends BaseMatchEvent<'KNOCKOUT'> {
   readonly player: PlayerSlot;

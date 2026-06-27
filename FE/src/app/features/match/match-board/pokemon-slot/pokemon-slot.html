@@ -29,6 +29,26 @@
       </div>
     }
 
+    @if (damageFxSrc(); as fxSrc) {
+      <img
+        class="pokemon-slot__damage-fx"
+        data-testid="pokemon-slot-damage-fx"
+        [src]="fxSrc"
+        alt=""
+        aria-hidden="true"
+        draggable="false"
+      />
+    }
+
+    @if (damageAmount(); as amount) {
+      <span
+        class="pokemon-slot__damage-number"
+        data-testid="pokemon-slot-damage-number"
+        aria-hidden="true"
+        >-{{ amount }}</span
+      >
+    }
+
     @if (pokemon.attachedEnergies.length > 0) {
       <div
         class="pokemon-slot__energies"

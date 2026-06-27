@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
 import type { PokemonSlotView } from '../board.models';
 import { PokemonSlot } from './pokemon-slot';
@@ -123,5 +123,70 @@ describe('PokemonSlot (MB-04b)', () => {
     create(null, 'Banca libre');
     const empty = fixture.nativeElement.querySelector('gba-slot-empty');
     expect(empty?.getAttribute('arialabel') ?? empty?.getAttribute('aria-label')).toBeTruthy();
+  });
+
+  describe('efecto de daño', () => {
+    function setSlot(slot: PokemonSlotView): void {
+      fixture.componentRef.setInput('slot', slot);
+      fixture.detectChanges();
+    }
+
+    it('muestra el sprite de impacto cuando el daño aumenta', () => {
+      create(slotView({ damage: 0 }));
+      expect(el('pokemon-slot-damage-fx')).toBeNull();
+
+      setSlot(slotView({ damage: 20, currentHp: 50 }));
+
+      const fx = el('pokemon-slot-damage-fx') as HTMLImageElement | null;
+      expect(fx).not.toBeNull();
+      expect(fx?.getAttribute('src')).toContain('kuzu420-anime-16926_512.gif');
+    });
+
+    it('oculta el sprite tras una sola pasada del GIF', fakeAsync(() => {
+      create(slotView({ damage: 0 }));
+      setSlot(slotView({ damage: 20, currentHp: 50 }));
+      expect(el('pokemon-slot-damage-fx')).not.toBeNull();
+
+      tick(600);
+      fixture.detectChanges();
+      expect(el('pokemon-slot-damage-fx')).toBeNull();
+    }));
+
+    it('no anima en el render inicial aunque la carta ya tenga daño', () => {
+      create(slotView({ damage: 30, currentHp: 40 }));
+      expect(el('pokemon-slot-damage-fx')).toBeNull();
+    });
+
+    it('no anima si el daño no cambia', () => {
+      create(slotView({ damage: 10, currentHp: 60 }));
+      setSlot(slotView({ damage: 10, currentHp: 60 }));
+      expect(el('pokemon-slot-damage-fx')).toBeNull();
+    });
+
+    it('muestra el número con el daño del golpe (delta)', () => {
+      create(slotView({ damage: 0 }));
+      setSlot(slotView({ damage: 10, currentHp: 60 }));
+
+      const number = el('pokemon-slot-damage-number');
+      expect(number).not.toBeNull();
+      expect(number?.textContent?.trim()).toBe('-10');
+    });
+
+    it('usa el delta, no el daño acumulado, para el número', () => {
+      create(slotView({ damage: 20, currentHp: 50 })); // ceba sin animar
+      setSlot(slotView({ damage: 50, currentHp: 20 }));
+
+      expect(el('pokemon-slot-damage-number')?.textContent?.trim()).toBe('-30');
+    });
+
+    it('oculta el número de daño cuando termina la animación', fakeAsync(() => {
+      create(slotView({ damage: 0 }));
+      setSlot(slotView({ damage: 10, currentHp: 60 }));
+      expect(el('pokemon-slot-damage-number')).not.toBeNull();
+
+      tick(1100);
+      fixture.detectChanges();
+      expect(el('pokemon-slot-damage-number')).toBeNull();
+    }));
   });
 });

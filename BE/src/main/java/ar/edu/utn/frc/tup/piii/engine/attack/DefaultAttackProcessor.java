@@ -6,6 +6,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackResolution;
 import ar.edu.utn.frc.tup.piii.engine.damage.DamageCalculator;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
@@ -17,7 +18,10 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
+import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Default {@link AttackProcessor}. Plain POJO with every collaborator injected by
@@ -53,6 +57,8 @@ public class DefaultAttackProcessor implements AttackProcessor {
         Player attacker = state.getCurrentPlayer();
         CardInPlay attackerActive = activePokemon(state, attacker);
         CardInPlay defenderActive = activePokemon(state, attacker.opponent());
+        Set<StatusCondition> attackerConditionsBefore = conditionsOf(attackerActive);
+        Set<StatusCondition> defenderConditionsBefore = conditionsOf(defenderActive);
 
         AttackResolution resolution =
                 damageCalculator.compute(state, action.attack(), action.selectedTargets());
@@ -60,6 +66,8 @@ public class DefaultAttackProcessor implements AttackProcessor {
         applyDamage(attackerActive, resolution.additionalAttackerDamage());
         eventPublisher.publish(new AttackResolvedEvent(
                 attacker, resolution.defenderDamage(), resolution.additionalAttackerDamage()));
+        publishNewConditions(attacker, attackerActive, attackerConditionsBefore);
+        publishNewConditions(attacker.opponent(), defenderActive, defenderConditionsBefore);
 
         KnockoutOutcome outcome = knockoutResolver.resolve(state);
         publishKnockouts(outcome);
@@ -111,5 +119,21 @@ public class DefaultAttackProcessor implements AttackProcessor {
     private static CardInPlay activePokemon(GameState state, Player player) {
         PlayerState side = state.getPlayers().get(player);
         return side == null ? null : side.getActivePokemon();
+    }
+
+    private static Set<StatusCondition> conditionsOf(CardInPlay pokemon) {
+        return pokemon == null ? Set.of() : new HashSet<>(pokemon.getConditions());
+    }
+
+    private void publishNewConditions(
+            Player target, CardInPlay defenderActive, Set<StatusCondition> conditionsBefore) {
+        if (defenderActive == null) {
+            return;
+        }
+        for (StatusCondition condition : defenderActive.getConditions()) {
+            if (!conditionsBefore.contains(condition)) {
+                eventPublisher.publish(new ConditionAppliedEvent(target, condition));
+            }
+        }
     }
 }

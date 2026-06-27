@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventType;
@@ -13,6 +14,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.MulliganDeclaredEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -59,6 +61,19 @@ class MatchEventMessageMapperTest {
         assertThat(message.type()).isEqualTo("PRIZE_TAKEN");
         assertThat(message.player()).isEqualTo("ONE");
         assertThat(message.prizesRemaining()).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("ConditionApplied â†’ jugador objetivo y condiciÃ³n")
+    void conditionApplied_mapsTargetAndCondition() {
+        for (StatusCondition condition : StatusCondition.values()) {
+            MatchEventMessage message =
+                    mapper.toMessage(new ConditionAppliedEvent(Player.TWO, condition));
+
+            assertThat(message.type()).isEqualTo("CONDITION_APPLIED");
+            assertThat(message.player()).isEqualTo("TWO");
+            assertThat(message.condition()).isEqualTo(condition.name());
+        }
     }
 
     @Test
