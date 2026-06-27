@@ -29,6 +29,9 @@ final class RetreatRuleValidator implements ActionRuleValidator<RetreatAction> {
         if (active == null) {
             return ValidationResult.invalid("No hay un Pokemon Activo para retirar.");
         }
+        if (active.hasModifierOfType(ar.edu.utn.frc.tup.piii.engine.modifier.DisableRetreatModifier.class)) {
+            return ValidationResult.invalid("Pokemon cannot retreat this turn.");
+        }
         if (active.getConditions().contains(StatusCondition.DORMIDO)
                 || active.getConditions().contains(StatusCondition.PARALIZADO)) {
             return ValidationResult.invalid(

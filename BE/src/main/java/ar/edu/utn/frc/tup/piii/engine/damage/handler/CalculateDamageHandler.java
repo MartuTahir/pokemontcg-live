@@ -6,6 +6,9 @@ import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+import ar.edu.utn.frc.tup.piii.engine.modifier.DamageReductionModifier;
+import ar.edu.utn.frc.tup.piii.engine.modifier.ParryOnAttackModifier;
+import ar.edu.utn.frc.tup.piii.engine.modifier.PreventDamageModifier;
 
 /**
  * Step 6 of RF-01c. Computes the final damage of the attack in this order:
@@ -32,8 +35,30 @@ public class CalculateDamageHandler implements AttackHandler {
 
     @Override
     public void handle(AttackContext ctx) {
+        // 1. Parry
+        if (ctx.getDefender().hasModifierOfType(ParryOnAttackModifier.class)) {
+            ParryOnAttackModifier parry = ctx.getDefender().findModifier(ParryOnAttackModifier.class).get();
+            if (parry.coinFlipper().flip()) {
+                ctx.setDamage(0);
+                return;
+            }
+        }
+
+        // 2. Prevent
+        if (ctx.getDefender().hasModifierOfType(PreventDamageModifier.class)) {
+            ctx.setDamage(0);
+            return;
+        }
+
         Integer base = ctx.getAttack().getBaseDamage();
         int damage = base == null ? 0 : base;
+
+        // 3. Reduce
+        if (ctx.getDefender().hasModifierOfType(DamageReductionModifier.class)) {
+            int amount = ctx.getDefender().findModifier(DamageReductionModifier.class).get().amount();
+            damage = Math.max(0, damage - amount);
+        }
+
         if (damage > 0) {
             damage += attackerToolBonus(ctx);
         }
@@ -48,6 +73,7 @@ public class CalculateDamageHandler implements AttackHandler {
         }
         ctx.setDamage((damage / DAMAGE_COUNTER_HP) * DAMAGE_COUNTER_HP);
     }
+
 
     private boolean defenderIsWeakToAttacker(AttackContext ctx) {
         ElementType attackerType = ctx.getAttacker().getCard().getElementType();

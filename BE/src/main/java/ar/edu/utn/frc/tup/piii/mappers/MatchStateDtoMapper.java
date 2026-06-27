@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.mappers;
 
+import ar.edu.utn.frc.tup.piii.dtos.matches.ActiveModifierDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.AttackDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CardInPlayDto;
@@ -174,6 +175,12 @@ public class MatchStateDtoMapper {
         if (inPlay == null) {
             return null;
         }
+        List<ActiveModifierDto> modifiers = java.util.Collections.emptyList();
+        if (inPlay.getActiveModifiers() != null) {
+            modifiers = inPlay.getActiveModifiers().stream()
+                    .map(this::toActiveModifierDto)
+                    .toList();
+        }
         return CardInPlayDto.builder()
                 .card(toCardDto(inPlay.getCard()))
                 .damageCounters(inPlay.getDamageCounters())
@@ -181,8 +188,52 @@ public class MatchStateDtoMapper {
                 .attachedTool(toCardDto(inPlay.getAttachedTool()))
                 .conditions(inPlay.getConditions().stream().map(Enum::name).toList())
                 .enteredPlayThisTurn(inPlay.isEnteredPlayThisTurn())
+                .activeModifiers(modifiers)
                 .build();
     }
+
+    private ActiveModifierDto toActiveModifierDto(ar.edu.utn.frc.tup.piii.engine.modifier.ActiveModifier m) {
+        return switch (m) {
+            case ar.edu.utn.frc.tup.piii.engine.modifier.PreventDamageModifier pd -> ActiveModifierDto.builder()
+                    .type("PREVENT_DAMAGE")
+                    .owner(pd.owner().name())
+                    .turnsRemaining(pd.turnsRemaining())
+                    .build();
+            case ar.edu.utn.frc.tup.piii.engine.modifier.DamageReductionModifier dr -> ActiveModifierDto.builder()
+                    .type("DAMAGE_REDUCTION")
+                    .owner(dr.owner().name())
+                    .turnsRemaining(dr.turnsRemaining())
+                    .amount(dr.amount())
+                    .build();
+            case ar.edu.utn.frc.tup.piii.engine.modifier.DisableAttackModifier da -> ActiveModifierDto.builder()
+                    .type("DISABLE_ATTACK")
+                    .owner(da.owner().name())
+                    .turnsRemaining(da.turnsRemaining())
+                    .build();
+            case ar.edu.utn.frc.tup.piii.engine.modifier.DisableRetreatModifier dr -> ActiveModifierDto.builder()
+                    .type("DISABLE_RETREAT")
+                    .owner(dr.owner().name())
+                    .turnsRemaining(dr.turnsRemaining())
+                    .build();
+            case ar.edu.utn.frc.tup.piii.engine.modifier.DisableAbilityModifier da -> ActiveModifierDto.builder()
+                    .type("DISABLE_ABILITY")
+                    .owner(da.owner().name())
+                    .turnsRemaining(da.turnsRemaining())
+                    .build();
+            case ar.edu.utn.frc.tup.piii.engine.modifier.ReuseLockModifier rl -> ActiveModifierDto.builder()
+                    .type("REUSE_LOCK")
+                    .owner(rl.owner().name())
+                    .turnsRemaining(rl.turnsRemaining())
+                    .attackName(rl.attackName())
+                    .build();
+            case ar.edu.utn.frc.tup.piii.engine.modifier.ParryOnAttackModifier poa -> ActiveModifierDto.builder()
+                    .type("PARRY_ON_ATTACK")
+                    .owner(poa.owner().name())
+                    .turnsRemaining(poa.turnsRemaining())
+                    .build();
+        };
+    }
+
 
     private List<CardDto> toCardDtos(List<Card> cards) {
         return cards.stream().map(this::toCardDto).toList();
