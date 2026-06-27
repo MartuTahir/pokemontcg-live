@@ -18,7 +18,11 @@
           <app-hand-card
             class="discard-preview__cell"
             role="listitem"
+            tabindex="0"
             [card]="card"
+            (click)="onCardClick(card)"
+            (keydown.enter)="onCardClick(card)"
+            (keydown.space)="onCardClick(card)"
           />
         }
       </div>
