@@ -106,7 +106,11 @@ class EngineDomainContractTest {
                         MatchEventType.PLAY_CARD,
                         MatchEventType.MATCH_FINISHED,
                         // #462 — energy discard event from attack effects.
-                        MatchEventType.ENERGY_DISCARDED);
+                        MatchEventType.ENERGY_DISCARDED,
+                        // #501 PR1 — damage/recoil family broadcast.
+                        MatchEventType.BENCH_DAMAGED,
+                        MatchEventType.RECOIL_APPLIED,
+                        MatchEventType.DAMAGE_COUNTERS_MOVED);
     }
 
     @Test

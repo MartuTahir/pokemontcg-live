@@ -305,22 +305,22 @@ public class GameEngineConfig {
                 Map.entry("Jungle Hammer",
                         new CompositeEffect(List.of(
                                 heal(matchEventPublisher, Target.OWN_ACTIVE, 30),
-                                benchTargetDamage(30)))),
+                                benchTargetDamage(matchEventPublisher, 30)))),
                 Map.entry("Leech Seed",    heal(matchEventPublisher, Target.OWN_ACTIVE, 10)),
                 Map.entry("Touchdown",     heal(matchEventPublisher, Target.OWN_ACTIVE, 20)),
                 Map.entry("Draining Kiss", heal(matchEventPublisher, Target.OWN_ACTIVE, 30)),
                 Map.entry("Heal Bell",     heal(matchEventPublisher, Target.OWN_ALL,    10)),
                 // -------- Direct-damage family (#463) ------------------------
-                Map.entry("Reckless Charge", dealDamage(Target.ATTACKER, 10)),
-                Map.entry("Take Down",        dealDamage(Target.ATTACKER, 10)),
-                Map.entry("Wood Hammer",      dealDamage(Target.ATTACKER, 10)),
-                Map.entry("Double-Edge",      dealDamage(Target.ATTACKER, 10)),
+                Map.entry("Reckless Charge", dealDamage(matchEventPublisher, Target.ATTACKER, 10)),
+                Map.entry("Take Down",        dealDamage(matchEventPublisher, Target.ATTACKER, 10)),
+                Map.entry("Wood Hammer",      dealDamage(matchEventPublisher, Target.ATTACKER, 10)),
+                Map.entry("Double-Edge",      dealDamage(matchEventPublisher, Target.ATTACKER, 10)),
                 Map.entry("Splash Bomb",
                         new IfHeadsElseTailsEffect(
                                 coinFlipper,
                                 NoEffect.INSTANCE,
-                                dealDamage(Target.ATTACKER, 30))),
-                Map.entry("Earthquake", dealDamage(Target.OWN_BENCH, 10)),
+                                dealDamage(matchEventPublisher, Target.ATTACKER, 30))),
+                Map.entry("Earthquake", dealDamage(matchEventPublisher, Target.OWN_BENCH, 10)),
                 // -------- Draw family (#461) ---------------------------------
                 Map.entry("Me First",    drawCards(matchEventPublisher, 1)),   // Fletchling
                 Map.entry("Double Draw", drawCards(matchEventPublisher, 2)),   // Lunatone
@@ -346,7 +346,7 @@ public class GameEngineConfig {
                 // Malamar-EX Hyper Deep Sea: 10 damage × energy on chosen opponent Pokémon.
                 Map.entry("Hyper Deep Sea", new DamagePerEnergyEffect(10)),
                 // Gengar-EX Dark Corridor: move 1 damage counter between opponent's Pokémon.
-                Map.entry("Dark Corridor", new DamageCounterMoveEffect(1)),
+                Map.entry("Dark Corridor", new DamageCounterMoveEffect(matchEventPublisher, 1)),
                 // Dedenne Entrainment: move 1 energy from own active to chosen own bench slot.
                 Map.entry("Entrainment", new MoveOwnEnergyEffect()),
                 // -------- Cat. B forced-switch family (#464) -----------------
@@ -535,8 +535,8 @@ public class GameEngineConfig {
         return new HealEffect(events, target, amount);
     }
 
-    private static DealDamageEffect dealDamage(Target target, int amount) {
-        return new DealDamageEffect(target, amount);
+    private static DealDamageEffect dealDamage(MatchEventPublisher events, Target target, int amount) {
+        return new DealDamageEffect(events, target, amount);
     }
 
     private static CancelDefenderModifiersEffect cancelModifiers(
@@ -553,8 +553,8 @@ public class GameEngineConfig {
         return new DiscardEnergyEffect(target, mode, amount, energyType);
     }
 
-    private static BenchTargetDamageEffect benchTargetDamage(int amount) {
-        return new BenchTargetDamageEffect(amount);
+    private static BenchTargetDamageEffect benchTargetDamage(MatchEventPublisher events, int amount) {
+        return new BenchTargetDamageEffect(events, amount);
     }
 
     private static ExtraDamageIfEffect extraDamageIf(DamageCondition condition, int extraPerUnit) {
