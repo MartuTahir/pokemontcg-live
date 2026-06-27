@@ -3,8 +3,10 @@ package ar.edu.utn.frc.tup.piii.engine.damage;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -81,10 +83,38 @@ public class AttackContext {
     private StadiumInPlay activeStadium;
 
     /**
+     * Owner of {@link #attacker} — i.e. the player currently attacking. Needed
+     * by leaves that emit per-owner events (e.g. {@code HealEffect} firing a
+     * {@code HealedEvent} tagged with the player whose Pokemon got healed).
+     * Set by the caller that builds the context; {@code null} when no leaf
+     * needs it.
+     */
+    private Player attackerOwner;
+
+    /**
+     * Live reference to the attacker's bench (the {@code PlayerState.bench}
+     * list). Travels by reference so leaves that mutate it (e.g. heal applied
+     * to {@code OWN_BENCH}, or {@code DealDamageEffect(OWN_BENCH)} applying
+     * splash damage) propagate to the actual game state. Defaults to an
+     * empty list when no leaf needs it.
+     */
+    @Builder.Default
+    private List<CardInPlay> attackerBench = new ArrayList<>();
+
+    /**
+     * Live bench of the defending player, in slot order. {@code null} entries
+     * mark empty slots. Populated by {@link DefaultDamageCalculator} so that
+     * post-damage effects like {@code DealDamageEffect(OPP_BENCH)} can apply
+     * bench damage without needing the full {@code GameState} (#463).
+     */
+    @Builder.Default
+    private List<CardInPlay> oppBench = new ArrayList<>();
+
+    /**
      * The {@link PlayerState} that owns the attacking Pokémon (#462). Set by
      * {@code DefaultDamageCalculator} when building the context; {@code null}
      * when the pipeline is invoked without player-state context (e.g. unit tests
-     * that use the convenience 5-argument {@code resolveContext} overload).
+     * that use the convenience {@code resolveContext} overload without sides).
      * Effects that need to write to discard piles (e.g. {@code DiscardEnergyEffect})
      * read this field to find the correct discard pile.
      */

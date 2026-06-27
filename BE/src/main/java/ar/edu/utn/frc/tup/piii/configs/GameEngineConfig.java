@@ -20,12 +20,15 @@ import ar.edu.utn.frc.tup.piii.engine.effect.ApplyConditionEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DealDamageEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.DefaultTrainerEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.DiscardEnergyEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DiscardMode;
+import ar.edu.utn.frc.tup.piii.engine.effect.HealEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsElseTailsEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.NoEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.RandomDeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.Target;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
@@ -161,7 +164,8 @@ public class GameEngineConfig {
 
     @Bean
     public AttackEffectRegistry attackEffectRegistry(StatusEffectManager statusEffectManager,
-                                                     CoinFlipper coinFlipper) {
+                                                     CoinFlipper coinFlipper,
+                                                     MatchEventPublisher matchEventPublisher) {
         return new AttackEffectRegistry(Map.<String, AttackEffectStrategy>ofEntries(
                 Map.entry(
                         "Poison Powder",
@@ -239,7 +243,24 @@ public class GameEngineConfig {
                         "Body Slam",
                         onHeads(coinFlipper,
                                 applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
-                // --- #462: deterministic energy-discard attacks (XY1 audit) ---------------
+                // -------- Heal family (#460) ---------------------------------
+                Map.entry("Jungle Hammer", heal(matchEventPublisher, Target.OWN_ACTIVE, 30)),
+                Map.entry("Leech Seed",    heal(matchEventPublisher, Target.OWN_ACTIVE, 10)),
+                Map.entry("Touchdown",     heal(matchEventPublisher, Target.OWN_ACTIVE, 20)),
+                Map.entry("Draining Kiss", heal(matchEventPublisher, Target.OWN_ACTIVE, 30)),
+                Map.entry("Heal Bell",     heal(matchEventPublisher, Target.OWN_ALL,    10)),
+                // -------- Direct-damage family (#463) ------------------------
+                Map.entry("Reckless Charge", dealDamage(Target.ATTACKER, 10)),
+                Map.entry("Take Down",        dealDamage(Target.ATTACKER, 10)),
+                Map.entry("Wood Hammer",      dealDamage(Target.ATTACKER, 10)),
+                Map.entry("Double-Edge",      dealDamage(Target.ATTACKER, 10)),
+                Map.entry("Splash Bomb",
+                        new IfHeadsElseTailsEffect(
+                                coinFlipper,
+                                NoEffect.INSTANCE,
+                                dealDamage(Target.ATTACKER, 30))),
+                Map.entry("Earthquake", dealDamage(Target.OWN_BENCH, 10)),
+                // -------- Deterministic energy-discard family (#462) ---------
                 // Thunderbolt (Raichu): discard all energy from self.
                 Map.entry(
                         "Thunderbolt",
@@ -271,6 +292,14 @@ public class GameEngineConfig {
 
     private static IfHeadsEffect onHeads(CoinFlipper coin, AttackEffectStrategy inner) {
         return new IfHeadsEffect(coin, inner);
+    }
+
+    private static HealEffect heal(MatchEventPublisher events, Target target, int amount) {
+        return new HealEffect(events, target, amount);
+    }
+
+    private static DealDamageEffect dealDamage(Target target, int amount) {
+        return new DealDamageEffect(target, amount);
     }
 
     private static DiscardEnergyEffect discardEnergy(

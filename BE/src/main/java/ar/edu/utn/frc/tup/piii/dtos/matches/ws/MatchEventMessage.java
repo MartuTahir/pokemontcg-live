@@ -42,5 +42,9 @@ public record MatchEventMessage(
         /** Winner of the match (#452: MATCH_FINISHED event). "ONE"/"TWO", or null on SUDDEN_DEATH. */
         String winner,
         /** Why the match ended (#452: MATCH_FINISHED event). VictoryReason enum name. */
-        String endReason) {
+        String endReason,
+        /** Name of the healed Pokémon (#460: HEALED event). */
+        String healedCardName,
+        /** HP restored to the healed Pokémon (#460: HEALED event). Always multiple of 10. */
+        Integer healed) {
 }
