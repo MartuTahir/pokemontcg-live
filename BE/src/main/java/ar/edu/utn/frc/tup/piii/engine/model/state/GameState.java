@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.model.state;
 
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
@@ -118,4 +119,13 @@ public class GameState {
      * swap is resolved via a {@code PromoteAction} from that player.
      */
     private Player pendingForcedSwitch;
+
+    /**
+     * The deck-search specification that the current player must satisfy before
+     * the turn can end (e.g. Frogadier Water Duplicates, Sylveon Magical Ribbon —
+     * #464 Cat. B). Non-null while {@link #currentPhase} is
+     * {@link TurnPhase#AWAIT_DECK_SEARCH}; cleared to {@code null} once the
+     * player submits a {@code DeckSearchResultAction}.
+     */
+    private DeckSearchSpec pendingDeckSearch;
 }

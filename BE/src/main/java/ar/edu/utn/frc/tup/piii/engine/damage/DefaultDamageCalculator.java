@@ -43,7 +43,7 @@ public class DefaultDamageCalculator implements DamageCalculator {
         // self-damage (RF-01c step 2, Confused tails) still applies even then.
         int defenderDamage = ctx.isAborted() ? 0 : ctx.getDamage();
         return new AttackResolution(defenderDamage, ctx.getAdditionalAttackerDamage(),
-                ctx.isNeedsForcedSwitch());
+                ctx.isNeedsForcedSwitch(), ctx.getPendingDeckSearch());
     }
 
     private static CardInPlay activePokemon(GameState state, Player player) {

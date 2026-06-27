@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.engine.damage;
 
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
@@ -136,4 +137,13 @@ public class AttackContext {
      */
     @Builder.Default
     private boolean needsForcedSwitch = false;
+
+    /**
+     * Deck-search spec set by {@link ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchEffect}
+     * during step 7 (#464 Cat. B — Frogadier, Sylveon, Xerneas, Diancie).
+     * {@code null} when the attack has no deck-search effect. Propagated to
+     * {@code GameState.pendingDeckSearch} by {@code DefaultAttackProcessor} so
+     * the engine can pause for the player's card selection.
+     */
+    private DeckSearchSpec pendingDeckSearch;
 }

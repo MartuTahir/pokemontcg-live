@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.engine.validation;
 
 import ar.edu.utn.frc.tup.piii.engine.action.AttachEnergyAction;
 import ar.edu.utn.frc.tup.piii.engine.action.AttackAction;
+import ar.edu.utn.frc.tup.piii.engine.action.DeckSearchResultAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EndTurnAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
@@ -55,6 +56,8 @@ public class DefaultRuleValidator implements RuleValidator {
     private final ActionRuleValidator<AttackAction> attackTarget = new AttackTargetRuleValidator();
     private final ActionRuleValidator<PromoteAction> promote = new PromoteRuleValidator();
     private final ActionRuleValidator<TakePrizeAction> takePrize = new TakePrizeRuleValidator();
+    private final ActionRuleValidator<DeckSearchResultAction> deckSearch =
+            new DeckSearchRuleValidator();
 
     @Override
     public ValidationResult validate(GameState state, PlayerAction action) {
@@ -91,6 +94,7 @@ public class DefaultRuleValidator implements RuleValidator {
             case AttackAction a       -> attackTarget.validate(state, a);
             case PromoteAction a      -> promote.validate(state, a);
             case TakePrizeAction a    -> takePrize.validate(state, a);
+            case DeckSearchResultAction a -> deckSearch.validate(state, a);
             // #59 solo ubica el uso de habilidad en MAIN; las reglas por
             // habilidad (costo, restricciones, targets) quedan fuera de alcance.
             case UseAbilityAction a   -> ValidationResult.ok();
@@ -120,6 +124,12 @@ public class DefaultRuleValidator implements RuleValidator {
                 && action.type() != PlayerAction.Type.PROMOTE) {
             return ValidationResult.invalid(
                     "Esperando cambio forzado del defensor: nadie puede actuar todavía.");
+        }
+        // #464 — durante AWAIT_DECK_SEARCH solo se acepta DeckSearchResultAction del atacante.
+        if (state.getCurrentPhase() == TurnPhase.AWAIT_DECK_SEARCH
+                && action.type() != PlayerAction.Type.DECK_SEARCH_RESULT) {
+            return ValidationResult.invalid(
+                    "Esperando la búsqueda de mazo: nadie puede actuar todavía.");
         }
         if (action.type() == PlayerAction.Type.ATTACK) {
             return validateAttackTiming(state);
@@ -187,7 +197,7 @@ public class DefaultRuleValidator implements RuleValidator {
     private boolean isMainPhaseAction(PlayerAction.Type type) {
         return switch (type) {
             case PLACE_BASIC, EVOLVE, ATTACH_ENERGY, PLAY_TRAINER, USE_ABILITY, RETREAT -> true;
-            case ATTACK, END_TURN, PROMOTE, TAKE_PRIZE -> false;
+            case ATTACK, END_TURN, PROMOTE, TAKE_PRIZE, DECK_SEARCH_RESULT -> false;
         };
     }
 }

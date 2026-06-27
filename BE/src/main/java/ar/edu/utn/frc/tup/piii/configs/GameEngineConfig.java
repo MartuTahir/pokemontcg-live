@@ -31,8 +31,12 @@ import ar.edu.utn.frc.tup.piii.engine.effect.DiscardMode;
 import ar.edu.utn.frc.tup.piii.engine.effect.HealEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsElseTailsEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.CardFilter;
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
 import ar.edu.utn.frc.tup.piii.engine.effect.ForcedSwitchEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.MoveOwnEnergyEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.SearchDestination;
 import ar.edu.utn.frc.tup.piii.engine.effect.NoEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.RandomDeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.Target;
@@ -296,7 +300,25 @@ public class GameEngineConfig {
                 // -------- Cat. B forced-switch family (#464) -----------------
                 // Pidgeot Whirlwind / Pangoro Fling Away: defender swaps their Active with a Bench Pokémon.
                 Map.entry("Whirlwind", new ForcedSwitchEffect()),
-                Map.entry("Fling Away", new ForcedSwitchEffect())
+                Map.entry("Fling Away", new ForcedSwitchEffect()),
+                // -------- Cat. B deck-search family (#464) -------------------
+                // Frogadier Water Duplicates: search for up to 3 Frogadier → Bench.
+                Map.entry("Water Duplicates",
+                        new DeckSearchEffect(new DeckSearchSpec(3, CardFilter.byName("Frogadier"),
+                                SearchDestination.BENCH))),
+                // Sylveon Magical Ribbon: search for up to 3 any cards → Hand.
+                Map.entry("Magical Ribbon",
+                        new DeckSearchEffect(new DeckSearchSpec(3, CardFilter.any(),
+                                SearchDestination.HAND))),
+                // Xerneas Geomancy: search for up to 2 basic Fairy Energy → attach to own Pokémon.
+                Map.entry("Geomancy",
+                        new DeckSearchEffect(new DeckSearchSpec(2,
+                                CardFilter.byBasicEnergyType(ElementType.FAIRY),
+                                SearchDestination.ATTACH_TO_ANY))),
+                // Diancie Sparkling Wish: search for 1 card → Hand.
+                Map.entry("Sparkling Wish",
+                        new DeckSearchEffect(new DeckSearchSpec(1, CardFilter.any(),
+                                SearchDestination.HAND)))
                 // NOTE: "Flamethrower" is intentionally omitted from this registry.
                 // Both Simisear (discard 1 Fire) and Slugma (discard any 1, interactive #464)
                 // share the same attack name, which is a known registry limitation.
@@ -414,13 +436,15 @@ public class GameEngineConfig {
                                  TrainerEffectExecutor trainerEffectExecutor,
                                  TurnManager turnManager,
                                  VictoryConditionChecker victoryConditionChecker,
-                                 MatchEventPublisher matchEventPublisher) {
+                                 MatchEventPublisher matchEventPublisher,
+                                 DeckShuffler deckShuffler) {
         return new DefaultGameEngine(
                 ruleValidator,
                 attackProcessor,
                 trainerEffectExecutor,
                 turnManager,
                 victoryConditionChecker,
-                matchEventPublisher);
+                matchEventPublisher,
+                deckShuffler);
     }
 }

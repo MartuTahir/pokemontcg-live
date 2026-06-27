@@ -106,6 +106,7 @@ public class DefaultTurnManager implements TurnManager, TurnContext {
             case AWAIT_REPLACEMENT -> AwaitReplacementState.INSTANCE;
             case AWAIT_PRIZE_SELECTION -> AwaitPrizeSelectionState.INSTANCE;
             case AWAIT_FORCED_SWITCH -> AwaitForcedSwitchState.INSTANCE;
+            case AWAIT_DECK_SEARCH -> AwaitDeckSearchState.INSTANCE;
         };
     }
 

@@ -101,7 +101,8 @@ class DefaultGameEngineTest {
                         damageCalculator, knockoutResolver, victoryConditionChecker, eventPublisher);
         engine = new DefaultGameEngine(
                 ruleValidator, attackProcessor, trainerEffectExecutor,
-                turnManager, victoryConditionChecker, eventPublisher);
+                turnManager, victoryConditionChecker, eventPublisher,
+                mock(ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler.class));
     }
 
     // --- validation gate -----------------------------------------------------

@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.engine;
 import ar.edu.utn.frc.tup.piii.engine.action.AttachEnergyAction;
 import ar.edu.utn.frc.tup.piii.engine.action.AttackAction;
 import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
+import ar.edu.utn.frc.tup.piii.engine.action.DeckSearchResultAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EndTurnAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
@@ -14,6 +15,8 @@ import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.attack.AttackProcessor;
 import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
@@ -23,6 +26,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import java.util.Deque;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
@@ -62,6 +66,7 @@ public class DefaultGameEngine implements GameEngine {
     private final TurnManager turnManager;
     private final VictoryConditionChecker victoryConditionChecker;
     private final MatchEventPublisher eventPublisher;
+    private final DeckShuffler deckShuffler;
 
     public DefaultGameEngine(
             RuleValidator ruleValidator,
@@ -69,13 +74,15 @@ public class DefaultGameEngine implements GameEngine {
             TrainerEffectExecutor trainerEffectExecutor,
             TurnManager turnManager,
             VictoryConditionChecker victoryConditionChecker,
-            MatchEventPublisher eventPublisher) {
+            MatchEventPublisher eventPublisher,
+            DeckShuffler deckShuffler) {
         this.ruleValidator = ruleValidator;
         this.attackProcessor = attackProcessor;
         this.trainerEffectExecutor = trainerEffectExecutor;
         this.turnManager = turnManager;
         this.victoryConditionChecker = victoryConditionChecker;
         this.eventPublisher = eventPublisher;
+        this.deckShuffler = deckShuffler;
     }
 
     @Override
@@ -116,6 +123,7 @@ public class DefaultGameEngine implements GameEngine {
             case AttachEnergyAction attachEnergy -> attachEnergy(state, attachEnergy);
             case PromoteAction promote -> resolvePromotion(state, promote);
             case TakePrizeAction takePrize -> resolvePrizeTake(state, takePrize);
+            case DeckSearchResultAction deckSearch -> resolveDeckSearch(state, deckSearch);
             case EvolveAction evolveAction -> evolve(state, evolveAction);
             case UseAbilityAction useAbility -> unsupported(useAbility);
             case RetreatAction retreat -> resolveRetreat(state, retreat);
@@ -127,7 +135,8 @@ public class DefaultGameEngine implements GameEngine {
         TurnPhase phase = state.getCurrentPhase();
         return phase == TurnPhase.AWAIT_REPLACEMENT
                 || phase == TurnPhase.AWAIT_PRIZE_SELECTION
-                || phase == TurnPhase.AWAIT_FORCED_SWITCH;
+                || phase == TurnPhase.AWAIT_FORCED_SWITCH
+                || phase == TurnPhase.AWAIT_DECK_SEARCH;
     }
 
     @Override
@@ -239,6 +248,8 @@ public class DefaultGameEngine implements GameEngine {
             // del atacante (que ahora SÍ recibe sus status effects).
             if (state.getPendingForcedSwitch() != null) {
                 state.setCurrentPhase(TurnPhase.AWAIT_FORCED_SWITCH);
+            } else if (state.getPendingDeckSearch() != null) {
+                state.setCurrentPhase(TurnPhase.AWAIT_DECK_SEARCH);
             } else {
                 endTurnAndStartNext(state);
             }
@@ -258,8 +269,75 @@ public class DefaultGameEngine implements GameEngine {
         board.getBench().set(idx, board.getActivePokemon());
         board.setActivePokemon(incoming);
         state.setPendingForcedSwitch(null);
+        if (state.getPendingDeckSearch() != null) {
+            state.setCurrentPhase(TurnPhase.AWAIT_DECK_SEARCH);
+        } else {
+            endTurnAndStartNext(state);
+        }
+        return ValidationResult.ok();
+    }
+
+    /**
+     * #464 — resolves a deck-search {@link DeckSearchResultAction}: removes the
+     * selected cards from the actor's deck, places them at the destination
+     * specified by the pending {@link DeckSearchSpec}, and shuffles the remainder.
+     */
+    private ValidationResult resolveDeckSearch(GameState state, DeckSearchResultAction action) {
+        DeckSearchSpec spec = state.getPendingDeckSearch();
+        PlayerState board = state.getPlayers().get(action.actor());
+        Deque<Card> deck = board.getDeckPile();
+
+        // Resolve and remove from deck; validator already confirmed existence and filter.
+        List<Card> selected = action.selectedCardIds().stream()
+                .map(id -> {
+                    Card found = deck.stream().filter(c -> id.equals(c.getId())).findFirst()
+                            .orElseThrow(() -> new IllegalStateException(
+                                    "Card " + id + " not in deck during resolution"));
+                    deck.remove(found);
+                    return found;
+                })
+                .toList();
+
+        switch (spec.destination()) {
+            case HAND -> board.getHand().addAll(selected);
+            case BENCH -> placeToBench(board, selected);
+            case ATTACH_TO_ANY -> attachToTargets(state, action, selected);
+        }
+
+        deckShuffler.shuffle(deck);
+        state.setPendingDeckSearch(null);
         endTurnAndStartNext(state);
         return ValidationResult.ok();
+    }
+
+    private static void placeToBench(PlayerState board, List<Card> cards) {
+        List<CardInPlay> bench = board.getBench();
+        for (Card card : cards) {
+            boolean placed = false;
+            for (int i = 0; i < bench.size(); i++) {
+                if (bench.get(i) == null) {
+                    bench.set(i, CardInPlay.builder().card(card).build());
+                    placed = true;
+                    break;
+                }
+            }
+            if (!placed && bench.size() < 5) {
+                bench.add(CardInPlay.builder().card(card).build());
+            }
+        }
+    }
+
+    private void attachToTargets(GameState state, DeckSearchResultAction action, List<Card> cards) {
+        PlayerState board = state.getPlayers().get(action.actor());
+        for (int i = 0; i < cards.size(); i++) {
+            Card energy = cards.get(i);
+            TargetRef target = action.attachTargets().get(i);
+            CardInPlay pokemon = resolveTargetSlot(
+                    state.getPlayers().get(target.owner()), target.position());
+            if (pokemon != null) {
+                pokemon.getAttachedEnergies().add(energy);
+            }
+        }
     }
 
     /**
@@ -287,11 +365,13 @@ public class DefaultGameEngine implements GameEngine {
             // Quedan premios por elegir (KOs simultáneos). Mantenemos la pausa.
             return ValidationResult.ok();
         }
-        // Drenamos AWAIT_PRIZE_SELECTION. Orden: AWAIT_REPLACEMENT → AWAIT_FORCED_SWITCH → endTurn.
+        // Drenamos AWAIT_PRIZE_SELECTION. Orden: REPLACEMENT → FORCED_SWITCH → DECK_SEARCH → endTurn.
         if (!state.getPendingPromotions().isEmpty()) {
             state.setCurrentPhase(TurnPhase.AWAIT_REPLACEMENT);
         } else if (state.getPendingForcedSwitch() != null) {
             state.setCurrentPhase(TurnPhase.AWAIT_FORCED_SWITCH);
+        } else if (state.getPendingDeckSearch() != null) {
+            state.setCurrentPhase(TurnPhase.AWAIT_DECK_SEARCH);
         } else {
             endTurnAndStartNext(state);
         }

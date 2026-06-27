@@ -67,7 +67,8 @@ class EngineDomainContractTest {
                         TurnPhase.ATTACK, TurnPhase.BETWEEN_TURNS,
                         TurnPhase.AWAIT_REPLACEMENT,
                         TurnPhase.AWAIT_PRIZE_SELECTION,
-                        TurnPhase.AWAIT_FORCED_SWITCH);
+                        TurnPhase.AWAIT_FORCED_SWITCH,
+                        TurnPhase.AWAIT_DECK_SEARCH);
     }
 
     @Test
@@ -118,6 +119,8 @@ class EngineDomainContractTest {
                         // #407 — promoción tras KO.
                         PlayerAction.Type.PROMOTE,
                         // #409 — selección de carta de premio tras KO.
-                        PlayerAction.Type.TAKE_PRIZE);
+                        PlayerAction.Type.TAKE_PRIZE,
+                        // #464 — selección de cartas del mazo tras efecto de búsqueda.
+                        PlayerAction.Type.DECK_SEARCH_RESULT);
     }
 }

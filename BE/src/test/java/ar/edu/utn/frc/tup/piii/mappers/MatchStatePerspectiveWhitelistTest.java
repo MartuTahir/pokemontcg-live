@@ -63,7 +63,10 @@ class MatchStatePerspectiveWhitelistTest {
             "pendingPrizeSelections",
             // #464 — jugador defensor que debe hacer el cambio forzado (Whirlwind / Fling Away);
             // el mapper lo surface como needsForcedSwitch en MatchPlayerViewDto.
-            "pendingForcedSwitch");
+            "pendingForcedSwitch",
+            // #464 — spec de búsqueda de mazo pendiente; el mapper lo surface como
+            // pendingDeckSearch en MatchStateDto para que el atacante sepa qué filtros aplicar.
+            "pendingDeckSearch");
 
     /**
      * Engine-internal fields the mapper consumes but never serialises raw:
