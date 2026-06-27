@@ -265,25 +265,6 @@ describe('MatchBoardFacadeService (MB-07)', () => {
       ]);
     });
 
-    it('toSlotView propaga los activeModifiers del CardInPlay (#500)', () => {
-      const inPlay: MatchCardInPlay = {
-        ...BOARD_MIDGAME_FIXTURE.you.active!,
-        activeModifiers: [
-          { type: 'DISABLE_RETREAT', owner: 'TWO', turnsRemaining: 1 },
-          { type: 'DAMAGE_REDUCTION', owner: 'TWO', turnsRemaining: 2, amount: 20 },
-        ],
-      };
-      expect(toSlotView(inPlay)!.activeModifiers).toEqual(inPlay.activeModifiers);
-    });
-
-    it('toSlotView cae a un array vacío si el frame no trae activeModifiers', () => {
-      const inPlay = {
-        ...BOARD_MIDGAME_FIXTURE.you.active!,
-        activeModifiers: undefined,
-      } as unknown as MatchCardInPlay;
-      expect(toSlotView(inPlay)!.activeModifiers).toEqual([]);
-    });
-
     it('currentHp es null si la carta no declara PS', () => {
       const energy = BOARD_MIDGAME_FIXTURE.you.hand.find((c) => c.hp === null)!;
       const inPlay: MatchCardInPlay = {

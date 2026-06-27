@@ -12,7 +12,6 @@ import {
 
 import type { ElementType } from '../../../../shared/models/card.model';
 import { GbaEnergyIcon } from '../../../../shared/ui-gba/gba-energy-icon/gba-energy-icon';
-import { GbaModifierBadge } from '../../../../shared/ui-gba/gba-modifier-badge/gba-modifier-badge';
 import { GbaSlotEmpty } from '../../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
 import type { CardView, PokemonSlotView } from '../board.models';
 import { normalizeElementType } from '../player-hand/hand-card/hand-card';
@@ -37,7 +36,7 @@ const DAMAGE_NUMBER_DURATION_MS = 1100;
  */
 @Component({
   selector: 'app-pokemon-slot',
-  imports: [GbaSlotEmpty, GbaEnergyIcon, GbaModifierBadge],
+  imports: [GbaSlotEmpty, GbaEnergyIcon],
   templateUrl: './pokemon-slot.html',
   styleUrl: './pokemon-slot.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

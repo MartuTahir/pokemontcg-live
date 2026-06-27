@@ -461,9 +461,6 @@ function toSlotViewNonNull(inPlay: MatchCardInPlay): PokemonSlotView {
     attachedTool: inPlay.attachedTool ? toCardView(inPlay.attachedTool) : null,
     conditions: inPlay.conditions,
     enteredPlayThisTurn: inPlay.enteredPlayThisTurn,
-    // `?? []` defensivo: frames viejos o reconexiones podrían no traer el
-    // campo todavía (#470 lo agregó al DTO recién).
-    activeModifiers: inPlay.activeModifiers ?? [],
   };
 }
 

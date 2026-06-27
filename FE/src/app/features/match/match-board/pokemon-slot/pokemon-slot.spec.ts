@@ -26,7 +26,6 @@ function slotView(overrides: Partial<PokemonSlotView> = {}): PokemonSlotView {
     attachedTool: null,
     conditions: [],
     enteredPlayThisTurn: false,
-    activeModifiers: [],
     ...overrides,
   };
 }
@@ -124,49 +123,6 @@ describe('PokemonSlot (MB-04b)', () => {
     create(null, 'Banca libre');
     const empty = fixture.nativeElement.querySelector('gba-slot-empty');
     expect(empty?.getAttribute('arialabel') ?? empty?.getAttribute('aria-label')).toBeTruthy();
-  });
-
-  describe('modifiers turn-spanning (#500)', () => {
-    it('no muestra la sección de modifiers cuando activeModifiers está vacío', () => {
-      create(slotView({ activeModifiers: [] }));
-      expect(el('pokemon-slot-modifiers')).toBeNull();
-    });
-
-    it('muestra un badge cuando hay un modifier activo', () => {
-      create(
-        slotView({
-          activeModifiers: [{ type: 'PREVENT_DAMAGE', owner: 'ONE', turnsRemaining: 1 }],
-        }),
-      );
-      const stack = el('pokemon-slot-modifiers');
-      expect(stack).not.toBeNull();
-      expect(stack?.querySelectorAll('gba-modifier-badge').length).toBe(1);
-    });
-
-    it('apila un badge por cada modifier activo', () => {
-      create(
-        slotView({
-          activeModifiers: [
-            { type: 'DISABLE_RETREAT', owner: 'TWO', turnsRemaining: 1 },
-            { type: 'DAMAGE_REDUCTION', owner: 'TWO', turnsRemaining: 2, amount: 20 },
-          ],
-        }),
-      );
-      expect(el('pokemon-slot-modifiers')?.querySelectorAll('gba-modifier-badge').length).toBe(2);
-    });
-
-    it('oculta los badges cuando el Pokémon deja de tener modifiers', () => {
-      create(
-        slotView({
-          activeModifiers: [{ type: 'PREVENT_DAMAGE', owner: 'ONE', turnsRemaining: 1 }],
-        }),
-      );
-      expect(el('pokemon-slot-modifiers')).not.toBeNull();
-
-      fixture.componentRef.setInput('slot', slotView({ activeModifiers: [] }));
-      fixture.detectChanges();
-      expect(el('pokemon-slot-modifiers')).toBeNull();
-    });
   });
 
   describe('efecto de daño', () => {

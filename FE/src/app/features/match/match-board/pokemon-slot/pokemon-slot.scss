@@ -109,21 +109,6 @@
   }
 }
 
-// Badges de modifiers turn-spanning (#500) — esquina superior izquierda,
-// apilados hacia abajo. Por encima del arte; no chocan con las energías
-// (abajo a la izquierda) ni con el número de daño (centro).
-.pokemon-slot__modifiers {
-  position: absolute;
-  top: var(--space-1);
-  left: var(--space-1);
-  z-index: 4;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  max-width: 90%;
-}
-
 // Íconos de energías adheridas — esquina inferior izquierda.
 .pokemon-slot__energies {
   position: absolute;
