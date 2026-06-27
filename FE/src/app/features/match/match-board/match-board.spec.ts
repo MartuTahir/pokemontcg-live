@@ -87,6 +87,7 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   youNeedsPrizeSelection$: of(false),
   opponentNeedsPrizeSelection$: of(false),
   myRetreatedThisTurn$: of(false),
+  suddenDeathRound$: new Subject<number>(),
   statusEffect$: new Subject<StatusEffectCue>(),
   leaveMatch: jasmine.createSpy('leaveMatch'),
 };
@@ -166,6 +167,7 @@ class StubFacade {
   readonly youNeedsPrizeSelection$ = new BehaviorSubject<boolean>(false);
   readonly opponentNeedsPrizeSelection$ = new BehaviorSubject<boolean>(false);
   readonly myRetreatedThisTurn$ = new BehaviorSubject<boolean>(false);
+  readonly suddenDeathRound$ = new Subject<number>();
   readonly statusEffect$ = new Subject<StatusEffectCue>();
   readonly leaveMatch = jasmine.createSpy('leaveMatch');
 }
