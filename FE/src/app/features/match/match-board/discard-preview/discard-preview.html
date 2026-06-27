@@ -1,34 +1,53 @@
 <gba-modal [open]="open()" [label]="title()" (closed)="onClose()">
-  <div
-    class="discard-preview__frame"
-    [class.discard-preview__frame--selecting]="selectionMode()"
-    data-testid="discard-preview-frame"
-  >
-    @if (orderedPile().length === 0) {
-      <p class="discard-preview__empty" data-testid="discard-preview-empty">
-        El descarte está vacío.
-      </p>
-    } @else {
-      <div
-        class="discard-preview__grid"
-        role="list"
-        data-testid="discard-preview-grid"
-        [style.--discard-preview-cols]="gridColumns()"
-      >
-        @for (card of orderedPile(); track card.id) {
-          <app-hand-card
-            class="discard-preview__cell"
-            [class.discard-preview__cell--eligible]="selectionMode() && isEligible(card.id)"
-            [class.discard-preview__cell--disabled]="selectionMode() && !isEligible(card.id)"
-            role="listitem"
-            tabindex="0"
-            [card]="card"
-            (click)="onCardClick(card)"
-            (keydown.enter)="onCardClick(card)"
-            (keydown.space)="onCardClick(card)"
-          />
+  <section class="discard-preview" data-testid="discard-preview-frame">
+    <gba-box variant="box">
+      <header class="discard-preview__header">
+        <span class="discard-preview__title">{{ title() }}</span>
+        <gba-button
+          variant="ghost-close"
+          aria-label="Cerrar descarte"
+          data-testid="discard-preview-close"
+          (pressed)="onClose()"
+        >×</gba-button>
+      </header>
+      <div class="discard-preview__content">
+        <p class="discard-preview__subtitle">{{ subtitle() }}</p>
+
+        @if (orderedPile().length === 0) {
+          <p class="discard-preview__empty" data-testid="discard-preview-empty">
+            El descarte está vacío.
+          </p>
+        } @else {
+          <div
+            class="discard-preview__grid"
+            role="list"
+            data-testid="discard-preview-grid"
+          >
+            @for (card of orderedPile(); track card.id) {
+              <button
+                class="discard-preview__cell"
+                [class.discard-preview__cell--eligible]="selectionMode() && isEligible(card.id)"
+                [class.discard-preview__cell--disabled]="selectionMode() && !isEligible(card.id)"
+                [attr.data-card-id]="card.id"
+                [attr.aria-label]="card.name"
+                [attr.aria-pressed]="selectionMode() && isEligible(card.id) ? true : null"
+                role="listitem"
+                type="button"
+                (click)="onCardClick(card)"
+                (keydown.enter)="onCardClick(card)"
+                (keydown.space)="onCardClick(card)"
+              >
+                <img
+                  class="discard-preview__card-img"
+                  [src]="card.imageUrlEs ?? card.imageUrl"
+                  [alt]="card.name"
+                  loading="lazy"
+                />
+              </button>
+            }
+          </div>
         }
       </div>
-    }
-  </div>
+    </gba-box>
+  </section>
 </gba-modal>

@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
 import { GbaEnergyIcon } from '../../../../shared/ui-gba/gba-energy-icon/gba-energy-icon';
 import { GbaModal } from '../../../../shared/ui-gba/gba-modal/gba-modal';
+import { MatchHpBar } from '../hp-bar/hp-bar';
 import type { CardView } from '../board.models';
 import { kindToLabel, normalizeElementType } from '../player-hand/hand-card/hand-card';
 
@@ -21,7 +22,7 @@ export interface CardPreviewAction {
  */
 @Component({
   selector: 'app-card-preview',
-  imports: [GbaModal, GbaEnergyIcon, GbaButton],
+  imports: [GbaModal, GbaEnergyIcon, GbaButton, MatchHpBar],
   templateUrl: './card-preview.html',
   styleUrl: './card-preview.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,6 +42,12 @@ export class CardPreview {
    * Cuando se provee, se renderiza un botón debajo de la carta.
    */
   readonly primaryAction = input<CardPreviewAction | null>(null);
+
+  /**
+   * PS actuales del Pokémon en juego. Solo se setea cuando la carta está en la
+   * banca (propia o rival) para mostrar la barra de vida en el preview.
+   */
+  readonly hpInfo = input<{ current: number; max: number } | null>(null);
 
   protected readonly elementType = computed(() => {
     const value = this.card();

@@ -29,6 +29,8 @@ export interface AttackView {
   readonly baseDamage: number | null;
   readonly energyCost: string[];
   readonly effectText: string | null;
+  /** `true` cuando el ataque hace daño fijo a un Pokémon de banca rival elegido por el atacante (Cat. A interactiva, #464). */
+  readonly requiresBenchTarget?: boolean;
 }
 
 /** Carta lista para render: todo lo que la UI necesita, sin acceder al wire. */
