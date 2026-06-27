@@ -1,0 +1,18 @@
+<gba-modal
+  [open]="open()"
+  label="Muerte súbita"
+  (closed)="onClosed()"
+>
+  @if (roundNumber(); as round) {
+    <section class="sudden-death" data-testid="sudden-death-overlay">
+      <gba-box variant="box">
+        <div class="sudden-death__content">
+          <p class="sudden-death__eyebrow">Muerte súbita</p>
+          <h2 class="sudden-death__title">¡Empate!</h2>
+          <p class="sudden-death__round" data-testid="sudden-death-round">Ronda {{ round }}</p>
+          <p class="sudden-death__body">La partida se reinicia con 1 carta de premio.</p>
+        </div>
+      </gba-box>
+    </section>
+  }
+</gba-modal>
