@@ -291,3 +291,102 @@
     color: var(--accent-red);
   }
 }
+
+// ── Sonido: slider de volumen ─────────────────────────────────────────────────
+
+.settings-overlay__volume {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.settings-overlay__volume-value {
+  font-family: var(--font-pixel);
+  font-size: var(--font-sm);
+  color: var(--box-ink);
+  min-width: 3ch;
+  text-align: right;
+}
+
+.settings-overlay__slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bar-bg);
+  border: 2px solid var(--box-border);
+  outline: none;
+  cursor: pointer;
+
+  &::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent-red);
+    border: 2px solid var(--box-border);
+    cursor: pointer;
+  }
+
+  &::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent-red);
+    border: 2px solid var(--box-border);
+    cursor: pointer;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+  }
+}
+
+// ── Sonido: selector de pista ─────────────────────────────────────────────────
+
+.settings-overlay__tracks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.settings-overlay__track-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  font-family: var(--font-pixel);
+  font-size: var(--font-sm);
+  color: var(--box-ink);
+  text-align: left;
+  transition: background 0.1s ease, border-color 0.1s ease;
+
+  &:hover {
+    background: var(--bar-bg);
+    border-color: var(--box-inner-border);
+  }
+
+  &--active {
+    background: var(--bar-bg);
+    border-color: var(--box-inner-border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+  }
+}

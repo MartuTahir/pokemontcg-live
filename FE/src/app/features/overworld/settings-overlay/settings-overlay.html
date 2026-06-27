@@ -48,15 +48,53 @@
         @switch (activeSection()) {
           @case ('sound') {
             <h2 class="settings-overlay__subtitle">♪ Sonido</h2>
+
             <div class="settings-overlay__row">
-              <span class="settings-overlay__label">Sonido del juego</span>
+              <span class="settings-overlay__label">Música</span>
               <gba-button
                 [attr.aria-pressed]="sound.enabled()"
                 (pressed)="toggleSound()"
                 data-testid="sound-toggle"
               >{{ sound.enabled() ? 'Activado' : 'Desactivado' }}</gba-button>
             </div>
-            <p class="settings-overlay__hint">El control de volumen llegará pronto.</p>
+
+            <div class="settings-overlay__row">
+              <span class="settings-overlay__label">Volumen</span>
+              <div class="settings-overlay__volume">
+                <input
+                  type="range"
+                  class="settings-overlay__slider"
+                  min="0" max="1" step="0.05"
+                  [value]="sound.volume()"
+                  (input)="onVolumeChange($event)"
+                  aria-label="Volumen de música"
+                  data-testid="volume-slider"
+                />
+                <span class="settings-overlay__volume-value" aria-live="polite">{{ volumePercent() }}%</span>
+              </div>
+            </div>
+
+            @if (sound.enabled()) {
+              <p class="settings-overlay__label">Tema musical</p>
+              <ul class="settings-overlay__tracks" role="listbox" aria-label="Seleccionar tema musical">
+                @for (track of sound.tracks; track track.id) {
+                  <li role="option" [attr.aria-selected]="sound.currentTrack().id === track.id">
+                    <button
+                      class="settings-overlay__track-btn"
+                      [class.settings-overlay__track-btn--active]="sound.currentTrack().id === track.id"
+                      (click)="sound.setTrack(track.id)"
+                      [attr.data-testid]="'track-' + track.id"
+                      type="button"
+                    >
+                      <span class="settings-overlay__cursor" aria-hidden="true">
+                        {{ sound.currentTrack().id === track.id ? '▶' : '' }}
+                      </span>
+                      {{ track.label }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
           }
           @case ('controls') {
             <h2 class="settings-overlay__subtitle">✦ Controles</h2>

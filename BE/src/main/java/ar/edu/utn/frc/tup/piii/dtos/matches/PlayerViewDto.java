@@ -24,4 +24,13 @@ public class PlayerViewDto {
     private List<CardDto> discardPile;
     private PrizesDto prizes;
     private boolean needsActiveReplacement;
+
+    /**
+     * #409 — {@code true} when this player has just caused a KO and owes the
+     * choice of a Prize card. Derived from
+     * {@code state.pendingPrizeSelections > 0 && currentPlayer == perspective}:
+     * the prize claim belongs to the attacker (the {@code currentPlayer}),
+     * never to the KO'd defender.
+     */
+    private boolean needsPrizeSelection;
 }

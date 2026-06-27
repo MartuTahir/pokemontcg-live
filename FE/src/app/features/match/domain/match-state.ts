@@ -36,7 +36,8 @@ export type TurnPhaseName =
   | 'MAIN'
   | 'ATTACK'
   | 'BETWEEN_TURNS'
-  | 'AWAIT_REPLACEMENT';
+  | 'AWAIT_REPLACEMENT'
+  | 'AWAIT_PRIZE_SELECTION';
 
 /** Definición pública de una carta — espejo del `CardDto`. */
 export interface MatchAttack {
@@ -89,6 +90,13 @@ export interface MatchPlayerView {
   readonly discardPile: MatchCard[];
   readonly prizes: MatchPrizes;
   readonly needsActiveReplacement: boolean;
+  /**
+   * #409 — `true` cuando este jugador acaba de causar un KO y debe elegir
+   * cuál carta de premio reclamar. Derivado por el BE desde
+   * `pendingPrizeSelections > 0 && currentPlayer === yourSlot`. La carta
+   * permanece face-down hasta que el jugador la elige.
+   */
+  readonly needsPrizeSelection: boolean;
   /** Whether the player has already retreated their Active this turn (RF-01b: 1 per turn). */
   readonly retreatedThisTurn: boolean;
 }
@@ -103,6 +111,12 @@ export interface MatchOpponentView {
   readonly discardPile: MatchCard[];
   readonly prizes: MatchPrizes;
   readonly needsActiveReplacement: boolean;
+  /**
+   * #409 — `true` cuando el rival está eligiendo su carta de premio. El FE
+   * propio usa este flag para bloquear sus acciones mientras la pausa
+   * resuelve. Nunca expone el contenido de la carta.
+   */
+  readonly needsPrizeSelection: boolean;
 }
 
 /** Quién juega y en qué fase del turno (RF-01b). */

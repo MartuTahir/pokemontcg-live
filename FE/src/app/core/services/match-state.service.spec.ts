@@ -72,6 +72,7 @@ describe('MatchStateService', () => {
       discardPile: [],
       prizes: { taken: 0, remaining: 6 },
       needsActiveReplacement: false,
+      needsPrizeSelection: false,
       retreatedThisTurn: false,
     },
     opponent: {
@@ -82,6 +83,7 @@ describe('MatchStateService', () => {
       discardPile: [],
       prizes: { taken: 0, remaining: 6 },
       needsActiveReplacement: false,
+      needsPrizeSelection: false,
     },
     sharedStadium: null,
     log: [],

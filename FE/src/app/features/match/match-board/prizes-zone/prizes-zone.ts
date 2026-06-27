@@ -3,6 +3,7 @@ import {
   Component,
   effect,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { GbaCardBack } from '../../../../shared/ui-gba/gba-card-back/gba-card-back';
@@ -50,6 +51,22 @@ export class PrizesZone {
    */
   readonly mirror = input<boolean>(false);
 
+  /**
+   * #409 — cuando `true`, los slots face-down se renderizan como botones
+   * clickeables. El padre (match-board) lo activa solo en la pila del jugador
+   * cuando `state.you.needsPrizeSelection`. Sin esto, el slot es decorativo
+   * (un `<div role="listitem">`) y los clicks se ignoran.
+   */
+  readonly selectable = input<boolean>(false);
+
+  /**
+   * #409 — emite el índice **lógico** (0 = primer premio en orden de toma) del
+   * slot tapeado por el jugador. El padre lo traduce a un `TakePrizeCommand`.
+   * Solo dispara cuando `selectable()` está activo y el slot tapeado está
+   * face-down.
+   */
+  readonly prizeSelected = output<number>();
+
   /** Slots 0..5 — el template hace `@for` sobre esto. */
   protected readonly slots = Array.from({ length: TOTAL_PRIZES }, (_, i) => i);
 
@@ -86,6 +103,20 @@ export class PrizesZone {
 
   protected isFlipping(index: number): boolean {
     return this._flippingIndex() === index;
+  }
+
+  /**
+   * #409 — el jugador tapeó un slot face-down durante AWAIT_PRIZE_SELECTION.
+   * Dispara la animación de flip (mismo `triggerFlip` que usa la baja de
+   * contador) y emite el índice **lógico** al padre para el dispatch del
+   * `TakePrizeCommand`. Ignora taps en slots ya tomados o cuando el modo
+   * `selectable` está apagado.
+   */
+  protected onPrizeTap(visualIndex: number): void {
+    if (!this.selectable()) return;
+    if (!this.isFaceDown(visualIndex)) return;
+    this.triggerFlip(visualIndex);
+    this.prizeSelected.emit(this.visualToLogical(visualIndex));
   }
 
   /**

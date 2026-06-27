@@ -6,13 +6,14 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 
 import type { ElementType } from '../../../../shared/models/card.model';
 import { GbaEnergyIcon } from '../../../../shared/ui-gba/gba-energy-icon/gba-energy-icon';
 import { GbaSlotEmpty } from '../../../../shared/ui-gba/gba-slot-empty/gba-slot-empty';
-import type { PokemonSlotView } from '../board.models';
+import type { CardView, PokemonSlotView } from '../board.models';
 import { normalizeElementType } from '../player-hand/hand-card/hand-card';
 
 /** Sprite de impacto que se superpone a la carta cuando recibe daño. */
@@ -45,6 +46,8 @@ export class PokemonSlot {
 
   readonly slot = input<PokemonSlotView | null>(null);
   readonly ariaLabel = input.required<string>();
+
+  readonly previewRequested = output<CardView>();
 
   private readonly imageFailed = signal(false);
 
@@ -116,5 +119,12 @@ export class PokemonSlot {
 
   protected onImageError(): void {
     this.imageFailed.set(true);
+  }
+
+  protected onCardClick(event: Event): void {
+    const s = this.slot();
+    if (!s) return;
+    event.stopPropagation();
+    this.previewRequested.emit(s.card);
   }
 }
