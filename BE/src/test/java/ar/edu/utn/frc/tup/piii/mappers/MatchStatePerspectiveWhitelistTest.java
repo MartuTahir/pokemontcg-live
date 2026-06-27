@@ -123,7 +123,10 @@ class MatchStatePerspectiveWhitelistTest {
                         "needsActiveReplacement",
                         // #409 — needsPrizeSelection es un boolean derivado de
                         // pendingPrizeSelections; las cartas siguen face-down.
-                        "needsPrizeSelection");
+                        "needsPrizeSelection",
+                        // #464 — needsForcedSwitch es un boolean derivado de
+                        // pendingForcedSwitch; no expone cartas privadas del rival.
+                        "needsForcedSwitch");
     }
 
     @Test

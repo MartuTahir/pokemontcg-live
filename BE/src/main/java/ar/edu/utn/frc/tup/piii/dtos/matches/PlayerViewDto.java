@@ -33,4 +33,11 @@ public class PlayerViewDto {
      * never to the KO'd defender.
      */
     private boolean needsPrizeSelection;
+
+    /**
+     * #464 — {@code true} when this player is the defender who must swap their
+     * Active Pokémon with a Benched one (Whirlwind / Fling Away family).
+     * Derived from {@code state.pendingForcedSwitch == perspective}.
+     */
+    private boolean needsForcedSwitch;
 }
