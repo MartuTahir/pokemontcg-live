@@ -15,10 +15,11 @@ import { SoundService } from '../../../core/services/sound.service';
 import { UserService } from '../../../core/services/user.service';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
+import { GbaConfirm } from '../../../shared/ui-gba/gba-confirm/gba-confirm';
 import { ControlsPanel } from '../controls-panel/controls-panel';
 
 export type SettingsSection = 'main' | 'sound' | 'controls' | 'account';
-type SubmitState = 'idle' | 'loading' | 'success' | 'error409' | 'error';
+type SubmitState = 'idle' | 'loading' | 'success' | 'error400' | 'error409' | 'error';
 type PasswordSubmitState = 'idle' | 'loading' | 'success' | 'error401' | 'error';
 
 interface MenuItem {
@@ -45,7 +46,7 @@ const passwordsMatchValidator: ValidatorFn = (group: AbstractControl) => {
  */
 @Component({
   selector: 'app-settings-overlay',
-  imports: [GbaBox, GbaButton, ControlsPanel, ReactiveFormsModule],
+  imports: [GbaBox, GbaButton, GbaConfirm, ControlsPanel, ReactiveFormsModule],
   templateUrl: './settings-overlay.html',
   styleUrl: './settings-overlay.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,12 +63,15 @@ export class SettingsOverlay {
   protected readonly selectedIndex = signal(0);
   protected readonly submitState = signal<SubmitState>('idle');
   protected readonly passwordSubmitState = signal<PasswordSubmitState>('idle');
+  protected readonly passwordConfirmPending = signal(false);
   protected readonly expandedAccordion = signal<'username' | 'password' | null>(null);
 
+  protected readonly showUsernamePassword = signal(false);
   protected readonly showCurrentPassword = signal(false);
   protected readonly showNewPassword = signal(false);
   protected readonly showConfirmPassword = signal(false);
 
+  protected toggleUsernamePassword(): void { this.showUsernamePassword.update((v) => !v); }
   protected toggleCurrentPassword(): void { this.showCurrentPassword.update((v) => !v); }
   protected toggleNewPassword(): void { this.showNewPassword.update((v) => !v); }
   protected toggleConfirmPassword(): void { this.showConfirmPassword.update((v) => !v); }
@@ -88,10 +92,15 @@ export class SettingsOverlay {
       '',
       [Validators.required, Validators.minLength(3), Validators.maxLength(20), NO_SPACES],
     ],
+    currentPassword: ['', Validators.required],
   });
 
   protected get newUsernameCtrl() {
     return this.usernameForm.controls.newUsername;
+  }
+
+  protected get usernamePasswordCtrl() {
+    return this.usernameForm.controls.currentPassword;
   }
 
   protected readonly passwordForm = this.fb.group(
@@ -127,8 +136,10 @@ export class SettingsOverlay {
     this.expandedAccordion.update((current) => (current === panel ? null : panel));
     this.submitState.set('idle');
     this.passwordSubmitState.set('idle');
+    this.passwordConfirmPending.set(false);
     this.usernameForm.reset();
     this.passwordForm.reset();
+    this.showUsernamePassword.set(false);
     this.showCurrentPassword.set(false);
     this.showNewPassword.set(false);
     this.showConfirmPassword.set(false);
@@ -155,12 +166,22 @@ export class SettingsOverlay {
 
   protected submitPassword(): void {
     if (this.passwordForm.invalid || this.passwordSubmitState() === 'loading') return;
+    this.passwordConfirmPending.set(true);
+  }
+
+  protected cancelPasswordChange(): void {
+    this.passwordConfirmPending.set(false);
+  }
+
+  protected confirmPasswordChange(): void {
+    if (this.passwordForm.invalid || this.passwordSubmitState() === 'loading') return;
 
     this.passwordSubmitState.set('loading');
     const { currentPassword, newPassword } = this.passwordForm.getRawValue();
 
     this.userService.changePassword(currentPassword, newPassword).subscribe({
       next: () => {
+        this.passwordConfirmPending.set(false);
         this.passwordSubmitState.set('success');
         this.passwordForm.reset();
         this.showCurrentPassword.set(false);
@@ -168,6 +189,7 @@ export class SettingsOverlay {
         this.showConfirmPassword.set(false);
       },
       error: (err) => {
+        this.passwordConfirmPending.set(false);
         this.passwordSubmitState.set(err?.status === 401 ? 'error401' : 'error');
       },
     });
@@ -177,16 +199,23 @@ export class SettingsOverlay {
     if (this.usernameForm.invalid || this.submitState() === 'loading') return;
 
     this.submitState.set('loading');
-    const newUsername = this.newUsernameCtrl.value;
+    const { newUsername, currentPassword } = this.usernameForm.getRawValue();
 
-    this.userService.changeUsername(newUsername).subscribe({
+    this.userService.changeUsername(newUsername, currentPassword).subscribe({
       next: (res) => {
         this.auth.updateUsername(res.username);
         this.submitState.set('success');
         this.usernameForm.reset();
+        this.showUsernamePassword.set(false);
       },
       error: (err) => {
-        this.submitState.set(err?.status === 409 ? 'error409' : 'error');
+        if (err?.status === 409) {
+          this.submitState.set('error409');
+        } else if (err?.status === 400) {
+          this.submitState.set('error400');
+        } else {
+          this.submitState.set('error');
+        }
       },
     });
   }
