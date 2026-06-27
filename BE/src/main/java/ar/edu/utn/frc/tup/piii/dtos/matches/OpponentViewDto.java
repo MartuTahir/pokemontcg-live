@@ -25,4 +25,11 @@ public class OpponentViewDto {
     private List<CardDto> discardPile;
     private PrizesDto prizes;
     private boolean needsActiveReplacement;
+
+    /**
+     * #409 — {@code true} when the opponent has just caused a KO and is choosing
+     * a Prize card. The defender's FE uses this to gate its own actions while
+     * the attacker resolves the prize selection. Never exposes the card content.
+     */
+    private boolean needsPrizeSelection;
 }

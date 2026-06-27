@@ -36,7 +36,8 @@ import java.util.List;
         @JsonSubTypes.Type(value = PlayerActionMessage.Retreat.class, name = "RETREAT"),
         @JsonSubTypes.Type(value = PlayerActionMessage.Attack.class, name = "ATTACK"),
         @JsonSubTypes.Type(value = PlayerActionMessage.EndTurn.class, name = "END_TURN"),
-        @JsonSubTypes.Type(value = PlayerActionMessage.Promote.class, name = "PROMOTE")
+        @JsonSubTypes.Type(value = PlayerActionMessage.Promote.class, name = "PROMOTE"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.TakePrize.class, name = "TAKE_PRIZE")
 })
 public sealed interface PlayerActionMessage
         permits PlayerActionMessage.ChooseSide,
@@ -53,7 +54,8 @@ public sealed interface PlayerActionMessage
                 PlayerActionMessage.Retreat,
                 PlayerActionMessage.Attack,
                 PlayerActionMessage.EndTurn,
-                PlayerActionMessage.Promote {
+                PlayerActionMessage.Promote,
+                PlayerActionMessage.TakePrize {
 
     /** Stable short name of the variant — handy for logging and the rejected payload. */
     String typeName();
@@ -107,6 +109,15 @@ public sealed interface PlayerActionMessage
      */
     record Promote(int benchIndex) implements PlayerActionMessage {
         @Override public String typeName() { return "PROMOTE"; }
+    }
+
+    /**
+     * {@code {"type":"TAKE_PRIZE","prizeIndex":n}} — el atacante elige cuál
+     * carta de su pila de premios reclamar tras un KO (fase
+     * AWAIT_PRIZE_SELECTION, #409). El BE valida y mueve la carta a la mano.
+     */
+    record TakePrize(int prizeIndex) implements PlayerActionMessage {
+        @Override public String typeName() { return "TAKE_PRIZE"; }
     }
 
     // ---- Setup actions (RF-01a interactive, #349) ------------------------------

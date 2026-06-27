@@ -153,6 +153,8 @@
           data-testid="match-board-player-prizes"
           [remaining]="playerPrizeCount()"
           ariaLabel="Tus premios"
+          [selectable]="youNeedsPrizeSelection()"
+          (prizeSelected)="onPrizeSelected($event)"
         />
       </div>
       <app-player-profile
