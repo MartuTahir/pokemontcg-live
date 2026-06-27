@@ -368,7 +368,7 @@ export abstract class LocationScene extends Phaser.Scene {
       map.tileHeight,
     );
 
-    this.player = new Player(this, tileX, tileY, this.config.playerTexture, {
+    this.player = new Player(this, tileX, tileY, bridge.avatarKey(), {
       input,
       // NPCs add no collision tile, so the player would walk through them — also
       // treat any tile an NPC stands on as blocked (FD-13). NPCs are spawned just

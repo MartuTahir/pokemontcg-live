@@ -88,6 +88,65 @@
   border-radius: var(--radius-btn);
 }
 
+.register__avatars {
+  display: flex;
+  gap: var(--space-4);
+  justify-content: center;
+}
+
+.register__avatar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 2px solid var(--box-border);
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  transition: border-color 0.1s;
+}
+
+.register__avatar--selected {
+  border-color: var(--accent-red);
+  background: var(--box-bg-top);
+}
+
+.register__avatar-radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.register__avatar-sprite {
+  width: 64px;
+  height: 96px;
+  background-repeat: no-repeat;
+  // 4× the 48×96 source sheet → 192×384; frame 1 (idle-down) is at col=1 → offset -64px
+  background-size: 192px 384px;
+  background-position: -64px 0;
+  image-rendering: pixelated;
+}
+
+.register__avatar-sprite--male {
+  background-image: url('/assets/sprites/player/player_male.png');
+}
+
+.register__avatar-sprite--female {
+  background-image: url('/assets/sprites/player/player_female.png');
+}
+
+.register__avatar-name {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  color: var(--box-ink);
+}
+
 .register__submit {
   display: block;
   margin-top: var(--space-2);
@@ -105,4 +164,20 @@
 .register__switch a {
   font-weight: 600;
   color: var(--accent-blue);
+}
+
+.register__back {
+  display: block;
+  margin: var(--space-2) auto 0;
+  background: transparent;
+  border: none;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--ink-medium);
+  cursor: pointer;
+  text-decoration: underline;
+
+  &:hover {
+    color: var(--accent-blue);
+  }
 }

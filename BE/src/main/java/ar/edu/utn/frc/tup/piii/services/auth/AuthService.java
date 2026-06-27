@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.auth.JwtService;
 import ar.edu.utn.frc.tup.piii.dtos.auth.AuthResponse;
 import ar.edu.utn.frc.tup.piii.dtos.auth.LoginRequest;
 import ar.edu.utn.frc.tup.piii.dtos.auth.RegisterRequest;
+import ar.edu.utn.frc.tup.piii.entities.AvatarType;
 import ar.edu.utn.frc.tup.piii.entities.UserEntity;
 import ar.edu.utn.frc.tup.piii.repositories.UserRepository;
 import ar.edu.utn.frc.tup.piii.services.exceptions.InvalidCredentialsException;
@@ -44,9 +45,11 @@ public class AuthService {
         if (userRepository.existsByUsername(username)) {
             throw new UsernameAlreadyTakenException(username);
         }
+        AvatarType avatar = request.getAvatar() != null ? request.getAvatar() : AvatarType.MALE;
         UserEntity user = UserEntity.builder()
                 .username(username)
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .avatar(avatar)
                 .build();
         UserEntity saved = userRepository.save(user);
         return buildResponse(saved);
@@ -75,6 +78,7 @@ public class AuthService {
                 .tokenType(BEARER)
                 .expiresInMinutes(expirationMinutes)
                 .username(user.getUsername())
+                .avatar(user.getAvatar())
                 .build();
     }
 }

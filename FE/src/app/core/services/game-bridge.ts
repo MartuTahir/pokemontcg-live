@@ -103,6 +103,15 @@ export class GameBridge {
   readonly teleportRequest = this._teleportRequest.asReadonly();
 
   /**
+   * Phaser texture key for the player sprite — reflects the avatar chosen at
+   * registration. Updated whenever the session changes via syncOnboardingForCurrentUser.
+   */
+  private readonly _avatarKey = signal<string>(
+    this.tokens.avatar === 'FEMALE' ? 'player_f' : 'player_m',
+  );
+  readonly avatarKey = this._avatarKey.asReadonly();
+
+  /**
    * Whether the player has unlocked the Pokédex (the professor grants it once).
    * Persisted in localStorage, namespaced per user, so it survives reloads.
    */
@@ -306,6 +315,7 @@ export class GameBridge {
   syncOnboardingForCurrentUser(): void {
     this._pokedexUnlocked.set(this.readUnlocked());
     this._gymVisited.set(this.readGymVisited());
+    this._avatarKey.set(this.tokens.avatar === 'FEMALE' ? 'player_f' : 'player_m');
   }
 
   /** Reads the persisted flag for the current user on construction. */

@@ -33,6 +33,9 @@ export class AuthService {
   private readonly _username = signal<string | null>(this.storage.username);
   readonly username = this._username.asReadonly();
 
+  private readonly _avatar = signal<'MALE' | 'FEMALE'>(this.storage.avatar ?? 'MALE');
+  readonly avatar = this._avatar.asReadonly();
+
   /** Creates a user and auto-logs in (BE returns a JWT on 201). */
   register(credentials: RegisterRequest): Observable<AuthResponse> {
     return this.http
@@ -52,6 +55,7 @@ export class AuthService {
     this.storage.clear();
     this._token.set(null);
     this._username.set(null);
+    this._avatar.set('MALE');
     // The session changed: refresh per-user onboarding so the next account
     // starts from its own progress instead of inheriting this one's (#bug).
     this.onboarding.syncOnboardingForCurrentUser();
@@ -63,13 +67,23 @@ export class AuthService {
     this._username.set(username);
   }
 
+  /** Updates the avatar in the session after a successful profile change. */
+  updateAvatar(avatar: 'MALE' | 'FEMALE'): void {
+    this.storage.saveAvatar(avatar);
+    this._avatar.set(avatar);
+    this.onboarding.syncOnboardingForCurrentUser();
+  }
+
   /** Persists the issued token and flips the session to authenticated. */
   private setSession(res: AuthResponse): void {
     if (!res.token) return;
     const username = res.username ?? null;
+    const avatar = res.avatar ?? 'MALE';
     this.storage.save(res.token, username);
+    this.storage.saveAvatar(avatar);
     this._token.set(res.token);
     this._username.set(username);
+    this._avatar.set(avatar);
     // New session (login or register/auto-login): re-read the onboarding flags
     // for THIS user. A fresh account resets to step 1; a returning one resumes.
     this.onboarding.syncOnboardingForCurrentUser();

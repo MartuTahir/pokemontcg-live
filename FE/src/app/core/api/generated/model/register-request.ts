@@ -21,5 +21,9 @@ export interface RegisterRequest {
      * Plain-text password (8-72 chars, hashed server-side)
      */
     password: string;
+    /**
+     * Overworld sprite chosen at registration (defaults to MALE)
+     */
+    avatar?: 'MALE' | 'FEMALE';
 }
 
