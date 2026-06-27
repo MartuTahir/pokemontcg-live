@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
-import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import java.util.EnumMap;
@@ -146,7 +146,8 @@ class DefaultDamageCalculatorTest {
         @Override
         public AttackContext resolveContext(
                 CardInPlay attacker, CardInPlay defender, Attack attack,
-                List<TargetRef> selectedTargets, StadiumInPlay activeStadium) {
+                List<TargetRef> selectedTargets, StadiumInPlay activeStadium,
+                PlayerState attackerSide, PlayerState defenderSide) {
             this.attacker = attacker;
             this.defender = defender;
             this.attack = attack;

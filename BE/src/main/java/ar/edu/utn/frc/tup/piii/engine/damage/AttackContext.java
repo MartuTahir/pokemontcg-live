@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.engine.damage;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -78,4 +79,20 @@ public class AttackContext {
      * (#119).
      */
     private StadiumInPlay activeStadium;
+
+    /**
+     * The {@link PlayerState} that owns the attacking Pokémon (#462). Set by
+     * {@code DefaultDamageCalculator} when building the context; {@code null}
+     * when the pipeline is invoked without player-state context (e.g. unit tests
+     * that use the convenience 5-argument {@code resolveContext} overload).
+     * Effects that need to write to discard piles (e.g. {@code DiscardEnergyEffect})
+     * read this field to find the correct discard pile.
+     */
+    private PlayerState attackerSide;
+
+    /**
+     * The {@link PlayerState} that owns the defending Pokémon (#462). Symmetric
+     * counterpart of {@link #attackerSide}.
+     */
+    private PlayerState defenderSide;
 }

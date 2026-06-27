@@ -22,10 +22,13 @@ import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.CompositeEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.DefaultTrainerEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.DiscardEnergyEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.DiscardMode;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.IfHeadsElseTailsEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.RandomDeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.Target;
+import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.CassiusEffect;
@@ -235,7 +238,29 @@ public class GameEngineConfig {
                 Map.entry(
                         "Body Slam",
                         onHeads(coinFlipper,
-                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO)))
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
+                // --- #462: deterministic energy-discard attacks (XY1 audit) ---------------
+                // Thunderbolt (Raichu): discard all energy from self.
+                Map.entry(
+                        "Thunderbolt",
+                        discardEnergy(Target.ATTACKER, DiscardMode.ALL, 0, null)),
+                // Flare Blitz (Talonflame): discard all Fire energy from self.
+                Map.entry(
+                        "Flare Blitz",
+                        discardEnergy(Target.ATTACKER, DiscardMode.ALL, 0, ElementType.FIRE)),
+                // Fire Tail Slap (Braixen): discard 1 Fire energy from self.
+                Map.entry(
+                        "Fire Tail Slap",
+                        discardEnergy(Target.ATTACKER, DiscardMode.AMOUNT, 1, ElementType.FIRE)),
+                // Heartfelt Song (Jigglypuff): defender discards 1 Darkness energy.
+                Map.entry(
+                        "Heartfelt Song",
+                        discardEnergy(Target.DEFENDER, DiscardMode.AMOUNT, 1, ElementType.DARKNESS))
+                // NOTE: "Flamethrower" is intentionally omitted from this registry.
+                // Both Simisear (discard 1 Fire) and Slugma (discard any 1, interactive #464)
+                // share the same attack name, which is a known registry limitation.
+                // The ambiguity must be resolved by keying on card-id + attack-name before
+                // either entry can be registered. Tracked in #464.
         ));
     }
 
@@ -246,6 +271,11 @@ public class GameEngineConfig {
 
     private static IfHeadsEffect onHeads(CoinFlipper coin, AttackEffectStrategy inner) {
         return new IfHeadsEffect(coin, inner);
+    }
+
+    private static DiscardEnergyEffect discardEnergy(
+            Target target, DiscardMode mode, int amount, ElementType energyType) {
+        return new DiscardEnergyEffect(target, mode, amount, energyType);
     }
 
     @Bean
