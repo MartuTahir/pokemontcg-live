@@ -136,14 +136,16 @@ function segmentsFor(
 }
 
 function playCardSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
-  // El BE manda `player` (1|2), `cardId` (xy1-122, ...) y opcionalmente
-  // `targetCardName` (nombre del Pokémon/carta target).
+  // El BE manda `player` (1|2), `cardId` (xy1-122, ...), `cardName` y
+  // opcionalmente `targetCardName` (nombre del Pokémon/carta target).
+  // Para el registro mostramos `cardName` (el id solo se usa de fallback).
   const player = playerOf(p);
   if (player === null) return [text(GENERIC_LABELS.PLAY_CARD)];
+  const cardName = typeof p['cardName'] === 'string' ? (p['cardName'] as string) : null;
   const cardId = typeof p['cardId'] === 'string' ? (p['cardId'] as string) : null;
   const targetName = typeof p['targetCardName'] === 'string' ? (p['targetCardName'] as string) : null;
   const youPlayed = isYou(player, ctx);
-  const cardLabel = cardId ?? 'una carta';
+  const cardLabel = cardName ?? cardId ?? 'una carta';
   const verbAction = youPlayed ? 'jugaste' : 'jugó';
   const segments: LogTextSegment[] = [
     actorSeg(player, ctx),

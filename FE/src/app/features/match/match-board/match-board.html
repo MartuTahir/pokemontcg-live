@@ -286,6 +286,7 @@
           data-testid="match-board-player-discard"
           [topCard]="visiblePlayerDiscardTop()"
           [count]="visiblePlayerDiscardCount()"
+          [targetState]="playerDiscardPileTargetState()"
           ariaLabel="Tu descarte"
           (pressed)="onPlayerDiscardPressed()"
         />
@@ -434,8 +435,8 @@
     (closed)="closePreview()"
   />
 
-  <!-- Modal de la carta activa (arte + ataques). Se monta aquí, fuera del
-       overflow:hidden del board, para que el overlay position:fixed de
+  <!-- #441 — Modal de la carta activa (arte + ataques). Se monta aquí, fuera
+       del overflow:hidden del board, para que el overlay position:fixed de
        gba-modal cubra todo el viewport sin quedar recortado. -->
   <app-active-card-modal
     [open]="activeCardModalOpen()"
@@ -449,19 +450,13 @@
     (retreatBenchSelectRequested)="onRetreatBenchSelectRequested($event)"
   />
 
-  <app-target-selection-modal
-    [open]="targetModalOpen()"
-    [cardName]="targetModalCardName()"
-    [targets]="targetModalTargets()"
-    (targetSelected)="onTargetSelected($event)"
-    (cancelled)="onTargetModalCancelled()"
-  />
-
   <app-discard-preview
     [open]="discardPreviewOpen()"
     [pile]="activeDiscardPile()"
     [ownerLabel]="activeDiscardOwnerLabel()"
+    [eligibleIds]="discardEligibleIds()"
     (closed)="onDiscardPreviewClosed()"
+    (cardSelected)="onDiscardCardSelected($event)"
     (previewRequested)="onPreviewRequested($event)"
   />
 

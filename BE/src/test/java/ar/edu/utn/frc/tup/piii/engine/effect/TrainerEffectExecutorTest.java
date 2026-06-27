@@ -319,7 +319,7 @@ class TrainerEffectExecutorTest {
     }
 
     @Test
-    @DisplayName("#402 — publica PLAY_CARD con el id de la carta tras jugarla y el nombre del Pokémon objetivo")
+    @DisplayName("#402 — publica PLAY_CARD con id/nombre de la carta jugada y el nombre del Pokémon objetivo")
     void execute_publishesPlayCardEvent() {
         PlayerState current = activePlayer();
         current.setActivePokemon(CardInPlay.builder()
@@ -329,29 +329,34 @@ class TrainerEffectExecutorTest {
         current.getActivePokemon().setAttachedEnergies(new ArrayList<>(List.of(energy("xy1-90"))));
         GameState state = gameWith(current, activePlayer());
 
-        executor.execute(state, trainer("xy1-128", CardType.ENTRENADOR_OBJETO),
-                EffectContext.of(TargetRef.active(Player.ONE)));
+        Card superPotion = Card.builder()
+                .id("xy1-128").name("Super Potion").type(CardType.ENTRENADOR_OBJETO).build();
+        executor.execute(state, superPotion, EffectContext.of(TargetRef.active(Player.ONE)));
 
         PlayCardEvent event = (PlayCardEvent) publisher.events.stream()
                 .filter(PlayCardEvent.class::isInstance).findFirst().orElseThrow();
         assertThat(event.actor()).isEqualTo(Player.ONE);
         assertThat(event.cardId()).isEqualTo("xy1-128");
+        assertThat(event.cardName()).isEqualTo("Super Potion");
         assertThat(event.targetCardName()).isEqualTo("Charmander");
     }
 
     @Test
-    @DisplayName("#402 — la narración del PLAY_CARD para cartas sin target deja `targetCardName` en null")
+    @DisplayName("#402 — la narración del PLAY_CARD para cartas sin target deja `targetCardName` en null pero conserva cardName")
     void execute_targetlessCard_publishesEventWithoutTargetName() {
         PlayerState current = activePlayer();
         current.setHand(new ArrayList<>(List.of(card("xy1-10"), card("xy1-11"))));
         current.setDeckPile(new ArrayDeque<>(deck(8)));
         GameState state = gameWith(current, activePlayer());
 
-        executor.execute(state, trainer("xy1-122", CardType.ENTRENADOR_PARTIDARIO));
+        Card sycamore = Card.builder()
+                .id("xy1-122").name("Professor Sycamore").type(CardType.ENTRENADOR_PARTIDARIO).build();
+        executor.execute(state, sycamore);
 
         PlayCardEvent event = (PlayCardEvent) publisher.events.stream()
                 .filter(PlayCardEvent.class::isInstance).findFirst().orElseThrow();
         assertThat(event.cardId()).isEqualTo("xy1-122");
+        assertThat(event.cardName()).isEqualTo("Professor Sycamore");
         assertThat(event.targetCardName()).isNull();
     }
 

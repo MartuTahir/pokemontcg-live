@@ -90,7 +90,11 @@ public class TrainerEffectExecutor {
         String targetName = resolveTargetName(state, context);
         strategy.get().apply(state, context);
         recordPlay(state, trainerCard, context);
-        eventPublisher.publish(new PlayCardEvent(state.getCurrentPlayer(), trainerCard.getId(), targetName));
+        eventPublisher.publish(new PlayCardEvent(
+                state.getCurrentPlayer(),
+                trainerCard.getId(),
+                trainerCard.getName(),
+                targetName));
         return ValidationResult.ok();
     }
 
