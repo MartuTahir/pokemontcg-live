@@ -51,13 +51,16 @@
 }
 
 // Sprite de impacto que se reproduce una vez sobre la carta al recibir daño.
+// Anclado arriba a la izquierda, cerca del borde (no centrado sobre la carta).
 // pointer-events: none para no interferir con el tap del slot.
 .pokemon-slot__damage-fx {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  top: var(--space-1);
+  left: var(--space-1);
+  width: 55%;
+  height: 55%;
   object-fit: contain;
+  object-position: top left;
   pointer-events: none;
   z-index: 2;
 }
