@@ -57,6 +57,7 @@ public class DefaultAttackProcessor implements AttackProcessor {
         Player attacker = state.getCurrentPlayer();
         CardInPlay attackerActive = activePokemon(state, attacker);
         CardInPlay defenderActive = activePokemon(state, attacker.opponent());
+        Set<StatusCondition> attackerConditionsBefore = conditionsOf(attackerActive);
         Set<StatusCondition> defenderConditionsBefore = conditionsOf(defenderActive);
 
         AttackResolution resolution =
@@ -65,6 +66,7 @@ public class DefaultAttackProcessor implements AttackProcessor {
         applyDamage(attackerActive, resolution.additionalAttackerDamage());
         eventPublisher.publish(new AttackResolvedEvent(
                 attacker, resolution.defenderDamage(), resolution.additionalAttackerDamage()));
+        publishNewConditions(attacker, attackerActive, attackerConditionsBefore);
         publishNewConditions(attacker.opponent(), defenderActive, defenderConditionsBefore);
 
         KnockoutOutcome outcome = knockoutResolver.resolve(state);

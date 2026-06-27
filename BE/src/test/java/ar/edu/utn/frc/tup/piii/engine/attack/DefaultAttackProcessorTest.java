@@ -80,9 +80,36 @@ class DefaultAttackProcessorTest {
         verifyNoMoreInteractions(eventPublisher);
     }
 
+    @Test
+    @DisplayName("CondiciÃ³n nueva en el atacante tambiÃ©n publica CONDITION_APPLIED")
+    void process_whenAttackAddsConditionToAttacker_publishesConditionAppliedForAttacker() {
+        CardInPlay attackerActive = active();
+        CardInPlay defender = active();
+        GameState state = stateWith(attackerActive, defender);
+        Attack attack = attack("Hypno Headbutt");
+        AttackAction action = new AttackAction(Player.ONE, attack);
+        when(damageCalculator.compute(state, attack, List.of())).thenAnswer(invocation -> {
+            attackerActive.getConditions().add(StatusCondition.DORMIDO);
+            return new AttackResolution(60, 0);
+        });
+        when(knockoutResolver.resolve(state)).thenReturn(new KnockoutOutcome(List.of(), Set.of()));
+
+        processor.process(state, action);
+
+        ArgumentCaptor<MatchEvent> events = ArgumentCaptor.forClass(MatchEvent.class);
+        verify(eventPublisher, org.mockito.Mockito.times(2)).publish(events.capture());
+        assertThat(events.getAllValues().get(0)).isInstanceOf(AttackResolvedEvent.class);
+        assertThat(events.getAllValues().get(1))
+                .isEqualTo(new ConditionAppliedEvent(Player.ONE, StatusCondition.DORMIDO));
+    }
+
     private static GameState stateWith(CardInPlay defender) {
+        return stateWith(active(), defender);
+    }
+
+    private static GameState stateWith(CardInPlay attackerActive, CardInPlay defender) {
         EnumMap<Player, PlayerState> players = new EnumMap<>(Player.class);
-        players.put(Player.ONE, PlayerState.builder().activePokemon(active()).build());
+        players.put(Player.ONE, PlayerState.builder().activePokemon(attackerActive).build());
         players.put(Player.TWO, PlayerState.builder().activePokemon(defender).build());
         return GameState.builder()
                 .currentPlayer(Player.ONE)
