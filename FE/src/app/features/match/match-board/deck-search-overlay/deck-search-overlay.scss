@@ -1,0 +1,68 @@
+:host {
+  display: contents;
+}
+
+.deck-search-overlay {
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    min-width: 280px;
+    max-width: 480px;
+  }
+
+  &__subtitle {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    text-align: center;
+  }
+
+  &__empty {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    text-align: center;
+    padding: var(--spacing-md) 0;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--spacing-sm);
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  &__card {
+    position: relative;
+    background: none;
+    border: 3px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    padding: 0;
+    transition: border-color 0.12s ease;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+
+    &--selected {
+      border-color: var(--accent-red, #e3350d);
+      box-shadow: 0 0 6px var(--accent-red, #e3350d);
+    }
+  }
+
+  &__card-img {
+    display: block;
+    width: 100%;
+    border-radius: 3px;
+    pointer-events: none;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: center;
+  }
+}
+

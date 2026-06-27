@@ -70,6 +70,14 @@ import {
   STATUS_EFFECT_DURATION_MS,
   StatusEffectOverlay,
 } from './status-effect-overlay/status-effect-overlay';
+import { DeckSearchOverlay } from './deck-search-overlay/deck-search-overlay';
+import { DrawCardAnimationLayer } from './draw-card-animation/draw-card-animation-layer';
+import {
+  detectDrawCues,
+  type DrawCue,
+  type DrawSide,
+  type DrawSnapshot,
+} from './draw-card-animation/draw-cue';
 import {
   FLOATING_TEXT_DURATION_MS,
   GbaFloatingText,
@@ -133,6 +141,8 @@ import {
     ActivePokemonCard,
     StatusEffectOverlay,
     GbaFloatingText,
+    DeckSearchOverlay,
+    DrawCardAnimationLayer,
   ],
   templateUrl: './match-board.html',
   styleUrl: './match-board.scss',
@@ -167,6 +177,12 @@ export class MatchBoard {
   protected readonly youNeedsPrizeSelection = toSignal(this.facade.youNeedsPrizeSelection$, { initialValue: false });
   /** #409 — `true` cuando el rival está eligiendo su carta de premio. */
   protected readonly opponentNeedsPrizeSelection = toSignal(this.facade.opponentNeedsPrizeSelection$, { initialValue: false });
+  /** #464 — `true` cuando le toca a este jugador elegir bench para forced switch. */
+  protected readonly youNeedsForcedSwitch = toSignal(this.facade.youNeedsForcedSwitch$, { initialValue: false });
+  /** #464 — `true` cuando el rival está eligiendo bench para forced switch. */
+  protected readonly opponentNeedsForcedSwitch = toSignal(this.facade.opponentNeedsForcedSwitch$, { initialValue: false });
+  /** #464 Cat. B — spec de búsqueda de mazo; solo presente para el atacante. */
+  protected readonly pendingDeckSearch = toSignal(this.facade.pendingDeckSearch$, { initialValue: null });
   /** Estado de alto nivel de la partida; los ataques solo se ofrecen en ACTIVE. */
   protected readonly matchStatus = toSignal(this.facade.matchStatus$, {
     initialValue: 'WAITING' as MatchStatusName,
@@ -193,6 +209,9 @@ export class MatchBoard {
     // #409 — cualquier pausa de selección de premio (mía o del rival) bloquea
     // el resto de las acciones hasta que se resuelva.
     if (this.youNeedsPrizeSelection() || this.opponentNeedsPrizeSelection()) return true;
+    // #464 — pausa por forced switch o deck search: la mano no es jugable.
+    if (this.youNeedsForcedSwitch() || this.opponentNeedsForcedSwitch()) return true;
+    if (this.pendingDeckSearch() !== null) return true;
     // #442 — durante la selección de banca para retirada, la mano no es jugable.
     if (this._retreatBenchTargets().length > 0) return true;
     // #445 — durante la selección de cartas del mazo (Great Ball / Professor's Letter).
@@ -218,6 +237,18 @@ export class MatchBoard {
     if (!card) return null;
 
     if (this.youNeedsReplacement()) {
+      const benchIndex = this.myBench().findIndex((s) => s !== null && s.card.id === card.id);
+      if (benchIndex === -1) return null;
+      return {
+        label: 'Seleccionar',
+        handler: () => {
+          this.actions.dispatch(new PromoteCommand(benchIndex as BoardBenchIndex));
+          this.closePreview();
+        },
+      };
+    }
+
+    if (this.youNeedsForcedSwitch()) {
       const benchIndex = this.myBench().findIndex((s) => s !== null && s.card.id === card.id);
       if (benchIndex === -1) return null;
       return {
@@ -310,6 +341,10 @@ export class MatchBoard {
   });
 
   private readonly playerHandRef = viewChild<PlayerHand>(PlayerHand);
+  private readonly drawAnimationLayer = viewChild<DrawCardAnimationLayer>(DrawCardAnimationLayer);
+
+  /** #516 — Snapshot anterior de mazo/mano para detectar robos. `null` en el primer frame. */
+  private prevDrawSnapshot: DrawSnapshot | null = null;
 
   constructor() {
     this.destroyRef.onDestroy(() => this.clearPlayedTrainerTimer());
@@ -377,6 +412,63 @@ export class MatchBoard {
       }
       prevOpponentNeedsReplacement = current;
     });
+
+    // #464 — Toast cuando el rival está eligiendo su bench para forced switch.
+    let prevOpponentNeedsForcedSwitch = false;
+    effect(() => {
+      const current = this.opponentNeedsForcedSwitch();
+      if (current && !prevOpponentNeedsForcedSwitch) {
+        this.toasts.show('El rival está eligiendo qué Pokémon traer…', 'info');
+      }
+      prevOpponentNeedsForcedSwitch = current;
+    });
+
+    // #516 — Detección genérica de robo desde mazo hacia mano y disparo de
+    // la animación CSS. Se basa en deltas de mazo y mano entre snapshots
+    // consecutivos; el primer frame nunca anima (descarta reconnect/reload).
+    effect(() => {
+      const curr: DrawSnapshot = {
+        playerDeck: this.playerDeckCount(),
+        playerHand: this.myHand().length,
+        opponentDeck: this.opponentDeckCount(),
+        opponentHand: this.opponentHandCount(),
+      };
+      const cues = detectDrawCues(this.prevDrawSnapshot, curr);
+      this.prevDrawSnapshot = curr;
+      if (cues.length === 0) return;
+      // Salir del ciclo de change-detection para no bloquear el frame ni
+      // medir rects mientras Angular está aplicando el binding actual.
+      queueMicrotask(() => this.playDrawCues(cues));
+    });
+  }
+
+  private playDrawCues(cues: readonly DrawCue[]): void {
+    const layer = this.drawAnimationLayer();
+    if (!layer) return;
+    for (const cue of cues) {
+      const origin = this.deckSlotElement(cue.side);
+      const dest = this.drawDestinationElement(cue.side);
+      if (origin === null || dest === null) continue;
+      layer.enqueue(cue, origin, dest);
+    }
+  }
+
+  private deckSlotElement(side: DrawSide): Element | null {
+    const selector =
+      side === 'player'
+        ? '[data-slot="player-deck"]'
+        : '[data-slot="opponent-deck"]';
+    return document.querySelector(selector);
+  }
+
+  private drawDestinationElement(side: DrawSide): Element | null {
+    // Jugador local: zona de mano (no se revela ninguna carta).
+    // Rival: perfil con contador de mano, único feedback visible del rival.
+    const selector =
+      side === 'player'
+        ? '[data-testid="match-board-hand"]'
+        : '[data-slot="opponent-profile"]';
+    return document.querySelector(selector);
   }
 
   /** Energy IDs the player selected to pay the retreat cost. Cleared after dispatch or cancel. */
@@ -429,6 +521,14 @@ export class MatchBoard {
     // un KO/Cassius, ese pedido es el único highlight que importa: solo se
     // habilitan los slots de banca ocupados; el resto queda inválido.
     if (this.youNeedsReplacement()) {
+      const occupied = BOARD_BENCH_INDEXES
+        .filter((i) => this.myBench()[i] != null)
+        .map((i) => benchSlotId('player', i));
+      return normalizeSlotIds(occupied);
+    }
+    // #464 — Forced switch: el defensor elige bench propio (misma mecánica que
+    // AWAIT_REPLACEMENT, pero disparada por un efecto de ataque rival).
+    if (this.youNeedsForcedSwitch()) {
       const occupied = BOARD_BENCH_INDEXES
         .filter((i) => this.myBench()[i] != null)
         .map((i) => benchSlotId('player', i));
@@ -721,6 +821,15 @@ export class MatchBoard {
     // #438 — Si el motor está esperando que promueva tras un KO/Cassius, el
     // único tap aceptado es sobre un bench propio ocupado.
     if (this.youNeedsReplacement()) {
+      if (!slot.startsWith('player-bench-')) return;
+      event.stopPropagation();
+      const index = Number.parseInt(slot.slice('player-bench-'.length), 10);
+      if (Number.isNaN(index) || this.myBench()[index] == null) return;
+      this.actions.dispatch(new PromoteCommand(index));
+      return;
+    }
+    // #464 — Forced switch: misma mecánica de tap → PromoteCommand.
+    if (this.youNeedsForcedSwitch()) {
       if (!slot.startsWith('player-bench-')) return;
       event.stopPropagation();
       const index = Number.parseInt(slot.slice('player-bench-'.length), 10);

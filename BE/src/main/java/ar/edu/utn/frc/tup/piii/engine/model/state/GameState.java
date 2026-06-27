@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.model.state;
 
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
@@ -109,4 +110,22 @@ public class GameState {
      */
     @Builder.Default
     private Map<Player, Integer> setupMulliganBonusChoices = new EnumMap<>(Player.class);
+
+    /**
+     * The defending player who must swap their Active Pokémon with one of their
+     * Benched Pokémon as a result of an attack effect (Whirlwind / Fling Away —
+     * #464). Non-null while {@link #currentPhase} is
+     * {@link TurnPhase#AWAIT_FORCED_SWITCH}; cleared to {@code null} once the
+     * swap is resolved via a {@code PromoteAction} from that player.
+     */
+    private Player pendingForcedSwitch;
+
+    /**
+     * The deck-search specification that the current player must satisfy before
+     * the turn can end (e.g. Frogadier Water Duplicates, Sylveon Magical Ribbon —
+     * #464 Cat. B). Non-null while {@link #currentPhase} is
+     * {@link TurnPhase#AWAIT_DECK_SEARCH}; cleared to {@code null} once the
+     * player submits a {@code DeckSearchResultAction}.
+     */
+    private DeckSearchSpec pendingDeckSearch;
 }

@@ -43,6 +43,22 @@ public interface AttackEffectStrategy {
     }
 
     /**
+     * RF-01c step 5.5: applies conditional modifiers to the attack's own damage
+     * before it is computed — the EXTRA_DAMAGE_IF family (#466), e.g. "does 30
+     * more damage if the Defending Pokémon is Asleep" or "+20 for each Fire
+     * Energy attached". Implementations accumulate into
+     * {@link AttackContext#setExtraBaseDamage(int)}, which
+     * {@code CalculateDamageHandler} folds into the base before the x2 Weakness
+     * multiply. Like every hook this must never write {@code ctx.damage}: only
+     * step 6 owns the final damage math.
+     *
+     * @param ctx the attack context shared across the chain, mutated in place
+     */
+    default void applyDamageModifier(AttackContext ctx) {
+        // Default: the attack's damage is exactly its printed value.
+    }
+
+    /**
      * RF-01c step 7: applies the attack's after-damage effects (special
      * conditions inflicted, energy discards, ...). Runs only when the chain
      * was not aborted; must not recompute the damage.

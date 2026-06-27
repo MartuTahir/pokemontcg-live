@@ -26,20 +26,41 @@ public class DefaultDamageCalculator implements DamageCalculator {
 
     @Override
     public AttackResolution compute(GameState state, Attack attack, List<TargetRef> selectedTargets) {
-        Player attacker = state.getCurrentPlayer();
-        CardInPlay active = activePokemon(state, attacker);
-        CardInPlay defender = activePokemon(state, attacker.opponent());
-        AttackContext ctx = pipeline.resolveContext(
-                active, defender, attack, selectedTargets, state.getSharedField());
+        Player attackerPlayer = state.getCurrentPlayer();
+        CardInPlay active = activePokemon(state, attackerPlayer);
+        CardInPlay defender = activePokemon(state, attackerPlayer.opponent());
+        List<CardInPlay> attackerBench = bench(state, attackerPlayer);
+        List<CardInPlay> oppBench = bench(state, attackerPlayer.opponent());
+        PlayerState attackerSide = state.getPlayers().get(attackerPlayer);
+        PlayerState defenderSide = state.getPlayers().get(attackerPlayer.opponent());
+
+        AttackContext ctx = pipeline.resolveContext(AttackContextInputs.builder()
+                .attacker(active)
+                .defender(defender)
+                .attack(attack)
+                .selectedTargets(selectedTargets)
+                .activeStadium(state.getSharedField())
+                .attackerOwner(attackerPlayer)
+                .attackerBench(attackerBench)
+                .oppBench(oppBench)
+                .attackerSide(attackerSide)
+                .defenderSide(defenderSide)
+                .build());
 
         // An aborted attack deals no damage to the defender; the attacker's
         // self-damage (RF-01c step 2, Confused tails) still applies even then.
         int defenderDamage = ctx.isAborted() ? 0 : ctx.getDamage();
-        return new AttackResolution(defenderDamage, ctx.getAdditionalAttackerDamage());
+        return new AttackResolution(defenderDamage, ctx.getAdditionalAttackerDamage(),
+                ctx.isNeedsForcedSwitch(), ctx.getPendingDeckSearch());
     }
 
     private static CardInPlay activePokemon(GameState state, Player player) {
         PlayerState playerState = state.getPlayers().get(player);
         return playerState == null ? null : playerState.getActivePokemon();
+    }
+
+    private static List<CardInPlay> bench(GameState state, Player player) {
+        PlayerState playerState = state.getPlayers().get(player);
+        return playerState == null ? List.of() : playerState.getBench();
     }
 }

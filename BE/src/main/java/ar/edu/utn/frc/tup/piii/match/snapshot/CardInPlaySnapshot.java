@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.match.snapshot;
 
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -27,4 +28,8 @@ public class CardInPlaySnapshot {
     private String attachedToolId;
     private List<StatusCondition> conditions;
     private boolean enteredPlayThisTurn;
+
+    @Builder.Default
+    private List<ActiveModifierSnapshot> activeModifiers = new ArrayList<>();
 }
+

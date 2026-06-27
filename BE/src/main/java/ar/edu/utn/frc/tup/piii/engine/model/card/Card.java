@@ -69,11 +69,24 @@ public class Card {
     /** Attacks printed on the card; empty for non-Pokémon cards. */
     private final List<Attack> attacks;
 
+    /**
+     * Abilities printed on the card; always non-null (empty list for non-Pokémon
+     * cards and Pokémon without abilities).
+     *
+     * <p>Intentional divergence from {@code attacks}: {@code attacks} preserves
+     * {@code null} to avoid touching 71 test files that use {@code Card.builder()}
+     * without the field. {@code abilities} is a new field with no callers that
+     * rely on null, so {@code null → List.of()} coercion is safe and makes
+     * {@code getAbilities()} always safe to stream/iterate without a null-check
+     * (spec R4/R9, design D1).</p>
+     */
+    private final List<Ability> abilities;
+
     @Builder
-    @SuppressWarnings("PMD.NullAssignment") // null (vs vacío) se preserva a propósito; ver comentario abajo.
+    @SuppressWarnings("PMD.NullAssignment") // null (vs vacío) se preserva a propósito en attacks; ver comentario abajo.
     public Card(String id, String name, CardType type, String evolvesFrom, ElementType elementType,
                 Integer hp, ElementType weaknessType, ElementType resistanceType, Integer retreatCost,
-                String imageUrl, String imageUrlEs, List<Attack> attacks) {
+                String imageUrl, String imageUrlEs, List<Attack> attacks, List<Ability> abilities) {
         this.id = id;
         this.name = name;
         this.type = type;
@@ -89,5 +102,8 @@ public class Card {
         // the caller passed in; getAttacks() returns an unmodifiable view. null is
         // preserved (vs. empty) to keep existing behaviour unchanged.
         this.attacks = attacks == null ? null : List.copyOf(attacks);
+        // abilities: null coerced to List.of() (design D1). getAbilities() is always
+        // safe to iterate; avoids touching 71 existing Card.builder() call-sites.
+        this.abilities = abilities == null ? List.of() : List.copyOf(abilities);
     }
 }

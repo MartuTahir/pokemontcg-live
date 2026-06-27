@@ -255,6 +255,65 @@
     </div>
   </section>
 
+  <!-- #464 — Preview temporal de los modales de efectos interactivos. -->
+  <section class="playground__section" aria-labelledby="ds-464-preview">
+    <h2 id="ds-464-preview" class="playground__heading">#464 — Efectos interactivos (preview)</h2>
+
+    <h3 class="playground__subheading">Deck Search Overlay</h3>
+    <div class="playground__row">
+      <gba-button (pressed)="deckSearchOpen.set(true)">Abrir búsqueda de mazo</gba-button>
+    </div>
+
+    <gba-modal [open]="deckSearchOpen()" label="Buscá una carta en tu mazo">
+      <section class="deck-search-preview" data-testid="deck-search-preview">
+        <gba-box variant="box">
+          <div class="deck-search-preview__content">
+            <p class="deck-search-preview__subtitle">{{ deckSearchSelected().size }} / 1 seleccionada</p>
+            <div class="deck-search-preview__grid" role="listbox" aria-label="Elegí una carta">
+              @for (card of deckSearchMockCards(); track card.id) {
+                <button
+                  class="deck-search-preview__card"
+                  [class.deck-search-preview__card--selected]="deckSearchSelected().has(card.id)"
+                  (click)="toggleDeckSearchCard(card.id)"
+                  type="button"
+                  [attr.aria-selected]="deckSearchSelected().has(card.id)"
+                >
+                  <img class="deck-search-preview__img" [src]="card.imageUrl" [alt]="card.name" loading="lazy" />
+                </button>
+              }
+            </div>
+            <div class="deck-search-preview__actions">
+              <gba-button variant="primary" (pressed)="deckSearchOpen.set(false)">CONFIRMAR</gba-button>
+            </div>
+          </div>
+        </gba-box>
+      </section>
+    </gba-modal>
+
+    <h3 class="playground__subheading">Forced Switch (highlight de banca)</h3>
+    <p class="playground__hint">
+      Cuando el defensor debe cambiar su activo (Whirlwind / Fling Away), los slots de banca
+      con Pokémon se iluminan igual que en AWAIT_REPLACEMENT. Tap directo o preview con "Seleccionar".
+    </p>
+    <div class="playground__row playground__row--bench-preview">
+      @for (slot of forcedSwitchBenchSlots(); track slot.index) {
+        <button
+          class="bench-preview-slot"
+          [class.bench-preview-slot--highlight]="slot.occupied"
+          [attr.aria-label]="slot.occupied ? 'Banca ' + slot.index + ' — elegible' : 'Banca ' + slot.index + ' — vacío'"
+          type="button"
+        >
+          @if (slot.occupied) {
+            <img class="bench-preview-slot__img" [src]="slot.imageUrl" alt="" loading="lazy" />
+            <span class="bench-preview-slot__badge">Elegir</span>
+          } @else {
+            <span class="bench-preview-slot__empty">—</span>
+          }
+        </button>
+      }
+    </div>
+  </section>
+
   <!-- Stack global: una sola instancia escucha la cola del GbaToastService. -->
   <gba-toast />
 </main>

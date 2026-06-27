@@ -30,7 +30,8 @@ public sealed interface PlayerAction
                 AttackAction,
                 EndTurnAction,
                 PromoteAction,
-                TakePrizeAction {
+                TakePrizeAction,
+                DeckSearchResultAction {
 
     /**
      * Categories of player action, aligned with the RF-01b action table. Kept
@@ -49,7 +50,9 @@ public sealed interface PlayerAction
         ATTACK,
         END_TURN,
         PROMOTE,
-        TAKE_PRIZE
+        TAKE_PRIZE,
+        /** #464 — player submits deck-search card selections during AWAIT_DECK_SEARCH. */
+        DECK_SEARCH_RESULT
     }
 
     /** @return the player attempting the action */

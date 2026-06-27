@@ -2,11 +2,18 @@ package ar.edu.utn.frc.tup.piii.mappers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ar.edu.utn.frc.tup.piii.dtos.matches.AbilityDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.AttackDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.LogEntryDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.PendingDeckSearchDto;
+import ar.edu.utn.frc.tup.piii.engine.effect.CardFilter;
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
+import ar.edu.utn.frc.tup.piii.engine.effect.SearchDestination;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Ability;
+import ar.edu.utn.frc.tup.piii.engine.model.card.AbilityType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
@@ -356,6 +363,89 @@ class MatchStateDtoMapperTest {
         assertThat(dto.getOpponent().isNeedsPrizeSelection()).isFalse();
     }
 
+    // ---- #464 needsForcedSwitch -------------------------------------------------
+
+    @Test
+    void needsForcedSwitchTrueForDefender() {
+        GameState state = activeState();
+        state.setPendingForcedSwitch(Player.TWO);
+        state.setCurrentPhase(TurnPhase.AWAIT_FORCED_SWITCH);
+
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.TWO, "p", "opp", null, null, List.of());
+
+        assertThat(dto.getYou().isNeedsForcedSwitch())
+                .as("el defensor ve needsForcedSwitch=true")
+                .isTrue();
+        assertThat(dto.getOpponent().isNeedsForcedSwitch())
+                .as("el atacante ve que el rival necesita hacer el switch")
+                .isFalse();
+    }
+
+    @Test
+    void needsForcedSwitchFalseWhenNoPendingSwitch() {
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, "p", "opp", null, null, List.of());
+
+        assertThat(dto.getYou().isNeedsForcedSwitch()).isFalse();
+        assertThat(dto.getOpponent().isNeedsForcedSwitch()).isFalse();
+    }
+
+    // ---- #464 pendingDeckSearch -------------------------------------------------
+
+    @Test
+    void pendingDeckSearchSurfacedOnlyToAttacker() {
+        GameState state = activeState();
+        state.setCurrentPhase(TurnPhase.AWAIT_DECK_SEARCH);
+        state.setCurrentPlayer(Player.ONE);
+        state.setPendingDeckSearch(new DeckSearchSpec(3, CardFilter.any(), SearchDestination.HAND));
+
+        MatchStateDto attackerDto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.ONE, "p", "opp", null, null, List.of());
+        MatchStateDto defenderDto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.TWO, "p", "opp", null, null, List.of());
+
+        assertThat(attackerDto.getPendingDeckSearch())
+                .as("el atacante recibe el spec")
+                .isNotNull();
+        assertThat(defenderDto.getPendingDeckSearch())
+                .as("el defensor no recibe el spec")
+                .isNull();
+    }
+
+    @Test
+    void pendingDeckSearchContainsCorrectFieldsAndEligibleIds() {
+        GameState state = activeState();
+        // Player ONE has deck: xy1-d1, xy1-d2, xy1-d3 (all type POKEMON_BASICO)
+        // Filter by name "Card xy1-d1" — only one card qualifies.
+        state.setCurrentPhase(TurnPhase.AWAIT_DECK_SEARCH);
+        state.setCurrentPlayer(Player.ONE);
+        state.setPendingDeckSearch(
+                new DeckSearchSpec(2, CardFilter.byName("Card xy1-d1"), SearchDestination.BENCH));
+
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.ONE, "p", "opp", null, null, List.of());
+
+        PendingDeckSearchDto spec = dto.getPendingDeckSearch();
+        assertThat(spec.maxCount()).isEqualTo(2);
+        assertThat(spec.filterDescription()).isEqualTo("byName:Card xy1-d1");
+        assertThat(spec.destination()).isEqualTo("BENCH");
+        assertThat(spec.eligibleCardIds()).containsExactly("xy1-d1");
+    }
+
+    @Test
+    void pendingDeckSearchNullWhenPhaseIsNotAwaitDeckSearch() {
+        GameState state = activeState();
+        state.setCurrentPhase(TurnPhase.MAIN);
+        state.setCurrentPlayer(Player.ONE);
+        state.setPendingDeckSearch(new DeckSearchSpec(1, CardFilter.any(), SearchDestination.HAND));
+
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.ONE, "p", "opp", null, null, List.of());
+
+        assertThat(dto.getPendingDeckSearch()).isNull();
+    }
+
     @Test
     void mapsLogEntryFromEntity() {
         MatchLogEntity entity = MatchLogEntity.builder()
@@ -368,5 +458,70 @@ class MatchStateDtoMapperTest {
         assertThat(dto.getTurnNumber()).isEqualTo(2);
         assertThat(dto.getEventType()).isEqualTo("ATTACK_RESOLVED");
         assertThat(dto.getPayload()).isEqualTo("{\"dmg\":30}");
+    }
+
+    // ---- T8 / abilities in CardDto -------------------------------------------------
+
+    @Test
+    void toCardDtoIncludesAbilities() {
+        // T8: toCardDto() must include AbilityDtos with abilityType as String.
+        Ability mysticalFire = Ability.builder()
+                .name("Mystical Fire")
+                .text("Discard a [R] Energy.")
+                .abilityType(AbilityType.ACTIVATED)
+                .build();
+        Card delphox = Card.builder()
+                .id("xy1-26")
+                .name("Delphox")
+                .type(ar.edu.utn.frc.tup.piii.engine.model.card.CardType.POKEMON_FASE_2)
+                .abilities(List.of(mysticalFire))
+                .build();
+
+        PlayerState one = PlayerState.builder()
+                .activePokemon(CardInPlay.builder().card(delphox).build())
+                .hand(new ArrayList<>(List.of(delphox)))
+                .build();
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(Player.ONE, one);
+        players.put(Player.TWO, PlayerState.builder()
+                .activePokemon(CardInPlay.builder().card(card("xy1-opp")).build())
+                .build());
+        GameState state = GameState.builder()
+                .matchState(ar.edu.utn.frc.tup.piii.engine.model.state.MatchState.ACTIVE)
+                .currentPhase(TurnPhase.MAIN)
+                .currentPlayer(Player.ONE)
+                .startingPlayer(Player.ONE)
+                .turnNumber(1)
+                .players(players)
+                .build();
+
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.ONE, null, null, null, null, List.of());
+
+        assertThat(dto.getYou().getActive().getCard().getAbilities()).hasSize(1);
+        AbilityDto mapped = dto.getYou().getActive().getCard().getAbilities().get(0);
+        assertThat(mapped.getName()).isEqualTo("Mystical Fire");
+        assertThat(mapped.getText()).isEqualTo("Discard a [R] Energy.");
+        assertThat(mapped.getAbilityType()).isEqualTo("ACTIVATED"); // enum → String
+    }
+
+    @Test
+    void toCardDtoReturnsEmptyAbilitiesListWhenCardHasNone() {
+        // Cards without abilities must yield an empty list, never null.
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, null, null, null, null, List.of());
+
+        assertThat(dto.getYou().getActive().getCard().getAbilities())
+                .isNotNull().isEmpty();
+    }
+
+    @Test
+    void toCardInPlayDtoInitializesAbilitiesUsedThisTurnAsEmptyList() {
+        // D10 belt-and-braces: the mapper explicitly sets abilitiesUsedThisTurn(new ArrayList<>()).
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, null, null, null, null, List.of());
+
+        assertThat(dto.getYou().getActive().getAbilitiesUsedThisTurn())
+                .isNotNull().isEmpty();
     }
 }

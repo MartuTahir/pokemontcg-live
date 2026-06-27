@@ -72,6 +72,14 @@ public class MatchStateDto {
     private List<LogEntryDto> log;
 
     /**
+     * #464 Cat. B — deck search spec for the current player while the engine is
+     * paused at {@code AWAIT_DECK_SEARCH}. {@code null} for the opponent and
+     * whenever the phase is not {@code AWAIT_DECK_SEARCH}. The FE renders the
+     * deck-picker and dispatches a {@code DECK_SEARCH_RESULT} action.
+     */
+    private PendingDeckSearchDto pendingDeckSearch;
+
+    /**
      * Winning slot when the match is FINISHED: {@code 1}, {@code 2}, the string
      * {@code "TIE"}, or {@code null} while the match is still running. Typed as
      * {@code Object} to honour the {@code 1 | 2 | "TIE" | null} contract.

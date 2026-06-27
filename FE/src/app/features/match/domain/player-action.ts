@@ -33,6 +33,7 @@ export const PLAYER_ACTION_TYPES = [
   'END_TURN',
   'PROMOTE',
   'TAKE_PRIZE',
+  'DECK_SEARCH_RESULT',
 ] as const;
 
 export type PlayerActionType = (typeof PLAYER_ACTION_TYPES)[number];
@@ -137,6 +138,16 @@ export interface TakePrizeAction extends BasePlayerAction<'TAKE_PRIZE'> {
   readonly prizeIndex: number;
 }
 
+/**
+ * #464 Cat. B — el atacante devuelve las cartas elegidas de la búsqueda de
+ * mazo (fase `AWAIT_DECK_SEARCH`). `attachTargets` solo es relevante cuando
+ * `destination === 'ATTACH_TO_ANY'`; puede ir vacío para HAND / BENCH.
+ */
+export interface DeckSearchResultAction extends BasePlayerAction<'DECK_SEARCH_RESULT'> {
+  readonly selectedCardIds: readonly string[];
+  readonly attachTargets: readonly TargetRef[];
+}
+
 /** Unión discriminada — type-safe contra el sealed del BE. */
 export type PlayerActionMessage =
   | ChooseSideAction
@@ -154,7 +165,8 @@ export type PlayerActionMessage =
   | AttackAction
   | EndTurnAction
   | PromoteAction
-  | TakePrizeAction;
+  | TakePrizeAction
+  | DeckSearchResultAction;
 
 /** Type guard runtime — útil para descartar payloads con `type` desconocido. */
 export function isPlayerActionType(value: unknown): value is PlayerActionType {
