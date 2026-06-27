@@ -97,7 +97,8 @@ class DefaultGameEngineTest {
         victoryConditionChecker = mock(VictoryConditionChecker.class);
         MatchEventPublisher eventPublisher = new DefaultMatchEventPublisher();
         AttackProcessor attackProcessor =
-                new DefaultAttackProcessor(damageCalculator, knockoutResolver, eventPublisher);
+                new DefaultAttackProcessor(
+                        damageCalculator, knockoutResolver, victoryConditionChecker, eventPublisher);
         engine = new DefaultGameEngine(
                 ruleValidator, attackProcessor, trainerEffectExecutor,
                 turnManager, victoryConditionChecker, eventPublisher);

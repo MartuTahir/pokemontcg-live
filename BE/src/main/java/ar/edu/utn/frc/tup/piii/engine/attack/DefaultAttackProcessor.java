@@ -15,10 +15,12 @@ import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutOutcome;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
+import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
@@ -41,14 +43,17 @@ public class DefaultAttackProcessor implements AttackProcessor {
 
     private final DamageCalculator damageCalculator;
     private final KnockoutResolver knockoutResolver;
+    private final VictoryConditionChecker victoryConditionChecker;
     private final MatchEventPublisher eventPublisher;
 
     public DefaultAttackProcessor(
             DamageCalculator damageCalculator,
             KnockoutResolver knockoutResolver,
+            VictoryConditionChecker victoryConditionChecker,
             MatchEventPublisher eventPublisher) {
         this.damageCalculator = damageCalculator;
         this.knockoutResolver = knockoutResolver;
+        this.victoryConditionChecker = victoryConditionChecker;
         this.eventPublisher = eventPublisher;
     }
 
@@ -71,6 +76,14 @@ public class DefaultAttackProcessor implements AttackProcessor {
 
         KnockoutOutcome outcome = knockoutResolver.resolve(state);
         publishKnockouts(outcome);
+        // #449 — si el KO dejó a algún jugador sin Pokémon en juego (activo + banca),
+        // el match termina inmediatamente por RF-01f. No seteamos pausas (premio o
+        // reemplazo) porque no tiene sentido pedirlas sobre una partida terminada.
+        // Decisión #449: la victoria gana sobre la elección de premio (Opción A).
+        if (victoryConditionChecker.check(state).isPresent()) {
+            state.setMatchState(MatchState.FINISHED);
+            return ValidationResult.ok();
+        }
         // #407 — guardamos los jugadores que deben promover (no cambia la fase
         // todavía: AWAIT_PRIZE_SELECTION tiene prioridad sobre AWAIT_REPLACEMENT
         // por #409).
