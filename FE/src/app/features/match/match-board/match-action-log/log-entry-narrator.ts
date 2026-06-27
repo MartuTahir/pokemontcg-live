@@ -45,6 +45,12 @@ const GENERIC_LABELS: Record<MatchEventType, string> = {
   CARD_DRAWN: 'Robaron cartas',
   HEALED: 'Curaron un Pokémon',
   ENERGY_DISCARDED: 'Descartaron una energía',
+  ENERGY_ATTACHED_BY_EFFECT: 'Adjuntaron una energía',
+  ENERGY_MOVED: 'Movieron una energía',
+  TOOL_DISCARDED: 'Descartaron una herramienta',
+  CARDS_DISCARDED_FROM_DECK: 'Descartaron cartas del mazo',
+  CONDITIONS_REMOVED: 'Cura de condiciones',
+  HAND_SHUFFLED_INTO_DECK: 'Barajaron la mano',
   BENCH_DAMAGED: 'Le pegaron a un Pokémon de la banca',
   RECOIL_APPLIED: 'Retroceso del atacante',
   DAMAGE_COUNTERS_MOVED: 'Movieron contadores de daño',
@@ -142,6 +148,18 @@ function segmentsFor(
       return healedSegments(p, ctx);
     case 'ENERGY_DISCARDED':
       return energyDiscardedSegments(p, ctx);
+    case 'ENERGY_ATTACHED_BY_EFFECT':
+      return energyAttachedSegments(p, ctx);
+    case 'ENERGY_MOVED':
+      return energyMovedSegments(p, ctx);
+    case 'TOOL_DISCARDED':
+      return toolDiscardedSegments(p, ctx);
+    case 'CARDS_DISCARDED_FROM_DECK':
+      return cardsDiscardedFromDeckSegments(p, ctx);
+    case 'CONDITIONS_REMOVED':
+      return conditionsRemovedSegments(p, ctx);
+    case 'HAND_SHUFFLED_INTO_DECK':
+      return handShuffledIntoDeckSegments(p, ctx);
     case 'BENCH_DAMAGED':
       return benchDamagedSegments(p, ctx);
     case 'RECOIL_APPLIED':
@@ -239,6 +257,59 @@ function energyDiscardedSegments(p: Payload, ctx: NarratorContext): LogTextSegme
     subject.push(text(' ('), text(energyTypeLabel(energyType)), text(')'));
   }
   return subject;
+}
+
+function energyAttachedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.ENERGY_ATTACHED_BY_EFFECT)];
+  const target = stringOf(p, 'targetCardName');
+  const energyType = stringOf(p, 'energyType');
+  const targetSeg = target ? [pokemonSeg(target)] : [text('un Pokémon')];
+  return [actorSeg(player, ctx), text(' adjuntó una energía a '), ...targetSeg, ...(energyType ? [text(' ('), text(energyTypeLabel(energyType)), text(')')] : [])];
+}
+
+function energyMovedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.ENERGY_MOVED)];
+  const from = stringOf(p, 'fromCardName');
+  const to = stringOf(p, 'toCardName');
+  const energyType = stringOf(p, 'energyType');
+  return [
+    actorSeg(player, ctx),
+    text(' movió una energía'),
+    ...(energyType ? [text(' ('), text(energyTypeLabel(energyType)), text(')')] : []),
+    ...(from && to ? [text(' de '), pokemonSeg(from), text(' a '), pokemonSeg(to)] : []),
+  ];
+}
+
+function toolDiscardedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.TOOL_DISCARDED)];
+  const target = stringOf(p, 'targetCardName');
+  const tool = stringOf(p, 'cardName') ?? 'una herramienta';
+  return [actorSeg(player, ctx), text(' descartó '), text(tool), text(' de '), ...(target ? [pokemonSeg(target)] : [text('un Pokémon')])];
+}
+
+function cardsDiscardedFromDeckSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.CARDS_DISCARDED_FROM_DECK)];
+  const count = numberOf(p, 'count') ?? 0;
+  return [actorSeg(player, ctx), text(' descartó '), numberSeg(String(count)), text(count === 1 ? ' carta del mazo' : ' cartas del mazo')];
+}
+
+function conditionsRemovedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.CONDITIONS_REMOVED)];
+  const target = stringOf(p, 'targetCardName');
+  const removed = Array.isArray(p['removedConditions']) ? (p['removedConditions'] as string[]) : [];
+  return [actorSeg(player, ctx), text(' curó '), ...(target ? [pokemonSeg(target)] : [text('un Pokémon')]), text(removed.length > 0 ? ` (${removed.join(', ')})` : '')];
+}
+
+function handShuffledIntoDeckSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.HAND_SHUFFLED_INTO_DECK)];
+  const count = numberOf(p, 'cardsAffected') ?? 0;
+  return [actorSeg(player, ctx), text(' barajó la mano y robó '), numberSeg(String(count)), text(count === 1 ? ' carta' : ' cartas')];
 }
 
 function energyTypeLabel(name: string): string {

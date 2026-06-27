@@ -6,17 +6,23 @@ import static org.mockito.Mockito.when;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.CardsDiscardedFromDeckEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CardDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.BenchDamagedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.ConditionsRemovedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.DamageCountersMovedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.EnergyAttachedByEffectEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.EnergyMovedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.EnergyDiscardedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.HandShuffledIntoDeckEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.RecoilAppliedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventType;
 import ar.edu.utn.frc.tup.piii.engine.event.MulliganDeclaredEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.ToolDiscardedEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
@@ -130,6 +136,80 @@ class MatchEventMessageMapperTest {
         assertThat(message.fromCardName()).isEqualTo("Gengar");
         assertThat(message.toCardName()).isEqualTo("Aegislash");
         assertThat(message.count()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("EnergyAttachedByEffect → jugador, target, tipo y source/destination")
+    void energyAttachedByEffect_mapsAllFields() {
+        Card target = Card.builder().id("xy1-25").name("Pikachu").build();
+        MatchEventMessage message = mapper.toMessage(
+                new EnergyAttachedByEffectEvent(Player.ONE, target, "WATER", "DISCARD", "SELECTED"));
+
+        assertThat(message.type()).isEqualTo("ENERGY_ATTACHED_BY_EFFECT");
+        assertThat(message.player()).isEqualTo("ONE");
+        assertThat(message.targetCardName()).isEqualTo("Pikachu");
+        assertThat(message.energyType()).isEqualTo("WATER");
+        assertThat(message.source()).isEqualTo("DISCARD");
+        assertThat(message.destination()).isEqualTo("SELECTED");
+    }
+
+    @Test
+    @DisplayName("EnergyMoved → jugador, from, to y tipo")
+    void energyMoved_mapsAllFields() {
+        Card from = Card.builder().id("xy1-1").name("Pidgeotto").build();
+        Card to = Card.builder().id("xy1-2").name("Pidgeot").build();
+        MatchEventMessage message = mapper.toMessage(new EnergyMovedEvent(Player.TWO, from, to, "FIRE"));
+
+        assertThat(message.type()).isEqualTo("ENERGY_MOVED");
+        assertThat(message.player()).isEqualTo("TWO");
+        assertThat(message.fromCardName()).isEqualTo("Pidgeotto");
+        assertThat(message.toCardName()).isEqualTo("Pidgeot");
+        assertThat(message.energyType()).isEqualTo("FIRE");
+    }
+
+    @Test
+    @DisplayName("ToolDiscarded → jugador, target y cardName")
+    void toolDiscarded_mapsAllFields() {
+        Card target = Card.builder().id("xy1-3").name("Bulbasaur").build();
+        MatchEventMessage message = mapper.toMessage(new ToolDiscardedEvent(Player.ONE, target, "Muscle Band"));
+
+        assertThat(message.type()).isEqualTo("TOOL_DISCARDED");
+        assertThat(message.player()).isEqualTo("ONE");
+        assertThat(message.targetCardName()).isEqualTo("Bulbasaur");
+        assertThat(message.cardName()).isEqualTo("Muscle Band");
+    }
+
+    @Test
+    @DisplayName("CardsDiscardedFromDeck → jugador y count")
+    void cardsDiscardedFromDeck_mapsAllFields() {
+        MatchEventMessage message = mapper.toMessage(new CardsDiscardedFromDeckEvent(Player.TWO, 3));
+
+        assertThat(message.type()).isEqualTo("CARDS_DISCARDED_FROM_DECK");
+        assertThat(message.player()).isEqualTo("TWO");
+        assertThat(message.count()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("ConditionsRemoved → jugador, target y removedConditions")
+    void conditionsRemoved_mapsAllFields() {
+        Card target = Card.builder().id("xy1-4").name("Skitty").build();
+        MatchEventMessage message = mapper.toMessage(
+                new ConditionsRemovedEvent(Player.ONE, target, List.of("QUEMADO", "ENVENENADO")));
+
+        assertThat(message.type()).isEqualTo("CONDITIONS_REMOVED");
+        assertThat(message.player()).isEqualTo("ONE");
+        assertThat(message.targetCardName()).isEqualTo("Skitty");
+        assertThat(message.removedConditions()).containsExactly("QUEMADO", "ENVENENADO");
+    }
+
+    @Test
+    @DisplayName("HandShuffledIntoDeck → jugador y cardsAffected")
+    void handShuffledIntoDeck_mapsAllFields() {
+        MatchEventMessage message = mapper.toMessage(new HandShuffledIntoDeckEvent(Player.TWO, 5));
+
+        assertThat(message.type()).isEqualTo("HAND_SHUFFLED_INTO_DECK");
+        assertThat(message.player()).isEqualTo("TWO");
+        assertThat(message.cardsAffected()).isEqualTo(5);
     }
 
     @Test

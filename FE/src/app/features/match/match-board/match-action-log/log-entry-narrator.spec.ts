@@ -326,6 +326,85 @@ describe('LogEntryNarrator', () => {
       expect(flatten(r)).toBe('Jero movió 1 contador de daño de Bulbasaur a Charmander');
     });
 
+    it('ENERGY_ATTACHED_BY_EFFECT narra target, tipo y fuente', () => {
+      const r = narrate(
+        entry({
+          type: 'ENERGY_ATTACHED_BY_EFFECT',
+          player: 'ONE',
+          targetCardName: 'Pikachu',
+          energyType: 'WATER',
+          source: 'DISCARD',
+          destination: 'SELECTED',
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos adjuntaste una energía a Pikachu (Agua)');
+    });
+
+    it('ENERGY_MOVED narra origen, destino y tipo', () => {
+      const r = narrate(
+        entry({
+          type: 'ENERGY_MOVED',
+          player: 'TWO',
+          fromCardName: 'Pidgeotto',
+          toCardName: 'Pidgeot',
+          energyType: 'FIRE',
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Jero movió una energía (Fuego) de Pidgeotto a Pidgeot');
+    });
+
+    it('TOOL_DISCARDED narra la herramienta y el target', () => {
+      const r = narrate(
+        entry({
+          type: 'TOOL_DISCARDED',
+          player: 'ONE',
+          targetCardName: 'Bulbasaur',
+          cardName: 'Muscle Band',
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos descartaste Muscle Band de Bulbasaur');
+    });
+
+    it('CARDS_DISCARDED_FROM_DECK narra la cantidad', () => {
+      const r = narrate(
+        entry({
+          type: 'CARDS_DISCARDED_FROM_DECK',
+          player: 'TWO',
+          count: 3,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Jero descartó 3 cartas del mazo');
+    });
+
+    it('CONDITIONS_REMOVED narra target y condiciones', () => {
+      const r = narrate(
+        entry({
+          type: 'CONDITIONS_REMOVED',
+          player: 'ONE',
+          targetCardName: 'Skitty',
+          removedConditions: ['QUEMADO', 'ENVENENADO'],
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos curaste Skitty (QUEMADO, ENVENENADO)');
+    });
+
+    it('HAND_SHUFFLED_INTO_DECK narra cuántas cartas afectó', () => {
+      const r = narrate(
+        entry({
+          type: 'HAND_SHUFFLED_INTO_DECK',
+          player: 'TWO',
+          cardsAffected: 5,
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Jero barajó la mano y robó 5 cartas');
+    });
+
     it('SURRENDER: si me rendí yo', () => {
       const r = narrate(entry({ type: 'SURRENDER', surrenderedBy: 1 }), CTX_YOU_ONE);
       expect(flatten(r)).toBe('Vos te rendiste');

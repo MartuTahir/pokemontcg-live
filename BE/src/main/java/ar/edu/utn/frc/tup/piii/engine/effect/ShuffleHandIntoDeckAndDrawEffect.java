@@ -1,6 +1,8 @@
 package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.HandShuffledIntoDeckEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 
@@ -22,14 +24,21 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
  */
 public final class ShuffleHandIntoDeckAndDrawEffect implements AttackEffectStrategy {
 
+    private final MatchEventPublisher events;
     private final Target target;
     private final int drawCount;
     private final DeckShuffler shuffler;
 
     public ShuffleHandIntoDeckAndDrawEffect(Target target, int drawCount, DeckShuffler shuffler) {
+        this(null, target, drawCount, shuffler);
+    }
+
+    public ShuffleHandIntoDeckAndDrawEffect(MatchEventPublisher events, Target target, int drawCount,
+                                            DeckShuffler shuffler) {
         if (drawCount <= 0) {
             throw new IllegalArgumentException("drawCount must be positive, got: " + drawCount);
         }
+        this.events = events;
         this.target = target;
         this.drawCount = drawCount;
         this.shuffler = shuffler;
@@ -44,12 +53,17 @@ public final class ShuffleHandIntoDeckAndDrawEffect implements AttackEffectStrat
         side.getDeckPile().addAll(side.getHand());
         side.getHand().clear();
         shuffler.shuffle(side.getDeckPile());
+        int cardsAffected = 0;
         for (int i = 0; i < drawCount; i++) {
             Card c = side.getDeckPile().pollFirst();
             if (c == null) {
                 break;
             }
             side.getHand().add(c);
+            cardsAffected++;
+        }
+        if (events != null) {
+            events.publish(new HandShuffledIntoDeckEvent(ctx.getAttackerOwner(), cardsAffected));
         }
     }
 

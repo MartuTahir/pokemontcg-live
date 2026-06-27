@@ -17,7 +17,7 @@ import {
  * acá no se actualiza, estos asserts dejan de compilar.
  */
 describe('player-action — shape tests', () => {
-  it('acepta los 8 tipos del enum BE en el orden del sealed', () => {
+  it('acepta los tipos del enum BE en el orden del sealed', () => {
     expect(PLAYER_ACTION_TYPES).toEqual([
       // Setup actions (RF-01a, #349)
       'CHOOSE_SIDE',
@@ -38,6 +38,8 @@ describe('player-action — shape tests', () => {
       'PROMOTE',
       // #409 — selección de carta de premio.
       'TAKE_PRIZE',
+      // #464 — selección de cartas del mazo tras efecto de búsqueda.
+      'DECK_SEARCH_RESULT',
     ]);
 
     const types: PlayerActionType[] = [...PLAYER_ACTION_TYPES];

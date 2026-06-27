@@ -1,6 +1,8 @@
 package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.HandShuffledIntoDeckEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 
@@ -21,11 +23,17 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
  */
 public final class ShuffleRandomFromHandEffect implements AttackEffectStrategy {
 
+    private final MatchEventPublisher events;
     private final Target target;
     private final DeckShuffler shuffler;
     private final RandomPicker picker;
 
     public ShuffleRandomFromHandEffect(Target target, DeckShuffler shuffler, RandomPicker picker) {
+        this(null, target, shuffler, picker);
+    }
+
+    public ShuffleRandomFromHandEffect(MatchEventPublisher events, Target target, DeckShuffler shuffler, RandomPicker picker) {
+        this.events = events;
         this.target = target;
         this.shuffler = shuffler;
         this.picker = picker;
@@ -44,6 +52,9 @@ public final class ShuffleRandomFromHandEffect implements AttackEffectStrategy {
         Card c = side.getHand().remove(i);
         side.getDeckPile().add(c);
         shuffler.shuffle(side.getDeckPile());
+        if (events != null) {
+            events.publish(new HandShuffledIntoDeckEvent(ctx.getAttackerOwner(), 1));
+        }
     }
 
     private PlayerState resolveSide(AttackContext ctx) {
