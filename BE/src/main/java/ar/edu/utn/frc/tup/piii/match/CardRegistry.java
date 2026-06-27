@@ -45,6 +45,18 @@ public class CardRegistry {
     /** Leading integer of an attack's printed damage ({@code "30+"} -> {@code 30}). */
     private static final Pattern LEADING_DAMAGE = Pattern.compile("^(\\d+)");
 
+    /**
+     * Hardcoded ability definitions for the 5 XY1 cards with passive abilities (#506).
+     * Abilities are not stored in the DB yet; this map injects them at flyweight-build time.
+     */
+    private static final Map<String, List<Ability>> ABILITY_OVERRIDES = Map.of(
+            "xy1-14",  List.of(Ability.builder().name("Spiky Shield").text("").abilityType(AbilityType.PASSIVE).build()),
+            "xy1-44",  List.of(Ability.builder().name("Destiny Burst").text("").abilityType(AbilityType.PASSIVE).build()),
+            "xy1-114", List.of(Ability.builder().name("Fur Coat").text("").abilityType(AbilityType.PASSIVE).build()),
+            "xy1-55",  List.of(Ability.builder().name("Forest's Curse").text("").abilityType(AbilityType.PASSIVE).build()),
+            "xy1-95",  List.of(Ability.builder().name("Sweet Veil").text("").abilityType(AbilityType.PASSIVE).build())
+    );
+
     private final CardRepository cardRepository;
     private final ObjectMapper objectMapper;
 
@@ -96,7 +108,7 @@ public class CardRegistry {
                 .imageUrl(entity.getImageUrl())
                 .imageUrlEs(entity.getImageUrlEs())
                 .attacks(toAttacks(entity))
-                .abilities(toAbilities(entity))
+                .abilities(ABILITY_OVERRIDES.getOrDefault(entity.getId(), toAbilities(entity)))
                 .build();
     }
 

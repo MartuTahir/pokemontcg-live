@@ -10,6 +10,7 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.ConfusionCheckHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.PostDamageEffectsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
@@ -25,6 +26,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+
 
 /**
  * End-to-end RF-01c walkthrough wiring every handler in order. Mirrors the
@@ -55,7 +57,7 @@ class DefaultAttackPipelineIntegrationTest {
             new AttackerSelectionsHandler(NO_EFFECTS),
             new AttackPrerequisitesHandler(STATUS_EFFECTS),
             new CancelModifiersHandler(NO_EFFECTS),
-            new CalculateDamageHandler(),
+            new CalculateDamageHandler(new PassiveAbilityRegistry(Map.of())),
             new PostDamageEffectsHandler(NO_EFFECTS));
 
     @Test

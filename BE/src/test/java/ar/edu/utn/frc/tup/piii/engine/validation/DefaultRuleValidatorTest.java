@@ -27,6 +27,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -57,7 +58,7 @@ class DefaultRuleValidatorTest {
 
     @BeforeEach
     void setUp() {
-        validator = new DefaultRuleValidator();
+        validator = new DefaultRuleValidator(new PassiveAbilityRegistry(Map.of()));
     }
 
     // ====================================================================

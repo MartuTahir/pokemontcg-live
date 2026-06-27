@@ -21,10 +21,13 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
+import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -38,7 +41,8 @@ class DefaultAttackProcessorTest {
     private final MatchEventPublisher eventPublisher = mock(MatchEventPublisher.class);
     private final DefaultAttackProcessor processor =
             new DefaultAttackProcessor(
-                    damageCalculator, knockoutResolver, victoryConditionChecker, eventPublisher);
+                    damageCalculator, knockoutResolver, victoryConditionChecker, eventPublisher,
+                    new PassiveAbilityRegistry(Map.of()), mock(CoinFlipper.class));
 
     @Test
     @DisplayName("Ataque que agrega condiciÃ³n nueva publica CONDITION_APPLIED al defensor")

@@ -64,7 +64,8 @@ public class MatchEventMessageMapper {
                     .sourceCardName(ability.sourceCardName())
                     .abilityName(ability.abilityName())
                     .build();
-        }        if (event instanceof HealedEvent heal) {
+        }
+        if (event instanceof HealedEvent heal) {
             Card pokemon = heal.pokemon();
             return message
                     .player(wire(heal.owner()))
