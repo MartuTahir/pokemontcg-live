@@ -89,7 +89,7 @@ public class DeckValidator {
 
         if (!hasBasic) {
             violations.add(new DeckRuleViolation(DeckRule.MIN_ONE_BASIC,
-                    "El mazo debe incluir al menos 1 Pokémon Básico."));
+                    "El mazo debe incluir al menos 1 Pokémon Básico o Pokémon EX."));
         }
     }
 

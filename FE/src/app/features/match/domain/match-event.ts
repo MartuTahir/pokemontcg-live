@@ -1,4 +1,4 @@
-import { PlayerSlot } from './match-state';
+import { MatchEndReason, PlayerSlot } from './match-state';
 
 /**
  * Mirror del `MatchEventMessage` que el BE broadcastea a
@@ -27,6 +27,7 @@ export const MATCH_EVENT_TYPES = [
   'MATCH_SETUP_COMPLETED',
   'PLAY_CARD',
   'SURRENDER',
+  'SUDDEN_DEATH_ROUND_START',
 ] as const;
 
 export type MatchEventType = (typeof MATCH_EVENT_TYPES)[number];
@@ -80,7 +81,14 @@ export interface MulliganDeclaredEvent extends BaseMatchEvent<'MULLIGAN_DECLARED
   readonly revealedHand: string[];
 }
 
-export type MatchFinishedEvent = BaseMatchEvent<'MATCH_FINISHED'>;
+export interface MatchFinishedEvent extends BaseMatchEvent<'MATCH_FINISHED'> {
+  readonly winner: 1 | 2 | null;
+  readonly endReason: MatchEndReason | null;
+}
+
+export interface SuddenDeathRoundStartEvent extends BaseMatchEvent<'SUDDEN_DEATH_ROUND_START'> {
+  readonly roundNumber: number;
+}
 
 export interface PlayCardEvent extends BaseMatchEvent<'PLAY_CARD'> {
   readonly player: PlayerSlot;
@@ -102,7 +110,8 @@ export type MatchEvent =
   | MulliganBonusDrawnEvent
   | MulliganDeclaredEvent
   | PlayCardEvent
-  | MatchFinishedEvent;
+  | MatchFinishedEvent
+  | SuddenDeathRoundStartEvent;
 
 /** Type guard runtime — útil para descartar eventos con `type` desconocido. */
 export function isMatchEventType(value: unknown): value is MatchEventType {

@@ -35,6 +35,11 @@
       <div class="match-board__slot match-board__slot--pile" data-slot="opponent-deck">
         @if (opponentDeckCount() > 0) {
           <gba-card-back data-testid="match-board-opponent-deck-back" />
+          <span
+            class="match-board__deck-count"
+            data-testid="match-board-opponent-deck-count"
+            aria-hidden="true"
+          >{{ opponentDeckCount() }}</span>
         } @else {
           <gba-slot-empty ariaLabel="Mazo del rival" />
         }
@@ -100,6 +105,10 @@
           <app-status-effect-overlay
             [condition]="opponentStatusEffect()"
             [playing]="opponentStatusEffect() !== null"
+          />
+          <app-attack-effect-overlay
+            [elementType]="opponentAttackEffect()"
+            [playing]="opponentAttackEffect() !== null"
           />
         </div>
         <app-hp-bar
@@ -204,6 +213,10 @@
             [condition]="playerStatusEffect()"
             [playing]="playerStatusEffect() !== null"
           />
+          <app-attack-effect-overlay
+            [elementType]="playerAttackEffect()"
+            [playing]="playerAttackEffect() !== null"
+          />
         </div>
         <div
           class="match-board__slot match-board__slot--tool match-board__target-slot"
@@ -279,6 +292,11 @@
       <div class="match-board__slot match-board__slot--pile" data-slot="player-deck">
         @if (playerDeckCount() > 0) {
           <gba-card-back data-testid="match-board-player-deck-back" />
+          <span
+            class="match-board__deck-count"
+            data-testid="match-board-player-deck-count"
+            aria-hidden="true"
+          >{{ playerDeckCount() }}</span>
         } @else {
           <gba-slot-empty ariaLabel="Tu mazo" />
         }
@@ -409,6 +427,17 @@
     />
   </div>
 
+  <!-- #515 — botón de silencio flotante, esquina inferior derecha -->
+  <button
+    type="button"
+    class="match-board__sound-btn"
+    [class.match-board__sound-btn--muted]="!sound.enabled()"
+    (click)="sound.toggle()"
+    [attr.aria-label]="sound.enabled() ? 'Silenciar música' : 'Activar música'"
+    [attr.aria-pressed]="sound.enabled()"
+    data-testid="match-board-sound-toggle"
+  >♪</button>
+
   <!-- MB-03: mano real conectada al facade. La pieza encapsula el cdkDropList
        de la fila + el modo tap-to-select. El <app-match-board> cablea los
        eventos a `PlayerActionService` vía `buildHandCommand`. -->
@@ -463,6 +492,15 @@
     (previewRequested)="onPreviewRequested($event)"
   />
 
+  <app-deck-selection
+    [open]="deckSelectionOpen()"
+    [cards]="deckEligibleCards()"
+    [trainerCardId]="pendingDeckTrainerId()"
+    [maxSelect]="deckMaxSelect()"
+    (closed)="exitDeckTargetMode()"
+    (confirmed)="onDeckCardsConfirmed($event)"
+  />
+
   <!-- MB-11 (#308): pantalla de fin de partida. Se auto-activa cuando el facade
        reporta FINISHED; "Volver al overworld" corta el WS y navega. -->
   <app-match-end-overlay />
@@ -477,7 +515,16 @@
        revelada antes del redibujo. Se auto-gatea con los eventos del facade. -->
   <app-mulligan-overlay />
 
+  <!-- #489: overlay sincronizado de muerte súbita. Se auto-activa con
+       SUDDEN_DEATH_ROUND_START y se descarta a los 4 segundos. -->
+  <app-sudden-death-overlay />
+
   <!-- #464 Cat. B: búsqueda de mazo; solo visible para el atacante cuando la
        fase es AWAIT_DECK_SEARCH y pendingDeckSearch no es null. -->
   <app-deck-search-overlay />
+
+  <!-- #516: capa decorativa de animaciones de robo de cartas desde el mazo.
+       Renderiza dorsos temporales position:fixed; no captura punteros ni
+       desplaza layout. Se auto-gatea por prefers-reduced-motion. -->
+  <app-draw-card-animation-layer />
 </main>

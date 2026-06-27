@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.SuddenDeathRoundStartEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryReason;
 import ar.edu.utn.frc.tup.piii.entities.UserEntity;
@@ -149,21 +150,42 @@ class MatchEndPersistenceListenerTest {
     }
 
     @Test
-    @DisplayName("SUDDEN_DEATH se persiste con endReason=null y sin winner (fuera de scope)")
-    void onSuddenDeath_persistsNullReasonAndNullWinner() {
+    @DisplayName("Ganador definitivo tras rounds de muerte súbita → endReason=SUDDEN_DEATH aunque el evento traiga PRIZES_DEPLETED")
+    void onFinished_afterSuddenDeathRounds_persistsSuddenDeathEndReason() {
         givenActiveTransaction();
         MatchContext.set(MATCH_ID);
         MatchEntity match = new MatchEntity();
         match.setStatus(MatchStatus.ACTIVE);
+        match.setSuddenDeathRounds(1);
         when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.of(match));
 
-        listener.onMatchEvent(new MatchFinishedEvent(null, VictoryReason.SUDDEN_DEATH));
+        listener.onMatchEvent(new MatchFinishedEvent(Player.ONE, VictoryReason.PRIZES_DEPLETED));
 
         ArgumentCaptor<MatchEntity> saved = ArgumentCaptor.forClass(MatchEntity.class);
         verify(matchRepository).save(saved.capture());
         assertThat(saved.getValue().getStatus()).isEqualTo(MatchStatus.FINISHED);
-        assertThat(saved.getValue().getEndReason()).isNull();
-        assertThat(saved.getValue().getWinner()).isNull();
+        assertThat(saved.getValue().getEndReason()).isEqualTo(MatchEndReason.SUDDEN_DEATH);
+    }
+
+    @Test
+    @DisplayName("SuddenDeathRoundStartEvent: incrementa suddenDeathRounds, status queda ACTIVE")
+    void onSuddenDeathRoundStart_incrementsSuddenDeathRoundsAndKeepsActiveStatus() {
+        givenActiveTransaction();
+        MatchContext.set(MATCH_ID);
+        MatchEntity match = new MatchEntity();
+        match.setStatus(MatchStatus.ACTIVE);
+        match.setSuddenDeathRounds(1);
+        when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.of(match));
+
+        listener.onMatchEvent(new SuddenDeathRoundStartEvent(2));
+
+        ArgumentCaptor<MatchEntity> saved = ArgumentCaptor.forClass(MatchEntity.class);
+        verify(matchRepository).save(saved.capture());
+        MatchEntity actual = saved.getValue();
+        assertThat(actual.getSuddenDeathRounds()).isEqualTo(2);
+        assertThat(actual.getStatus()).isEqualTo(MatchStatus.ACTIVE);
+        assertThat(actual.getEndReason()).isNull();
+        assertThat(actual.getFinishedAt()).isNull();
     }
 
     @Test

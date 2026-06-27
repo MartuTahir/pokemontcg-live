@@ -23,6 +23,8 @@ public enum MatchEventType {
     /** An attack effect drew one or more cards from the attacker's deck into
      *  their hand (#461). Carries who drew and how many. */
     CARD_DRAWN,
+    /** An activated Pokemon ability resolved successfully (#504). */
+    ABILITY_USED,
     /** An attack effect of the Heal family (#460) restored HP to a Pokemon (RF-01c step 7). */
     HEALED,
     KNOCKOUT,
@@ -32,6 +34,7 @@ public enum MatchEventType {
     PLAY_CARD,
     /** The match ended by rules (#452, RF-01f). Carries winner + VictoryReason. */
     MATCH_FINISHED,
+    SUDDEN_DEATH_ROUND_START,
     /** An energy card was moved from a Pokémon's attached energies to the owner's discard pile
      *  by an attack effect (#462). Degrades to type-only in the FE message mapper intentionally. */
     ENERGY_DISCARDED,

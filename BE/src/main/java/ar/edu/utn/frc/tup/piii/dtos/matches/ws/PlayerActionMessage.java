@@ -80,13 +80,18 @@ public sealed interface PlayerActionMessage
     }
 
     /**
-     * {@code {"type":"PLAY_TRAINER","trainerCardId":"xy1-tr","targets":[...],"discardTargetCardId":"xy1-1"}}.
-     * {@code discardTargetCardId} is set only when the card targets the discard pile (#402: Max Revive); null otherwise.
+     * {@code {"type":"PLAY_TRAINER","trainerCardId":"xy1-tr","targets":[...],"discardTargetCardId":"xy1-1","deckTargetCardIds":["xy1-5"]}}.
+     * {@code discardTargetCardId} solo para cartas que apuntan al descarte (#402).
+     * {@code deckTargetCardIds} solo para cartas que apuntan al mazo (#445).
      */
-    record PlayTrainer(String trainerCardId, List<TargetRefDto> targets, String discardTargetCardId)
+    record PlayTrainer(String trainerCardId, List<TargetRefDto> targets,
+                       String discardTargetCardId, List<String> deckTargetCardIds)
             implements PlayerActionMessage {
         public PlayTrainer(String trainerCardId, List<TargetRefDto> targets) {
-            this(trainerCardId, targets, null);
+            this(trainerCardId, targets, null, null);
+        }
+        public PlayTrainer(String trainerCardId, List<TargetRefDto> targets, String discardTargetCardId) {
+            this(trainerCardId, targets, discardTargetCardId, null);
         }
         @Override public String typeName() { return "PLAY_TRAINER"; }
     }

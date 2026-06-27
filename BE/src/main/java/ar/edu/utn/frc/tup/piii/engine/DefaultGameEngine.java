@@ -15,18 +15,25 @@ import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.effect.AbilityEffectException;
+import ar.edu.utn.frc.tup.piii.engine.effect.AbilityEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.AbilityEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveContext;
 import ar.edu.utn.frc.tup.piii.engine.attack.AttackProcessor;
 import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
+import ar.edu.utn.frc.tup.piii.engine.effect.NoAbilityEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
+import ar.edu.utn.frc.tup.piii.engine.event.AbilityUsedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.SuddenDeathRoundStartEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Ability;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import java.util.Deque;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
@@ -65,27 +72,34 @@ public class DefaultGameEngine implements GameEngine {
     private final RuleValidator ruleValidator;
     private final AttackProcessor attackProcessor;
     private final TrainerEffectExecutor trainerEffectExecutor;
+    private final AbilityEffectRegistry abilityEffectRegistry;
     private final TurnManager turnManager;
     private final VictoryConditionChecker victoryConditionChecker;
     private final MatchEventPublisher eventPublisher;
+    private final SuddenDeathBoardResetter boardResetter;
     private final DeckShuffler deckShuffler;
     private final PassiveAbilityRegistry passiveRegistry;
+    private int suddenDeathRound = 0;
 
     public DefaultGameEngine(
             RuleValidator ruleValidator,
             AttackProcessor attackProcessor,
             TrainerEffectExecutor trainerEffectExecutor,
+            AbilityEffectRegistry abilityEffectRegistry,
             TurnManager turnManager,
             VictoryConditionChecker victoryConditionChecker,
             MatchEventPublisher eventPublisher,
+            SuddenDeathBoardResetter boardResetter,
             DeckShuffler deckShuffler,
             PassiveAbilityRegistry passiveRegistry) {
         this.ruleValidator = ruleValidator;
         this.attackProcessor = attackProcessor;
         this.trainerEffectExecutor = trainerEffectExecutor;
+        this.abilityEffectRegistry = abilityEffectRegistry;
         this.turnManager = turnManager;
         this.victoryConditionChecker = victoryConditionChecker;
         this.eventPublisher = eventPublisher;
+        this.boardResetter = boardResetter;
         this.deckShuffler = deckShuffler;
         this.passiveRegistry = passiveRegistry;
     }
@@ -130,7 +144,7 @@ public class DefaultGameEngine implements GameEngine {
             case TakePrizeAction takePrize -> resolvePrizeTake(state, takePrize);
             case DeckSearchResultAction deckSearch -> resolveDeckSearch(state, deckSearch);
             case EvolveAction evolveAction -> evolve(state, evolveAction);
-            case UseAbilityAction useAbility -> unsupported(useAbility);
+            case UseAbilityAction useAbility -> useAbility(state, useAbility);
             case RetreatAction retreat -> resolveRetreat(state, retreat);
         };
     }
@@ -174,8 +188,15 @@ public class DefaultGameEngine implements GameEngine {
             return;
         }
         VictoryResult result = victoryConditionChecker.check(state).orElse(null);
-        Player winner = result == null ? null : result.winner();
         VictoryReason reason = result == null ? null : result.reason();
+        if (reason == VictoryReason.SUDDEN_DEATH) {
+            state.setMatchState(MatchState.ACTIVE);
+            suddenDeathRound++;
+            eventPublisher.publish(new SuddenDeathRoundStartEvent(suddenDeathRound));
+            boardResetter.reset(state);
+            return;
+        }
+        Player winner = result == null ? null : result.winner();
         eventPublisher.publish(new MatchFinishedEvent(winner, reason));
     }
 
@@ -193,9 +214,14 @@ public class DefaultGameEngine implements GameEngine {
 
     private ValidationResult playTrainer(GameState state, PlayTrainerAction action) {
         TargetRef[] targets = action.targets().toArray(new TargetRef[0]);
-        EffectContext context = action.discardTargetCardId() == null
-                ? EffectContext.of(targets)
-                : EffectContext.withDiscardTarget(action.discardTargetCardId(), targets);
+        EffectContext context;
+        if (action.discardTargetCardId() != null) {
+            context = EffectContext.withDiscardTarget(action.discardTargetCardId(), targets);
+        } else if (action.deckTargetCardIds() != null && !action.deckTargetCardIds().isEmpty()) {
+            context = EffectContext.withDeckTargets(action.deckTargetCardIds());
+        } else {
+            context = EffectContext.of(targets);
+        }
         return trainerEffectExecutor.execute(state, action.trainerCard(), context);
     }
 
@@ -445,6 +471,33 @@ public class DefaultGameEngine implements GameEngine {
         };
     }
 
+    private ValidationResult useAbility(GameState state, UseAbilityAction action) {
+        PlayerState ps = state.getPlayers().get(action.actor());
+        CardInPlay source = resolveTargetSlot(ps, action.source());
+        if (source == null) {
+            return ValidationResult.invalid("No Pokemon found at ability source.");
+        }
+        Ability ability = source.getCard().getAbilities().stream()
+                .filter(a -> a.getName().equals(action.abilityId()))
+                .findFirst()
+                .orElse(null);
+        if (ability == null) {
+            return ValidationResult.invalid("Ability " + action.abilityId() + " does not exist on this Pokemon.");
+        }
+        AbilityEffectStrategy strategy = abilityEffectRegistry.find(ability);
+        if (strategy == NoAbilityEffect.INSTANCE) {
+            return ValidationResult.invalid("Ability " + ability.getName() + " is not supported by the engine.");
+        }
+        try {
+            strategy.apply(state, EffectContext.none());
+        } catch (AbilityEffectException ex) {
+            return ValidationResult.invalid(ex.getMessage());
+        }
+        source.getAbilitiesUsedThisTurn().add(action.abilityId());
+        eventPublisher.publish(new AbilityUsedEvent(
+                action.actor(), source.getCard().getName(), ability.getName()));
+        return ValidationResult.ok();
+    }
     private ValidationResult resolveRetreat(GameState state, RetreatAction action) {
         PlayerState ps = state.getPlayers().get(action.actor());
         CardInPlay active = ps.getActivePokemon();

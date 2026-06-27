@@ -47,6 +47,7 @@ class DealDamageEffectIntegrationTest {
 
     private static final PassiveAbilityRegistry NO_PASSIVES = new PassiveAbilityRegistry(Map.of());
 
+
     private static final AttackEffectRegistry REGISTRY = new AttackEffectRegistry(Map.of(
             "Wood Hammer", new DealDamageEffect(Target.ATTACKER, 10),
             "Earthquake",  new DealDamageEffect(Target.OWN_BENCH, 10)));

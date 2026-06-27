@@ -112,21 +112,30 @@ public class DefaultRuleValidator implements RuleValidator {
     }
 
     private ValidationResult validateAbility(GameState state, UseAbilityAction action) {
-        ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState ps = ValidatorSupport.playerStateOf(state, action.actor());
+        ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState ps =
+                ValidatorSupport.playerStateOf(state, action.actor());
+        if (ps == null) {
+            return ValidationResult.invalid("No board found for ability actor.");
+        }
         CardInPlay card = ValidatorSupport.resolveTarget(ps, action.source());
-        if (card != null) {
-            if (card.hasModifierOfType(ar.edu.utn.frc.tup.piii.engine.modifier.DisableAbilityModifier.class)) {
-                return ValidationResult.invalid("Ability disabled this turn.");
-            }
-            // Passive abilities fire automatically — they cannot be used via UseAbilityAction (#506).
-            List<Ability> abilities = card.getCard() != null ? card.getCard().getAbilities() : List.of();
-            boolean isPassive = abilities.stream()
-                    .filter(a -> a.name().equals(action.abilityId()))
-                    .anyMatch(a -> a.type() == AbilityType.PASSIVE);
-            if (isPassive) {
-                return ValidationResult.invalid(
-                        "Las habilidades pasivas se activan automáticamente y no pueden usarse como acción.");
-            }
+        if (card == null) {
+            return ValidationResult.invalid("No Pokemon found at ability source.");
+        }
+        if (card.hasModifierOfType(ar.edu.utn.frc.tup.piii.engine.modifier.DisableAbilityModifier.class)) {
+            return ValidationResult.invalid("Ability disabled this turn.");
+        }
+        Ability ability = card.getCard().getAbilities().stream()
+                .filter(a -> a.getName().equals(action.abilityId()))
+                .findFirst()
+                .orElse(null);
+        if (ability == null) {
+            return ValidationResult.invalid("Ability " + action.abilityId() + " does not exist on this Pokemon.");
+        }
+        if (ability.getAbilityType() != AbilityType.ACTIVATED) {
+            return ValidationResult.invalid("Only activated abilities can be used.");
+        }
+        if (card.getAbilitiesUsedThisTurn().contains(action.abilityId())) {
+            return ValidationResult.invalid("Ability already used this turn.");
         }
         return ValidationResult.ok();
     }

@@ -44,6 +44,7 @@ class CancelDefenderModifiersIntegrationTest {
 
     private static final PassiveAbilityRegistry NO_PASSIVES = new PassiveAbilityRegistry(Map.of());
 
+
     private static final AttackEffectRegistry REGISTRY = new AttackEffectRegistry(Map.of(
             "Mist Slash",  new CancelDefenderModifiersEffect(false, false, true),
             "Rock Tumble", new CancelDefenderModifiersEffect(false, true, false)));

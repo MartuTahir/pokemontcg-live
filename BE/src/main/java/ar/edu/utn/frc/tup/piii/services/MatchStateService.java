@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.services;
 
+import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.LogEntryDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.SurrenderResponseDto;
@@ -88,4 +89,15 @@ public interface MatchStateService {
      *         if the match already finished or has no opponent to award (409)
      */
     SurrenderResponseDto surrender(Long matchId, Long userId);
+
+    /**
+     * Devuelve las cartas del mazo del jugador {@code userId} que son elegibles
+     * para la carta Entrenador {@code trainerCardId} (#445: Great Ball, Professor's Letter).
+     *
+     * @throws ar.edu.utn.frc.tup.piii.services.exceptions.MatchNotFoundException
+     *         si la partida no existe o el usuario no es participante (404)
+     * @throws InvalidTrainerCardIdException  si la carta no es de modo 'deck' (400)
+     * @throws CardNotInHandException         si la carta no está en la mano del jugador (403)
+     */
+    List<CardDto> getEligibleDeckCards(Long matchId, Long userId, String trainerCardId);
 }

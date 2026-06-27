@@ -69,6 +69,14 @@ public class CardEntity {
     @Column(name = "attacks_json", columnDefinition = "TEXT")
     private String attacksJson;
 
+    /**
+     * Classified abilities for this card, serialized as JSON; populated on import (#503).
+     * NULL is a valid DB state for ability-less cards (137 of the 146 XY1 cards).
+     * Schema: {@code [{"name":"...","text":"...","abilityType":"ACTIVATED|PASSIVE"}]}.
+     */
+    @Column(name = "abilities_json", columnDefinition = "TEXT")
+    private String abilitiesJson;
+
     /** Spanish attack names and effect texts from TCGDex, serialized as JSON; filled by #15. */
     @Column(name = "attacks_json_es", columnDefinition = "TEXT")
     private String attacksJsonEs;

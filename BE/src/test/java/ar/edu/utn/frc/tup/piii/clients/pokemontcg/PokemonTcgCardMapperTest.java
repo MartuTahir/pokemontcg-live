@@ -3,10 +3,13 @@ package ar.edu.utn.frc.tup.piii.clients.pokemontcg;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgAbilityDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgAttackDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgCardDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgSetRefDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgTypeValueDto;
+import ar.edu.utn.frc.tup.piii.engine.model.card.AbilityType;
+import com.fasterxml.jackson.core.type.TypeReference;
 import ar.edu.utn.frc.tup.piii.clients.tcgdex.TcgDexClient;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
@@ -368,6 +371,110 @@ class PokemonTcgCardMapperTest {
     }
 
     @Nested
+    @DisplayName("Abilities → JSON (T4/T5 / S1/S2)")
+    class AbilitiesSerialization {
+
+        @Test
+        void nullAbilitiesOnDtoProducesNullAbilitiesJson() {
+            // A card without abilities (e.g. xy1-1) must have null abilitiesJson, not
+            // an empty JSON array. This mirrors the attacks_json null semantics.
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-1", List.of("Basic"))
+                    .abilities(null)
+                    .build();
+
+            assertThat(mapper.toEntity(dto).getAbilitiesJson()).isNull();
+        }
+
+        @Test
+        void emptyAbilitiesOnDtoProducesNullAbilitiesJson() {
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-1", List.of("Basic"))
+                    .abilities(List.of())
+                    .build();
+
+            assertThat(mapper.toEntity(dto).getAbilitiesJson()).isNull();
+        }
+
+        @Test
+        void dtoRoundTripPreservesAbilitiesField() {
+            // PokemonTcgCardDto must deserialize abilities[] from JSON without NPE.
+            PokemonTcgAbilityDto ability = new PokemonTcgAbilityDto("Mystical Fire",
+                    "Discard a Fire energy.", "Ability");
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-26", List.of("Stage 2"))
+                    .abilities(List.of(ability))
+                    .build();
+
+            // abilities field is present; deeper classification is T5's concern.
+            assertThat(dto.abilities()).hasSize(1);
+            assertThat(dto.abilities().get(0).name()).isEqualTo("Mystical Fire");
+        }
+
+        @Test
+        void serializesKnownAbilityWithClassifiedAbilityType() throws Exception {
+            // S5 (partial): toEntity() on xy1-26 with Mystical Fire stores a JSON blob
+            // whose abilityType field is "ACTIVATED" (from the classification table).
+            PokemonTcgAbilityDto ability = new PokemonTcgAbilityDto("Mystical Fire",
+                    "Discard a [R] Energy.", "Ability");
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-26", List.of("Stage 2"))
+                    .abilities(List.of(ability))
+                    .build();
+
+            String json = mapper.toEntity(dto).getAbilitiesJson();
+            assertThat(json).isNotNull();
+            List<?> parsed = objectMapper.readValue(json, new TypeReference<List<java.util.Map<String, Object>>>() {});
+            assertThat(parsed).hasSize(1);
+            @SuppressWarnings("unchecked")
+            java.util.Map<String, Object> entry = (java.util.Map<String, Object>) parsed.get(0);
+            assertThat(entry.get("name")).isEqualTo("Mystical Fire");
+            assertThat(entry.get("abilityType")).isEqualTo("ACTIVATED");
+        }
+
+        @Test
+        void unknownAbilityKeyThrowsIllegalState() {
+            // D7: fail-fast for any ability not in the classification table.
+            PokemonTcgAbilityDto unknownAbility = new PokemonTcgAbilityDto("Mystery Move",
+                    "Unknown effect.", "Ability");
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-26", List.of("Stage 2"))
+                    .abilities(List.of(unknownAbility))
+                    .build();
+
+            assertThatThrownBy(() -> mapper.toEntity(dto))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Unclassified ability");
+        }
+    }
+
+    @Nested
+    @DisplayName("Classification table SSOT (T5/T10 / S1)")
+    class ClassificationTableSsot {
+
+        @Test
+        void tableHasExactlyTenEntries() {
+            // R3: exactly 10 locked XY1 abilities.
+            assertThat(PokemonTcgCardMapper.ABILITY_TYPE_CLASSIFICATION_TABLE).hasSize(10);
+        }
+
+        @Test
+        void allActivatedAbilitiesClassifiedCorrectly() {
+            var table = PokemonTcgCardMapper.ABILITY_TYPE_CLASSIFICATION_TABLE;
+            assertThat(table.get("xy1-26|Mystical Fire")).isEqualTo(AbilityType.ACTIVATED);
+            assertThat(table.get("xy1-41|Water Shuriken")).isEqualTo(AbilityType.ACTIVATED);
+            assertThat(table.get("xy1-74|Upside-Down Evolution")).isEqualTo(AbilityType.ACTIVATED);
+            assertThat(table.get("xy1-85|Stance Change")).isEqualTo(AbilityType.ACTIVATED);
+            assertThat(table.get("xy1-86|Stance Change")).isEqualTo(AbilityType.ACTIVATED);
+        }
+
+        @Test
+        void allPassiveAbilitiesClassifiedCorrectly() {
+            var table = PokemonTcgCardMapper.ABILITY_TYPE_CLASSIFICATION_TABLE;
+            assertThat(table.get("xy1-14|Spiky Shield")).isEqualTo(AbilityType.PASSIVE);
+            assertThat(table.get("xy1-44|Destiny Burst")).isEqualTo(AbilityType.PASSIVE);
+            assertThat(table.get("xy1-55|Forest's Curse")).isEqualTo(AbilityType.PASSIVE);
+            assertThat(table.get("xy1-95|Sweet Veil")).isEqualTo(AbilityType.PASSIVE);
+            assertThat(table.get("xy1-114|Fur Coat")).isEqualTo(AbilityType.PASSIVE);
+        }
+    }
+
+    @Nested
     @DisplayName("Spanish image URL (TCGDex)")
     class SpanishImageUrl {
 
@@ -412,6 +519,7 @@ class PokemonTcgCardMapperTest {
         private String hp;
         private List<String> types;
         private List<PokemonTcgAttackDto> attacks;
+        private List<PokemonTcgAbilityDto> abilities;
         private List<PokemonTcgTypeValueDto> weaknesses;
         private List<PokemonTcgTypeValueDto> resistances;
         private Integer convertedRetreatCost;
@@ -431,6 +539,7 @@ class PokemonTcgCardMapperTest {
         DtoBuilder hp(String v) { this.hp = v; return this; }
         DtoBuilder types(List<String> v) { this.types = v; return this; }
         DtoBuilder attacks(List<PokemonTcgAttackDto> v) { this.attacks = v; return this; }
+        DtoBuilder abilities(List<PokemonTcgAbilityDto> v) { this.abilities = v; return this; }
         DtoBuilder weaknesses(List<PokemonTcgTypeValueDto> v) { this.weaknesses = v; return this; }
         DtoBuilder resistances(List<PokemonTcgTypeValueDto> v) { this.resistances = v; return this; }
         DtoBuilder convertedRetreatCost(Integer v) { this.convertedRetreatCost = v; return this; }
@@ -440,7 +549,7 @@ class PokemonTcgCardMapperTest {
 
         PokemonTcgCardDto build() {
             return new PokemonTcgCardDto(id, name, supertype, subtypes, evolvesFrom, hp,
-                    types, attacks, weaknesses, resistances, convertedRetreatCost,
+                    types, attacks, abilities, weaknesses, resistances, convertedRetreatCost,
                     images, set, number);
         }
     }

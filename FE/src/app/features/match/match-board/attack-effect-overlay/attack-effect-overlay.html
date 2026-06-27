@@ -1,0 +1,10 @@
+@if (playing() && elementType() && effectClass(); as className) {
+  <div
+    [class]="className"
+    aria-hidden="true"
+    data-testid="attack-effect-overlay"
+  >
+    <span class="attack-effect-overlay__shockwave"></span>
+    <span class="attack-effect-overlay__core"></span>
+  </div>
+}

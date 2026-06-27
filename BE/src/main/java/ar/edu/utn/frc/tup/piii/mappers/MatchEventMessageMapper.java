@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.mappers;
 
 import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
+import ar.edu.utn.frc.tup.piii.engine.event.AbilityUsedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CardDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ChooseStarterQuestionEvent;
@@ -14,6 +15,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.MulliganBonusDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MulliganDeclaredEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PlayCardEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.SuddenDeathRoundStartEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import org.springframework.stereotype.Component;
@@ -54,6 +56,13 @@ public class MatchEventMessageMapper {
             return message
                     .player(wire(draw.attacker()))
                     .cardsDrawn(draw.cardsDrawn())
+                    .build();
+        }
+        if (event instanceof AbilityUsedEvent ability) {
+            return message
+                    .player(wire(ability.actor()))
+                    .sourceCardName(ability.sourceCardName())
+                    .abilityName(ability.abilityName())
                     .build();
         }
         if (event instanceof HealedEvent heal) {
@@ -105,6 +114,9 @@ public class MatchEventMessageMapper {
                     .winner(wire(finished.winner()))
                     .endReason(finished.reason() == null ? null : finished.reason().name())
                     .build();
+        }
+        if (event instanceof SuddenDeathRoundStartEvent suddenDeath) {
+            return message.roundNumber(suddenDeath.roundNumber()).build();
         }
         return message.build();
     }

@@ -13,6 +13,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -69,6 +70,46 @@ class ProfessorsLetterEffectTest {
         assertThat(player.getHand()).isEmpty();
         assertThat(player.getDeckPile()).hasSize(2);
         assertThat(shuffled[0]).isTrue();
+    }
+
+    @Test
+    @DisplayName("xy1-123 — con deckTargetCardIds toma exactamente las 2 Energías indicadas")
+    void apply_withDeckTargets_takesTwoSpecificEnergies() {
+        // mazo: e1, e2, e3 — el jugador eligió e1 y e3 (no e2)
+        Deque<Card> deck = deck(energy("e1"), energy("e2"), energy("e3"), pokemon("xy1-1"));
+        PlayerState player = playerWith(deck);
+
+        effect.apply(gameWith(player), EffectContext.withDeckTargets(List.of("e1", "e3")));
+
+        assertThat(player.getHand()).extracting(Card::getId).containsExactlyInAnyOrder("e1", "e3");
+        assertThat(player.getDeckPile()).extracting(Card::getId)
+                .containsExactlyInAnyOrder("e2", "xy1-1");
+        assertThat(shuffled[0]).isTrue();
+    }
+
+    @Test
+    @DisplayName("xy1-123 — con deckTargetCardIds de 1 sola carta toma solo esa")
+    void apply_withDeckTargets_takesOneSpecificEnergy() {
+        Deque<Card> deck = deck(energy("e1"), energy("e2"), pokemon("xy1-1"));
+        PlayerState player = playerWith(deck);
+
+        effect.apply(gameWith(player), EffectContext.withDeckTargets(List.of("e2")));
+
+        assertThat(player.getHand()).extracting(Card::getId).containsExactly("e2");
+        assertThat(player.getDeckPile()).extracting(Card::getId)
+                .containsExactlyInAnyOrder("e1", "xy1-1");
+    }
+
+    @Test
+    @DisplayName("xy1-123 — deckTargetCardIds vacío: fallback al comportamiento automático")
+    void apply_withEmptyDeckTargets_fallsBackToAutomatic() {
+        Deque<Card> deck = deck(
+                pokemon("xy1-1"), energy("e1"), pokemon("xy1-2"), energy("e2"), energy("e3"));
+        PlayerState player = playerWith(deck);
+
+        effect.apply(gameWith(player), EffectContext.withDeckTargets(List.of()));
+
+        assertThat(player.getHand()).extracting(Card::getId).containsExactly("e1", "e2");
     }
 
     // ----- helpers -----

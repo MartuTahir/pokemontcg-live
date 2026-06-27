@@ -286,6 +286,22 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     });
   });
 
+  describe('suddenDeathRound$ (#489)', () => {
+    it('emite roundNumber cuando llega un nuevo SUDDEN_DEATH_ROUND_START', () => {
+      eventsSig.set([{ type: 'SUDDEN_DEATH_ROUND_START', roundNumber: 1 }]);
+      expect(latest(facade.suddenDeathRound$)).toBe(1);
+    });
+
+    it('no emite para eventos de otro tipo', () => {
+      eventsSig.set([{ type: 'TURN_STARTED' }]);
+      const values: number[] = [];
+      const sub = facade.suddenDeathRound$.subscribe((v) => values.push(v));
+      appRef.tick();
+      sub.unsubscribe();
+      expect(values).toEqual([]);
+    });
+  });
+
   describe('myRetreatedThisTurn$ (RF-01b)', () => {
     it('defaults to false when state is null', () => {
       expect(latest(facade.myRetreatedThisTurn$)).toBeFalse();
@@ -332,6 +348,16 @@ describe('MatchBoardFacadeService (MB-07)', () => {
       expect(latest(facade.isMatchFinished$)).toBeFalse(); // state null → fallback
       stateSig.set({ ...BOARD_MIDGAME_FIXTURE, state: 'ACTIVE' });
       expect(latest(facade.isMatchFinished$)).toBeFalse();
+      stateSig.set({ ...BOARD_MIDGAME_FIXTURE, state: 'FINISHED', winner: 1, youSlot: 1 });
+      expect(latest(facade.isMatchFinished$)).toBeTrue();
+    });
+
+    it('isMatchFinished$ es false cuando state=FINISHED pero winner=null (#489)', () => {
+      stateSig.set({ ...BOARD_MIDGAME_FIXTURE, state: 'FINISHED', winner: null });
+      expect(latest(facade.isMatchFinished$)).toBeFalse();
+    });
+
+    it('isMatchFinished$ es true cuando state=FINISHED y winner=1 (#489)', () => {
       stateSig.set({ ...BOARD_MIDGAME_FIXTURE, state: 'FINISHED', winner: 1, youSlot: 1 });
       expect(latest(facade.isMatchFinished$)).toBeTrue();
     });

@@ -23,6 +23,7 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.CancelModifiersHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ConfusionCheckHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.PostDamageEffectsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
+import ar.edu.utn.frc.tup.piii.engine.effect.AbilityEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
@@ -161,9 +162,11 @@ class MatchEngineIntegrationTest {
                         damageCalculator, knockoutResolver, victoryChecker, eventPublisher,
                         NO_PASSIVES, alwaysHeads);
 
+        SuddenDeathBoardResetter boardResetter = mock(SuddenDeathBoardResetter.class);
         engine = new DefaultGameEngine(
                 ruleValidator, attackProcessor, trainerExecutor,
-                turnManager, victoryChecker, eventPublisher,
+                new AbilityEffectRegistry(Map.of()),
+                turnManager, victoryChecker, eventPublisher, boardResetter,
                 mock(DeckShuffler.class), NO_PASSIVES);
     }
 

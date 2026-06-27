@@ -122,7 +122,7 @@ class PassiveAbilityBehaviorIntegrationTest {
 
     private static CardInPlay pokemon(String name, String abilityName) {
         List<Ability> abilities = abilityName != null
-                ? List.of(new Ability(abilityName, AbilityType.PASSIVE))
+                ? List.of(Ability.builder().name(abilityName).text("").abilityType(AbilityType.PASSIVE).build())
                 : List.of();
         Card card = Card.builder()
                 .id("test-" + name.toLowerCase())

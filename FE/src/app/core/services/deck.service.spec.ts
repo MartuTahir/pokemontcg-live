@@ -107,7 +107,7 @@ describe('DeckService', () => {
         const invalid = err as DeckInvalidError;
         expect(invalid.violations).toEqual([
           { rule: 'SIZE_60', message: 'El mazo debe tener exactamente 60 cartas.' },
-          { rule: 'MIN_ONE_BASIC', message: 'El mazo debe incluir al menos un Pokémon Básico.' },
+          { rule: 'MIN_ONE_BASIC', message: 'El mazo debe incluir al menos 1 Pokémon Básico o Pokémon EX.' },
         ]);
         done();
       },
@@ -121,7 +121,7 @@ describe('DeckService', () => {
         message: 'El mazo no es válido.',
         violations: [
           { rule: 'SIZE_60', message: 'El mazo debe tener exactamente 60 cartas.' },
-          { rule: 'MIN_ONE_BASIC', message: 'El mazo debe incluir al menos un Pokémon Básico.' },
+          { rule: 'MIN_ONE_BASIC', message: 'El mazo debe incluir al menos 1 Pokémon Básico o Pokémon EX.' },
         ],
       },
       { status: 422, statusText: 'Unprocessable Entity' },

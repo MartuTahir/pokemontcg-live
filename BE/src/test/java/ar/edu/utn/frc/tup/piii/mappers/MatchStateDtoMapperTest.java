@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.mappers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ar.edu.utn.frc.tup.piii.dtos.matches.AbilityDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.AttackDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.LogEntryDto;
@@ -11,6 +12,8 @@ import ar.edu.utn.frc.tup.piii.engine.effect.CardFilter;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
 import ar.edu.utn.frc.tup.piii.engine.effect.SearchDestination;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Ability;
+import ar.edu.utn.frc.tup.piii.engine.model.card.AbilityType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
@@ -455,5 +458,73 @@ class MatchStateDtoMapperTest {
         assertThat(dto.getTurnNumber()).isEqualTo(2);
         assertThat(dto.getEventType()).isEqualTo("ATTACK_RESOLVED");
         assertThat(dto.getPayload()).isEqualTo("{\"dmg\":30}");
+    }
+
+    // ---- T8 / abilities in CardDto -------------------------------------------------
+
+    @Test
+    void toCardDtoIncludesAbilities() {
+        // T8: toCardDto() must include AbilityDtos with abilityType as String.
+        Ability mysticalFire = Ability.builder()
+                .name("Mystical Fire")
+                .text("Discard a [R] Energy.")
+                .abilityType(AbilityType.ACTIVATED)
+                .build();
+        Card delphox = Card.builder()
+                .id("xy1-26")
+                .name("Delphox")
+                .type(ar.edu.utn.frc.tup.piii.engine.model.card.CardType.POKEMON_FASE_2)
+                .abilities(List.of(mysticalFire))
+                .build();
+
+        PlayerState one = PlayerState.builder()
+                .activePokemon(CardInPlay.builder().card(delphox).build())
+                .hand(new ArrayList<>(List.of(delphox)))
+                .build();
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(Player.ONE, one);
+        players.put(Player.TWO, PlayerState.builder()
+                .activePokemon(CardInPlay.builder().card(card("xy1-opp")).build())
+                .build());
+        GameState state = GameState.builder()
+                .matchState(ar.edu.utn.frc.tup.piii.engine.model.state.MatchState.ACTIVE)
+                .currentPhase(TurnPhase.MAIN)
+                .currentPlayer(Player.ONE)
+                .startingPlayer(Player.ONE)
+                .turnNumber(1)
+                .players(players)
+                .build();
+
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.ONE, null, null, null, null, List.of());
+
+        assertThat(dto.getYou().getActive().getCard().getAbilities()).hasSize(1);
+        AbilityDto mapped = dto.getYou().getActive().getCard().getAbilities().get(0);
+        assertThat(mapped.getName()).isEqualTo("Mystical Fire");
+        assertThat(mapped.getText()).isEqualTo("Discard a [R] Energy.");
+        assertThat(mapped.getAbilityType()).isEqualTo("ACTIVATED"); // enum → String
+    }
+
+    @Test
+    void toCardDtoReturnsEmptyAbilitiesListWhenCardHasNone() {
+        // Cards without abilities must yield an empty list, never null.
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, null, null, null, null, List.of());
+
+        assertThat(dto.getYou().getActive().getCard().getAbilities())
+                .isNotNull().isEmpty();
+    }
+
+    @Test
+    void toCardInPlayDtoMapsAbilitiesUsedThisTurn() {
+        GameState state = activeState();
+        state.getPlayers().get(Player.ONE).getActivePokemon()
+                .getAbilitiesUsedThisTurn().add("Mystical Fire");
+
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.ONE, null, null, null, null, List.of());
+
+        assertThat(dto.getYou().getActive().getAbilitiesUsedThisTurn())
+                .containsExactly("Mystical Fire");
     }
 }

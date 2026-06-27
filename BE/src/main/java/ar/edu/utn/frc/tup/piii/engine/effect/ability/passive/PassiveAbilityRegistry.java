@@ -51,8 +51,8 @@ public class PassiveAbilityRegistry {
         }
         List<PassiveAbilityHook> result = new ArrayList<>();
         for (Ability ability : abilities) {
-            if (ability.type() == AbilityType.PASSIVE) {
-                PassiveAbilityHook hook = hooks.get(ability.name());
+            if (ability.getAbilityType() == AbilityType.PASSIVE) {
+                PassiveAbilityHook hook = hooks.get(ability.getName());
                 if (hook != null) {
                     result.add(hook);
                 }

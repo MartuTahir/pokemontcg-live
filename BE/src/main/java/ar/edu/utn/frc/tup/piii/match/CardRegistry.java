@@ -50,11 +50,11 @@ public class CardRegistry {
      * Abilities are not stored in the DB yet; this map injects them at flyweight-build time.
      */
     private static final Map<String, List<Ability>> ABILITY_OVERRIDES = Map.of(
-            "xy1-14",  List.of(new Ability("Spiky Shield",    AbilityType.PASSIVE)), // Chesnaught
-            "xy1-44",  List.of(new Ability("Destiny Burst",   AbilityType.PASSIVE)), // Voltorb
-            "xy1-114", List.of(new Ability("Fur Coat",        AbilityType.PASSIVE)), // Furfrou
-            "xy1-55",  List.of(new Ability("Forest's Curse",  AbilityType.PASSIVE)), // Trevenant
-            "xy1-95",  List.of(new Ability("Sweet Veil",      AbilityType.PASSIVE))  // Slurpuff
+            "xy1-14",  List.of(Ability.builder().name("Spiky Shield").text("").abilityType(AbilityType.PASSIVE).build()),
+            "xy1-44",  List.of(Ability.builder().name("Destiny Burst").text("").abilityType(AbilityType.PASSIVE).build()),
+            "xy1-114", List.of(Ability.builder().name("Fur Coat").text("").abilityType(AbilityType.PASSIVE).build()),
+            "xy1-55",  List.of(Ability.builder().name("Forest's Curse").text("").abilityType(AbilityType.PASSIVE).build()),
+            "xy1-95",  List.of(Ability.builder().name("Sweet Veil").text("").abilityType(AbilityType.PASSIVE).build())
     );
 
     private final CardRepository cardRepository;
@@ -90,9 +90,9 @@ public class CardRegistry {
     }
 
     /**
-     * Maps a {@link CardEntity} to a {@link Card}, including its attacks. The
-     * persisted {@code attacksJson} blob (written verbatim by the importer, #15)
-     * is deserialized into the engine's typed {@link Attack} list.
+     * Maps a {@link CardEntity} to a {@link Card}, including its attacks and abilities.
+     * The persisted JSON blobs (written by the importer) are deserialized into the
+     * engine's typed lists.
      */
     private Card toCard(CardEntity entity) {
         return Card.builder()
@@ -108,7 +108,7 @@ public class CardRegistry {
                 .imageUrl(entity.getImageUrl())
                 .imageUrlEs(entity.getImageUrlEs())
                 .attacks(toAttacks(entity))
-                .abilities(ABILITY_OVERRIDES.getOrDefault(entity.getId(), List.of()))
+                .abilities(ABILITY_OVERRIDES.getOrDefault(entity.getId(), toAbilities(entity)))
                 .build();
     }
 
@@ -155,6 +155,45 @@ public class CardRegistry {
         } catch (JsonProcessingException ex) {
             return List.of();
         }
+    }
+
+    /**
+     * On-disk JSON schema for a stored ability entry (as written by
+     * {@code PokemonTcgCardMapper.AbilityJsonRecord}). The field name {@code abilityType}
+     * carries the classified enum value as a String — distinct from the raw API
+     * {@code PokemonTcgAbilityDto.type()} which holds the unclassified API string.
+     */
+    private record StoredAbilityDto(String name, String text, String abilityType) {}
+
+    /**
+     * Deserializes the entity's {@code abilitiesJson} into engine {@link Ability} objects.
+     *
+     * <p>The blob was written by {@code PokemonTcgCardMapper.serializeAbilities()} at import
+     * time; it stores classified {@code abilityType} values as strings so this method just
+     * needs to deserialize and re-map them. NULL or blank json → {@link List#of()} (spec R9,
+     * design D2). Mirrors {@link #toAttacks(CardEntity)} line-by-line.</p>
+     */
+    private List<Ability> toAbilities(CardEntity entity) {
+        String json = entity.getAbilitiesJson();
+        if (json == null || json.isBlank()) {
+            return List.of();
+        }
+        List<StoredAbilityDto> dtos;
+        try {
+            dtos = objectMapper.readValue(json, new TypeReference<>() {});
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException(
+                    "Failed to parse abilitiesJson for card " + entity.getId(), ex);
+        }
+        List<Ability> abilities = new ArrayList<>(dtos.size());
+        for (StoredAbilityDto dto : dtos) {
+            abilities.add(Ability.builder()
+                    .name(dto.name())
+                    .text(dto.text())
+                    .abilityType(AbilityType.valueOf(dto.abilityType()))
+                    .build());
+        }
+        return List.copyOf(abilities);
     }
 
     private Attack toAttack(PokemonTcgAttackDto dto, String nameEs) {
