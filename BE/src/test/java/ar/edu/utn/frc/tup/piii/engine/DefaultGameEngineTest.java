@@ -31,10 +31,13 @@ import ar.edu.utn.frc.tup.piii.engine.effect.AbilityEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.AbilityEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.damage.DamageCalculator;
 import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
+import ar.edu.utn.frc.tup.piii.engine.effect.EnergyTransfer;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.event.AbilityUsedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.DefaultMatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.event.EffectDamageEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.EnergyAttachedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
@@ -301,6 +304,84 @@ class DefaultGameEngineTest {
         assertThat(ps.isEnergyAttachedThisTurn()).isTrue();
     }
 
+
+    @Test
+    void rainbowEnergyAttachDealsTenDamageAndPublishesEventsInOrder() {
+        Card rainbow = Card.builder().id("xy1-rainbow").name("Rainbow Energy")
+                .type(CardType.ENERGIA_ESPECIAL).build();
+        CardInPlay attacker = inPlay(pokemon("Pikachu", 60));
+        GameState state = stateWith(attacker, inPlay(pokemon("def", 60)));
+        PlayerState ps = state.getPlayers().get(Player.ONE);
+        ps.getHand().add(rainbow);
+        MatchEventPublisher events = new DefaultMatchEventPublisher();
+        List<MatchEvent> published = new ArrayList<>();
+        events.register(published::add);
+        DefaultGameEngine rainbowEngine = engineWithAbilityRegistry(new AbilityEffectRegistry(Map.of()), events);
+        AttachEnergyAction action = new AttachEnergyAction(Player.ONE, rainbow, BoardPosition.active());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        ValidationResult result = rainbowEngine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(attacker.getAttachedEnergies()).containsExactly(rainbow);
+        assertThat(attacker.getDamageCounters()).isEqualTo(1);
+        assertThat(published).extracting(MatchEvent::type)
+                .containsExactly(MatchEventType.ENERGY_ATTACHED, MatchEventType.EFFECT_DAMAGE);
+        EnergyAttachedEvent attached = (EnergyAttachedEvent) published.get(0);
+        assertThat(attached.actor()).isEqualTo(Player.ONE);
+        assertThat(attached.energy()).isSameAs(rainbow);
+        assertThat(attached.target()).isSameAs(attacker.getCard());
+        EffectDamageEvent damage = (EffectDamageEvent) published.get(1);
+        assertThat(damage.owner()).isEqualTo(Player.ONE);
+        assertThat(damage.pokemon()).isSameAs(attacker.getCard());
+        assertThat(damage.hpDamage()).isEqualTo(10);
+        assertThat(damage.sourceName()).isEqualTo("Rainbow Energy");
+    }
+
+    @Test
+    void rainbowEnergyAttachResolvesKnockoutImmediately() {
+        Card rainbow = Card.builder().id("xy1-rainbow").name("Rainbow Energy")
+                .type(CardType.ENERGIA_ESPECIAL).build();
+        Card pokemon = pokemon("Pikachu", 10);
+        CardInPlay attacker = inPlay(pokemon);
+        GameState state = stateWith(attacker, inPlay(pokemon("def", 60)));
+        PlayerState ps = state.getPlayers().get(Player.ONE);
+        PlayerState opponent = state.getPlayers().get(Player.TWO);
+        opponent.getPrizeCards().add(pokemon("prize-two", 60));
+        ps.getHand().add(rainbow);
+        MatchEventPublisher events = new DefaultMatchEventPublisher();
+        List<MatchEvent> published = new ArrayList<>();
+        events.register(published::add);
+        DefaultGameEngine rainbowEngine = engineWithAbilityRegistry(new AbilityEffectRegistry(Map.of()), events);
+        AttachEnergyAction action = new AttachEnergyAction(Player.ONE, rainbow, BoardPosition.active());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        ValidationResult result = rainbowEngine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(ps.getActivePokemon()).isNull();
+        assertThat(ps.getDiscardPile()).contains(pokemon, rainbow);
+        assertThat(state.getPendingPrizeSelections()).isEqualTo(1);
+        assertThat(state.getCurrentPhase()).isEqualTo(TurnPhase.AWAIT_PRIZE_SELECTION);
+        assertThat(published).extracting(MatchEvent::type)
+                .containsExactly(MatchEventType.ENERGY_ATTACHED, MatchEventType.EFFECT_DAMAGE,
+                        MatchEventType.KNOCKOUT);
+        KnockedOutEvent knockout = (KnockedOutEvent) published.get(2);
+        assertThat(knockout.owner()).isEqualTo(Player.ONE);
+        assertThat(knockout.pokemon()).isSameAs(pokemon);
+    }
+
+    @Test
+    void rainbowEnergyAttachedOutsideManualActionDoesNotDealDamage() {
+        Card rainbow = Card.builder().id("xy1-rainbow").name("Rainbow Energy")
+                .type(CardType.ENERGIA_ESPECIAL).build();
+        CardInPlay target = inPlay(pokemon("Pikachu", 60));
+
+        EnergyTransfer.attach(target, rainbow);
+
+        assertThat(target.getAttachedEnergies()).containsExactly(rainbow);
+        assertThat(target.getDamageCounters()).isZero();
+    }
     // --- retreat -------------------------------------------------------------
 
     @Test
