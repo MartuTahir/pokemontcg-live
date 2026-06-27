@@ -70,6 +70,7 @@ class UseAbilityEngineIntegrationTest {
                 new DefaultTurnManager(new DefaultStatusEffectManager(() -> true), knockoutResolver, victoryChecker),
                 victoryChecker,
                 events,
+                knockoutResolver,
                 mock(SuddenDeathBoardResetter.class),
                 mock(DeckShuffler.class));
     }

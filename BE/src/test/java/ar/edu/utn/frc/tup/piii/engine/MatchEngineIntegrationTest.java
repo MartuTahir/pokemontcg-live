@@ -162,7 +162,7 @@ class MatchEngineIntegrationTest {
         engine = new DefaultGameEngine(
                 ruleValidator, attackProcessor, trainerExecutor,
                 new AbilityEffectRegistry(Map.of()),
-                turnManager, victoryChecker, eventPublisher, boardResetter,
+                turnManager, victoryChecker, eventPublisher, knockoutResolver, boardResetter,
                 mock(DeckShuffler.class));
     }
 

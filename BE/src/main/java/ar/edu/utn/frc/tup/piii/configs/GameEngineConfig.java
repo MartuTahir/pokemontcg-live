@@ -705,6 +705,7 @@ public class GameEngineConfig {
                                  TurnManager turnManager,
                                  VictoryConditionChecker victoryConditionChecker,
                                  MatchEventPublisher matchEventPublisher,
+                                 KnockoutResolver knockoutResolver,
                                  SuddenDeathBoardResetter suddenDeathBoardResetter,
                                  DeckShuffler deckShuffler) {
         return new DefaultGameEngine(
@@ -715,6 +716,7 @@ public class GameEngineConfig {
                 turnManager,
                 victoryConditionChecker,
                 matchEventPublisher,
+                knockoutResolver,
                 suddenDeathBoardResetter,
                 deckShuffler);
     }

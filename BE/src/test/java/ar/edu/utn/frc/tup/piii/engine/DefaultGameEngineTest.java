@@ -108,7 +108,7 @@ class DefaultGameEngineTest {
         engine = new DefaultGameEngine(
                 ruleValidator, attackProcessor, trainerEffectExecutor,
                 new AbilityEffectRegistry(Map.of()),
-                turnManager, victoryConditionChecker, eventPublisher, boardResetter,
+                turnManager, victoryConditionChecker, eventPublisher, knockoutResolver, boardResetter,
                 mock(ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler.class));
     }
 
@@ -583,6 +583,7 @@ class DefaultGameEngineTest {
                 turnManager,
                 victoryConditionChecker,
                 events,
+                knockoutResolver,
                 boardResetter,
                 mock(ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler.class));
     }
