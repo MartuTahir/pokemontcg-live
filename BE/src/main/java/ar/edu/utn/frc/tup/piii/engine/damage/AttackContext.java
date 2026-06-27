@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
+import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import java.util.ArrayList;
 import java.util.List;
@@ -108,4 +109,20 @@ public class AttackContext {
      */
     @Builder.Default
     private List<CardInPlay> oppBench = new ArrayList<>();
+
+    /**
+     * The {@link PlayerState} that owns the attacking Pokémon (#462). Set by
+     * {@code DefaultDamageCalculator} when building the context; {@code null}
+     * when the pipeline is invoked without player-state context (e.g. unit tests
+     * that use the convenience {@code resolveContext} overload without sides).
+     * Effects that need to write to discard piles (e.g. {@code DiscardEnergyEffect})
+     * read this field to find the correct discard pile.
+     */
+    private PlayerState attackerSide;
+
+    /**
+     * The {@link PlayerState} that owns the defending Pokémon (#462). Symmetric
+     * counterpart of {@link #attackerSide}.
+     */
+    private PlayerState defenderSide;
 }
