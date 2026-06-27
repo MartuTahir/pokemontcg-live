@@ -35,7 +35,7 @@ class DealDamageEffectTest {
                 .attacker(attacker)
                 .defender(pokemon(100))
                 .additionalAttackerDamage(30)
-                .ownBench(new java.util.ArrayList<>())
+                .attackerBench(new java.util.ArrayList<>())
                 .oppBench(new java.util.ArrayList<>())
                 .build();
 
@@ -179,7 +179,7 @@ class DealDamageEffectTest {
         return AttackContext.builder()
                 .attacker(attacker)
                 .defender(defender)
-                .ownBench(new java.util.ArrayList<>(ownBench))
+                .attackerBench(new java.util.ArrayList<>(ownBench))
                 .oppBench(new java.util.ArrayList<>(oppBench))
                 .build();
     }
