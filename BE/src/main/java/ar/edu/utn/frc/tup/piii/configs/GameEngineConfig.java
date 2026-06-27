@@ -36,6 +36,7 @@ import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
 import ar.edu.utn.frc.tup.piii.engine.effect.ForcedSwitchEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.MoveOwnEnergyEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.RandomHandDiscardEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.SearchDestination;
 import ar.edu.utn.frc.tup.piii.engine.effect.NoEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.RandomDeckShuffler;
@@ -318,7 +319,11 @@ public class GameEngineConfig {
                 // Diancie Sparkling Wish: search for 1 card → Hand.
                 Map.entry("Sparkling Wish",
                         new DeckSearchEffect(new DeckSearchSpec(1, CardFilter.any(),
-                                SearchDestination.HAND)))
+                                SearchDestination.HAND))),
+                // -------- Cat. C random-discard family (#464) ----------------
+                // Chesnaught-EX Vine Lasso: flip 3 coins; for each heads, discard
+                // a random card from the opponent's hand.
+                Map.entry("Vine Lasso", new RandomHandDiscardEffect(3, coinFlipper))
                 // NOTE: "Flamethrower" is intentionally omitted from this registry.
                 // Both Simisear (discard 1 Fire) and Slugma (discard any 1, interactive #464)
                 // share the same attack name, which is a known registry limitation.
