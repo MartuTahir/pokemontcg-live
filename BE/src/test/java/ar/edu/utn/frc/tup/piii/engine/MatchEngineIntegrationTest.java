@@ -24,6 +24,7 @@ import ar.edu.utn.frc.tup.piii.engine.damage.handler.ConfusionCheckHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.PostDamageEffectsHandler;
 import ar.edu.utn.frc.tup.piii.engine.damage.handler.ValidateEnergyHandler;
 import ar.edu.utn.frc.tup.piii.engine.effect.AttackEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.event.DefaultMatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
@@ -159,7 +160,8 @@ class MatchEngineIntegrationTest {
         SuddenDeathBoardResetter boardResetter = mock(SuddenDeathBoardResetter.class);
         engine = new DefaultGameEngine(
                 ruleValidator, attackProcessor, trainerExecutor,
-                turnManager, victoryChecker, eventPublisher, boardResetter);
+                turnManager, victoryChecker, eventPublisher, boardResetter,
+                mock(DeckShuffler.class));
     }
 
     // ====================================================================

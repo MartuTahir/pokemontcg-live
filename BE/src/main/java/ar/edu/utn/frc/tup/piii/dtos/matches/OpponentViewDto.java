@@ -32,4 +32,10 @@ public class OpponentViewDto {
      * the attacker resolves the prize selection. Never exposes the card content.
      */
     private boolean needsPrizeSelection;
+
+    /**
+     * #464 — {@code true} when the opponent is the defender who must swap their
+     * Active Pokémon with a Benched one (Whirlwind / Fling Away family).
+     */
+    private boolean needsForcedSwitch;
 }

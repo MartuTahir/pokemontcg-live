@@ -38,6 +38,13 @@ public final class CompositeEffect implements AttackEffectStrategy {
     }
 
     @Override
+    public void applyDamageModifier(AttackContext ctx) {
+        for (AttackEffectStrategy child : children) {
+            child.applyDamageModifier(ctx);
+        }
+    }
+
+    @Override
     public void applyPostDamage(AttackContext ctx) {
         for (AttackEffectStrategy child : children) {
             child.applyPostDamage(ctx);

@@ -37,7 +37,8 @@ import java.util.List;
         @JsonSubTypes.Type(value = PlayerActionMessage.Attack.class, name = "ATTACK"),
         @JsonSubTypes.Type(value = PlayerActionMessage.EndTurn.class, name = "END_TURN"),
         @JsonSubTypes.Type(value = PlayerActionMessage.Promote.class, name = "PROMOTE"),
-        @JsonSubTypes.Type(value = PlayerActionMessage.TakePrize.class, name = "TAKE_PRIZE")
+        @JsonSubTypes.Type(value = PlayerActionMessage.TakePrize.class, name = "TAKE_PRIZE"),
+        @JsonSubTypes.Type(value = PlayerActionMessage.DeckSearchResult.class, name = "DECK_SEARCH_RESULT")
 })
 public sealed interface PlayerActionMessage
         permits PlayerActionMessage.ChooseSide,
@@ -55,7 +56,8 @@ public sealed interface PlayerActionMessage
                 PlayerActionMessage.Attack,
                 PlayerActionMessage.EndTurn,
                 PlayerActionMessage.Promote,
-                PlayerActionMessage.TakePrize {
+                PlayerActionMessage.TakePrize,
+                PlayerActionMessage.DeckSearchResult {
 
     /** Stable short name of the variant — handy for logging and the rejected payload. */
     String typeName();
@@ -125,6 +127,22 @@ public sealed interface PlayerActionMessage
      */
     record TakePrize(int prizeIndex) implements PlayerActionMessage {
         @Override public String typeName() { return "TAKE_PRIZE"; }
+    }
+
+    /**
+     * {@code {"type":"DECK_SEARCH_RESULT","selectedCardIds":["xy1-1","xy1-2"],
+     * "attachTargets":[{"ownerSlot":1,"position":{"slot":"ACTIVE"}}]}} —
+     * el atacante devuelve las cartas elegidas de la búsqueda de mazo (fase
+     * AWAIT_DECK_SEARCH, #464 Cat. B). {@code attachTargets} solo es relevante
+     * cuando {@code destination == ATTACH_TO_ANY}; puede estar vacío o null
+     * para HAND / BENCH.
+     */
+    record DeckSearchResult(List<String> selectedCardIds, List<TargetRefDto> attachTargets)
+            implements PlayerActionMessage {
+        public DeckSearchResult(List<String> selectedCardIds) {
+            this(selectedCardIds, List.of());
+        }
+        @Override public String typeName() { return "DECK_SEARCH_RESULT"; }
     }
 
     // ---- Setup actions (RF-01a interactive, #349) ------------------------------

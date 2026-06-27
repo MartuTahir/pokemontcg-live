@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.mappers;
 
+import ar.edu.utn.frc.tup.piii.dtos.matches.ActiveModifierDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.AttackDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CardInPlayDto;
@@ -7,8 +8,11 @@ import ar.edu.utn.frc.tup.piii.dtos.matches.CurrentTurnDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.LogEntryDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.OpponentViewDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.PendingDeckSearchDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.PlayerViewDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.PrizesDto;
+import ar.edu.utn.frc.tup.piii.engine.effect.CardFilter;
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
@@ -77,11 +81,14 @@ public class MatchStateDtoMapper {
                 .currentTurn(toCurrentTurn(state))
                 .you(toPlayerView(perspectiveState,
                         needsActiveReplacement(state, perspective),
-                        needsPrizeSelection(state, perspective)))
+                        needsPrizeSelection(state, perspective),
+                        needsForcedSwitch(state, perspective)))
                 .opponent(toOpponentView(state.getPlayers().get(perspective.opponent()),
                         needsActiveReplacement(state, perspective.opponent()),
-                        needsPrizeSelection(state, perspective.opponent())))
+                        needsPrizeSelection(state, perspective.opponent()),
+                        needsForcedSwitch(state, perspective.opponent())))
                 .sharedStadium(toSharedStadium(state.getSharedField()))
+                .pendingDeckSearch(pendingDeckSearch(state, perspective))
                 .build();
     }
 
@@ -104,7 +111,7 @@ public class MatchStateDtoMapper {
     }
 
     private PlayerViewDto toPlayerView(PlayerState board, boolean needsActiveReplacement,
-                                       boolean needsPrizeSelection) {
+                                       boolean needsPrizeSelection, boolean needsForcedSwitch) {
         if (board == null) {
             return emptyPlayerView();
         }
@@ -117,11 +124,12 @@ public class MatchStateDtoMapper {
                 .prizes(toPrizes(board.getPrizeCards().size()))
                 .needsActiveReplacement(needsActiveReplacement)
                 .needsPrizeSelection(needsPrizeSelection)
+                .needsForcedSwitch(needsForcedSwitch)
                 .build();
     }
 
     private OpponentViewDto toOpponentView(PlayerState board, boolean needsActiveReplacement,
-                                           boolean needsPrizeSelection) {
+                                           boolean needsPrizeSelection, boolean needsForcedSwitch) {
         if (board == null) {
             return emptyOpponentView();
         }
@@ -134,6 +142,7 @@ public class MatchStateDtoMapper {
                 .prizes(toPrizes(board.getPrizeCards().size()))
                 .needsActiveReplacement(needsActiveReplacement)
                 .needsPrizeSelection(needsPrizeSelection)
+                .needsForcedSwitch(needsForcedSwitch)
                 .build();
     }
 
@@ -159,6 +168,50 @@ public class MatchStateDtoMapper {
                 && state.getPendingPromotions().contains(perspective);
     }
 
+    /**
+     * #464 — {@code true} when {@code perspective} is the defending player who
+     * must swap their Active with a Benched Pokémon (Whirlwind / Fling Away).
+     */
+    private static boolean needsForcedSwitch(GameState state, Player perspective) {
+        return perspective == state.getPendingForcedSwitch();
+    }
+
+    /**
+     * #464 Cat. B — builds the deck-search DTO for {@code perspective} when the
+     * engine is paused at {@code AWAIT_DECK_SEARCH} and {@code perspective} is
+     * the current player (the attacker who must pick cards). Returns {@code null}
+     * in every other case so the opponent never sees the spec or the eligible IDs.
+     */
+    private PendingDeckSearchDto pendingDeckSearch(GameState state, Player perspective) {
+        if (state.getCurrentPhase() != TurnPhase.AWAIT_DECK_SEARCH
+                || state.getPendingDeckSearch() == null
+                || perspective != state.getCurrentPlayer()) {
+            return null;
+        }
+        DeckSearchSpec spec = state.getPendingDeckSearch();
+        PlayerState attackerState = state.getPlayers().get(perspective);
+        List<String> eligible = attackerState == null ? List.of()
+                : attackerState.getDeckPile().stream()
+                        .filter(c -> spec.filter().matches(c))
+                        .map(Card::getId)
+                        .distinct()
+                        .toList();
+        return PendingDeckSearchDto.builder()
+                .maxCount(spec.maxCount())
+                .filterDescription(filterDescription(spec.filter()))
+                .destination(spec.destination().name())
+                .eligibleCardIds(eligible)
+                .build();
+    }
+
+    private static String filterDescription(CardFilter filter) {
+        return switch (filter) {
+            case CardFilter.Any ignored -> "any";
+            case CardFilter.ByName f -> "byName:" + f.name();
+            case CardFilter.ByBasicEnergyType f -> "basicEnergy:" + f.type().name();
+        };
+    }
+
     private CardInPlayDto toSharedStadium(StadiumInPlay stadium) {
         if (stadium == null) {
             return null;
@@ -174,6 +227,12 @@ public class MatchStateDtoMapper {
         if (inPlay == null) {
             return null;
         }
+        List<ActiveModifierDto> modifiers = java.util.Collections.emptyList();
+        if (inPlay.getActiveModifiers() != null) {
+            modifiers = inPlay.getActiveModifiers().stream()
+                    .map(this::toActiveModifierDto)
+                    .toList();
+        }
         return CardInPlayDto.builder()
                 .card(toCardDto(inPlay.getCard()))
                 .damageCounters(inPlay.getDamageCounters())
@@ -181,8 +240,52 @@ public class MatchStateDtoMapper {
                 .attachedTool(toCardDto(inPlay.getAttachedTool()))
                 .conditions(inPlay.getConditions().stream().map(Enum::name).toList())
                 .enteredPlayThisTurn(inPlay.isEnteredPlayThisTurn())
+                .activeModifiers(modifiers)
                 .build();
     }
+
+    private ActiveModifierDto toActiveModifierDto(ar.edu.utn.frc.tup.piii.engine.modifier.ActiveModifier m) {
+        return switch (m) {
+            case ar.edu.utn.frc.tup.piii.engine.modifier.PreventDamageModifier pd -> ActiveModifierDto.builder()
+                    .type("PREVENT_DAMAGE")
+                    .owner(pd.owner().name())
+                    .turnsRemaining(pd.turnsRemaining())
+                    .build();
+            case ar.edu.utn.frc.tup.piii.engine.modifier.DamageReductionModifier dr -> ActiveModifierDto.builder()
+                    .type("DAMAGE_REDUCTION")
+                    .owner(dr.owner().name())
+                    .turnsRemaining(dr.turnsRemaining())
+                    .amount(dr.amount())
+                    .build();
+            case ar.edu.utn.frc.tup.piii.engine.modifier.DisableAttackModifier da -> ActiveModifierDto.builder()
+                    .type("DISABLE_ATTACK")
+                    .owner(da.owner().name())
+                    .turnsRemaining(da.turnsRemaining())
+                    .build();
+            case ar.edu.utn.frc.tup.piii.engine.modifier.DisableRetreatModifier dr -> ActiveModifierDto.builder()
+                    .type("DISABLE_RETREAT")
+                    .owner(dr.owner().name())
+                    .turnsRemaining(dr.turnsRemaining())
+                    .build();
+            case ar.edu.utn.frc.tup.piii.engine.modifier.DisableAbilityModifier da -> ActiveModifierDto.builder()
+                    .type("DISABLE_ABILITY")
+                    .owner(da.owner().name())
+                    .turnsRemaining(da.turnsRemaining())
+                    .build();
+            case ar.edu.utn.frc.tup.piii.engine.modifier.ReuseLockModifier rl -> ActiveModifierDto.builder()
+                    .type("REUSE_LOCK")
+                    .owner(rl.owner().name())
+                    .turnsRemaining(rl.turnsRemaining())
+                    .attackName(rl.attackName())
+                    .build();
+            case ar.edu.utn.frc.tup.piii.engine.modifier.ParryOnAttackModifier poa -> ActiveModifierDto.builder()
+                    .type("PARRY_ON_ATTACK")
+                    .owner(poa.owner().name())
+                    .turnsRemaining(poa.turnsRemaining())
+                    .build();
+        };
+    }
+
 
     private List<CardDto> toCardDtos(List<Card> cards) {
         return cards.stream().map(this::toCardDto).toList();

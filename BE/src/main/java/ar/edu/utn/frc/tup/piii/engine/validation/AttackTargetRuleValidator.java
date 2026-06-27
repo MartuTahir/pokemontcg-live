@@ -6,6 +6,8 @@ import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
+import ar.edu.utn.frc.tup.piii.engine.modifier.DisableAttackModifier;
+import ar.edu.utn.frc.tup.piii.engine.modifier.ReuseLockModifier;
 
 /**
  * Per-action layer of an attack: timing already passed in {@code
@@ -23,6 +25,15 @@ final class AttackTargetRuleValidator implements ActionRuleValidator<AttackActio
         if (active == null) {
             return ValidationResult.invalid("No hay un Pokémon Activo para atacar.");
         }
+        if (active.hasModifierOfType(DisableAttackModifier.class)) {
+            return ValidationResult.invalid("Pokemon cannot attack this turn.");
+        }
+        if (active.hasModifierOfType(ReuseLockModifier.class)) {
+            ReuseLockModifier lock = active.findModifier(ReuseLockModifier.class).get();
+            if (action.attack() != null && lock.attackName().equalsIgnoreCase(action.attack().getName())) {
+                return ValidationResult.invalid("Pokemon cannot reuse " + lock.attackName() + " this turn.");
+            }
+        }
         if (active.getConditions().contains(StatusCondition.DORMIDO)
                 || active.getConditions().contains(StatusCondition.PARALIZADO)) {
             return ValidationResult.invalid(
@@ -31,3 +42,4 @@ final class AttackTargetRuleValidator implements ActionRuleValidator<AttackActio
         return ValidationResult.ok();
     }
 }
+

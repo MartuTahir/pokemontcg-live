@@ -44,6 +44,8 @@ public final class ApplyConditionEffect implements AttackEffectStrategy {
             case DEFENDER -> List.of(ctx.getDefender());
             case ATTACKER -> List.of(ctx.getAttacker());
             case BOTH_ACTIVE -> List.of(ctx.getAttacker(), ctx.getDefender());
+            default -> throw new IllegalArgumentException(
+                    "ApplyConditionEffect no acepta el target " + target);
         };
     }
 }

@@ -6,6 +6,10 @@ import ar.edu.utn.frc.tup.piii.dtos.matches.AttackDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.CardDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.LogEntryDto;
 import ar.edu.utn.frc.tup.piii.dtos.matches.MatchStateDto;
+import ar.edu.utn.frc.tup.piii.dtos.matches.PendingDeckSearchDto;
+import ar.edu.utn.frc.tup.piii.engine.effect.CardFilter;
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
+import ar.edu.utn.frc.tup.piii.engine.effect.SearchDestination;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
@@ -354,6 +358,89 @@ class MatchStateDtoMapperTest {
 
         assertThat(dto.getYou().isNeedsPrizeSelection()).isFalse();
         assertThat(dto.getOpponent().isNeedsPrizeSelection()).isFalse();
+    }
+
+    // ---- #464 needsForcedSwitch -------------------------------------------------
+
+    @Test
+    void needsForcedSwitchTrueForDefender() {
+        GameState state = activeState();
+        state.setPendingForcedSwitch(Player.TWO);
+        state.setCurrentPhase(TurnPhase.AWAIT_FORCED_SWITCH);
+
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.TWO, "p", "opp", null, null, List.of());
+
+        assertThat(dto.getYou().isNeedsForcedSwitch())
+                .as("el defensor ve needsForcedSwitch=true")
+                .isTrue();
+        assertThat(dto.getOpponent().isNeedsForcedSwitch())
+                .as("el atacante ve que el rival necesita hacer el switch")
+                .isFalse();
+    }
+
+    @Test
+    void needsForcedSwitchFalseWhenNoPendingSwitch() {
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, activeState(), Player.ONE, "p", "opp", null, null, List.of());
+
+        assertThat(dto.getYou().isNeedsForcedSwitch()).isFalse();
+        assertThat(dto.getOpponent().isNeedsForcedSwitch()).isFalse();
+    }
+
+    // ---- #464 pendingDeckSearch -------------------------------------------------
+
+    @Test
+    void pendingDeckSearchSurfacedOnlyToAttacker() {
+        GameState state = activeState();
+        state.setCurrentPhase(TurnPhase.AWAIT_DECK_SEARCH);
+        state.setCurrentPlayer(Player.ONE);
+        state.setPendingDeckSearch(new DeckSearchSpec(3, CardFilter.any(), SearchDestination.HAND));
+
+        MatchStateDto attackerDto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.ONE, "p", "opp", null, null, List.of());
+        MatchStateDto defenderDto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.TWO, "p", "opp", null, null, List.of());
+
+        assertThat(attackerDto.getPendingDeckSearch())
+                .as("el atacante recibe el spec")
+                .isNotNull();
+        assertThat(defenderDto.getPendingDeckSearch())
+                .as("el defensor no recibe el spec")
+                .isNull();
+    }
+
+    @Test
+    void pendingDeckSearchContainsCorrectFieldsAndEligibleIds() {
+        GameState state = activeState();
+        // Player ONE has deck: xy1-d1, xy1-d2, xy1-d3 (all type POKEMON_BASICO)
+        // Filter by name "Card xy1-d1" — only one card qualifies.
+        state.setCurrentPhase(TurnPhase.AWAIT_DECK_SEARCH);
+        state.setCurrentPlayer(Player.ONE);
+        state.setPendingDeckSearch(
+                new DeckSearchSpec(2, CardFilter.byName("Card xy1-d1"), SearchDestination.BENCH));
+
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.ONE, "p", "opp", null, null, List.of());
+
+        PendingDeckSearchDto spec = dto.getPendingDeckSearch();
+        assertThat(spec.maxCount()).isEqualTo(2);
+        assertThat(spec.filterDescription()).isEqualTo("byName:Card xy1-d1");
+        assertThat(spec.destination()).isEqualTo("BENCH");
+        assertThat(spec.eligibleCardIds()).containsExactly("xy1-d1");
+    }
+
+    @Test
+    void pendingDeckSearchNullWhenPhaseIsNotAwaitDeckSearch() {
+        GameState state = activeState();
+        state.setCurrentPhase(TurnPhase.MAIN);
+        state.setCurrentPlayer(Player.ONE);
+        state.setPendingDeckSearch(new DeckSearchSpec(1, CardFilter.any(), SearchDestination.HAND));
+
+        MatchStateDto dto = mapper.toMatchStateDto(
+                10L, MatchStatus.ACTIVE, state, Player.ONE, "p", "opp", null, null, List.of());
+
+        assertThat(dto.getPendingDeckSearch()).isNull();
     }
 
     @Test

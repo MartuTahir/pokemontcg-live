@@ -6,6 +6,7 @@ import ar.edu.utn.frc.tup.piii.dtos.matches.ws.TargetRefDto;
 import ar.edu.utn.frc.tup.piii.engine.action.AttachEnergyAction;
 import ar.edu.utn.frc.tup.piii.engine.action.AttackAction;
 import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
+import ar.edu.utn.frc.tup.piii.engine.action.DeckSearchResultAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EndTurnAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
@@ -77,6 +78,10 @@ public class MatchActionMessageMapper {
                             toTargetRefs(m.selectedTargets()));
             case PlayerActionMessage.Promote m -> new PromoteAction(actor, m.benchIndex());
             case PlayerActionMessage.TakePrize m -> new TakePrizeAction(actor, m.prizeIndex());
+            case PlayerActionMessage.DeckSearchResult m -> new DeckSearchResultAction(
+                    actor,
+                    m.selectedCardIds() != null ? m.selectedCardIds() : List.of(),
+                    toTargetRefs(m.attachTargets()));
             // Setup actions are intercepted in MatchActionServiceImpl before reaching here.
             case PlayerActionMessage.ChooseSide ignored ->
                     throw new MalformedActionException("CHOOSE_SIDE es una acción de setup.");

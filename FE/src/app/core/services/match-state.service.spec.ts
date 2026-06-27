@@ -73,6 +73,7 @@ describe('MatchStateService', () => {
       prizes: { taken: 0, remaining: 6 },
       needsActiveReplacement: false,
       needsPrizeSelection: false,
+      needsForcedSwitch: false,
       retreatedThisTurn: false,
     },
     opponent: {
@@ -84,8 +85,10 @@ describe('MatchStateService', () => {
       prizes: { taken: 0, remaining: 6 },
       needsActiveReplacement: false,
       needsPrizeSelection: false,
+      needsForcedSwitch: false,
     },
     sharedStadium: null,
+    pendingDeckSearch: null,
     log: [],
     winner: null,
     endReason: null,
