@@ -118,3 +118,65 @@ describe('ActiveCardModal — retreat zone (#454)', () => {
     expect(cost).toBeNull();
   });
 });
+
+describe('ActiveCardModal — layout de ataques (#454)', () => {
+  let fixture: ComponentFixture<ActiveCardModal>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [ActiveCardModal],
+      providers: [
+        {
+          provide: PlayerActionService,
+          useValue: { pending: () => false, dispatch: jasmine.createSpy('dispatch') },
+        },
+        { provide: GbaToastService, useValue: { show: jasmine.createSpy('show') } },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(ActiveCardModal);
+  });
+
+  function setup(isPlayerOwned: boolean): void {
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('slot', makeSlot(0, []));
+    fixture.componentRef.setInput('isPlayerOwned', isPlayerOwned);
+    fixture.componentRef.setInput('matchActive', true);
+    fixture.detectChanges();
+  }
+
+  it('integra el daño dentro del botón de ataque (propio)', () => {
+    setup(true);
+    const btn = fixture.nativeElement.querySelector(
+      '[data-testid="active-card-attack-btn"]',
+    ) as HTMLElement;
+    const damage = btn.querySelector('.active-card-modal__attack-damage');
+    expect(damage?.textContent?.trim()).toBe('30');
+  });
+
+  it('no deja el daño como elemento suelto fuera del botón', () => {
+    setup(true);
+    const li = fixture.nativeElement.querySelector(
+      '[data-testid="active-card-attack"]',
+    ) as HTMLElement;
+    // El daño debe vivir dentro del botón, no como hijo directo del <li>.
+    const looseDamage = li.querySelector(
+      ':scope > .active-card-modal__attack-damage',
+    );
+    expect(looseDamage).toBeNull();
+  });
+
+  it('muestra nombre y daño en el span de solo lectura para ataques del rival', () => {
+    setup(false);
+    const readonly = fixture.nativeElement.querySelector(
+      '.active-card-modal__attack-readonly',
+    ) as HTMLElement;
+    expect(readonly).toBeTruthy();
+    expect(
+      readonly.querySelector('.active-card-modal__attack-name')?.textContent?.trim(),
+    ).toBe('Placaje');
+    expect(
+      readonly.querySelector('.active-card-modal__attack-damage')?.textContent?.trim(),
+    ).toBe('30');
+  });
+});

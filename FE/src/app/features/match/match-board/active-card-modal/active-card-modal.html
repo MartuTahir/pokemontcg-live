@@ -59,14 +59,20 @@
                     [attr.aria-disabled]="!canPlay(row)"
                     (pressed)="onAttack(row)"
                   >
-                    {{ row.attack.name }}
+                    <span class="active-card-modal__attack-label">
+                      <span class="active-card-modal__attack-title">{{ row.attack.name }}</span>
+                      @if (row.attack.baseDamage !== null) {
+                        <span class="active-card-modal__attack-damage">{{ row.attack.baseDamage }}</span>
+                      }
+                    </span>
                   </gba-button>
                 } @else {
-                  <span class="active-card-modal__attack-name">{{ row.attack.name }}</span>
-                }
-
-                @if (row.attack.baseDamage !== null) {
-                  <span class="active-card-modal__attack-damage">{{ row.attack.baseDamage }}</span>
+                  <span class="active-card-modal__attack-readonly">
+                    <span class="active-card-modal__attack-name">{{ row.attack.name }}</span>
+                    @if (row.attack.baseDamage !== null) {
+                      <span class="active-card-modal__attack-damage">{{ row.attack.baseDamage }}</span>
+                    }
+                  </span>
                 }
               </li>
             }
