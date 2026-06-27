@@ -1,0 +1,55 @@
+package ar.edu.utn.frc.tup.piii.engine.effect;
+
+import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
+
+/**
+ * Decorator (GoF) that flips a coin and dispatches to one of two inner
+ * {@link AttackEffectStrategy}s — {@code onHeads} or {@code onTails}. Covers
+ * the "Flip a coin. If heads, A. If tails, B." family without needing a class
+ * per combination of A and B.
+ *
+ * <p>Each hook flips its own coin, like {@link IfHeadsEffect}; the same
+ * follow-up that lifts the flip out to a per-{@link AttackContext} cache for
+ * cross-hook attacks will land here too once a child of #458 needs it.</p>
+ */
+public final class IfHeadsElseTailsEffect implements AttackEffectStrategy {
+
+    private final CoinFlipper coinFlipper;
+    private final AttackEffectStrategy onHeads;
+    private final AttackEffectStrategy onTails;
+
+    public IfHeadsElseTailsEffect(
+            CoinFlipper coinFlipper,
+            AttackEffectStrategy onHeads,
+            AttackEffectStrategy onTails) {
+        this.coinFlipper = coinFlipper;
+        this.onHeads = onHeads;
+        this.onTails = onTails;
+    }
+
+    @Override
+    public void applySelections(AttackContext ctx) {
+        dispatch(ctx, AttackEffectStrategy::applySelections);
+    }
+
+    @Override
+    public void applyCancelModifiers(AttackContext ctx) {
+        dispatch(ctx, AttackEffectStrategy::applyCancelModifiers);
+    }
+
+    @Override
+    public void applyPostDamage(AttackContext ctx) {
+        dispatch(ctx, AttackEffectStrategy::applyPostDamage);
+    }
+
+    private void dispatch(AttackContext ctx, HookCall hook) {
+        AttackEffectStrategy branch = coinFlipper.flip() ? onHeads : onTails;
+        hook.invoke(branch, ctx);
+    }
+
+    @FunctionalInterface
+    private interface HookCall {
+        void invoke(AttackEffectStrategy strategy, AttackContext ctx);
+    }
+}

@@ -10,7 +10,7 @@ import ar.edu.utn.frc.tup.piii.engine.effect.NoEffect;
  * discards, bench damage, healing. Runs after the damage was computed by step
  * 6 and never recomputes it. The effect rules live in each attack's
  * {@code AttackEffectStrategy} (condition-inflicting ones delegate to the
- * {@code StatusEffectManager}, e.g. {@code InflictConditionEffect}); this
+ * {@code StatusEffectManager}, e.g. {@code ApplyConditionEffect}); this
  * handler only resolves the strategy by attack name and invokes its
  * post-damage hook. Attacks without a registered strategy resolve to
  * {@link NoEffect} and pass through unchanged (#83).
