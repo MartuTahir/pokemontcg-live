@@ -189,9 +189,14 @@ public class DefaultGameEngine implements GameEngine {
 
     private ValidationResult playTrainer(GameState state, PlayTrainerAction action) {
         TargetRef[] targets = action.targets().toArray(new TargetRef[0]);
-        EffectContext context = action.discardTargetCardId() == null
-                ? EffectContext.of(targets)
-                : EffectContext.withDiscardTarget(action.discardTargetCardId(), targets);
+        EffectContext context;
+        if (action.discardTargetCardId() != null) {
+            context = EffectContext.withDiscardTarget(action.discardTargetCardId(), targets);
+        } else if (action.deckTargetCardIds() != null && !action.deckTargetCardIds().isEmpty()) {
+            context = EffectContext.withDeckTargets(action.deckTargetCardIds());
+        } else {
+            context = EffectContext.of(targets);
+        }
         return trainerEffectExecutor.execute(state, action.trainerCard(), context);
     }
 

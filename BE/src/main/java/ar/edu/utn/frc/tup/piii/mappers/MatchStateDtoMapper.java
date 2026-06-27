@@ -188,7 +188,7 @@ public class MatchStateDtoMapper {
         return cards.stream().map(this::toCardDto).toList();
     }
 
-    private CardDto toCardDto(Card card) {
+    public CardDto toCardDto(Card card) {
         if (card == null) {
             return null;
         }

@@ -47,7 +47,7 @@ class EffectContextTest {
     @Test
     @DisplayName("#101 — lista null se normaliza a vacía (payload transport-friendly)")
     void nullTargets_normalizeToEmpty() {
-        EffectContext context = new EffectContext(null, null);
+        EffectContext context = new EffectContext(null, null, List.of());
 
         assertThat(context.targets()).isEmpty();
     }

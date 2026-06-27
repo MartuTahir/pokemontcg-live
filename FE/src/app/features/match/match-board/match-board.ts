@@ -27,6 +27,7 @@ import { TakePrizeCommand } from '../application/commands/take-prize.command';
 import { RetreatCommand } from '../application/commands/retreat.command';
 import { PlayerActionService } from '../application/player-action.service';
 import { MatchService } from '../../../core/services/match.service';
+import { MatchDeckService } from '../../../core/services/match-deck.service';
 import { MatchStateService } from '../../../core/services/match-state.service';
 import { GbaToast } from '../../../shared/ui-gba/gba-toast/gba-toast';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
@@ -49,6 +50,7 @@ import { CardPreview } from './card-preview/card-preview';
 import type { CardPreviewAction } from './card-preview/card-preview';
 import { DiscardPile } from './discard-pile/discard-pile';
 import { DiscardPreview } from './discard-preview/discard-preview';
+import { DeckSelection } from './deck-selection/deck-selection';
 import { MatchBoardFacadeService } from './match-board.facade';
 import { PokemonSlot } from './pokemon-slot/pokemon-slot';
 import { MatchHpBar } from './hp-bar/hp-bar';
@@ -110,6 +112,7 @@ import {
     CardPreview,
     DiscardPile,
     DiscardPreview,
+    DeckSelection,
     MatchEndOverlay,
     SetupCoinFlip,
     SetupChooseStarter,
@@ -137,6 +140,7 @@ export class MatchBoard {
   private readonly matchService = inject(MatchService);
   private readonly matchState = inject(MatchStateService);
   private readonly toasts = inject(GbaToastService);
+  private readonly deckService = inject(MatchDeckService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly actionsPending = this.actions.pending;
@@ -186,6 +190,8 @@ export class MatchBoard {
     if (this.youNeedsPrizeSelection() || this.opponentNeedsPrizeSelection()) return true;
     // #442 — durante la selección de banca para retirada, la mano no es jugable.
     if (this._retreatBenchTargets().length > 0) return true;
+    // #445 — durante la selección de cartas del mazo (Great Ball / Professor's Letter).
+    if (this._pendingDeckTargetTrainer() !== null) return true;
     if (this.isPlacementPending()) return false;
     return !this.isMyTurn();
   });
@@ -266,6 +272,16 @@ export class MatchBoard {
    * selección con sólo las Pokémon eligibles.
    */
   private readonly _pendingDiscardTargetTrainer = signal<CardView | null>(null);
+
+  private readonly _pendingDeckTargetTrainer = signal<CardView | null>(null);
+  protected readonly deckEligibleCards = signal<readonly CardView[]>([]);
+  protected readonly deckSelectionOpen = computed(() => this._pendingDeckTargetTrainer() !== null);
+  protected readonly deckMaxSelect = computed(() =>
+    this._pendingDeckTargetTrainer()?.id === 'xy1-123' ? 2 : 1,
+  );
+  protected readonly pendingDeckTrainerId = computed(() =>
+    this._pendingDeckTargetTrainer()?.id ?? '',
+  );
 
   protected readonly activeDiscardPile = computed<CardView[]>(() => {
     const which = this._openDiscard();
@@ -521,6 +537,10 @@ export class MatchBoard {
   protected onTargetSelectionEscape(event: Event): void {
     if (!(event instanceof KeyboardEvent)) return;
     let handled = false;
+    if (this._pendingDeckTargetTrainer() !== null) {
+      this.exitDeckTargetMode();
+      handled = true;
+    }
     if (this._pendingDiscardTargetTrainer() !== null) {
       this.exitDiscardTargetMode();
       handled = true;
@@ -760,6 +780,11 @@ export class MatchBoard {
       return;
     }
 
+    if (mode === 'deck') {
+      this.enterDeckTargetMode(card);
+      return;
+    }
+
     const command = buildHandCommand(card, slot);
     if (command === null) return;
     if (command instanceof PlayTrainerCommand) {
@@ -824,6 +849,53 @@ export class MatchBoard {
     if (this._openDiscard() === 'player') {
       this._openDiscard.set(null);
     }
+  }
+
+  private enterDeckTargetMode(card: CardView): void {
+    this.exitBoardTargetMode();
+    this.exitDiscardTargetMode();
+    this.previewCard.set(null);
+    this.playerHandRef()?.clearSelection();
+    this.hideHandCard(card.id);
+    this._pendingDeckTargetTrainer.set(card);
+    const matchId = this.matchState.activeMatchId();
+    if (matchId === null) return;
+    this.deckService
+      .getEligibleCards(matchId, card.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (cards) => {
+          // Guard: el jugador puede haber cancelado antes de que llegue la respuesta.
+          if (this._pendingDeckTargetTrainer() !== null) {
+            this.deckEligibleCards.set(cards);
+          }
+        },
+        error: () => {
+          this.exitDeckTargetMode();
+          this.toasts.show('No se pudo cargar el mazo. Intentá de nuevo.', 'error');
+        },
+      });
+  }
+
+  protected exitDeckTargetMode(): void {
+    const pending = this._pendingDeckTargetTrainer();
+    if (pending === null) return;
+    this.restoreHandCard(pending.id);
+    this._pendingDeckTargetTrainer.set(null);
+    this.deckEligibleCards.set([]);
+  }
+
+  protected onDeckCardsConfirmed(ids: readonly string[]): void {
+    const pending = this._pendingDeckTargetTrainer();
+    if (pending === null) return;
+    // enterDeckTargetMode ya ocultó la carta (count +1). showPlayedTrainer la
+    // oculta otra vez; compensamos con un restore previo para quedar en count=1
+    // y no esconder copias adicionales de la misma carta que estén en mano.
+    this.restoreHandCard(pending.id);
+    this.showPlayedTrainer(pending, 'player-tool');
+    this.actions.dispatch(new PlayTrainerCommand(pending.id, [], undefined, [...ids]));
+    this._pendingDeckTargetTrainer.set(null);
+    this.deckEligibleCards.set([]);
   }
 
   protected onConfirmPlacement(): void {
@@ -965,6 +1037,7 @@ export class MatchBoard {
     this.playedTrainerCard.set(card);
     this.playedTrainerSlot.set(slot);
     this.playedTrainerClearHandle = setTimeout(() => {
+      this.restoreHandCard(card.id);
       this.optimisticPlayerDiscardTop.set(card);
       this.playedTrainerCard.set(null);
       this.playedTrainerSlot.set(null);

@@ -44,15 +44,44 @@ public final class GreatBallEffect implements TrainerEffectStrategy {
         PlayerState player = state.getPlayers().get(state.getCurrentPlayer());
         Deque<Card> deck = player.getDeckPile();
 
+        List<String> targets = context.deckTargets();
+        if (!targets.isEmpty()) {
+            applyWithTarget(player, deck, targets.get(0));
+        } else {
+            applyAutomatic(player, deck);
+        }
+    }
+
+    private void applyWithTarget(PlayerState player, Deque<Card> deck, String targetId) {
+        List<Card> top7 = new ArrayList<>();
+        for (int i = 0; i < CARDS_TO_LOOK; i++) {
+            Card card = deck.pollFirst();
+            if (card == null) break;
+            top7.add(card);
+        }
+        Card chosen = null;
+        List<Card> rest = new ArrayList<>();
+        for (Card card : top7) {
+            if (chosen == null && targetId.equals(card.getId()) && isPokemon(card.getType())) {
+                chosen = card;
+            } else {
+                rest.add(card);
+            }
+        }
+        if (chosen != null) {
+            player.getHand().add(chosen);
+        }
+        deck.addAll(rest);
+        shuffler.shuffle(deck);
+    }
+
+    private void applyAutomatic(PlayerState player, Deque<Card> deck) {
         List<Card> looked = new ArrayList<>();
         for (int i = 0; i < CARDS_TO_LOOK; i++) {
             Card card = deck.pollFirst();
-            if (card == null) {
-                break;
-            }
+            if (card == null) break;
             looked.add(card);
         }
-
         for (Iterator<Card> it = looked.iterator(); it.hasNext();) {
             Card card = it.next();
             if (isPokemon(card.getType())) {
@@ -61,8 +90,7 @@ public final class GreatBallEffect implements TrainerEffectStrategy {
                 break;
             }
         }
-
-        deck.addAll(looked); // return the rest; the shuffle below randomises order
+        deck.addAll(looked);
         shuffler.shuffle(deck);
     }
 
@@ -70,6 +98,7 @@ public final class GreatBallEffect implements TrainerEffectStrategy {
         return type == CardType.POKEMON_BASICO
                 || type == CardType.POKEMON_FASE_1
                 || type == CardType.POKEMON_FASE_2
-                || type == CardType.POKEMON_EX;
+                || type == CardType.POKEMON_EX
+                || type == CardType.MEGA_EX;
     }
 }
