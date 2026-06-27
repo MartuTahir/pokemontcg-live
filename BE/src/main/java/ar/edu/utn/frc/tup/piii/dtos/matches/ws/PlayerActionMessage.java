@@ -77,8 +77,15 @@ public sealed interface PlayerActionMessage
         @Override public String typeName() { return "ATTACH_ENERGY"; }
     }
 
-    /** {@code {"type":"PLAY_TRAINER","trainerCardId":"xy1-tr","targets":[...]}}. */
-    record PlayTrainer(String trainerCardId, List<TargetRefDto> targets) implements PlayerActionMessage {
+    /**
+     * {@code {"type":"PLAY_TRAINER","trainerCardId":"xy1-tr","targets":[...],"discardTargetCardId":"xy1-1"}}.
+     * {@code discardTargetCardId} is set only when the card targets the discard pile (#402: Max Revive); null otherwise.
+     */
+    record PlayTrainer(String trainerCardId, List<TargetRefDto> targets, String discardTargetCardId)
+            implements PlayerActionMessage {
+        public PlayTrainer(String trainerCardId, List<TargetRefDto> targets) {
+            this(trainerCardId, targets, null);
+        }
         @Override public String typeName() { return "PLAY_TRAINER"; }
     }
 

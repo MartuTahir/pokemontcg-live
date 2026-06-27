@@ -25,6 +25,7 @@ export const MATCH_EVENT_TYPES = [
   'MULLIGAN_DECLARED',
   'MULLIGAN_BONUS_DRAWN',
   'MATCH_SETUP_COMPLETED',
+  'PLAY_CARD',
   'SURRENDER',
 ] as const;
 
@@ -71,6 +72,14 @@ export interface MulliganDeclaredEvent extends BaseMatchEvent<'MULLIGAN_DECLARED
 
 export type MatchFinishedEvent = BaseMatchEvent<'MATCH_FINISHED'>;
 
+export interface PlayCardEvent extends BaseMatchEvent<'PLAY_CARD'> {
+  readonly player: PlayerSlot;
+  /** Played Trainer/Item/Stadium/Tool id (xy1-122, etc.) (#402). */
+  readonly cardId: string;
+  /** Name of the chosen target Pokémon/discard card, or `null` for `mode: 'none'`. */
+  readonly targetCardName: string | null;
+}
+
 /** Unión discriminada de todos los eventos posibles. */
 export type MatchEvent =
   | TurnStartedEvent
@@ -80,6 +89,7 @@ export type MatchEvent =
   | PrizeTakenEvent
   | MulliganBonusDrawnEvent
   | MulliganDeclaredEvent
+  | PlayCardEvent
   | MatchFinishedEvent;
 
 /** Type guard runtime — útil para descartar eventos con `type` desconocido. */

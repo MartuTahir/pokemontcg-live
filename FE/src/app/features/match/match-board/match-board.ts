@@ -28,6 +28,7 @@ import { RetreatCommand } from '../application/commands/retreat.command';
 import { PlayerActionService } from '../application/player-action.service';
 import { MatchService } from '../../../core/services/match.service';
 import { MatchStateService } from '../../../core/services/match-state.service';
+import { GbaToast } from '../../../shared/ui-gba/gba-toast/gba-toast';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import type { BoardPosition, TargetRef } from '../domain/player-action';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
@@ -59,6 +60,7 @@ import { MatchPlayerProfile } from './player-profile/player-profile';
 import { HandCard } from './player-hand/hand-card/hand-card';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
 import { PrizesZone } from './prizes-zone/prizes-zone';
+import { renderTrainerToast } from './trainer-effect-catalog';
 import { MatchChatService } from './match-chat.service';
 import {
   activeSlotId,
@@ -93,6 +95,7 @@ import {
     GbaButton,
     GbaCardBack,
     GbaSlotEmpty,
+    GbaToast,
     GbaStatusBadge,
     GbaTabs,
     MatchHpBar,
@@ -219,6 +222,16 @@ export class MatchBoard {
         if (rejection.actionType === 'PLAY_TRAINER') {
           this.rollbackPlayedTrainerVisual();
         }
+      });
+
+    // #402 — narración de Trainers jugados: el BE manda PLAY_CARD con el id de
+    // la carta y el nombre del Pokémon objetivo (o null para 'none'). Buscamos
+    // la línea en el catálogo y la pintamos como toast info.
+    this.facade.playCardEvent$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => {
+        const text = renderTrainerToast(event.cardId, event.targetCardName);
+        if (text !== null) this.toasts.show(text, 'info');
       });
 
     effect((onCleanup) => {

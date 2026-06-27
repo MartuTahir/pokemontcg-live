@@ -41,6 +41,7 @@ const GENERIC_LABELS: Record<MatchEventType, string> = {
   MULLIGAN_DECLARED: 'Mulligan',
   MULLIGAN_BONUS_DRAWN: 'Bonus por mulligan',
   MATCH_SETUP_COMPLETED: 'Preparación lista',
+  PLAY_CARD: 'Jugaron una carta de Entrenador',
   SURRENDER: 'Un jugador se rindió',
 };
 
@@ -127,9 +128,32 @@ function segmentsFor(
       return mulliganBonusSegments(p, ctx);
     case 'MATCH_SETUP_COMPLETED':
       return [text('Preparación lista')];
+    case 'PLAY_CARD':
+      return playCardSegments(p, ctx);
     case 'SURRENDER':
       return surrenderSegments(p, ctx);
   }
+}
+
+function playCardSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  // El BE manda `player` (1|2), `cardId` (xy1-122, ...) y opcionalmente
+  // `targetCardName` (nombre del Pokémon/carta target).
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.PLAY_CARD)];
+  const cardId = typeof p['cardId'] === 'string' ? (p['cardId'] as string) : null;
+  const targetName = typeof p['targetCardName'] === 'string' ? (p['targetCardName'] as string) : null;
+  const youPlayed = isYou(player, ctx);
+  const cardLabel = cardId ?? 'una carta';
+  const verbAction = youPlayed ? 'jugaste' : 'jugó';
+  const segments: LogTextSegment[] = [
+    actorSeg(player, ctx),
+    text(` ${verbAction} `),
+    text(cardLabel),
+  ];
+  if (targetName !== null) {
+    segments.push(text(' sobre '), text(targetName));
+  }
+  return segments;
 }
 
 function surrenderSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {

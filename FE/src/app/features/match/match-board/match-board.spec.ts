@@ -6,6 +6,7 @@ import { MatchService } from '../../../core/services/match.service';
 import { MatchStateService } from '../../../core/services/match-state.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import type { ActionRejected } from '../domain/action-rejected';
+import type { PlayCardEvent } from '../domain/match-event';
 import { PlayerActionService } from '../application/player-action.service';
 import {
   AttachEnergyCommand,
@@ -56,6 +57,7 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   opponentDiscardTop$: of(null),
   myDiscardPile$: of([]),
   opponentDiscardPile$: of([]),
+  playCardEvent$: new Subject(),
   opponentPrizeCount$: of(6),
   opponentDeckCount$: of(0),
   opponentPrizesTaken$: of(0),
@@ -128,6 +130,7 @@ class StubFacade {
   readonly opponentDiscardTop$ = new BehaviorSubject<CardView | null>(null);
   readonly myDiscardPile$ = new BehaviorSubject<CardView[]>([]);
   readonly opponentDiscardPile$ = new BehaviorSubject<CardView[]>([]);
+  readonly playCardEvent$ = new Subject<PlayCardEvent>();
   readonly myPrizeCount$ = new BehaviorSubject<number>(6);
   readonly opponentPrizeCount$ = new BehaviorSubject<number>(6);
   readonly myDeckCount$ = new BehaviorSubject<number>(0);
@@ -195,6 +198,10 @@ class StubMatchState {
 
 class StubToasts {
   readonly show = jasmine.createSpy('show');
+  // El componente <gba-toast/> ahora vive dentro del template de MatchBoard y
+  // lee la cola del servicio como signal — el stub la expone vacía.
+  readonly toasts = signal<never[]>([]).asReadonly();
+  readonly dismiss = jasmine.createSpy('dismiss');
 }
 
 describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {

@@ -144,7 +144,10 @@ public class DefaultGameEngine implements GameEngine {
     // --- dispatch targets ----------------------------------------------------
 
     private ValidationResult playTrainer(GameState state, PlayTrainerAction action) {
-        EffectContext context = EffectContext.of(action.targets().toArray(new TargetRef[0]));
+        TargetRef[] targets = action.targets().toArray(new TargetRef[0]);
+        EffectContext context = action.discardTargetCardId() == null
+                ? EffectContext.of(targets)
+                : EffectContext.withDiscardTarget(action.discardTargetCardId(), targets);
         return trainerEffectExecutor.execute(state, action.trainerCard(), context);
     }
 

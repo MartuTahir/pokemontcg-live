@@ -1,12 +1,12 @@
 import { Injectable, effect, inject } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Observable, combineLatest } from 'rxjs';
-import { distinctUntilChanged, map } from 'rxjs/operators';
+import { distinctUntilChanged, filter, map, mergeMap, pairwise, startWith } from 'rxjs/operators';
 
 import { MatchStateService } from '../../../core/services/match-state.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import { isChatErrorCode } from '../domain/action-rejected';
-import type { MatchEvent, MulliganDeclaredEvent } from '../domain/match-event';
+import type { MatchEvent, MulliganDeclaredEvent, PlayCardEvent } from '../domain/match-event';
 import type {
   MatchCard,
   MatchCardInPlay,
@@ -51,6 +51,19 @@ export class MatchBoardFacadeService {
 
   /** Log acumulado de eventos públicos del Observer (#218) como stream. */
   private readonly events$: Observable<MatchEvent[]> = toObservable(this.matchState.events);
+
+  /**
+   * Stream de eventos `PLAY_CARD` (#402) en orden de llegada, uno por carta jugada.
+   * Se calcula como el diff append-only entre snapshots consecutivos del log,
+   * filtrando por tipo — así los suscriptores reciben el evento puntual y no la
+   * lista entera.
+   */
+  readonly playCardEvent$: Observable<PlayCardEvent> = this.events$.pipe(
+    startWith([] as MatchEvent[]),
+    pairwise(),
+    mergeMap(([previous, current]) => current.slice(previous.length)),
+    filter((event): event is PlayCardEvent => event.type === 'PLAY_CARD'),
+  );
 
   readonly myHand$: Observable<CardView[]> = this.select(
     (s) => s.you.hand.map(toCardView),
