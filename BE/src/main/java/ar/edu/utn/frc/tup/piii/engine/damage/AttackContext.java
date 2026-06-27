@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -92,9 +93,19 @@ public class AttackContext {
     /**
      * Live reference to the attacker's bench (the {@code PlayerState.bench}
      * list). Travels by reference so leaves that mutate it (e.g. heal applied
-     * to {@code OWN_BENCH}) propagate to the actual game state. Defaults to an
-     * empty immutable list when no leaf needs it.
+     * to {@code OWN_BENCH}, or {@code DealDamageEffect(OWN_BENCH)} applying
+     * splash damage) propagate to the actual game state. Defaults to an
+     * empty list when no leaf needs it.
      */
     @Builder.Default
-    private List<CardInPlay> attackerBench = List.of();
+    private List<CardInPlay> attackerBench = new ArrayList<>();
+
+    /**
+     * Live bench of the defending player, in slot order. {@code null} entries
+     * mark empty slots. Populated by {@link DefaultDamageCalculator} so that
+     * post-damage effects like {@code DealDamageEffect(OPP_BENCH)} can apply
+     * bench damage without needing the full {@code GameState} (#463).
+     */
+    @Builder.Default
+    private List<CardInPlay> oppBench = new ArrayList<>();
 }

@@ -26,15 +26,15 @@ public class DefaultDamageCalculator implements DamageCalculator {
 
     @Override
     public AttackResolution compute(GameState state, Attack attack, List<TargetRef> selectedTargets) {
-        Player attacker = state.getCurrentPlayer();
-        CardInPlay active = activePokemon(state, attacker);
-        CardInPlay defender = activePokemon(state, attacker.opponent());
-        PlayerState attackerSide = state.getPlayers().get(attacker);
-        List<CardInPlay> attackerBench =
-                attackerSide == null ? List.of() : attackerSide.getBench();
+        Player attackerPlayer = state.getCurrentPlayer();
+        CardInPlay active = activePokemon(state, attackerPlayer);
+        CardInPlay defender = activePokemon(state, attackerPlayer.opponent());
+        List<CardInPlay> attackerBench = bench(state, attackerPlayer);
+        List<CardInPlay> oppBench = bench(state, attackerPlayer.opponent());
+
         AttackContext ctx = pipeline.resolveContext(
                 active, defender, attack, selectedTargets, state.getSharedField(),
-                attacker, attackerBench);
+                attackerPlayer, attackerBench, oppBench);
 
         // An aborted attack deals no damage to the defender; the attacker's
         // self-damage (RF-01c step 2, Confused tails) still applies even then.
@@ -45,5 +45,10 @@ public class DefaultDamageCalculator implements DamageCalculator {
     private static CardInPlay activePokemon(GameState state, Player player) {
         PlayerState playerState = state.getPlayers().get(player);
         return playerState == null ? null : playerState.getActivePokemon();
+    }
+
+    private static List<CardInPlay> bench(GameState state, Player player) {
+        PlayerState playerState = state.getPlayers().get(player);
+        return playerState == null ? List.of() : playerState.getBench();
     }
 }

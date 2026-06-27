@@ -37,22 +37,24 @@ public interface AttackPipeline {
      *                        that publish per-owner events (#460); may be
      *                        {@code null} when no leaf needs it
      * @param attackerBench   live reference to the attacker's bench, used by
-     *                        leaves whose target spans Benched Pokémon (#460);
-     *                        an empty list when no leaf needs it
+     *                        leaves whose target spans Benched Pokémon (#460,
+     *                        #463); an empty list when no leaf needs it
+     * @param oppBench        live bench slots of the defender (null = empty slot),
+     *                        needed by bench-targeting post-damage effects (#463)
      * @return the resolved context (its {@code aborted} flag reflects a
      *         short-circuited chain)
      */
     AttackContext resolveContext(
             CardInPlay attacker, CardInPlay defender, Attack attack,
             List<TargetRef> selectedTargets, StadiumInPlay activeStadium,
-            Player attackerOwner, List<CardInPlay> attackerBench);
+            Player attackerOwner, List<CardInPlay> attackerBench,
+            List<CardInPlay> oppBench);
 
     /**
      * Convenience entry point returning only the defender damage in HP (multiple
      * of 10, RF-01c); {@code 0} when the chain aborted. Delegates to
-     * {@link #resolveContext} with no selected targets, no Stadium, and the
-     * attacker-side fields unset (Heal-family leaves cannot be exercised
-     * through this overload).
+     * {@link #resolveContext} with no selected targets, no Stadium and the
+     * attacker-side and bench fields unset.
      *
      * @param attacker the active Pokémon performing the attack
      * @param defender the opposing active Pokémon receiving the attack
@@ -61,7 +63,7 @@ public interface AttackPipeline {
      */
     default int resolve(CardInPlay attacker, CardInPlay defender, Attack attack) {
         AttackContext ctx = resolveContext(
-                attacker, defender, attack, List.of(), null, null, List.of());
+                attacker, defender, attack, List.of(), null, null, List.of(), List.of());
         return ctx.isAborted() ? 0 : ctx.getDamage();
     }
 }

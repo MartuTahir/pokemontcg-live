@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -29,7 +30,8 @@ public class DefaultAttackPipeline implements AttackPipeline {
     public AttackContext resolveContext(
             CardInPlay attacker, CardInPlay defender, Attack attack,
             List<TargetRef> selectedTargets, StadiumInPlay activeStadium,
-            Player attackerOwner, List<CardInPlay> attackerBench) {
+            Player attackerOwner, List<CardInPlay> attackerBench,
+            List<CardInPlay> oppBench) {
         AttackContext ctx = AttackContext.builder()
                 .attacker(attacker)
                 .defender(defender)
@@ -37,7 +39,8 @@ public class DefaultAttackPipeline implements AttackPipeline {
                 .selectedTargets(selectedTargets)
                 .activeStadium(activeStadium)
                 .attackerOwner(attackerOwner)
-                .attackerBench(attackerBench == null ? List.of() : attackerBench)
+                .attackerBench(attackerBench == null ? new ArrayList<>() : new ArrayList<>(attackerBench))
+                .oppBench(oppBench == null ? new ArrayList<>() : new ArrayList<>(oppBench))
                 .build();
 
         for (AttackHandler handler : handlers) {
