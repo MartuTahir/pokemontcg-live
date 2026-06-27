@@ -122,6 +122,50 @@ public sealed interface DamageCondition {
         }
     }
 
+    /**
+     * "This attack does N more damage for each {@code energyType} Energy
+     * attached to {@code target}." Per-unit bonus counted once per matching
+     * Energy (e.g. Delphox "Blaze Ball", Lapras "Hydro Pump").
+     */
+    record PerEnergyAttached(Target target, ElementType energyType) implements DamageCondition {
+        public PerEnergyAttached {
+            requireActiveTarget(target);
+            if (energyType == null) {
+                throw new IllegalArgumentException("energyType must not be null");
+            }
+        }
+
+        @Override
+        public boolean matches(AttackContext ctx) {
+            return unitsIn(ctx) > 0;
+        }
+
+        @Override
+        public int unitsIn(AttackContext ctx) {
+            return countEnergies(pokemonAt(ctx, target), energyType);
+        }
+    }
+
+    /**
+     * "This attack does N more damage for each damage counter on {@code
+     * target}." Per-unit bonus counted once per damage counter.
+     */
+    record PerDamageCounter(Target target) implements DamageCondition {
+        public PerDamageCounter {
+            requireActiveTarget(target);
+        }
+
+        @Override
+        public boolean matches(AttackContext ctx) {
+            return unitsIn(ctx) > 0;
+        }
+
+        @Override
+        public int unitsIn(AttackContext ctx) {
+            return pokemonAt(ctx, target).getDamageCounters();
+        }
+    }
+
     /** Resolves an active-Pokémon target to its {@link CardInPlay}. */
     private static CardInPlay pokemonAt(AttackContext ctx, Target target) {
         return switch (target) {
