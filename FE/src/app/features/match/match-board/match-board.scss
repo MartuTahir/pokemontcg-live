@@ -224,6 +224,48 @@
   flex: 0 0 auto;
 }
 
+.match-board__sound-btn {
+  position: fixed;
+  bottom: var(--space-4);
+  right: var(--space-4);
+  z-index: 50;
+
+  font-family: var(--font-pixel);
+  font-size: 25px;
+  line-height: 1;
+  color: var(--box-bg-top);
+  background: var(--box-ink);
+  border: 2px solid var(--box-border);
+  border-radius: var(--radius-btn);
+  padding: var(--space-1) var(--space-3);
+  cursor: pointer;
+  transition: opacity 160ms ease-out;
+
+  &:hover {
+    opacity: 0.75;
+  }
+}
+
+.match-board__sound-btn--muted {
+  opacity: 0.6;
+
+  // Línea diagonal de tachado — usa el mismo color del símbolo (box-bg-top)
+  // para que sea coherente con la paleta del botón.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-btn);
+    background: linear-gradient(
+      to top right,
+      transparent calc(50% - 1.5px),
+      var(--box-bg-top) calc(50% - 1.5px) calc(50% + 1.5px),
+      transparent calc(50% + 1.5px)
+    );
+    pointer-events: none;
+  }
+}
+
 .match-board__hand {
   grid-area: 3 / 1;
   display: flex;

@@ -427,6 +427,17 @@
     />
   </div>
 
+  <!-- #515 — botón de silencio flotante, esquina inferior derecha -->
+  <button
+    type="button"
+    class="match-board__sound-btn"
+    [class.match-board__sound-btn--muted]="!sound.enabled()"
+    (click)="sound.toggle()"
+    [attr.aria-label]="sound.enabled() ? 'Silenciar música' : 'Activar música'"
+    [attr.aria-pressed]="sound.enabled()"
+    data-testid="match-board-sound-toggle"
+  >♪</button>
+
   <!-- MB-03: mano real conectada al facade. La pieza encapsula el cdkDropList
        de la fila + el modo tap-to-select. El <app-match-board> cablea los
        eventos a `PlayerActionService` vía `buildHandCommand`. -->

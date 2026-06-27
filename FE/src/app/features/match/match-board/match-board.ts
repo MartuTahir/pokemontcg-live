@@ -29,6 +29,7 @@ import { PlayerActionService } from '../application/player-action.service';
 import { MatchService } from '../../../core/services/match.service';
 import { MatchDeckService } from '../../../core/services/match-deck.service';
 import { MatchStateService } from '../../../core/services/match-state.service';
+import { SoundService } from '../../../core/services/sound.service';
 import { GbaToast } from '../../../shared/ui-gba/gba-toast/gba-toast';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import type { BoardPosition, TargetRef } from '../domain/player-action';
@@ -158,6 +159,7 @@ export class MatchBoard {
   private readonly toasts = inject(GbaToastService);
   private readonly deckService = inject(MatchDeckService);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly sound = inject(SoundService);
 
   protected readonly actionsPending = this.actions.pending;
 

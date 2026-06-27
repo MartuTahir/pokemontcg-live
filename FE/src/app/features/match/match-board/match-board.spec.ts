@@ -4,6 +4,7 @@ import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 
 import { MatchService } from '../../../core/services/match.service';
 import { MatchStateService } from '../../../core/services/match-state.service';
+import { SoundService } from '../../../core/services/sound.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import type { ActionRejected } from '../domain/action-rejected';
 import type { PlayCardEvent } from '../domain/match-event';
@@ -220,6 +221,14 @@ class StubToasts {
   readonly dismiss = jasmine.createSpy('dismiss');
 }
 
+class StubSoundService {
+  private readonly _enabled = signal(true);
+  readonly enabled = this._enabled.asReadonly();
+  readonly toggle = jasmine.createSpy('toggle').and.callFake(() => {
+    this._enabled.set(!this._enabled());
+  });
+}
+
 describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
   let fixture: ComponentFixture<MatchBoard>;
   let facade: StubFacade;
@@ -246,6 +255,7 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
         { provide: MatchService, useValue: matchService },
         { provide: MatchStateService, useValue: matchState },
         { provide: GbaToastService, useValue: toasts },
+        { provide: SoundService, useClass: StubSoundService },
       ],
     });
     fixture = TestBed.createComponent(MatchBoard);
@@ -1735,5 +1745,59 @@ describe('validEvolutionSlots', () => {
     const active = makePokemonSlot({ card: makeCard({ name: 'Weedle' }), enteredPlayThisTurn: false });
     const slots = validEvolutionSlots(evoCard('Weedle'), active, []);
     expect(slots.every((s) => s.startsWith('player-'))).toBeTrue();
+  });
+});
+
+describe('MatchBoard — botón de sonido (#515)', () => {
+  let fixture: ComponentFixture<MatchBoard>;
+  let soundStub: StubSoundService;
+
+  beforeEach(() => {
+    soundStub = new StubSoundService();
+
+    TestBed.configureTestingModule({
+      imports: [MatchBoard],
+      providers: [
+        { provide: MatchBoardFacadeService, useValue: { ...NULL_FACADE } },
+        { provide: PlayerActionService, useValue: { pending: signal(false), dispatch: jasmine.createSpy() } },
+        { provide: PointerCoarseDetector, useValue: { isCoarse: signal(false) } },
+        { provide: MatchService, useValue: { surrender: jasmine.createSpy().and.returnValue(of({})) } },
+        { provide: MatchStateService, useValue: { activeMatchId: signal(null), errors$: new Subject() } },
+        { provide: GbaToastService, useValue: { show: jasmine.createSpy(), toasts: signal([]), dismiss: jasmine.createSpy() } },
+        { provide: SoundService, useValue: soundStub },
+      ],
+    });
+
+    fixture = TestBed.createComponent(MatchBoard);
+    fixture.detectChanges();
+  });
+
+  function btn(): HTMLButtonElement | null {
+    return fixture.nativeElement.querySelector('[data-testid="match-board-sound-toggle"]');
+  }
+
+  it('muestra el botón de sonido en el tablero', () => {
+    expect(btn()).not.toBeNull();
+  });
+
+  it('el botón tiene aria-label "Silenciar música" cuando el sonido está activo', () => {
+    expect(btn()?.getAttribute('aria-label')).toBe('Silenciar música');
+  });
+
+  it('llama a sound.toggle() al hacer click', () => {
+    btn()!.click();
+    expect(soundStub.toggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('aplica la clase --muted cuando el sonido está desactivado', () => {
+    soundStub.toggle();
+    fixture.detectChanges();
+    expect(btn()?.classList).toContain('match-board__sound-btn--muted');
+  });
+
+  it('cambia aria-label a "Activar música" cuando el sonido está desactivado', () => {
+    soundStub.toggle();
+    fixture.detectChanges();
+    expect(btn()?.getAttribute('aria-label')).toBe('Activar música');
   });
 });
