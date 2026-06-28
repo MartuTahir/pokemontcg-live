@@ -600,6 +600,142 @@ class DefaultRuleValidatorTest {
 
             assertThat(result.valid()).isFalse();
         }
+
+        @Nested
+        @DisplayName("Evosoda (xy1-116) — validación pre-juego (#538)")
+        class Evosoda {
+
+            private static final String EVOSODA_ID = "xy1-116";
+
+            @Test
+            @DisplayName("hay evolución compatible en mazo, target asentado → válida")
+            void validEvolutionInDeck_isValid() {
+                CardInPlay charmander = settled("Charmander");
+                GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, charmander);
+                playerStateOf(state, Player.ONE).setDeckPile(deckWith(evolutionOf("Charmeleon", "Charmander")));
+
+                ValidationResult result = validator.validate(state,
+                        new PlayTrainerAction(Player.ONE, evosoda(),
+                                List.of(TargetRef.active(Player.ONE))));
+
+                assertThat(result.valid()).isTrue();
+            }
+
+            @Test
+            @DisplayName("sin evolución compatible en mazo → inválida")
+            void noEvolutionInDeck_isInvalid() {
+                CardInPlay charmander = settled("Charmander");
+                GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, charmander);
+                playerStateOf(state, Player.ONE).setDeckPile(deckWith(evolutionOf("Ivysaur", "Bulbasaur")));
+
+                ValidationResult result = validator.validate(state,
+                        new PlayTrainerAction(Player.ONE, evosoda(),
+                                List.of(TargetRef.active(Player.ONE))));
+
+                assertThat(result.valid()).isFalse();
+                assertThat(result.errorMessage()).contains("evolución");
+            }
+
+            @Test
+            @DisplayName("mazo vacío → inválida")
+            void emptyDeck_isInvalid() {
+                CardInPlay charmander = settled("Charmander");
+                GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, charmander);
+                playerStateOf(state, Player.ONE).setDeckPile(deckWith());
+
+                ValidationResult result = validator.validate(state,
+                        new PlayTrainerAction(Player.ONE, evosoda(),
+                                List.of(TargetRef.active(Player.ONE))));
+
+                assertThat(result.valid()).isFalse();
+                assertThat(result.errorMessage()).contains("evolución");
+            }
+
+            @Test
+            @DisplayName("target entró en juego este turno → inválida aunque haya evolución en mazo")
+            void targetEnteredThisTurn_isInvalid() {
+                CardInPlay charmander = settled("Charmander");
+                charmander.setEnteredPlayThisTurn(true);
+                GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, charmander);
+                playerStateOf(state, Player.ONE).setDeckPile(deckWith(evolutionOf("Charmeleon", "Charmander")));
+
+                ValidationResult result = validator.validate(state,
+                        new PlayTrainerAction(Player.ONE, evosoda(),
+                                List.of(TargetRef.active(Player.ONE))));
+
+                assertThat(result.valid()).isFalse();
+                assertThat(result.errorMessage()).contains("este turno");
+            }
+
+            @Test
+            @DisplayName("primer turno del jugador que empieza → inválida")
+            void startingPlayerFirstTurn_isInvalid() {
+                CardInPlay charmander = settled("Charmander");
+                GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 1, charmander);
+                playerStateOf(state, Player.ONE).setDeckPile(deckWith(evolutionOf("Charmeleon", "Charmander")));
+
+                ValidationResult result = validator.validate(state,
+                        new PlayTrainerAction(Player.ONE, evosoda(),
+                                List.of(TargetRef.active(Player.ONE))));
+
+                assertThat(result.valid()).isFalse();
+                assertThat(result.errorMessage()).contains("primer turno");
+            }
+
+            @Test
+            @DisplayName("primer turno del jugador que no empieza (turno 2) → inválida")
+            void nonStartingPlayerTurnTwo_isInvalid() {
+                CardInPlay charmander = settled("Charmander");
+                GameState state = gameWithActive(TurnPhase.MAIN, Player.TWO, Player.ONE, 2, charmander);
+                playerStateOf(state, Player.TWO).setDeckPile(deckWith(evolutionOf("Charmeleon", "Charmander")));
+                playerStateOf(state, Player.TWO).setActivePokemon(charmander);
+
+                ValidationResult result = validator.validate(state,
+                        new PlayTrainerAction(Player.TWO, evosoda(),
+                                List.of(TargetRef.active(Player.TWO))));
+
+                assertThat(result.valid()).isFalse();
+                assertThat(result.errorMessage()).contains("primer turno");
+            }
+
+            @Test
+            @DisplayName("sin target explícito → fallback al Activo, valida el mazo")
+            void noExplicitTarget_fallsBackToActive_andValidatesDeck() {
+                CardInPlay charmander = settled("Charmander");
+                GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, charmander);
+                playerStateOf(state, Player.ONE).setDeckPile(deckWith());
+
+                ValidationResult result = validator.validate(state,
+                        new PlayTrainerAction(Player.ONE, evosoda(), List.of()));
+
+                assertThat(result.valid()).isFalse();
+                assertThat(result.errorMessage()).contains("evolución");
+            }
+
+            // ---- helpers ----
+
+            private static Card evosoda() {
+                return Card.builder().id(EVOSODA_ID).name("Evosoda").type(CardType.ENTRENADOR_OBJETO).build();
+            }
+
+            private static CardInPlay settled(String name) {
+                return CardInPlay.builder()
+                        .card(Card.builder().id(name.toLowerCase()).name(name).type(CardType.POKEMON_BASICO).build())
+                        .attachedEnergies(new ArrayList<>())
+                        .conditions(new ArrayList<>())
+                        .build();
+            }
+
+            private static Card evolutionOf(String name, String evolvesFrom) {
+                return Card.builder().id(name.toLowerCase()).name(name)
+                        .type(CardType.POKEMON_FASE_1).evolvesFrom(evolvesFrom).build();
+            }
+
+            @SafeVarargs
+            private static java.util.Deque<Card> deckWith(Card... cards) {
+                return new java.util.ArrayDeque<>(List.of(cards));
+            }
+        }
     }
 
     @Nested
