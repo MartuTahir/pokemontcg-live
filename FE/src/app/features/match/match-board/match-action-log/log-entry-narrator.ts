@@ -42,6 +42,8 @@ const GENERIC_LABELS: Record<MatchEventType, string> = {
   MULLIGAN_BONUS_DRAWN: 'Bonus por mulligan',
   MATCH_SETUP_COMPLETED: 'Preparación lista',
   PLAY_CARD: 'Jugaron una carta de Entrenador',
+  ENERGY_ATTACHED: 'Energía adjuntada',
+  EFFECT_DAMAGE: 'Daño por efecto',
   CARD_DRAWN: 'Robaron cartas',
   HEALED: 'Curaron un Pokémon',
   ENERGY_DISCARDED: 'Descartaron una energía',
@@ -155,6 +157,10 @@ function segmentsFor(
       return healedSegments(p, ctx);
     case 'ENERGY_DISCARDED':
       return energyDiscardedSegments(p, ctx);
+    case 'ENERGY_ATTACHED':
+      return manualEnergyAttachedSegments(p, ctx);
+    case 'EFFECT_DAMAGE':
+      return effectDamageSegments(p);
     case 'ENERGY_ATTACHED_BY_EFFECT':
       return energyAttachedSegments(p, ctx);
     case 'ENERGY_MOVED':
@@ -521,6 +527,28 @@ function playCardSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
   if (targetName !== null) {
     segments.push(text(' sobre '), text(targetName));
   }
+  return segments;
+}
+
+function manualEnergyAttachedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.ENERGY_ATTACHED)];
+  const cardName = stringOf(p, 'cardName') ?? 'una energía';
+  const targetName = stringOf(p, 'targetCardName');
+  const verb = isYou(player, ctx) ? ' adjuntaste ' : ' adjuntó ';
+  const segments: LogTextSegment[] = [actorSeg(player, ctx), text(verb), text(cardName)];
+  if (targetName !== null) {
+    segments.push(text(' a '), pokemonSeg(targetName));
+  }
+  return segments;
+}
+
+function effectDamageSegments(p: Payload): LogTextSegment[] {
+  const targetName = stringOf(p, 'damagedCardName');
+  const damage = numberOf(p, 'damage') ?? 0;
+  const source = stringOf(p, 'damageSourceName') ?? 'un efecto';
+  const segments: LogTextSegment[] = targetName ? [pokemonSeg(targetName)] : [text('Un Pokémon')];
+  segments.push(text(' recibió '), damageSeg(`${damage} PS`), text(' de daño por '), text(source));
   return segments;
 }
 

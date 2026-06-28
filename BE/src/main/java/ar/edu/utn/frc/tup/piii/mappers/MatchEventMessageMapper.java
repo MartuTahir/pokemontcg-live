@@ -13,7 +13,9 @@ import ar.edu.utn.frc.tup.piii.engine.event.DamageCountersMovedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ChooseStarterQuestionEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipQuestionEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.EffectDamageEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.EnergyAttachedByEffectEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.EnergyAttachedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.EnergyDiscardedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.EnergyMovedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.HandShuffledIntoDeckEvent;
@@ -259,6 +261,25 @@ public class MatchEventMessageMapper {
                     .cardId(play.cardId())
                     .cardName(play.cardName())
                     .targetCardName(play.targetCardName())
+                    .build();
+        }
+        if (event instanceof EnergyAttachedEvent attached) {
+            Card energy = attached.energy();
+            Card target = attached.target();
+            return message
+                    .player(wire(attached.actor()))
+                    .cardId(energy == null ? null : energy.getId())
+                    .cardName(energy == null ? null : energy.getName())
+                    .targetCardName(target == null ? null : target.getName())
+                    .build();
+        }
+        if (event instanceof EffectDamageEvent damage) {
+            Card pokemon = damage.pokemon();
+            return message
+                    .player(wire(damage.owner()))
+                    .damagedCardName(pokemon == null ? null : pokemon.getName())
+                    .damage(damage.hpDamage())
+                    .damageSourceName(damage.sourceName())
                     .build();
         }
         if (event instanceof MatchFinishedEvent finished) {

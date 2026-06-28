@@ -70,6 +70,7 @@ class UseAbilityEngineIntegrationTest {
                 new DefaultTurnManager(new DefaultStatusEffectManager(() -> true), knockoutResolver, victoryChecker, events),
                 victoryChecker,
                 events,
+                knockoutResolver,
                 mock(SuddenDeathBoardResetter.class),
                 mock(DeckShuffler.class),
                 new ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry(java.util.Map.of()));

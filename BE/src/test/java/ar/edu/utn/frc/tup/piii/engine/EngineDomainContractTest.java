@@ -105,6 +105,8 @@ class EngineDomainContractTest {
                         MatchEventType.HEALED,
                         MatchEventType.KNOCKOUT, MatchEventType.PRIZE_TAKEN,
                         MatchEventType.PLAY_CARD,
+                        MatchEventType.ENERGY_ATTACHED,
+                        MatchEventType.EFFECT_DAMAGE,
                         MatchEventType.MATCH_FINISHED,
                         MatchEventType.SUDDEN_DEATH_ROUND_START,
                         // #462 — energy discard event from attack effects.

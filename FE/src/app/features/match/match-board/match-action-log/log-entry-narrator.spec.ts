@@ -493,6 +493,33 @@ describe('LogEntryNarrator', () => {
       );
     });
 
+    it('ENERGY_ATTACHED narra la energia y el Pokemon objetivo', () => {
+      const r = narrate(
+        entry({
+          type: 'ENERGY_ATTACHED',
+          player: 'ONE',
+          cardId: 'xy1-rainbow',
+          cardName: 'Rainbow Energy',
+          targetCardName: 'Pikachu',
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Vos adjuntaste Rainbow Energy a Pikachu');
+    });
+
+    it('EFFECT_DAMAGE narra el dano causado por Rainbow Energy', () => {
+      const r = narrate(
+        entry({
+          type: 'EFFECT_DAMAGE',
+          player: 'ONE',
+          damagedCardName: 'Pikachu',
+          damage: 10,
+          damageSourceName: 'Rainbow Energy',
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(flatten(r)).toBe('Pikachu recibió 10 PS de daño por Rainbow Energy');
+    });
     it('SURRENDER: si me rendí yo', () => {
       const r = narrate(entry({ type: 'SURRENDER', surrenderedBy: 1 }), CTX_YOU_ONE);
       expect(flatten(r)).toBe('Vos te rendiste');
@@ -539,6 +566,26 @@ describe('LogEntryNarrator', () => {
       expect(pokemon).toEqual({ kind: 'pokemon', text: 'Bulbasaur' });
     });
 
+    it('EFFECT_DAMAGE marca Pokemon y dano con segmentos visuales', () => {
+      const r = narrate(
+        entry({
+          type: 'EFFECT_DAMAGE',
+          player: 'ONE',
+          damagedCardName: 'Pikachu',
+          damage: 10,
+          damageSourceName: 'Rainbow Energy',
+        }),
+        CTX_YOU_ONE,
+      );
+      expect(r.segments.find((s) => s.kind === 'pokemon')).toEqual({
+        kind: 'pokemon',
+        text: 'Pikachu',
+      });
+      expect(r.segments.find((s) => s.kind === 'damage')).toEqual({
+        kind: 'damage',
+        text: '10 PS',
+      });
+    });
     it('PRIZE_TAKEN marca el restante como number', () => {
       const r = narrate(
         entry({ type: 'PRIZE_TAKEN', player: 'ONE', prizesRemaining: 4 }),

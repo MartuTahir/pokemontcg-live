@@ -19,7 +19,9 @@ import ar.edu.utn.frc.tup.piii.engine.event.ModifierExpiredEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ModifierInstalledEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.WeaknessResistanceCancelledEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.DamageCountersMovedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.EffectDamageEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.EnergyAttachedByEffectEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.EnergyAttachedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.EnergyMovedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.EnergyDiscardedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.HandShuffledIntoDeckEvent;
@@ -147,7 +149,40 @@ class MatchEventMessageMapperTest {
     }
 
     @Test
-    @DisplayName("EnergyAttachedByEffect → jugador, target, tipo y source/destination")
+    @DisplayName("EnergyAttached -> jugador, energia y Pokemon objetivo")
+    void energyAttached_mapsManualAttachPayload() {
+        Card energy = mock(Card.class);
+        when(energy.getId()).thenReturn("xy1-rainbow");
+        when(energy.getName()).thenReturn("Rainbow Energy");
+        Card target = mock(Card.class);
+        when(target.getName()).thenReturn("Pikachu");
+
+        MatchEventMessage message = mapper.toMessage(new EnergyAttachedEvent(Player.ONE, energy, target));
+
+        assertThat(message.type()).isEqualTo("ENERGY_ATTACHED");
+        assertThat(message.player()).isEqualTo("ONE");
+        assertThat(message.cardId()).isEqualTo("xy1-rainbow");
+        assertThat(message.cardName()).isEqualTo("Rainbow Energy");
+        assertThat(message.targetCardName()).isEqualTo("Pikachu");
+    }
+
+    @Test
+    @DisplayName("EffectDamage -> jugador, Pokemon danado, dano y fuente")
+    void effectDamage_mapsPublicPayload() {
+        Card target = mock(Card.class);
+        when(target.getName()).thenReturn("Pikachu");
+
+        MatchEventMessage message =
+                mapper.toMessage(new EffectDamageEvent(Player.ONE, target, 10, "Rainbow Energy"));
+
+        assertThat(message.type()).isEqualTo("EFFECT_DAMAGE");
+        assertThat(message.player()).isEqualTo("ONE");
+        assertThat(message.damagedCardName()).isEqualTo("Pikachu");
+        assertThat(message.damage()).isEqualTo(10);
+        assertThat(message.damageSourceName()).isEqualTo("Rainbow Energy");
+    }
+    @Test
+    @DisplayName("EnergyAttachedByEffect -> target, tipo, source y destination")
     void energyAttachedByEffect_mapsAllFields() {
         Card target = Card.builder().id("xy1-25").name("Pikachu").build();
         MatchEventMessage message = mapper.toMessage(

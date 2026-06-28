@@ -27,13 +27,19 @@ import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.NoAbilityEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor;
 import ar.edu.utn.frc.tup.piii.engine.event.AbilityUsedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.EffectDamageEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.EnergyAttachedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.ForcedSwitchResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.DeckSearchResolvedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.KnockedOutEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchFinishedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.SuddenDeathRoundStartEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
+import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutEvent;
+import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutOutcome;
+import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Ability;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
@@ -78,6 +84,7 @@ public class DefaultGameEngine implements GameEngine {
     private final TurnManager turnManager;
     private final VictoryConditionChecker victoryConditionChecker;
     private final MatchEventPublisher eventPublisher;
+    private final KnockoutResolver knockoutResolver;
     private final SuddenDeathBoardResetter boardResetter;
     private final DeckShuffler deckShuffler;
     private final PassiveAbilityRegistry passiveRegistry;
@@ -91,6 +98,7 @@ public class DefaultGameEngine implements GameEngine {
             TurnManager turnManager,
             VictoryConditionChecker victoryConditionChecker,
             MatchEventPublisher eventPublisher,
+            KnockoutResolver knockoutResolver,
             SuddenDeathBoardResetter boardResetter,
             DeckShuffler deckShuffler,
             PassiveAbilityRegistry passiveRegistry) {
@@ -101,6 +109,7 @@ public class DefaultGameEngine implements GameEngine {
         this.turnManager = turnManager;
         this.victoryConditionChecker = victoryConditionChecker;
         this.eventPublisher = eventPublisher;
+        this.knockoutResolver = knockoutResolver;
         this.boardResetter = boardResetter;
         this.deckShuffler = deckShuffler;
         this.passiveRegistry = passiveRegistry;
@@ -462,6 +471,13 @@ public class DefaultGameEngine implements GameEngine {
         CardInPlay target = resolveTargetSlot(ps, action.target());
         target.getAttachedEnergies().add(action.energyCard());
         ps.setEnergyAttachedThisTurn(true);
+        eventPublisher.publish(new EnergyAttachedEvent(action.actor(), action.energyCard(), target.getCard()));
+        if (isRainbowEnergy(action.energyCard())) {
+            applyEffectDamage(target, 10);
+            eventPublisher.publish(new EffectDamageEvent(
+                    action.actor(), target.getCard(), 10, action.energyCard().getName()));
+            resolveKnockoutsAfterEffectDamage(state);
+        }
         // Sweet Veil sweep: any passive onEnergyAttached hooks on this side (#506).
         PassiveContext ctx = PassiveContext.builder()
                 .attackerSide(ps)
@@ -469,6 +485,46 @@ public class DefaultGameEngine implements GameEngine {
                 .build();
         passiveRegistry.fireOnEnergyAttached(ctx, ps, target);
         return ValidationResult.ok();
+    }
+
+    private static boolean isRainbowEnergy(Card card) {
+        return card != null && "Rainbow Energy".equals(card.getName());
+    }
+
+    private static void applyEffectDamage(CardInPlay pokemon, int hp) {
+        if (pokemon == null || hp <= 0) {
+            return;
+        }
+        pokemon.setDamageCounters(pokemon.getDamageCounters() + hp / 10);
+    }
+
+    private void resolveKnockoutsAfterEffectDamage(GameState state) {
+        KnockoutOutcome outcome = knockoutResolver.resolve(state);
+        publishKnockouts(outcome);
+        if (victoryConditionChecker.check(state).isPresent()) {
+            state.setMatchState(MatchState.FINISHED);
+            return;
+        }
+        if (!outcome.awaitingActiveReplacement().isEmpty()) {
+            state.setPendingPromotions(java.util.EnumSet.copyOf(outcome.awaitingActiveReplacement()));
+        }
+        int prizesOwed = (int) outcome.knockouts().stream()
+                .filter(KnockoutEvent::prizeTaken)
+                .count();
+        if (prizesOwed > 0) {
+            state.setPendingPrizeSelections(state.getPendingPrizeSelections() + prizesOwed);
+            state.setCurrentPhase(TurnPhase.AWAIT_PRIZE_SELECTION);
+        } else if (!state.getPendingPromotions().isEmpty()) {
+            state.setCurrentPhase(TurnPhase.AWAIT_REPLACEMENT);
+        }
+    }
+
+    private void publishKnockouts(KnockoutOutcome outcome) {
+        for (KnockoutEvent ko : outcome.knockouts()) {
+            eventPublisher.publish(new KnockedOutEvent(
+                    ko.owner(), ko.pokemon(), ko.fromActive(),
+                    outcome.isAwaitingReplacement(ko.owner())));
+        }
     }
 
     private static CardInPlay resolveTargetSlot(PlayerState ps, BoardPosition pos) {
