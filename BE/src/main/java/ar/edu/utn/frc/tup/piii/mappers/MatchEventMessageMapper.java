@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.dtos.matches.ws.MatchEventMessage;
 import ar.edu.utn.frc.tup.piii.engine.event.AbilityUsedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CardsDiscardedFromDeckEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipForEffectEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionsRemovedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.BenchDamagedEvent;
@@ -53,6 +54,12 @@ public class MatchEventMessageMapper {
 
         if (event instanceof CoinFlipQuestionEvent q) {
             return message.player(wire(q.chooser())).build();
+        }
+        if (event instanceof CoinFlipResolvedEvent resolved) {
+            return message
+                    .player(wire(resolved.startingPlayer()))
+                    .flipResults(java.util.List.of(resolved.flipResult()))
+                    .build();
         }
         if (event instanceof ChooseStarterQuestionEvent q) {
             return message.player(wire(q.winner())).build();

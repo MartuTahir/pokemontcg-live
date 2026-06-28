@@ -303,6 +303,50 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     });
   });
 
+  describe('coinFlipForEffect$ (#509)', () => {
+    it('emite el evento cuando llega un COIN_FLIP_FOR_EFFECT', () => {
+      const event = {
+        type: 'COIN_FLIP_FOR_EFFECT' as const,
+        player: 'ONE' as const,
+        attackName: 'Giant Wave',
+        flipResults: ['TAILS'],
+        tally: 0,
+      };
+      eventsSig.set([event]);
+      expect(latest(facade.coinFlipForEffect$)).toEqual(event);
+    });
+
+    it('no emite para eventos de otro tipo', () => {
+      eventsSig.set([{ type: 'TURN_STARTED' }]);
+      const values: unknown[] = [];
+      const sub = facade.coinFlipForEffect$.subscribe((v) => values.push(v));
+      appRef.tick();
+      sub.unsubscribe();
+      expect(values).toEqual([]);
+    });
+  });
+
+  describe('coinFlipSetup$ (#509)', () => {
+    it('emite el evento cuando llega un COIN_FLIP_RESOLVED', () => {
+      const event = {
+        type: 'COIN_FLIP_RESOLVED' as const,
+        player: 'ONE' as const,
+        flipResults: ['HEADS'],
+      };
+      eventsSig.set([event]);
+      expect(latest(facade.coinFlipSetup$)).toEqual(event);
+    });
+
+    it('no emite para eventos de otro tipo', () => {
+      eventsSig.set([{ type: 'TURN_STARTED' }]);
+      const values: unknown[] = [];
+      const sub = facade.coinFlipSetup$.subscribe((v) => values.push(v));
+      appRef.tick();
+      sub.unsubscribe();
+      expect(values).toEqual([]);
+    });
+  });
+
   describe('myRetreatedThisTurn$ (RF-01b)', () => {
     it('defaults to false when state is null', () => {
       expect(latest(facade.myRetreatedThisTurn$)).toBeFalse();

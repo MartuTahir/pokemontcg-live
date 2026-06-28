@@ -1,0 +1,18 @@
+<gba-modal [open]="open()" label="Resultado de la moneda">
+  @if (open()) {
+    <section class="coin-flip" data-testid="coin-flip-overlay">
+      <div class="coin-flip__coins">
+        @for (result of flipResults(); track $index) {
+          <div class="coin-flip__item" data-testid="coin-result">
+            <img
+              class="coin-flip__img"
+              [src]="imgSrc(result)"
+              [alt]="label(result)"
+            />
+            <p class="coin-flip__label">{{ label(result) }}</p>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</gba-modal>

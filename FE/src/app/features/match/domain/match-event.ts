@@ -217,6 +217,12 @@ export interface WeaknessResistanceCancelledEvent extends BaseMatchEvent<'WEAKNE
   readonly allDefenderEffectsCancelled: boolean | null;
 }
 
+/** El tiro de moneda de inicio de partida se resolvió (#303, #509). */
+export interface CoinFlipResolvedEvent extends BaseMatchEvent<'COIN_FLIP_RESOLVED'> {
+  readonly player: PlayerSlot;
+  readonly flipResults: string[];
+}
+
 /** Un effect tiró una o más monedas para decidir su resultado (#468/#470, #501 PR3). */
 export interface CoinFlipForEffectEvent extends BaseMatchEvent<'COIN_FLIP_FOR_EFFECT'> {
   readonly player: PlayerSlot;
@@ -291,6 +297,7 @@ export type MatchEvent =
   | ModifierInstalledEvent
   | ModifierExpiredEvent
   | WeaknessResistanceCancelledEvent
+  | CoinFlipResolvedEvent
   | CoinFlipForEffectEvent
   | ForcedSwitchResolvedEvent
   | DeckSearchResolvedEvent

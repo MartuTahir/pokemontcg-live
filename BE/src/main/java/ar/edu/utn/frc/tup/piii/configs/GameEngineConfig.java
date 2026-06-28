@@ -257,33 +257,33 @@ public class GameEngineConfig {
                                 applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO, passiveAbilityRegistry)))),
                 Map.entry(
                         "Glare",
-                        onHeads(coinFlipper,
+                        onHeads(coinFlipper, matchEventPublisher,
                                 applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO, passiveAbilityRegistry))),
                 Map.entry(
                         "Fake Out",
-                        onHeads(coinFlipper,
+                        onHeads(coinFlipper, matchEventPublisher,
                                 applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO, passiveAbilityRegistry))),
                 Map.entry(
                         "Hypno Headbutt",
                         applyCondition(statusEffectManager, Target.ATTACKER, StatusCondition.DORMIDO, passiveAbilityRegistry)),
                 Map.entry(
                         "Stun Spore",
-                        onHeads(coinFlipper,
+                        onHeads(coinFlipper, matchEventPublisher,
                                 applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO, passiveAbilityRegistry))),
                 Map.entry(
                         "Yawn",
                         applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.DORMIDO, passiveAbilityRegistry)),
                 Map.entry(
                         "Clamp Crush",
-                        onHeads(coinFlipper,
+                        onHeads(coinFlipper, matchEventPublisher,
                                 applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO, passiveAbilityRegistry))),
                 Map.entry(
                         "Lick",
-                        onHeads(coinFlipper,
+                        onHeads(coinFlipper, matchEventPublisher,
                                 applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO, passiveAbilityRegistry))),
                 Map.entry(
                         "Nuzzle",
-                        onHeads(coinFlipper,
+                        onHeads(coinFlipper, matchEventPublisher,
                                 applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO, passiveAbilityRegistry))),
                 Map.entry(
                         "Poison Jab",
@@ -305,7 +305,7 @@ public class GameEngineConfig {
                         applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO, passiveAbilityRegistry)),
                 Map.entry(
                         "Dynamic Punch",
-                        onHeads(coinFlipper,
+                        onHeads(coinFlipper, matchEventPublisher,
                                 applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO, passiveAbilityRegistry))),
                 Map.entry(
                         "Confusion Wave",
@@ -315,7 +315,8 @@ public class GameEngineConfig {
                         new IfHeadsElseTailsEffect(
                                 coinFlipper,
                                 applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.DORMIDO, passiveAbilityRegistry),
-                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO, passiveAbilityRegistry))),
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO, passiveAbilityRegistry),
+                                matchEventPublisher)),
                 Map.entry(
                         "Signal Beam",
                         applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO, passiveAbilityRegistry)),
@@ -324,7 +325,7 @@ public class GameEngineConfig {
                         applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO, passiveAbilityRegistry)),
                 Map.entry(
                         "Body Slam",
-                        onHeads(coinFlipper,
+                        onHeads(coinFlipper, matchEventPublisher,
                                 applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO, passiveAbilityRegistry))),
                 // -------- Heal family (#460) ---------------------------------
                 // Jungle Hammer also hits 1 opponent bench slot chosen before attacking (#464).
@@ -345,7 +346,8 @@ public class GameEngineConfig {
                         new IfHeadsElseTailsEffect(
                                 coinFlipper,
                                 NoEffect.INSTANCE,
-                                dealDamage(matchEventPublisher, Target.ATTACKER, 30))),
+                                dealDamage(matchEventPublisher, Target.ATTACKER, 30),
+                                matchEventPublisher)),
                 Map.entry("Earthquake", dealDamage(matchEventPublisher, Target.OWN_BENCH, 10)),
                 // -------- Draw family (#461) ---------------------------------
                 Map.entry("Me First",    drawCards(matchEventPublisher, 1)),   // Fletchling
@@ -411,10 +413,10 @@ public class GameEngineConfig {
                         extraDamageIf(new PerDamageCounter(Target.DEFENDER), 10)),
                 // Coin-flip flat bonuses: "Flip a coin. If heads, +X" (Always + onHeads).
                 // "Pummel" is shared by Gurdurr (xy1-66) and Timburr (xy1-65), same +20.
-                Map.entry("Pummel",       onHeads(coinFlipper, extraDamageIf(new Always(), 20))),
-                Map.entry("Jump On",      onHeads(coinFlipper, extraDamageIf(new Always(), 20))),
-                Map.entry("Water Splash", onHeads(coinFlipper, extraDamageIf(new Always(), 20))),
-                Map.entry("Aerial Ace",   onHeads(coinFlipper, extraDamageIf(new Always(), 30))),
+                Map.entry("Pummel",       onHeads(coinFlipper, matchEventPublisher, extraDamageIf(new Always(), 20))),
+                Map.entry("Jump On",      onHeads(coinFlipper, matchEventPublisher, extraDamageIf(new Always(), 20))),
+                Map.entry("Water Splash", onHeads(coinFlipper, matchEventPublisher, extraDamageIf(new Always(), 20))),
+                Map.entry("Aerial Ace",   onHeads(coinFlipper, matchEventPublisher, extraDamageIf(new Always(), 30))),
                 // Game-state conditional flat bonuses.
                 Map.entry("Core Splash",
                         extraDamageIf(new IfHasAnyEnergyType(Target.ATTACKER, ElementType.PSYCHIC), 30)),
@@ -463,10 +465,11 @@ public class GameEngineConfig {
                 Map.entry("Darkness Blade", new IfHeadsElseTailsEffect(
                         coinFlipper,
                         NoEffect.INSTANCE,
-                        new DisableAttackEffect(Target.ATTACKER)
+                        new DisableAttackEffect(Target.ATTACKER),
+                        matchEventPublisher
                 )),
-                Map.entry("Scrunch", new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER))),
-                Map.entry("Dig", new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER))),
+                Map.entry("Scrunch", new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER), matchEventPublisher)),
+                Map.entry("Dig", new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER), matchEventPublisher)),
                 Map.entry("Leaf Guard", new DamageReductionEffect(Target.ATTACKER, 20)),
                 // Flash Needle (Beedrill xy1-5) — DMG_TIMES_X (40× heads, flip 3) composed with
                 // the "if all 3 heads, prevent next-turn attacks" tertiary from #470. Note: the
@@ -474,7 +477,7 @@ public class GameEngineConfig {
                 // shared 3-flip sample requires a dedicated leaf (follow-up).
                 Map.entry("Flash Needle", new CompositeEffect(List.of(
                         damageTimesHeads(coinFlipper, new FlipSource.FixedFlips(3), 40),
-                        new IfHeadsEffect(coinFlipper, new IfHeadsEffect(coinFlipper, new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER))))))),
+                        new IfHeadsEffect(coinFlipper, new IfHeadsEffect(coinFlipper, new IfHeadsEffect(coinFlipper, new PreventDamageEffect(Target.ATTACKER), matchEventPublisher), matchEventPublisher), matchEventPublisher)))),
                 // NOTE (#467): one XY1 attach attack still waits on a combo family:
                 //   - "Energy Glide" (xy1-46/143) attaches Lightning from deck to self and then
                 //     switches the active — the switch effect family is not implemented yet.
@@ -569,8 +572,8 @@ public class GameEngineConfig {
         return new ApplyConditionEffect(statusEffects, target, condition, passive);
     }
 
-    private static IfHeadsEffect onHeads(CoinFlipper coin, AttackEffectStrategy inner) {
-        return new IfHeadsEffect(coin, inner, null);
+    private static IfHeadsEffect onHeads(CoinFlipper coin, MatchEventPublisher events, AttackEffectStrategy inner) {
+        return new IfHeadsEffect(coin, inner, events);
     }
 
     private static HealEffect heal(MatchEventPublisher events, Target target, int amount) {
