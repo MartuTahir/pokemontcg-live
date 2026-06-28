@@ -1,0 +1,17 @@
+# Build artifacts and local-only state — skip to keep the Docker context small
+# and avoid leaking dev secrets.
+**/.git
+**/.gitignore
+**/node_modules
+FE/dist/
+BE/target/
+**/.env
+**/.env.*
+**/.DS_Store
+**/Thumbs.db
+**/.idea
+**/.vscode
+**/.claude
+docs/
+README.md
+README-deploy.md
