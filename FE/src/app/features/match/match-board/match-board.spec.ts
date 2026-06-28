@@ -7,7 +7,7 @@ import { MatchStateService } from '../../../core/services/match-state.service';
 import { SoundService } from '../../../core/services/sound.service';
 import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.service';
 import type { ActionRejected } from '../domain/action-rejected';
-import type { CoinFlipForEffectEvent, PlayCardEvent } from '../domain/match-event';
+import type { CoinFlipForEffectEvent, CoinFlipResolvedEvent, PlayCardEvent } from '../domain/match-event';
 import { PlayerActionService } from '../application/player-action.service';
 import {
   AttachEnergyCommand,
@@ -93,6 +93,7 @@ const NULL_FACADE: Partial<MatchBoardFacadeService> = {
   myRetreatedThisTurn$: of(false),
   suddenDeathRound$: new Subject<number>(),
   coinFlipForEffect$: new Subject<CoinFlipForEffectEvent>(),
+  coinFlipSetup$: new Subject<CoinFlipResolvedEvent>(),
   statusEffect$: new Subject<StatusEffectCue>(),
   damageFeedback$: new Subject<DamageFeedbackCue>(),
   attackEffect$: new Subject<AttackEffectCue>(),
@@ -179,6 +180,7 @@ class StubFacade {
   readonly myRetreatedThisTurn$ = new BehaviorSubject<boolean>(false);
   readonly suddenDeathRound$ = new Subject<number>();
   readonly coinFlipForEffect$ = new Subject<CoinFlipForEffectEvent>();
+  readonly coinFlipSetup$ = new Subject<CoinFlipResolvedEvent>();
   readonly statusEffect$ = new Subject<StatusEffectCue>();
   readonly damageFeedback$ = new Subject<DamageFeedbackCue>();
   readonly attackEffect$ = new Subject<AttackEffectCue>();
