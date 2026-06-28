@@ -44,6 +44,24 @@ const GENERIC_LABELS: Record<MatchEventType, string> = {
   PLAY_CARD: 'Jugaron una carta de Entrenador',
   ENERGY_ATTACHED: 'Energía adjuntada',
   EFFECT_DAMAGE: 'Daño por efecto',
+  CARD_DRAWN: 'Robaron cartas',
+  HEALED: 'Curaron un Pokémon',
+  ENERGY_DISCARDED: 'Descartaron una energía',
+  ENERGY_ATTACHED_BY_EFFECT: 'Adjuntaron una energía',
+  ENERGY_MOVED: 'Movieron una energía',
+  TOOL_DISCARDED: 'Descartaron una herramienta',
+  CARDS_DISCARDED_FROM_DECK: 'Descartaron cartas del mazo',
+  CONDITIONS_REMOVED: 'Cura de condiciones',
+  HAND_SHUFFLED_INTO_DECK: 'Barajaron la mano',
+  BENCH_DAMAGED: 'Le pegaron a un Pokémon de la banca',
+  RECOIL_APPLIED: 'Retroceso del atacante',
+  DAMAGE_COUNTERS_MOVED: 'Movieron contadores de daño',
+  MODIFIER_INSTALLED: 'Se aplicó un modificador',
+  MODIFIER_EXPIRED: 'Un modificador expiró',
+  WEAKNESS_RESISTANCE_CANCELLED: 'El ataque ignoró debilidad o resistencia',
+  COIN_FLIP_FOR_EFFECT: 'Lanzaron monedas para un efecto',
+  FORCED_SWITCH_RESOLVED: 'Cambio forzado de Pokémon activo',
+  DECK_SEARCH_RESOLVED: 'Búsqueda en el mazo',
   SURRENDER: 'Un jugador se rindió',
   SUDDEN_DEATH_ROUND_START: 'Ronda de muerte súbita',
 };
@@ -133,14 +151,359 @@ function segmentsFor(
       return [text('Preparación lista')];
     case 'PLAY_CARD':
       return playCardSegments(p, ctx);
+    case 'CARD_DRAWN':
+      return cardDrawnSegments(p, ctx);
+    case 'HEALED':
+      return healedSegments(p, ctx);
+    case 'ENERGY_DISCARDED':
+      return energyDiscardedSegments(p, ctx);
     case 'ENERGY_ATTACHED':
-      return energyAttachedSegments(p, ctx);
+      return manualEnergyAttachedSegments(p, ctx);
     case 'EFFECT_DAMAGE':
       return effectDamageSegments(p);
+    case 'ENERGY_ATTACHED_BY_EFFECT':
+      return energyAttachedSegments(p, ctx);
+    case 'ENERGY_MOVED':
+      return energyMovedSegments(p, ctx);
+    case 'TOOL_DISCARDED':
+      return toolDiscardedSegments(p, ctx);
+    case 'CARDS_DISCARDED_FROM_DECK':
+      return cardsDiscardedFromDeckSegments(p, ctx);
+    case 'CONDITIONS_REMOVED':
+      return conditionsRemovedSegments(p, ctx);
+    case 'HAND_SHUFFLED_INTO_DECK':
+      return handShuffledIntoDeckSegments(p, ctx);
+    case 'BENCH_DAMAGED':
+      return benchDamagedSegments(p, ctx);
+    case 'RECOIL_APPLIED':
+      return recoilAppliedSegments(p, ctx);
+    case 'DAMAGE_COUNTERS_MOVED':
+      return damageCountersMovedSegments(p, ctx);
+    case 'MODIFIER_INSTALLED':
+      return modifierInstalledSegments(p, ctx);
+    case 'MODIFIER_EXPIRED':
+      return modifierExpiredSegments(p);
+    case 'WEAKNESS_RESISTANCE_CANCELLED':
+      return weaknessResistanceCancelledSegments(p, ctx);
+    case 'COIN_FLIP_FOR_EFFECT':
+      return coinFlipForEffectSegments(p, ctx);
+    case 'FORCED_SWITCH_RESOLVED':
+      return forcedSwitchResolvedSegments(p, ctx);
+    case 'DECK_SEARCH_RESOLVED':
+      return deckSearchResolvedSegments(p, ctx);
     case 'SURRENDER':
       return surrenderSegments(p, ctx);
     case 'SUDDEN_DEATH_ROUND_START':
       return [text('Muerte súbita — ronda '), numberSeg(String(p['roundNumber'] ?? '?'))];
+  }
+}
+
+function benchDamagedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.BENCH_DAMAGED)];
+  const name = stringOf(p, 'targetCardName');
+  const amount = numberOf(p, 'amount') ?? 0;
+  const youAttacked = isYou(player, ctx);
+  const verb = youAttacked ? ' golpeaste a ' : ' golpeó a ';
+  const targetSeg = name
+    ? [pokemonSeg(name), text(' (banca rival)')]
+    : [text('un Pokémon de la banca rival')];
+  return [actorSeg(player, ctx), text(verb), ...targetSeg, text(' — '), damageSeg(`${amount} de daño`)];
+}
+
+function recoilAppliedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.RECOIL_APPLIED)];
+  const name = stringOf(p, 'targetCardName');
+  const amount = numberOf(p, 'amount') ?? 0;
+  const yours = isYou(player, ctx);
+  const subject: LogTextSegment[] = name
+    ? yours
+      ? [text('Tu '), pokemonSeg(name), text(' se hizo daño a sí mismo')]
+      : [text('El '), pokemonSeg(name), text(' del rival se hizo daño a sí mismo')]
+    : [actorSeg(player, ctx), text(yours ? ' te hiciste daño con el ataque' : ' se hizo daño con el ataque')];
+  return [...subject, text(' (+'), damageSeg(`${amount}`), text(')')];
+}
+
+function damageCountersMovedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.DAMAGE_COUNTERS_MOVED)];
+  const from = stringOf(p, 'fromCardName');
+  const to = stringOf(p, 'toCardName');
+  const count = numberOf(p, 'count') ?? 0;
+  const youMoved = isYou(player, ctx);
+  const verb = youMoved ? ' moviste ' : ' movió ';
+  const segments: LogTextSegment[] = [
+    actorSeg(player, ctx),
+    text(verb),
+    numberSeg(String(count)),
+    text(count === 1 ? ' contador de daño' : ' contadores de daño'),
+  ];
+  if (from && to) {
+    segments.push(text(' de '), pokemonSeg(from), text(' a '), pokemonSeg(to));
+  }
+  return segments;
+}
+
+function cardDrawnSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.CARD_DRAWN)];
+  const cardsDrawn = numberOf(p, 'cardsDrawn') ?? 0;
+  const youDrew = isYou(player, ctx);
+  return [
+    actorSeg(player, ctx),
+    text(youDrew ? ' robaste ' : ' robó '),
+    numberSeg(String(cardsDrawn)),
+    text(cardsDrawn === 1 ? ' carta' : ' cartas'),
+  ];
+}
+
+function healedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.HEALED)];
+  const healed = numberOf(p, 'healed') ?? 0;
+  const name = stringOf(p, 'healedCardName');
+  const yours = isYou(player, ctx);
+  const subject: LogTextSegment[] = name
+    ? yours
+      ? [text('Tu '), pokemonSeg(name), text(' se curó')]
+      : [text('El '), pokemonSeg(name), text(' del rival se curó')]
+    : [actorSeg(player, ctx), text(yours ? ' curaste un Pokémon' : ' curó un Pokémon')];
+  return [...subject, text(' (+'), damageSeg(`${healed} PS`), text(')')];
+}
+
+function energyDiscardedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.ENERGY_DISCARDED)];
+  const energyType = stringOf(p, 'energyType');
+  const yours = isYou(player, ctx);
+  const subject: LogTextSegment[] = yours
+    ? [text('Tu Pokémon perdió una energía')]
+    : [actorSeg(player, ctx), text(' perdió una energía de su Pokémon')];
+  if (energyType) {
+    subject.push(text(' ('), text(energyTypeLabel(energyType)), text(')'));
+  }
+  return subject;
+}
+
+function energyAttachedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.ENERGY_ATTACHED_BY_EFFECT)];
+  const target = stringOf(p, 'targetCardName');
+  const energyType = stringOf(p, 'energyType');
+  const targetSeg = target ? [pokemonSeg(target)] : [text('un Pokémon')];
+  const verb = isYou(player, ctx) ? ' adjuntaste una energía a ' : ' adjuntó una energía a ';
+  return [actorSeg(player, ctx), text(verb), ...targetSeg, ...(energyType ? [text(' ('), text(energyTypeLabel(energyType)), text(')')] : [])];
+}
+
+function energyMovedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.ENERGY_MOVED)];
+  const from = stringOf(p, 'fromCardName');
+  const to = stringOf(p, 'toCardName');
+  const energyType = stringOf(p, 'energyType');
+  return [
+    actorSeg(player, ctx),
+    text(' movió una energía'),
+    ...(energyType ? [text(' ('), text(energyTypeLabel(energyType)), text(')')] : []),
+    ...(from && to ? [text(' de '), pokemonSeg(from), text(' a '), pokemonSeg(to)] : []),
+  ];
+}
+
+function toolDiscardedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.TOOL_DISCARDED)];
+  const target = stringOf(p, 'targetCardName');
+  const tool = stringOf(p, 'cardName') ?? 'una herramienta';
+  const verb = isYou(player, ctx) ? ' descartaste ' : ' descartó ';
+  return [actorSeg(player, ctx), text(verb), text(tool), text(' de '), ...(target ? [pokemonSeg(target)] : [text('un Pokémon')])];
+}
+
+function cardsDiscardedFromDeckSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.CARDS_DISCARDED_FROM_DECK)];
+  const count = numberOf(p, 'count') ?? 0;
+  return [actorSeg(player, ctx), text(' descartó '), numberSeg(String(count)), text(count === 1 ? ' carta del mazo' : ' cartas del mazo')];
+}
+
+function conditionsRemovedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.CONDITIONS_REMOVED)];
+  const target = stringOf(p, 'targetCardName');
+  const removed = Array.isArray(p['removedConditions']) ? (p['removedConditions'] as string[]) : [];
+  const verb = isYou(player, ctx) ? ' curaste ' : ' curó ';
+  return [actorSeg(player, ctx), text(verb), ...(target ? [pokemonSeg(target)] : [text('un Pokémon')]), text(removed.length > 0 ? ` (${removed.join(', ')})` : '')];
+}
+
+function handShuffledIntoDeckSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.HAND_SHUFFLED_INTO_DECK)];
+  const count = numberOf(p, 'cardsAffected') ?? 0;
+  return [actorSeg(player, ctx), text(' barajó la mano y robó '), numberSeg(String(count)), text(count === 1 ? ' carta' : ' cartas')];
+}
+
+function modifierInstalledSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.MODIFIER_INSTALLED)];
+  const targetName = stringOf(p, 'modifierTargetCardName');
+  const modifierType = stringOf(p, 'modifierType');
+  const turns = numberOf(p, 'turnsRemaining');
+  const label = modifierTypeLabel(modifierType);
+  const targetSeg: LogTextSegment[] = targetName ? [pokemonSeg(targetName)] : [text('un Pokémon')];
+  const verb = isYou(player, ctx) ? ' aplicaste ' : ' aplicó ';
+  const segments: LogTextSegment[] = [actorSeg(player, ctx), text(verb), text(label), text(' sobre '), ...targetSeg];
+  if (turns !== null) {
+    segments.push(text(' por '), numberSeg(String(turns)), text(turns === 1 ? ' turno' : ' turnos'));
+  }
+  return segments;
+}
+
+function modifierExpiredSegments(p: Payload): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.MODIFIER_EXPIRED)];
+  const targetName = stringOf(p, 'modifierTargetCardName');
+  const modifierType = stringOf(p, 'modifierType');
+  const label = modifierTypeLabel(modifierType);
+  const targetSeg: LogTextSegment[] = targetName ? [pokemonSeg(targetName)] : [text('un Pokémon')];
+  return [text('Expiró '), text(label), text(' de '), ...targetSeg];
+}
+
+function weaknessResistanceCancelledSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.WEAKNESS_RESISTANCE_CANCELLED)];
+  const attackName = stringOf(p, 'attackName');
+  const defenderName = stringOf(p, 'modifierTargetCardName');
+  const allCancelled = p['allDefenderEffectsCancelled'] === true;
+  const weakness = p['weaknessCancelled'] === true;
+  const resistance = p['resistanceCancelled'] === true;
+  let canceledLabel: string;
+  if (allCancelled || (weakness && resistance)) {
+    canceledLabel = 'debilidad y resistencia';
+  } else if (weakness) {
+    canceledLabel = 'la debilidad';
+  } else if (resistance) {
+    canceledLabel = 'la resistencia';
+  } else {
+    canceledLabel = 'los modificadores del defensor';
+  }
+  const verb = isYou(player, ctx) ? ' cancelaste' : ' canceló';
+  const segments: LogTextSegment[] = [actorSeg(player, ctx), text(verb)];
+  if (attackName) {
+    segments.push(text(' con '), text(attackName));
+  }
+  segments.push(text(' ' + canceledLabel));
+  if (defenderName) {
+    segments.push(text(' de '), pokemonSeg(defenderName));
+  }
+  return segments;
+}
+
+function coinFlipForEffectSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.COIN_FLIP_FOR_EFFECT)];
+  const attackName = stringOf(p, 'attackName');
+  const flipResults = Array.isArray(p['flipResults']) ? (p['flipResults'] as unknown[]).filter((v): v is string => typeof v === 'string') : [];
+  const tally = numberOf(p, 'tally');
+  const verb = isYou(player, ctx) ? ' lanzaste ' : ' lanzó ';
+  const segments: LogTextSegment[] = [actorSeg(player, ctx), text(verb)];
+  if (flipResults.length === 1) {
+    segments.push(text('una moneda'));
+  } else if (flipResults.length > 1) {
+    segments.push(numberSeg(String(flipResults.length)), text(' monedas'));
+  } else {
+    segments.push(text('monedas'));
+  }
+  if (attackName) {
+    segments.push(text(' para '), text(attackName));
+  }
+  if (flipResults.length > 0) {
+    segments.push(text(': '), text(flipResults.map(coinLabel).join(', ')));
+  }
+  if (tally !== null && flipResults.length > 1) {
+    segments.push(text(' ('), numberSeg(String(tally)), text(' a favor)'));
+  }
+  return segments;
+}
+
+function forcedSwitchResolvedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.FORCED_SWITCH_RESOLVED)];
+  const newActiveName = stringOf(p, 'newActiveCardName');
+  const targetSeg: LogTextSegment[] = newActiveName ? [pokemonSeg(newActiveName)] : [text('otro Pokémon de la banca')];
+  const yours = isYou(player, ctx);
+  const verb = yours ? ' cambiaste tu activo por ' : ' cambió su activo por ';
+  return [actorSeg(player, ctx), text(verb), ...targetSeg];
+}
+
+function deckSearchResolvedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+  const player = playerOf(p);
+  if (player === null) return [text(GENERIC_LABELS.DECK_SEARCH_RESOLVED)];
+  const attackName = stringOf(p, 'attackName');
+  const picked = Array.isArray(p['pickedCardNames']) ? (p['pickedCardNames'] as unknown[]).filter((v): v is string => typeof v === 'string') : [];
+  const destination = stringOf(p, 'deckSearchDestination');
+  const yours = isYou(player, ctx);
+  const segments: LogTextSegment[] = [actorSeg(player, ctx)];
+  const searchVerb = yours ? ' buscaste en tu mazo' : ' buscó en su mazo';
+  if (attackName) {
+    segments.push(text(searchVerb + ' con '), text(attackName));
+  } else {
+    segments.push(text(searchVerb));
+  }
+  if (picked.length > 0) {
+    segments.push(text(yours ? ' y elegiste ' : ' y eligió '));
+    picked.forEach((name, index) => {
+      if (index > 0) segments.push(text(', '));
+      segments.push(pokemonSeg(name));
+    });
+  } else {
+    segments.push(text(' sin elegir cartas'));
+  }
+  if (destination) {
+    segments.push(text(' ('), text(deckSearchDestinationLabel(destination)), text(')'));
+  }
+  return segments;
+}
+
+function modifierTypeLabel(type: string | null): string {
+  switch (type) {
+    case 'DamageReductionModifier': return 'reducción de daño';
+    case 'DisableAbilityModifier': return 'bloqueo de habilidad';
+    case 'DisableAttackModifier': return 'bloqueo de ataque';
+    case 'DisableRetreatModifier': return 'bloqueo de retirada';
+    case 'ParryOnAttackModifier': return 'parry al recibir un ataque';
+    case 'PreventDamageModifier': return 'prevención de daño';
+    case 'ReuseLockModifier': return 'bloqueo de reutilización';
+    default: return 'un modificador';
+  }
+}
+
+function coinLabel(value: string): string {
+  return value === 'HEADS' ? 'cara' : value === 'TAILS' ? 'cruz' : value.toLowerCase();
+}
+
+function deckSearchDestinationLabel(destination: string): string {
+  switch (destination) {
+    case 'HAND': return 'a la mano';
+    case 'BENCH': return 'a la banca';
+    case 'ATTACH_TO_ANY': return 'adjunto a un Pokémon';
+    default: return destination.toLowerCase();
+  }
+}
+
+function energyTypeLabel(name: string): string {
+  switch (name) {
+    case 'FIRE': return 'Fuego';
+    case 'WATER': return 'Agua';
+    case 'GRASS': return 'Planta';
+    case 'LIGHTNING': return 'Eléctrica';
+    case 'PSYCHIC': return 'Psíquica';
+    case 'FIGHTING': return 'Lucha';
+    case 'DARKNESS': return 'Siniestra';
+    case 'METAL': return 'Metálica';
+    case 'FAIRY': return 'Hada';
+    case 'DRAGON': return 'Dragón';
+    case 'COLORLESS': return 'Incolora';
+    default: return name.toLowerCase();
   }
 }
 
@@ -167,33 +530,28 @@ function playCardSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
   return segments;
 }
 
-function energyAttachedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
+function manualEnergyAttachedSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
   const player = playerOf(p);
   if (player === null) return [text(GENERIC_LABELS.ENERGY_ATTACHED)];
-  const cardName = stringOf(p, 'cardName') ?? stringOf(p, 'cardId') ?? 'una energía';
-  const targetName = stringOf(p, 'targetCardName') ?? 'un Pokémon';
-  const youAttached = isYou(player, ctx);
-  return [
-    actorSeg(player, ctx),
-    text(youAttached ? ' adjuntaste ' : ' adjuntó '),
-    text(cardName),
-    text(' a '),
-    pokemonSeg(targetName),
-  ];
+  const cardName = stringOf(p, 'cardName') ?? 'una energía';
+  const targetName = stringOf(p, 'targetCardName');
+  const verb = isYou(player, ctx) ? ' adjuntaste ' : ' adjuntó ';
+  const segments: LogTextSegment[] = [actorSeg(player, ctx), text(verb), text(cardName)];
+  if (targetName !== null) {
+    segments.push(text(' a '), pokemonSeg(targetName));
+  }
+  return segments;
 }
 
 function effectDamageSegments(p: Payload): LogTextSegment[] {
-  const pokemonName = stringOf(p, 'damagedCardName') ?? 'Un Pokémon';
+  const targetName = stringOf(p, 'damagedCardName');
   const damage = numberOf(p, 'damage') ?? 0;
   const source = stringOf(p, 'damageSourceName') ?? 'un efecto';
-  return [
-    pokemonSeg(pokemonName),
-    text(' recibió '),
-    damageSeg(`${damage} PS de daño`),
-    text(' por '),
-    text(source),
-  ];
+  const segments: LogTextSegment[] = targetName ? [pokemonSeg(targetName)] : [text('Un Pokémon')];
+  segments.push(text(' recibió '), damageSeg(`${damage} PS`), text(' de daño por '), text(source));
+  return segments;
 }
+
 function surrenderSegments(p: Payload, ctx: NarratorContext): LogTextSegment[] {
   // BE manda `surrenderedBy` como número de slot (1|2), no como PlayerSlot enum.
   const slot = numberOf(p, 'surrenderedBy');

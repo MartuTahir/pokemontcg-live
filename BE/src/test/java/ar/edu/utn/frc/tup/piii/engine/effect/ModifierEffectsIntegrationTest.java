@@ -34,6 +34,7 @@ import ar.edu.utn.frc.tup.piii.engine.modifier.DisableRetreatModifier;
 import ar.edu.utn.frc.tup.piii.engine.modifier.ParryOnAttackModifier;
 import ar.edu.utn.frc.tup.piii.engine.modifier.PreventDamageModifier;
 import ar.edu.utn.frc.tup.piii.engine.modifier.ReuseLockModifier;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
 import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
@@ -48,6 +49,7 @@ class ModifierEffectsIntegrationTest {
 
     private static final CoinFlipper ALWAYS_HEADS = () -> true;
     private static final StatusEffectManager STATUS_EFFECTS = new DefaultStatusEffectManager(ALWAYS_HEADS);
+    private static final PassiveAbilityRegistry NO_PASSIVES = new PassiveAbilityRegistry(Map.of());
 
     private final AttackEffectRegistry registry = new AttackEffectRegistry(Map.ofEntries(
             Map.entry("Gastro Acid", new DisableAbilityEffect(Target.DEFENDER)),
@@ -70,7 +72,7 @@ class ModifierEffectsIntegrationTest {
                     new AttackerSelectionsHandler(registry),
                     new AttackPrerequisitesHandler(STATUS_EFFECTS),
                     new CancelModifiersHandler(registry),
-                    new CalculateDamageHandler(),
+                    new CalculateDamageHandler(NO_PASSIVES),
                     new PostDamageEffectsHandler(registry)
             ))
     );
@@ -147,7 +149,8 @@ class ModifierEffectsIntegrationTest {
         ReuseLockModifier lock = attacker.findModifier(ReuseLockModifier.class).orElseThrow();
         assertThat(lock.attackName()).isEqualTo("King's Shield");
         assertThat(lock.owner()).isEqualTo(Player.ONE); // Active in attacker's next turn
-        assertThat(lock.turnsRemaining()).isEqualTo(1);
+        // 2 = self-applied modifier: +1 compensa el tick del cierre de este mismo turno.
+        assertThat(lock.turnsRemaining()).isEqualTo(2);
     }
 
     @Test
@@ -162,7 +165,8 @@ class ModifierEffectsIntegrationTest {
         assertThat(mod).isInstanceOf(ReuseLockModifier.class);
         assertThat(((ReuseLockModifier) mod).attackName()).isEqualTo("X Blast");
         assertThat(mod.owner()).isEqualTo(Player.ONE);
-        assertThat(mod.turnsRemaining()).isEqualTo(1);
+        // 2 = self-applied modifier: +1 compensa el tick del cierre de este mismo turno.
+        assertThat(mod.turnsRemaining()).isEqualTo(2);
     }
 
     @Test
@@ -176,7 +180,8 @@ class ModifierEffectsIntegrationTest {
         ActiveModifier mod = attacker.getActiveModifiers().get(0);
         assertThat(mod).isInstanceOf(DisableAttackModifier.class);
         assertThat(mod.owner()).isEqualTo(Player.ONE);
-        assertThat(mod.turnsRemaining()).isEqualTo(1);
+        // 2 = self-applied modifier: +1 compensa el tick del cierre de este mismo turno.
+        assertThat(mod.turnsRemaining()).isEqualTo(2);
     }
 
     @Test

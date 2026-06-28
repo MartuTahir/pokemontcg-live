@@ -6,7 +6,7 @@ import {
   MatchEventType,
   isMatchEventType,
 } from './match-event';
-import { MatchState } from './match-state';
+import { MatchActiveModifier, MatchState } from './match-state';
 
 /**
  * Tests de shape — replican samples canónicos del wire BE y dependen de que
@@ -49,6 +49,9 @@ describe('match domain — shape tests', () => {
           attachedTool: null,
           conditions: ['POISONED'],
           enteredPlayThisTurn: false,
+          activeModifiers: [
+            { type: 'PREVENT_DAMAGE', owner: 'ONE', turnsRemaining: 1 },
+          ],
         },
         bench: [],
         hand: [],
@@ -92,6 +95,25 @@ describe('match domain — shape tests', () => {
     expect(sample.you.retreatedThisTurn).toBeFalse();
     // RF-05: el oponente no expone `hand`, solo el count.
     expect((sample.opponent as { hand?: unknown }).hand).toBeUndefined();
+    // #470/#500: los modifiers turn-spanning viajan en cada CardInPlay.
+    expect(sample.you.active?.activeModifiers[0].type).toBe('PREVENT_DAMAGE');
+  });
+
+  it('MatchActiveModifier acepta los 7 tipos del wire con sus payloads opcionales', () => {
+    const modifiers: MatchActiveModifier[] = [
+      { type: 'PREVENT_DAMAGE', owner: 'ONE', turnsRemaining: 1 },
+      { type: 'DAMAGE_REDUCTION', owner: 'ONE', turnsRemaining: 2, amount: 20 },
+      { type: 'DISABLE_ATTACK', owner: 'TWO', turnsRemaining: 1 },
+      { type: 'DISABLE_RETREAT', owner: 'TWO', turnsRemaining: 1 },
+      { type: 'DISABLE_ABILITY', owner: 'TWO', turnsRemaining: 1 },
+      { type: 'REUSE_LOCK', owner: 'ONE', turnsRemaining: 1, attackName: 'Lanzallamas' },
+      { type: 'PARRY_ON_ATTACK', owner: 'TWO', turnsRemaining: 1 },
+    ];
+
+    expect(modifiers).toHaveSize(7);
+    // `amount` solo en DAMAGE_REDUCTION; `attackName` solo en REUSE_LOCK.
+    expect(modifiers[1].amount).toBe(20);
+    expect(modifiers[5].attackName).toBe('Lanzallamas');
   });
 
   it('MatchState.winner soporta 1 | 2 | "TIE" | null', () => {
@@ -140,6 +162,19 @@ describe('match domain — shape tests', () => {
       'MULLIGAN_DECLARED',
       'MULLIGAN_BONUS_DRAWN',
       'MATCH_SETUP_COMPLETED',
+      'PLAY_CARD',
+      'CARD_DRAWN',
+      'HEALED',
+      'ENERGY_DISCARDED',
+      'ENERGY_ATTACHED_BY_EFFECT',
+      'ENERGY_MOVED',
+      'TOOL_DISCARDED',
+      'CARDS_DISCARDED_FROM_DECK',
+      'CONDITIONS_REMOVED',
+      'HAND_SHUFFLED_INTO_DECK',
+      'BENCH_DAMAGED',
+      'RECOIL_APPLIED',
+      'DAMAGE_COUNTERS_MOVED',
       'SURRENDER',
     ];
     expect(types.every(isMatchEventType)).toBeTrue();

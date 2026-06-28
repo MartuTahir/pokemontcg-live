@@ -94,6 +94,12 @@ import ar.edu.utn.frc.tup.piii.engine.effect.trainer.ShadowCircleEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.ShaunaEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.SuperPotionEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.TeamFlareGruntEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.DestinyBurstHook;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.ForestsCurseHook;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.FurCoatHook;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.SpikyShieldHook;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.SweetVeilHook;
 import ar.edu.utn.frc.tup.piii.engine.event.DefaultMatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.knockout.DefaultKnockoutResolver;
@@ -193,8 +199,19 @@ public class GameEngineConfig {
     }
 
     @Bean
-    public RuleValidator ruleValidator() {
-        return new DefaultRuleValidator();
+    public PassiveAbilityRegistry passiveAbilityRegistry(CoinFlipper coinFlipper) {
+        return new PassiveAbilityRegistry(Map.of(
+                SpikyShieldHook.ABILITY_NAME,  new SpikyShieldHook(),
+                DestinyBurstHook.ABILITY_NAME, new DestinyBurstHook(),
+                FurCoatHook.ABILITY_NAME,      new FurCoatHook(),
+                ForestsCurseHook.ABILITY_NAME, new ForestsCurseHook(),
+                SweetVeilHook.ABILITY_NAME,    new SweetVeilHook()
+        ));
+    }
+
+    @Bean
+    public RuleValidator ruleValidator(PassiveAbilityRegistry passiveAbilityRegistry) {
+        return new DefaultRuleValidator(passiveAbilityRegistry);
     }
 
     @Bean
@@ -224,108 +241,109 @@ public class GameEngineConfig {
                                                      CoinFlipper coinFlipper,
                                                      MatchEventPublisher matchEventPublisher,
                                                      DeckShuffler deckShuffler,
-                                                     RandomPicker picker) {
+                                                     RandomPicker picker,
+                                                     PassiveAbilityRegistry passiveAbilityRegistry) {
         return new AttackEffectRegistry(Map.<String, AttackEffectStrategy>ofEntries(
                 Map.entry(
                         "Poison Powder",
-                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO)),
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO, passiveAbilityRegistry)),
                 Map.entry(
                         "Crisis Vine",
                         new CompositeEffect(List.of(
-                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO),
-                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO)))),
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO, passiveAbilityRegistry),
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO, passiveAbilityRegistry)))),
                 Map.entry(
                         "Glare",
                         onHeads(coinFlipper,
-                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO, passiveAbilityRegistry))),
                 Map.entry(
                         "Fake Out",
                         onHeads(coinFlipper,
-                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO, passiveAbilityRegistry))),
                 Map.entry(
                         "Hypno Headbutt",
-                        applyCondition(statusEffectManager, Target.ATTACKER, StatusCondition.DORMIDO)),
+                        applyCondition(statusEffectManager, Target.ATTACKER, StatusCondition.DORMIDO, passiveAbilityRegistry)),
                 Map.entry(
                         "Stun Spore",
                         onHeads(coinFlipper,
-                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO, passiveAbilityRegistry))),
                 Map.entry(
                         "Yawn",
-                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.DORMIDO)),
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.DORMIDO, passiveAbilityRegistry)),
                 Map.entry(
                         "Clamp Crush",
                         onHeads(coinFlipper,
-                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO, passiveAbilityRegistry))),
                 Map.entry(
                         "Lick",
                         onHeads(coinFlipper,
-                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO, passiveAbilityRegistry))),
                 Map.entry(
                         "Nuzzle",
                         onHeads(coinFlipper,
-                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO, passiveAbilityRegistry))),
                 Map.entry(
                         "Poison Jab",
-                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO)),
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO, passiveAbilityRegistry)),
                 Map.entry(
                         "Psybeam",
-                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO)),
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO, passiveAbilityRegistry)),
                 Map.entry(
                         "Poison Sting",
-                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO)),
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO, passiveAbilityRegistry)),
                 Map.entry(
                         "Poison Ring",
                         new CompositeEffect(List.of(
-                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO),
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.ENVENENADO, passiveAbilityRegistry),
                                 new DisableRetreatEffect(Target.DEFENDER)
                         ))),
                 Map.entry(
                         "Confuse Ray",
-                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO)),
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO, passiveAbilityRegistry)),
                 Map.entry(
                         "Dynamic Punch",
                         onHeads(coinFlipper,
-                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO))),
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO, passiveAbilityRegistry))),
                 Map.entry(
                         "Confusion Wave",
-                        applyCondition(statusEffectManager, Target.BOTH_ACTIVE, StatusCondition.CONFUNDIDO)),
+                        applyCondition(statusEffectManager, Target.BOTH_ACTIVE, StatusCondition.CONFUNDIDO, passiveAbilityRegistry)),
                 Map.entry(
                         "Distortion Beam",
                         new IfHeadsElseTailsEffect(
                                 coinFlipper,
-                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.DORMIDO),
-                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO))),
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.DORMIDO, passiveAbilityRegistry),
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO, passiveAbilityRegistry))),
                 Map.entry(
                         "Signal Beam",
-                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO)),
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO, passiveAbilityRegistry)),
                 Map.entry(
                         "Metal Sound",
-                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO)),
+                        applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.CONFUNDIDO, passiveAbilityRegistry)),
                 Map.entry(
                         "Body Slam",
                         onHeads(coinFlipper,
-                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO))),
+                                applyCondition(statusEffectManager, Target.DEFENDER, StatusCondition.PARALIZADO, passiveAbilityRegistry))),
                 // -------- Heal family (#460) ---------------------------------
                 // Jungle Hammer also hits 1 opponent bench slot chosen before attacking (#464).
                 Map.entry("Jungle Hammer",
                         new CompositeEffect(List.of(
                                 heal(matchEventPublisher, Target.OWN_ACTIVE, 30),
-                                benchTargetDamage(30)))),
+                                benchTargetDamage(matchEventPublisher, 30)))),
                 Map.entry("Leech Seed",    heal(matchEventPublisher, Target.OWN_ACTIVE, 10)),
                 Map.entry("Touchdown",     heal(matchEventPublisher, Target.OWN_ACTIVE, 20)),
                 Map.entry("Draining Kiss", heal(matchEventPublisher, Target.OWN_ACTIVE, 30)),
                 Map.entry("Heal Bell",     heal(matchEventPublisher, Target.OWN_ALL,    10)),
                 // -------- Direct-damage family (#463) ------------------------
-                Map.entry("Reckless Charge", dealDamage(Target.ATTACKER, 10)),
-                Map.entry("Take Down",        dealDamage(Target.ATTACKER, 10)),
-                Map.entry("Wood Hammer",      dealDamage(Target.ATTACKER, 10)),
-                Map.entry("Double-Edge",      dealDamage(Target.ATTACKER, 10)),
+                Map.entry("Reckless Charge", dealDamage(matchEventPublisher, Target.ATTACKER, 10)),
+                Map.entry("Take Down",        dealDamage(matchEventPublisher, Target.ATTACKER, 10)),
+                Map.entry("Wood Hammer",      dealDamage(matchEventPublisher, Target.ATTACKER, 10)),
+                Map.entry("Double-Edge",      dealDamage(matchEventPublisher, Target.ATTACKER, 10)),
                 Map.entry("Splash Bomb",
                         new IfHeadsElseTailsEffect(
                                 coinFlipper,
                                 NoEffect.INSTANCE,
-                                dealDamage(Target.ATTACKER, 30))),
-                Map.entry("Earthquake", dealDamage(Target.OWN_BENCH, 10)),
+                                dealDamage(matchEventPublisher, Target.ATTACKER, 30))),
+                Map.entry("Earthquake", dealDamage(matchEventPublisher, Target.OWN_BENCH, 10)),
                 // -------- Draw family (#461) ---------------------------------
                 Map.entry("Me First",    drawCards(matchEventPublisher, 1)),   // Fletchling
                 Map.entry("Double Draw", drawCards(matchEventPublisher, 2)),   // Lunatone
@@ -347,33 +365,36 @@ public class GameEngineConfig {
                 Map.entry(
                         "Heartfelt Song",
                         discardEnergy(Target.DEFENDER, DiscardMode.AMOUNT, 1, ElementType.DARKNESS)),
-                // -------- Cat. A interactive family (#464) -------------------
-                // Malamar-EX Hyper Deep Sea: 10 damage × energy on chosen opponent Pokémon.
-                Map.entry("Hyper Deep Sea", new DamagePerEnergyEffect(10)),
-                // Gengar-EX Dark Corridor: move 1 damage counter between opponent's Pokémon.
-                Map.entry("Dark Corridor", new DamageCounterMoveEffect(1)),
-                // Dedenne Entrainment: move 1 energy from own active to chosen own bench slot.
-                Map.entry("Entrainment", new MoveOwnEnergyEffect()),
-                // -------- Cat. B forced-switch family (#464) -----------------
-                // Pidgeot Whirlwind / Pangoro Fling Away: defender swaps their Active with a Bench Pokémon.
-                Map.entry("Whirlwind", new ForcedSwitchEffect()),
+                // -------- Interactive attack families (#464) -----------------
+                // Re-pointed to attacks that actually exist in the XY1 set.
+                //
+                // Snipe — BenchTargetDamageEffect: fixed damage to 1 opponent
+                // Benched Pokémon chosen before attacking (W/R never applied).
+                Map.entry("Mach Punch",    benchTargetDamage(matchEventPublisher, 10)),  // Ledian (xy1-7)
+                Map.entry("Wild Barking",  benchTargetDamage(matchEventPublisher, 20)),  // Stoutland (xy1-110)
+                Map.entry("Break Through", benchTargetDamage(matchEventPublisher, 30)),  // Xerneas-EX (xy1-97/146)
+                // Forced switch — defender swaps their Active with a Benched Pokémon.
+                Map.entry("Knock Back", new ForcedSwitchEffect()),  // Krookodile (xy1-71)
+                Map.entry("Whirlwind",  new ForcedSwitchEffect()),
                 Map.entry("Fling Away", new ForcedSwitchEffect()),
-                // -------- Cat. B deck-search family (#464) -------------------
-                // Frogadier Water Duplicates: search for up to 3 Frogadier → Bench.
+                // Deck search → Hand/Bench.
+                Map.entry("Nasty Plot",
+                        new DeckSearchEffect(new DeckSearchSpec(1, CardFilter.any(),
+                                SearchDestination.HAND))),           // Zorua (xy1-72)
                 Map.entry("Water Duplicates",
                         new DeckSearchEffect(new DeckSearchSpec(3, CardFilter.byName("Frogadier"),
                                 SearchDestination.BENCH))),
-                // Sylveon Magical Ribbon: search for up to 3 any cards → Hand.
                 Map.entry("Magical Ribbon",
                         new DeckSearchEffect(new DeckSearchSpec(3, CardFilter.any(),
                                 SearchDestination.HAND))),
-                // Diancie Sparkling Wish: search for 1 card → Hand.
                 Map.entry("Sparkling Wish",
                         new DeckSearchEffect(new DeckSearchSpec(1, CardFilter.any(),
                                 SearchDestination.HAND))),
-                // -------- Cat. C random-discard family (#464) ----------------
-                // Chesnaught-EX Vine Lasso: flip 3 coins; for each heads, discard
-                // a random card from the opponent's hand.
+                // Cat. A interactive — per-energy damage / counter move / own-energy move.
+                Map.entry("Hyper Deep Sea", new DamagePerEnergyEffect(10)),
+                Map.entry("Dark Corridor",  new DamageCounterMoveEffect(matchEventPublisher, 1)),
+                Map.entry("Entrainment",    new MoveOwnEnergyEffect()),
+                // Cat. C random-discard.
                 Map.entry("Vine Lasso", new RandomHandDiscardEffect(3, coinFlipper)),
                 // -------- Conditional extra-damage family (#466) -------------
                 // Per-unit ("for each ...") bonuses.
@@ -408,23 +429,23 @@ public class GameEngineConfig {
                 // -------- Attach-energy family (#467) ------------------------
                 // Flame Charge (xy1-27): search deck for a Fire Energy -> self.
                 Map.entry("Flame Charge",
-                        attachFromDeck(ElementType.FIRE, AttachDestination.SELF, deckShuffler)),
+                        attachFromDeck(matchEventPublisher, ElementType.FIRE, AttachDestination.SELF, deckShuffler)),
                 // Gather Energy (xy1-89): search deck for any basic Energy -> chosen Pokemon.
                 Map.entry("Gather Energy",
-                        attachFromDeck(null, AttachDestination.SELECTED, deckShuffler)),
+                        attachFromDeck(matchEventPublisher, null, AttachDestination.SELECTED, deckShuffler)),
                 // Geomancy (xy1-96): search deck for a Fairy Energy -> each chosen Bench.
                 Map.entry("Geomancy",
-                        attachFromDeck(ElementType.FAIRY, AttachDestination.SELECTED, deckShuffler)),
+                        attachFromDeck(matchEventPublisher, ElementType.FAIRY, AttachDestination.SELECTED, deckShuffler)),
                 // Dig Out (xy1-60): discard top; if Fighting Energy, attach to self.
                 Map.entry("Dig Out",
-                        attachFromDeckTop(ElementType.FIGHTING, AttachDestination.SELF)),
+                        attachFromDeckTop(matchEventPublisher, ElementType.FIGHTING, AttachDestination.SELF)),
                 // Oblivion Wing (xy1-78): attach Darkness Energy from discard -> chosen Bench.
                 Map.entry("Oblivion Wing",
-                        attachFromDiscard(ElementType.DARKNESS, AttachDestination.SELECTED)),
+                        attachFromDiscard(matchEventPublisher, ElementType.DARKNESS, AttachDestination.SELECTED)),
                 // Y Cyclone (xy1-79/144): move an Energy from self -> chosen own Bench.
-                Map.entry("Y Cyclone", new MoveEnergyEffect(MoveEnergyEffect.Side.OWN)),
+                Map.entry("Y Cyclone", new MoveEnergyEffect(MoveEnergyEffect.Side.OWN, matchEventPublisher)),
                 // Tricky Steps (xy1-50): may move opp Active's Energy -> opp Bench.
-                Map.entry("Tricky Steps", new MoveEnergyEffect(MoveEnergyEffect.Side.OPPONENT)),
+                Map.entry("Tricky Steps", new MoveEnergyEffect(MoveEnergyEffect.Side.OPPONENT, matchEventPublisher)),
                 // -------- Turn-spanning effects family (#470) ----------------
                 Map.entry("Gastro Acid", new DisableAbilityEffect(Target.DEFENDER)),
                 Map.entry("Corner", new DisableRetreatEffect(Target.DEFENDER)),
@@ -464,24 +485,24 @@ public class GameEngineConfig {
                 Map.entry("Refresh",
                         new CompositeEffect(List.of(
                                 heal(matchEventPublisher, Target.OWN_ACTIVE, 30),
-                                removeConditions(statusEffectManager, Target.ATTACKER)))),
+                                removeConditions(matchEventPublisher, statusEffectManager, Target.ATTACKER)))),
                 // Gurdurr "Hammer Arm" (xy1-66): discard top-1 card of opponent's deck.
-                Map.entry("Hammer Arm", discardTopOfDeck(Target.DEFENDER, 1)),
+                Map.entry("Hammer Arm", discardTopOfDeck(matchEventPublisher, Target.DEFENDER, 1)),
                 // Skarmory-EX "Joust" (xy1-80): discard Tool attached to opponent's Active.
-                Map.entry("Joust", discardTool(Target.DEFENDER)),
+                Map.entry("Joust", discardTool(matchEventPublisher, Target.DEFENDER)),
                 // Phantump "Astonish" (xy1-54): shuffle 1 random card from opponent's hand into deck.
-                Map.entry("Astonish", shuffleRandomFromHand(Target.DEFENDER, deckShuffler, picker)),
+                Map.entry("Astonish", shuffleRandomFromHand(matchEventPublisher, Target.DEFENDER, deckShuffler, picker)),
                 // Talonflame "Devastating Wind" (xy1-28): opponent shuffles hand -> deck, draws 4.
-                Map.entry("Devastating Wind", shuffleHandIntoDeckAndDraw(Target.DEFENDER, 4, deckShuffler)),
+                Map.entry("Devastating Wind", shuffleHandIntoDeckAndDraw(matchEventPublisher, Target.DEFENDER, 4, deckShuffler)),
                 // -------- Cancel weakness/resistance family (#469) -----------
                 // Mist Slash (Greninja xy1-41): damage ignores Weakness, Resistance and any defender effect.
-                Map.entry("Mist Slash",   cancelModifiers(false, false, true)),
+                Map.entry("Mist Slash",   cancelModifiers(false, false, true, matchEventPublisher)),
                 // Rock Tumble (Dugtrio xy1-59) / Puncture (Inkay/Malamar) / Buster Swing (Aegislash xy1-85):
                 // damage ignores Resistance. NOTE: Rhyperior "Rock Wrecker" (W+R) is deferred to #470 — it
                 // also forbids attacking next turn (turn-spanning), so it lands there as a composite.
-                Map.entry("Rock Tumble",  cancelModifiers(false, true, false)),
-                Map.entry("Puncture",     cancelModifiers(false, true, false)),
-                Map.entry("Buster Swing", cancelModifiers(false, true, false)),
+                Map.entry("Rock Tumble",  cancelModifiers(false, true, false, matchEventPublisher)),
+                Map.entry("Puncture",     cancelModifiers(false, true, false, matchEventPublisher)),
+                Map.entry("Buster Swing", cancelModifiers(false, true, false, matchEventPublisher)),
                 // -------- DMG_TIMES_X family (#468), flip-based -----------
                 // Catalog base for these attacks is empty ("X×" suffix); the multiplied total
                 // arrives via extraBaseDamage and CalculateDamageHandler folds it into the base
@@ -533,25 +554,26 @@ public class GameEngineConfig {
     }
 
     private static ApplyConditionEffect applyCondition(
-            StatusEffectManager statusEffects, Target target, StatusCondition condition) {
-        return new ApplyConditionEffect(statusEffects, target, condition);
+            StatusEffectManager statusEffects, Target target, StatusCondition condition,
+            PassiveAbilityRegistry passive) {
+        return new ApplyConditionEffect(statusEffects, target, condition, passive);
     }
 
     private static IfHeadsEffect onHeads(CoinFlipper coin, AttackEffectStrategy inner) {
-        return new IfHeadsEffect(coin, inner);
+        return new IfHeadsEffect(coin, inner, null);
     }
 
     private static HealEffect heal(MatchEventPublisher events, Target target, int amount) {
         return new HealEffect(events, target, amount);
     }
 
-    private static DealDamageEffect dealDamage(Target target, int amount) {
-        return new DealDamageEffect(target, amount);
+    private static DealDamageEffect dealDamage(MatchEventPublisher events, Target target, int amount) {
+        return new DealDamageEffect(events, target, amount);
     }
 
     private static CancelDefenderModifiersEffect cancelModifiers(
-            boolean cancelWeakness, boolean cancelResistance, boolean cancelAll) {
-        return new CancelDefenderModifiersEffect(cancelWeakness, cancelResistance, cancelAll);
+            boolean cancelWeakness, boolean cancelResistance, boolean cancelAll, MatchEventPublisher events) {
+        return new CancelDefenderModifiersEffect(cancelWeakness, cancelResistance, cancelAll, events);
     }
 
     private static DrawCardsEffect drawCards(MatchEventPublisher events, int amount) {
@@ -563,8 +585,8 @@ public class GameEngineConfig {
         return new DiscardEnergyEffect(target, mode, amount, energyType);
     }
 
-    private static BenchTargetDamageEffect benchTargetDamage(int amount) {
-        return new BenchTargetDamageEffect(amount);
+    private static BenchTargetDamageEffect benchTargetDamage(MatchEventPublisher events, int amount) {
+        return new BenchTargetDamageEffect(events, amount);
     }
 
     private static ExtraDamageIfEffect extraDamageIf(DamageCondition condition, int extraPerUnit) {
@@ -577,41 +599,46 @@ public class GameEngineConfig {
     }
 
     private static AttachEnergyEffect attachFromDeck(
-            ElementType energyType, AttachDestination destination, DeckShuffler shuffler) {
-        return new AttachEnergyEffect(EnergySource.DECK_SEARCH, energyType, destination, shuffler);
+            MatchEventPublisher events, ElementType energyType, AttachDestination destination, DeckShuffler shuffler) {
+        return new AttachEnergyEffect(events, EnergySource.DECK_SEARCH, energyType, destination, shuffler);
     }
 
     private static AttachEnergyEffect attachFromDeckTop(
-            ElementType energyType, AttachDestination destination) {
-        return new AttachEnergyEffect(EnergySource.DECK_TOP, energyType, destination, null);
+            MatchEventPublisher events, ElementType energyType, AttachDestination destination) {
+        return new AttachEnergyEffect(events, EnergySource.DECK_TOP, energyType, destination, null);
+    }
+
+    private static AttachEnergyEffect attachFromDiscard(
+            MatchEventPublisher events, ElementType energyType, AttachDestination destination) {
+        return new AttachEnergyEffect(events, EnergySource.DISCARD, energyType, destination, null);
     }
 
     private static AttachEnergyEffect attachFromDiscard(
             ElementType energyType, AttachDestination destination) {
-        return new AttachEnergyEffect(EnergySource.DISCARD, energyType, destination, null);
+        return new AttachEnergyEffect(null, EnergySource.DISCARD, energyType, destination, null);
     }
 
     private static RemoveAllConditionsEffect removeConditions(
-            StatusEffectManager statusEffects, Target target) {
-        return new RemoveAllConditionsEffect(statusEffects, target);
+            MatchEventPublisher events, StatusEffectManager statusEffects, Target target) {
+        return new RemoveAllConditionsEffect(statusEffects, events, target);
     }
 
-    private static DiscardTopOfDeckEffect discardTopOfDeck(Target side, int amount) {
-        return new DiscardTopOfDeckEffect(side, amount);
+    private static DiscardTopOfDeckEffect discardTopOfDeck(MatchEventPublisher events, Target side, int amount) {
+        return new DiscardTopOfDeckEffect(events, side, amount);
     }
 
-    private static DiscardAttachedToolEffect discardTool(Target target) {
-        return new DiscardAttachedToolEffect(target);
+    private static DiscardAttachedToolEffect discardTool(MatchEventPublisher events, Target target) {
+        return new DiscardAttachedToolEffect(events, target);
     }
 
     private static ShuffleRandomFromHandEffect shuffleRandomFromHand(
-            Target target, DeckShuffler shuffler, RandomPicker picker) {
-        return new ShuffleRandomFromHandEffect(target, shuffler, picker);
+            MatchEventPublisher events, Target target, DeckShuffler shuffler, RandomPicker picker) {
+        return new ShuffleRandomFromHandEffect(events, target, shuffler, picker);
     }
 
     private static ShuffleHandIntoDeckAndDrawEffect shuffleHandIntoDeckAndDraw(
-            Target target, int drawCount, DeckShuffler shuffler) {
-        return new ShuffleHandIntoDeckAndDrawEffect(target, drawCount, shuffler);
+            MatchEventPublisher events, Target target, int drawCount, DeckShuffler shuffler) {
+        return new ShuffleHandIntoDeckAndDrawEffect(events, target, drawCount, shuffler);
     }
 
     @Bean
@@ -641,7 +668,8 @@ public class GameEngineConfig {
     @Bean
     public List<AttackHandler> attackHandlers(CoinFlipper coinFlipper,
                                               StatusEffectManager statusEffectManager,
-                                              AttackEffectRegistry attackEffectRegistry) {
+                                              AttackEffectRegistry attackEffectRegistry,
+                                              PassiveAbilityRegistry passiveAbilityRegistry) {
         // Order matters: it is the 7 steps of RF-01c. Each handler short-circuits
         // the pipeline when it rejects.
         return List.of(
@@ -651,7 +679,7 @@ public class GameEngineConfig {
                 new AttackPrerequisitesHandler(statusEffectManager),
                 new CancelModifiersHandler(attackEffectRegistry),
                 new DamageModifiersHandler(attackEffectRegistry),
-                new CalculateDamageHandler(),
+                new CalculateDamageHandler(passiveAbilityRegistry),
                 new PostDamageEffectsHandler(attackEffectRegistry)
         );
     }
@@ -672,9 +700,12 @@ public class GameEngineConfig {
     public AttackProcessor attackProcessor(DamageCalculator damageCalculator,
                                            KnockoutResolver knockoutResolver,
                                            VictoryConditionChecker victoryConditionChecker,
-                                           MatchEventPublisher matchEventPublisher) {
+                                           MatchEventPublisher matchEventPublisher,
+                                           PassiveAbilityRegistry passiveAbilityRegistry,
+                                           CoinFlipper coinFlipper) {
         return new DefaultAttackProcessor(
-                damageCalculator, knockoutResolver, victoryConditionChecker, matchEventPublisher);
+                damageCalculator, knockoutResolver, victoryConditionChecker, matchEventPublisher,
+                passiveAbilityRegistry, coinFlipper);
     }
 
     @Bean
@@ -686,8 +717,9 @@ public class GameEngineConfig {
     @Bean
     public TurnManager turnManager(StatusEffectManager statusEffectManager,
                                    KnockoutResolver knockoutResolver,
-                                   VictoryConditionChecker victoryConditionChecker) {
-        return new DefaultTurnManager(statusEffectManager, knockoutResolver, victoryConditionChecker);
+                                   VictoryConditionChecker victoryConditionChecker,
+                                   MatchEventPublisher matchEventPublisher) {
+        return new DefaultTurnManager(statusEffectManager, knockoutResolver, victoryConditionChecker, matchEventPublisher);
     }
 
     // -------- Top — the facade --------------------------------------------
@@ -707,7 +739,8 @@ public class GameEngineConfig {
                                  MatchEventPublisher matchEventPublisher,
                                  KnockoutResolver knockoutResolver,
                                  SuddenDeathBoardResetter suddenDeathBoardResetter,
-                                 DeckShuffler deckShuffler) {
+                                 DeckShuffler deckShuffler,
+                                 PassiveAbilityRegistry passiveAbilityRegistry) {
         return new DefaultGameEngine(
                 ruleValidator,
                 attackProcessor,
@@ -718,6 +751,7 @@ public class GameEngineConfig {
                 matchEventPublisher,
                 knockoutResolver,
                 suddenDeathBoardResetter,
-                deckShuffler);
+                deckShuffler,
+                passiveAbilityRegistry);
     }
 }

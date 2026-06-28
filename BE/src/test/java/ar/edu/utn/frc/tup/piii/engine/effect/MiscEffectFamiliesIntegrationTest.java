@@ -24,6 +24,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
 import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
@@ -48,10 +49,11 @@ class MiscEffectFamiliesIntegrationTest {
     private static final DeckShuffler NOOP_SHUFFLER = deck -> { };
     /** Always picks index 0: deterministic for Astonish. */
     private static final RandomPicker FIRST_PICKER = bound -> 0;
+    private static final PassiveAbilityRegistry NO_PASSIVES = new PassiveAbilityRegistry(Map.of());
 
     private final MatchEventPublisher events = new DefaultMatchEventPublisher();
     private final AttackEffectRegistry registry = new GameEngineConfig()
-            .attackEffectRegistry(STATUS_EFFECTS, ALWAYS_HEADS, events, NOOP_SHUFFLER, FIRST_PICKER);
+            .attackEffectRegistry(STATUS_EFFECTS, ALWAYS_HEADS, events, NOOP_SHUFFLER, FIRST_PICKER, NO_PASSIVES);
 
     private final List<AttackHandler> fullChain = List.of(
             new ValidateEnergyHandler(),
@@ -59,7 +61,7 @@ class MiscEffectFamiliesIntegrationTest {
             new AttackerSelectionsHandler(registry),
             new AttackPrerequisitesHandler(STATUS_EFFECTS),
             new CancelModifiersHandler(registry),
-            new CalculateDamageHandler(),
+            new CalculateDamageHandler(NO_PASSIVES),
             new PostDamageEffectsHandler(registry));
 
     private final DamageCalculator calculator =

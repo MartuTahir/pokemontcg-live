@@ -23,6 +23,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
 import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
@@ -43,6 +44,7 @@ class ExtraDamageIfCoinFlipIntegrationTest {
 
     private static final CoinFlipper HEADS = () -> true;
     private static final CoinFlipper TAILS = () -> false;
+    private static final PassiveAbilityRegistry NO_PASSIVES = new PassiveAbilityRegistry(Map.of());
 
     @Test
     @DisplayName("Aerial Ace — cara: base 10 + 30 = 40")
@@ -98,7 +100,7 @@ class ExtraDamageIfCoinFlipIntegrationTest {
                 new AttackPrerequisitesHandler(statusEffects),
                 new CancelModifiersHandler(registry),
                 new DamageModifiersHandler(registry),
-                new CalculateDamageHandler(),
+                new CalculateDamageHandler(NO_PASSIVES),
                 new PostDamageEffectsHandler(registry));
     }
 

@@ -3,7 +3,10 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.EnergyMovedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import java.util.List;
 
 /**
@@ -48,9 +51,15 @@ public final class MoveEnergyEffect implements AttackEffectStrategy {
     }
 
     private final Side side;
+    private final MatchEventPublisher events;
 
     public MoveEnergyEffect(Side side) {
+        this(side, null);
+    }
+
+    public MoveEnergyEffect(Side side, MatchEventPublisher events) {
         this.side = side;
+        this.events = events;
     }
 
     @Override
@@ -65,7 +74,16 @@ public final class MoveEnergyEffect implements AttackEffectStrategy {
             return;
         }
         EnergyTransfer.detachFirstEnergy(source)
-                .ifPresent(energy -> EnergyTransfer.attach(destination, energy));
+                .ifPresent(energy -> moveAndEmit(ctx, source, destination, energy));
+    }
+
+    private void moveAndEmit(AttackContext ctx, CardInPlay source, CardInPlay destination, Card energy) {
+        EnergyTransfer.attach(destination, energy);
+        if (events != null) {
+            events.publish(new EnergyMovedEvent(
+                    ctx.getAttackerOwner(), source.getCard(), destination.getCard(),
+                    energy.getElementType() == null ? null : energy.getElementType().name()));
+        }
     }
 
     /**

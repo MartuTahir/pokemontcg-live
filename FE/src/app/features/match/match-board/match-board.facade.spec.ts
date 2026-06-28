@@ -274,6 +274,7 @@ describe('MatchBoardFacadeService (MB-07)', () => {
         attachedTool: null,
         conditions: [],
         enteredPlayThisTurn: false,
+        activeModifiers: [],
       };
       expect(toSlotView(inPlay)!.currentHp).toBeNull();
     });

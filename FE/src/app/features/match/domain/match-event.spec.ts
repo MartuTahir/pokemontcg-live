@@ -41,7 +41,9 @@ describe('match-event — SUDDEN_DEATH_ROUND_START', () => {
       const narrowed: EffectDamageEvent = damage;
       expect(narrowed.damage).toBe(10);
     }
-  });  it('isMatchEventType rechaza strings desconocidos', () => {
+  });
+
+  it('isMatchEventType rechaza strings desconocidos', () => {
     expect(isMatchEventType('UNKNOWN_EVENT')).toBeFalse();
     expect(isMatchEventType('')).toBeFalse();
   });

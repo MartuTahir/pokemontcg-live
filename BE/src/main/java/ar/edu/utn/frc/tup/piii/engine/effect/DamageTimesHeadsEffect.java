@@ -1,7 +1,10 @@
 package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipForEffectEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
+import java.util.List;
 
 /**
  * DMG_TIMES_X family (#468): attacks whose base damage is "{@code damagePerHead}
@@ -24,8 +27,13 @@ public final class DamageTimesHeadsEffect implements AttackEffectStrategy {
     private final CoinFlipper coin;
     private final FlipSource source;
     private final int damagePerHead;
+    private final MatchEventPublisher events;
 
     public DamageTimesHeadsEffect(CoinFlipper coin, FlipSource source, int damagePerHead) {
+        this(coin, source, damagePerHead, null);
+    }
+
+    public DamageTimesHeadsEffect(CoinFlipper coin, FlipSource source, int damagePerHead, MatchEventPublisher events) {
         if (coin == null) {
             throw new IllegalArgumentException("coin must not be null");
         }
@@ -39,11 +47,16 @@ public final class DamageTimesHeadsEffect implements AttackEffectStrategy {
         this.coin = coin;
         this.source = source;
         this.damagePerHead = damagePerHead;
+        this.events = events;
     }
 
     @Override
     public void applyDamageModifier(AttackContext ctx) {
         int heads = source.countHeads(coin, ctx);
+        if (events != null) {
+            events.publish(new CoinFlipForEffectEvent(ctx.getAttackerOwner(), ctx.getAttack().getName(),
+                    List.of(), heads));
+        }
         if (heads > 0) {
             ctx.setExtraBaseDamage(ctx.getExtraBaseDamage() + heads * damagePerHead);
         }

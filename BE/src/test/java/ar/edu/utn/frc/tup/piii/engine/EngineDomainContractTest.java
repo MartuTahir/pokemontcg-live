@@ -110,7 +110,27 @@ class EngineDomainContractTest {
                         MatchEventType.MATCH_FINISHED,
                         MatchEventType.SUDDEN_DEATH_ROUND_START,
                         // #462 — energy discard event from attack effects.
-                        MatchEventType.ENERGY_DISCARDED);
+                        MatchEventType.ENERGY_DISCARDED,
+                        // #501 PR1 — damage/recoil family broadcast.
+                        MatchEventType.BENCH_DAMAGED,
+                        MatchEventType.RECOIL_APPLIED,
+                        MatchEventType.DAMAGE_COUNTERS_MOVED,
+                        // #467-#471 — effect broadcasts added by PR2.
+                        MatchEventType.ENERGY_ATTACHED_BY_EFFECT,
+                        MatchEventType.ENERGY_MOVED,
+                        MatchEventType.TOOL_DISCARDED,
+                        MatchEventType.CARDS_DISCARDED_FROM_DECK,
+                        MatchEventType.CONDITIONS_REMOVED,
+                        MatchEventType.HAND_SHUFFLED_INTO_DECK,
+                        // #501 PR3 — modifier / coin-flip / forced-switch / deck-search families.
+                        MatchEventType.MODIFIER_INSTALLED,
+                        MatchEventType.MODIFIER_EXPIRED,
+                        MatchEventType.WEAKNESS_RESISTANCE_CANCELLED,
+                        MatchEventType.COIN_FLIP_FOR_EFFECT,
+                        MatchEventType.FORCED_SWITCH_RESOLVED,
+                        MatchEventType.DECK_SEARCH_RESOLVED,
+                        // #506 — passive ability triggered event.
+                        MatchEventType.ABILITY_TRIGGERED);
     }
 
     @Test

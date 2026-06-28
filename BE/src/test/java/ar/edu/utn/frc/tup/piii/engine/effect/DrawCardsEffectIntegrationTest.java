@@ -23,6 +23,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
 import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
@@ -46,6 +47,7 @@ class DrawCardsEffectIntegrationTest {
     private static final CoinFlipper ALWAYS_HEADS = () -> true;
     private static final StatusEffectManager STATUS_EFFECTS =
             new DefaultStatusEffectManager(ALWAYS_HEADS);
+    private static final PassiveAbilityRegistry NO_PASSIVES = new PassiveAbilityRegistry(Map.of());
 
     private final RecordingPublisher events = new RecordingPublisher();
     private final AttackEffectRegistry registry = new AttackEffectRegistry(Map.of(
@@ -60,7 +62,7 @@ class DrawCardsEffectIntegrationTest {
                     new AttackerSelectionsHandler(registry),
                     new AttackPrerequisitesHandler(STATUS_EFFECTS),
                     new CancelModifiersHandler(registry),
-                    new CalculateDamageHandler(),
+                    new CalculateDamageHandler(NO_PASSIVES),
                     new PostDamageEffectsHandler(registry))));
 
     @Test

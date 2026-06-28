@@ -5,6 +5,8 @@ import ar.edu.utn.frc.tup.piii.engine.action.AttackAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackResolution;
 import ar.edu.utn.frc.tup.piii.engine.damage.DamageCalculator;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveContext;
 import ar.edu.utn.frc.tup.piii.engine.event.AttackResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.EnergyDiscardedEvent;
@@ -22,6 +24,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
+import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -48,16 +51,22 @@ public class DefaultAttackProcessor implements AttackProcessor {
     private final KnockoutResolver knockoutResolver;
     private final VictoryConditionChecker victoryConditionChecker;
     private final MatchEventPublisher eventPublisher;
+    private final PassiveAbilityRegistry passiveRegistry;
+    private final CoinFlipper coinFlipper;
 
     public DefaultAttackProcessor(
             DamageCalculator damageCalculator,
             KnockoutResolver knockoutResolver,
             VictoryConditionChecker victoryConditionChecker,
-            MatchEventPublisher eventPublisher) {
+            MatchEventPublisher eventPublisher,
+            PassiveAbilityRegistry passiveRegistry,
+            CoinFlipper coinFlipper) {
         this.damageCalculator = damageCalculator;
         this.knockoutResolver = knockoutResolver;
         this.victoryConditionChecker = victoryConditionChecker;
         this.eventPublisher = eventPublisher;
+        this.passiveRegistry = passiveRegistry;
+        this.coinFlipper = coinFlipper;
     }
 
     @Override
@@ -84,6 +93,24 @@ public class DefaultAttackProcessor implements AttackProcessor {
         publishDiscardedEnergies(attacker.opponent(), defenderActive, defenderEnergiesBefore);
 
         KnockoutOutcome outcome = knockoutResolver.resolve(state);
+        // Passive hook: onDefenderTookDamage — Spiky Shield (Chesnaught) and Destiny Burst (Voltorb).
+        // Fired after KO resolution so wasKnockedOut is accurate. The defender reference is preserved
+        // even if the card was removed from the active slot by the KO resolver (#506).
+        if (resolution.defenderDamage() > 0 && defenderActive != null) {
+            boolean wasKnockedOut = outcome.knockouts().stream()
+                    .anyMatch(ko -> ko.pokemon() == defenderActive.getCard());
+            PassiveContext passiveCtx = PassiveContext.builder()
+                    .attacker(attackerActive)
+                    .defender(defenderActive)
+                    .damageApplied(resolution.defenderDamage())
+                    .wasKnockedOut(wasKnockedOut)
+                    .coinFlipper(coinFlipper)
+                    .eventPublisher(eventPublisher)
+                    .attackerSide(state.getPlayers().get(attacker))
+                    .defenderSide(state.getPlayers().get(attacker.opponent()))
+                    .build();
+            passiveRegistry.fireOnDefenderTookDamage(passiveCtx, defenderActive);
+        }
         publishKnockouts(outcome);
         // #449 — si el KO dejó a algún jugador sin Pokémon en juego (activo + banca),
         // el match termina inmediatamente por RF-01f. No seteamos pausas (premio o
@@ -118,6 +145,8 @@ public class DefaultAttackProcessor implements AttackProcessor {
         // #464 — deck-search effects (Frogadier, Sylveon, Xerneas, Diancie).
         if (resolution.pendingDeckSearch() != null) {
             state.setPendingDeckSearch(resolution.pendingDeckSearch());
+            // #501 PR3 — remember the attack name so the resolution event can name it.
+            state.setPendingDeckSearchAttackName(action.attack().getName());
         }
         // Orden de pausa: PRIZE_SELECTION → REPLACEMENT → FORCED_SWITCH → DECK_SEARCH.
         if (state.getPendingPrizeSelections() > 0) {

@@ -1,8 +1,13 @@
 package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipForEffectEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.engine.status.FlipNResult;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * FLIP_PER_X family (#468): decorator that flips {@code flips} coins and runs
@@ -26,8 +31,13 @@ public final class FlipNPerEffectEffect implements AttackEffectStrategy {
     private final int flips;
     private final AttackEffectStrategy inner;
     private final Side side;
+    private final MatchEventPublisher events;
 
     public FlipNPerEffectEffect(CoinFlipper coin, int flips, AttackEffectStrategy inner, Side side) {
+        this(coin, flips, inner, side, null);
+    }
+
+    public FlipNPerEffectEffect(CoinFlipper coin, int flips, AttackEffectStrategy inner, Side side, MatchEventPublisher events) {
         if (coin == null) {
             throw new IllegalArgumentException("coin must not be null");
         }
@@ -44,11 +54,20 @@ public final class FlipNPerEffectEffect implements AttackEffectStrategy {
         this.flips = flips;
         this.inner = inner;
         this.side = side;
+        this.events = events;
     }
 
     @Override
     public void applyPostDamage(AttackContext ctx) {
         FlipNResult result = coin.flipN(flips);
+        if (events != null) {
+            List<String> flipResults = new ArrayList<>(flips);
+            flipResults.addAll(Collections.nCopies(result.heads(), "HEADS"));
+            flipResults.addAll(Collections.nCopies(result.tails(), "TAILS"));
+            events.publish(new CoinFlipForEffectEvent(ctx.getAttackerOwner(), ctx.getAttack().getName(),
+                    List.copyOf(flipResults),
+                    side == Side.HEADS ? result.heads() : result.tails()));
+        }
         int triggers = (side == Side.HEADS) ? result.heads() : result.tails();
         for (int i = 0; i < triggers; i++) {
             inner.applyPostDamage(ctx);

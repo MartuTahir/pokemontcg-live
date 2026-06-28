@@ -548,6 +548,12 @@ export function cardImageUrl(id: string): string {
   return `https://images.pokemontcg.io/${set}/${number}.png`;
 }
 
+const BENCH_TARGET_ATTACK_NAMES = new Set([
+  'Mach Punch',    // Ledian (xy1-7)
+  'Wild Barking',  // Stoutland (xy1-110)
+  'Break Through', // Xerneas-EX (xy1-97/146)
+]);
+
 function toAttackView(attack: MatchCard['attacks'][number]): AttackView {
   return {
     name: attack.name,
@@ -555,6 +561,7 @@ function toAttackView(attack: MatchCard['attacks'][number]): AttackView {
     baseDamage: attack.baseDamage,
     energyCost: [...attack.energyCost],
     effectText: attack.effectText,
+    ...(BENCH_TARGET_ATTACK_NAMES.has(attack.name) && { requiresBenchTarget: true }),
   };
 }
 

@@ -1,7 +1,10 @@
 package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipForEffectEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
+import java.util.List;
 
 /**
  * Decorator (GoF) that flips a coin and dispatches to one of two inner
@@ -18,14 +21,24 @@ public final class IfHeadsElseTailsEffect implements AttackEffectStrategy {
     private final CoinFlipper coinFlipper;
     private final AttackEffectStrategy onHeads;
     private final AttackEffectStrategy onTails;
+    private final MatchEventPublisher events;
 
     public IfHeadsElseTailsEffect(
             CoinFlipper coinFlipper,
             AttackEffectStrategy onHeads,
             AttackEffectStrategy onTails) {
+        this(coinFlipper, onHeads, onTails, null);
+    }
+
+    public IfHeadsElseTailsEffect(
+            CoinFlipper coinFlipper,
+            AttackEffectStrategy onHeads,
+            AttackEffectStrategy onTails,
+            MatchEventPublisher events) {
         this.coinFlipper = coinFlipper;
         this.onHeads = onHeads;
         this.onTails = onTails;
+        this.events = events;
     }
 
     @Override
@@ -49,7 +62,12 @@ public final class IfHeadsElseTailsEffect implements AttackEffectStrategy {
     }
 
     private void dispatch(AttackContext ctx, HookCall hook) {
-        AttackEffectStrategy branch = coinFlipper.flip() ? onHeads : onTails;
+        boolean heads = coinFlipper.flip();
+        if (events != null) {
+            events.publish(new CoinFlipForEffectEvent(ctx.getAttackerOwner(), ctx.getAttack().getName(),
+                    List.of(heads ? "HEADS" : "TAILS"), heads ? 1 : 0));
+        }
+        AttackEffectStrategy branch = heads ? onHeads : onTails;
         hook.invoke(branch, ctx);
     }
 

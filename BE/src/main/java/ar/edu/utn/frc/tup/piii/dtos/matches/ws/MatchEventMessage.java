@@ -55,6 +55,51 @@ public record MatchEventMessage(
         String healedCardName,
         /** HP restored to the healed Pokémon (#460: HEALED event). Always multiple of 10. */
         Integer healed,
+        /** {@code ElementType} name of the energy that was discarded (#462: ENERGY_DISCARDED event). */
+        String energyType,
+        /** Public narration fields for PR2 attach/move/discard/shuffle events. */
+        String action,
+        String source,
+        String destination,
+        java.util.List<String> removedConditions,
+        /** HP amount applied by a direct-damage effect — BENCH_DAMAGED, RECOIL_APPLIED (#463/#464). */
+        Integer amount,
+        /** Source Pokémon name in damage-counter moves (#464: DAMAGE_COUNTERS_MOVED). */
+        String fromCardName,
+        /** Destination Pokémon name in damage-counter moves (#464: DAMAGE_COUNTERS_MOVED). */
+        String toCardName,
+        /** Generic "how many" field for events that report a count of units moved (#464). */
+        Integer count,
+        /** Number of cards affected by deck/hand shuffles or discards. */
+        Integer cardsAffected,
+        /** Kind of modifier installed or expired (#470). */
+        String modifierType,
+        /** Pokémon whose modifier was installed or expired (#470). */
+        String modifierTargetCardName,
+        /** Turns remaining on the modifier when installed. */
+        Integer turnsRemaining,
+        /** Generic amount carried by modifier/coin-flip events. */
+        Integer modifierAmount,
+        /** Name of the attack associated with a flip or weakness/resistance cancel. */
+        String attackName,
+        /** Result of each coin flip as HEADS/TAILS. */
+        java.util.List<String> flipResults,
+        /** Number of heads/tails counted by the flip event. */
+        Integer tally,
+        /** Player affected by a forced switch resolution. */
+        String defendingPlayer,
+        /** Destination chosen after a forced switch. */
+        String newActiveCardName,
+        /** Cards selected during deck search. */
+        java.util.List<String> pickedCardNames,
+        /** Destination chosen during deck search. */
+        String deckSearchDestination,
+        /** Whether weakness was cancelled for the attack. */
+        Boolean weaknessCancelled,
+        /** Whether resistance was cancelled for the attack. */
+        Boolean resistanceCancelled,
+        /** Whether every defender modifier was cancelled for the attack. */
+        Boolean allDefenderEffectsCancelled,
         /** Pokemon that used an activated ability (#504: ABILITY_USED event). */
         String sourceCardName,
         /** Activated ability name (#504: ABILITY_USED event). */

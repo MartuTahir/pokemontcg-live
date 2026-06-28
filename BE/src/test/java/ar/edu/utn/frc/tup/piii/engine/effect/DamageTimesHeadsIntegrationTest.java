@@ -27,6 +27,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import ar.edu.utn.frc.tup.piii.engine.status.DefaultStatusEffectManager;
 import ar.edu.utn.frc.tup.piii.engine.status.StatusEffectManager;
@@ -49,6 +50,7 @@ class DamageTimesHeadsIntegrationTest {
     private static final CoinFlipper ALL_TAILS = () -> false;
     private static final StatusEffectManager STATUS_EFFECTS =
             new DefaultStatusEffectManager(ALL_TAILS);
+    private static final PassiveAbilityRegistry NO_PASSIVES = new PassiveAbilityRegistry(Map.of());
 
     @Test
     @DisplayName("Pin Missile (FixedFlips 4 → 3 heads) — base 0 + 10×3 = 30")
@@ -178,7 +180,7 @@ class DamageTimesHeadsIntegrationTest {
                 new AttackPrerequisitesHandler(STATUS_EFFECTS),
                 new CancelModifiersHandler(registry),
                 new DamageModifiersHandler(registry),
-                new CalculateDamageHandler(),
+                new CalculateDamageHandler(NO_PASSIVES),
                 new PostDamageEffectsHandler(registry))));
     }
 
