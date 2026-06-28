@@ -6,8 +6,30 @@
 
 // Ensancha este modal específico sin modificar el tamaño default del sistema.
 // La variable es consumida por .gba-modal__box vía var(--gba-modal-max-width, …).
+// El factor /1.5 compensa el transform: scale(1.5) del .gba-modal__box.
+// NO removerlo: sin él, el ancho de layout se escala 1.5x y desborda el
+// viewport (cartas gigantes, "Guardar" fuera de pantalla).
 gba-modal {
   --gba-modal-max-width: min(760px, calc((100vw - var(--space-8)) / 1.5));
+
+  // Tablet (640–1023px, design-system.md): a scale 1.5 el modal satura la
+  // pantalla. Reducimos padre + hijos ~30% bajando el factor a 1.05
+  // (1.5 × 0.7). El --gba-modal-max-width no cambia, así que solo encoge
+  // el render, no el footprint de layout.
+  @media (min-width: 640px) and (max-width: 1023px) {
+    --gba-modal-scale: 1.05;
+    // +15% de ancho (solo ancho, no escala): da aire al split 2fr/1fr para
+    // que "Guardar mazo" entre y los chips de energía quepan en una fila.
+    // Mantiene el /1.5 que compensa el scale del box.
+    --gba-modal-max-width: calc((100vw - var(--space-8)) * 2.00 / 2.2m);
+  }
+
+  // Desktop (≥1024px): gba-box un 10% más grande — subimos el tope de ancho
+  // 760 → 836px (760 × 1.1). En desktops chicos la fórmula sigue acotando para
+  // no desbordar. Tablet y mobile sin cambios.
+  @media (min-width: 1024px) {
+    --gba-modal-max-width: min(836px, calc((100vw - var(--space-8)) / 1.5));
+  }
 }
 
 .deck-builder-overlay {
@@ -70,6 +92,14 @@ gba-modal {
       grid-template-columns: 1fr;
       grid-template-rows: 55% 45%;
       height: 65vh;
+      min-height: 400px;
+    }
+
+    // Tablet (640–1023px): la preview de carta (app-card-detail) mide 340px
+    // fijos + botones "Volver/Agregar" (~388px total). Con 42vh (~360px) los
+    // botones se desbordan fuera del modal. Estiramos el panel para que entren.
+    @media (min-width: 640px) and (max-width: 1023px) {
+      height: 48vh;
       min-height: 400px;
     }
   }

@@ -28,7 +28,9 @@
   width: 100%;
   max-width: var(--gba-modal-max-width, min(560px, calc((100vw - var(--space-8)) / 1.5)));
   overflow: visible;
-  transform: scale(1.5);
+  // Factor de escala parametrizable (default 1.5). Consumers pueden bajarlo
+  // por breakpoint vía --gba-modal-scale (p. ej. el deck builder en tablet).
+  transform: scale(var(--gba-modal-scale, 1.5));
   transform-origin: center;
   // Texto en pixel font: evitamos el subpixel smoothing del scale para
   // mantener los bordes más nítidos posible.

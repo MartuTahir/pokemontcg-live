@@ -43,8 +43,11 @@
     gap: var(--space-1);
   }
 
+  // Los 11 chips de energía deben poder partirse: en nowrap fuerzan un
+  // min-content más ancho que el panel y desbordan el modal en tablet.
+  // En desktop entran en una sola fila igual gracias al space-between.
   &__chips--types {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     justify-content: space-between;
   }
 
@@ -211,5 +214,17 @@
     justify-content: center;
     flex-shrink: 0;
     padding-bottom: var(--space-2);
+  }
+}
+
+// Tablet (640–1023px, design-system.md): la fila del virtual scroll tiene un
+// alto fijo (ROW_HEIGHT_PX) mayor al contenido de la carta, y el botón se
+// estira dejando un hueco entre el nombre y el borde inferior. Que el item
+// abrace su contenido (align-self: start) en vez de estirarse: la carta se ve
+// más chica y el borde queda pegado al nombre. El overlay +/− sigue anclado al
+// card-wrap. No tocamos el itemSize del virtual scroll (compartido con Pokédex).
+@media (min-width: 640px) and (max-width: 1023px) {
+  .card-catalog__card-wrap {
+    align-self: start;
   }
 }
