@@ -62,9 +62,16 @@ import ar.edu.utn.frc.tup.piii.engine.victory.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryReason;
 import ar.edu.utn.frc.tup.piii.engine.victory.VictoryResult;
 import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveContext;
+import ar.edu.utn.frc.tup.piii.engine.action.DeckSearchResultAction;
+import ar.edu.utn.frc.tup.piii.engine.effect.CardFilter;
+import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
+import ar.edu.utn.frc.tup.piii.engine.effect.SearchDestination;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.TriggerKind;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
+import java.util.ArrayDeque;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -199,7 +206,7 @@ class DefaultGameEngineTest {
         List<String> calls = new ArrayList<>();
         AbilityEffectStrategy strategy = (s, ctx) -> {
             calls.add("called");
-            assertThat(ctx).isEqualTo(EffectContext.none());
+            // ctx now reflects action fields (forAbility factory) — not EffectContext.none()
             s.getPlayers().get(Player.ONE).getHand().add(pokemon("drawn", 40));
         };
         MatchEventPublisher abilityEvents = new DefaultMatchEventPublisher();
@@ -221,6 +228,33 @@ class DefaultGameEngineTest {
         assertThat(event.actor()).isEqualTo(Player.ONE);
         assertThat(event.sourceCardName()).isEqualTo("Delphox");
         assertThat(event.abilityName()).isEqualTo("Mystical Fire");
+    }
+
+    /**
+     * T12 — useAbility() must build the EffectContext from the action fields
+     * (forAbility factory) instead of EffectContext.none(), so strategies receive
+     * the player's picker selections.
+     */
+    @Test
+    void useAbilityBuildsContextFromAction() {
+        CardInPlay attacker = inPlay(pokemonWithAbility("greninja", "Greninja", "Water Shuriken", AbilityType.ACTIVATED));
+        GameState state = stateWith(attacker, inPlay(pokemon("def", 60)));
+        List<TargetRef> targets = List.of(TargetRef.active(Player.TWO));
+        UseAbilityAction action = new UseAbilityAction(
+                Player.ONE, BoardPosition.active(), "Water Shuriken", targets, "we-1");
+        List<EffectContext> capturedCtx = new ArrayList<>();
+        AbilityEffectStrategy strategy = (s, ctx) -> capturedCtx.add(ctx);
+        DefaultGameEngine eng = engineWithAbilityRegistry(
+                new AbilityEffectRegistry(Map.of("Water Shuriken", strategy)));
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        eng.play(state, action);
+
+        assertThat(capturedCtx).hasSize(1);
+        EffectContext ctx = capturedCtx.get(0);
+        assertThat(ctx.targets()).isEqualTo(targets);
+        assertThat(ctx.handDiscardTarget()).isPresent().contains("we-1");
+        assertThat(ctx.abilitySource()).isPresent().contains(BoardPosition.active());
     }
 
     @Test
@@ -682,6 +716,166 @@ class DefaultGameEngineTest {
         assertThat(((SuddenDeathRoundStartEvent) sdEvents.get(1)).roundNumber()).isEqualTo(2);
     }
 
+    // --- evolution -----------------------------------------------------------
+
+    /**
+     * Regression lock for T10: evolve() must always fire passiveRegistry.fireOnEnterPlay()
+     * on the target slot after swapping the card. This test ensures the extracted
+     * applyEvolutionToSlot() helper preserves the existing behavior.
+     */
+    @Test
+    void applyEvolutionToSlotFiresOnEnterPlayPassives() {
+        CardInPlay slot = inPlay(pokemon("inkay", 60));
+        Card evolutionCard = Card.builder().id("malamar-1").name("Malamar")
+                .type(CardType.POKEMON_FASE_1).hp(90).build();
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(Player.ONE, PlayerState.builder()
+                .activePokemon(slot)
+                .hand(new ArrayList<>(List.of(evolutionCard)))
+                .build());
+        players.put(Player.TWO, PlayerState.builder()
+                .activePokemon(inPlay(pokemon("opp", 60)))
+                .build());
+        GameState state = GameState.builder()
+                .currentPlayer(Player.ONE)
+                .players(players)
+                .build();
+        EvolveAction action = new EvolveAction(Player.ONE, evolutionCard, BoardPosition.active());
+        PassiveAbilityRegistry spyRegistry = spy(new PassiveAbilityRegistry(Map.of()));
+        DefaultGameEngine eng = engineWithPassiveRegistry(spyRegistry);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        eng.play(state, action);
+
+        verify(spyRegistry).fireOnEnterPlay(any(PassiveContext.class), eq(slot));
+    }
+
+    // --- T16: abilitiesUsedThisTurn preserved after EVOLVE_FROM_DECK ----------
+
+    /**
+     * Regression lock for T16: applyEvolutionToSlot() must NOT clear
+     * abilitiesUsedThisTurn. When Inkay evolves into Malamar via EVOLVE_FROM_DECK,
+     * the "Upside-Down Evolution" marker (set by useAbility() before the pause)
+     * must survive on the slot so the engine cannot re-use the ability this turn.
+     */
+    @Test
+    void inkaySlotAbilitiesUsedThisTurnPreservedAfterEvolution() {
+        CardInPlay inkaySlot = inPlay(pokemon("inkay", 60));
+        // Simulate that useAbility() already marked the ability as used
+        inkaySlot.getAbilitiesUsedThisTurn().add("Upside-Down Evolution");
+        Card malamar = Card.builder().id("malamar-1").name("Malamar")
+                .type(CardType.POKEMON_FASE_1).hp(90).build();
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(Player.ONE, PlayerState.builder()
+                .activePokemon(inkaySlot)
+                .deckPile(new ArrayDeque<>(List.of(malamar)))
+                .build());
+        players.put(Player.TWO, PlayerState.builder()
+                .activePokemon(inPlay(pokemon("opp", 60)))
+                .build());
+        GameState state = GameState.builder()
+                .currentPlayer(Player.ONE)
+                .currentPhase(TurnPhase.AWAIT_DECK_SEARCH)
+                .players(players)
+                .pendingDeckSearch(new DeckSearchSpec(1, CardFilter.byName("Malamar"),
+                        SearchDestination.EVOLVE_FROM_DECK))
+                .pendingTriggerKind(TriggerKind.ABILITY)
+                .pendingTriggerSource(BoardPosition.active())
+                .build();
+        DeckSearchResultAction action =
+                new DeckSearchResultAction(Player.ONE, List.of("malamar-1"), List.of());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        engine.play(state, action);
+
+        // Slot now has Malamar but must still carry the ability-used marker from Inkay
+        assertThat(inkaySlot.getCard()).isEqualTo(malamar);
+        assertThat(inkaySlot.getAbilitiesUsedThisTurn())
+                .containsExactly("Upside-Down Evolution");
+    }
+
+    // --- deck search resolution (T11) ----------------------------------------
+
+    /**
+     * Backward-compat (null triggerKind = ATTACK path): cards go to the destination
+     * declared by the spec and turn ends normally. No slot mutation should occur.
+     */
+    @Test
+    void resolveDeckSearchLegacyNullTriggerKindEndsTurn() {
+        Card drawn = Card.builder().id("froakie-1").name("Froakie")
+                .type(CardType.POKEMON_BASICO).hp(60).build();
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(Player.ONE, PlayerState.builder()
+                .activePokemon(inPlay(pokemon("att", 60)))
+                .deckPile(new ArrayDeque<>(List.of(drawn)))
+                .build());
+        players.put(Player.TWO, PlayerState.builder()
+                .activePokemon(inPlay(pokemon("def", 60)))
+                .build());
+        GameState state = GameState.builder()
+                .currentPlayer(Player.ONE)
+                .currentPhase(TurnPhase.AWAIT_DECK_SEARCH)
+                .players(players)
+                .pendingDeckSearch(new DeckSearchSpec(1, CardFilter.byName("Froakie"),
+                        SearchDestination.HAND))
+                // pendingTriggerKind intentionally left null (legacy attack path)
+                .build();
+        DeckSearchResultAction action =
+                new DeckSearchResultAction(Player.ONE, List.of("froakie-1"), List.of());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(state.getPlayers().get(Player.ONE).getHand()).contains(drawn);
+        assertThat(state.getPlayers().get(Player.ONE).getDeckPile()).isEmpty();
+        assertThat(state.getPendingDeckSearch()).isNull();
+        assertThat(state.getPendingTriggerKind()).isNull();
+    }
+
+    /**
+     * New path (#505): ABILITY trigger + EVOLVE_FROM_DECK → the selected card is placed
+     * on the source slot (in-place evolution), discriminators are cleared, and the turn ends.
+     */
+    @Test
+    void resolveDeckSearchEvolvesFromDeckWhenTriggerKindIsAbility() {
+        CardInPlay inkaySlot = inPlay(pokemon("inkay", 60));
+        Card malamar = Card.builder().id("malamar-1").name("Malamar")
+                .type(CardType.POKEMON_FASE_1).hp(90).build();
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(Player.ONE, PlayerState.builder()
+                .activePokemon(inkaySlot)
+                .deckPile(new ArrayDeque<>(List.of(malamar)))
+                .build());
+        players.put(Player.TWO, PlayerState.builder()
+                .activePokemon(inPlay(pokemon("def", 60)))
+                .build());
+        GameState state = GameState.builder()
+                .currentPlayer(Player.ONE)
+                .currentPhase(TurnPhase.AWAIT_DECK_SEARCH)
+                .players(players)
+                .pendingDeckSearch(new DeckSearchSpec(1, CardFilter.byName("Malamar"),
+                        SearchDestination.EVOLVE_FROM_DECK))
+                .pendingTriggerKind(TriggerKind.ABILITY)
+                .pendingTriggerSource(BoardPosition.active())
+                .build();
+        DeckSearchResultAction action =
+                new DeckSearchResultAction(Player.ONE, List.of("malamar-1"), List.of());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        ValidationResult result = engine.play(state, action);
+
+        assertThat(result.valid()).isTrue();
+        // Slot must now hold Malamar (in-place evolution)
+        assertThat(inkaySlot.getCard()).isEqualTo(malamar);
+        // Deck must be empty (Malamar removed)
+        assertThat(state.getPlayers().get(Player.ONE).getDeckPile()).isEmpty();
+        // Discriminators must be cleared
+        assertThat(state.getPendingDeckSearch()).isNull();
+        assertThat(state.getPendingTriggerKind()).isNull();
+        assertThat(state.getPendingTriggerSource()).isNull();
+    }
+
     // --- fixtures ------------------------------------------------------------
 
     private static Card pokemonWithAbility(
@@ -710,6 +904,20 @@ class DefaultGameEngineTest {
      * State with ONE to move; ONE holds one prize, TWO has a Benched Pokémon so
      * a KO of its Active leaves it owing a replacement.
      */
+    private DefaultGameEngine engineWithPassiveRegistry(PassiveAbilityRegistry registry) {
+        return new DefaultGameEngine(
+                ruleValidator,
+                mock(AttackProcessor.class),
+                trainerEffectExecutor,
+                new AbilityEffectRegistry(Map.of()),
+                turnManager,
+                victoryConditionChecker,
+                new DefaultMatchEventPublisher(),
+                boardResetter,
+                mock(ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler.class),
+                registry);
+    }
+
     private DefaultGameEngine engineWithAbilityRegistry(AbilityEffectRegistry registry) {
         return engineWithAbilityRegistry(registry, new DefaultMatchEventPublisher());
     }

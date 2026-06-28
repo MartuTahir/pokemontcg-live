@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.model.state;
 
+import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -128,6 +129,22 @@ public class GameState {
      * player submits a {@code DeckSearchResultAction}.
      */
     private DeckSearchSpec pendingDeckSearch;
+
+    /**
+     * Discriminates which subsystem triggered the current pending interactive state (#505).
+     * {@code null} is treated as {@link TriggerKind#ATTACK} for backward compatibility
+     * with all pre-existing {@code #464} attack-triggered pause flows.
+     * Non-null whenever {@link #currentPhase} is {@link TurnPhase#AWAIT_DECK_SEARCH}
+     * and the trigger is an activated ability.
+     */
+    private TriggerKind pendingTriggerKind;
+
+    /**
+     * Source slot of the ability that triggered the pending interactive state (#505).
+     * Non-null whenever {@link #pendingTriggerKind} is {@link TriggerKind#ABILITY}.
+     * Used by {@code resolveDeckSearch()} to locate the Pokémon slot to evolve in-place.
+     */
+    private BoardPosition pendingTriggerSource;
 
     /**
      * Name of the attack that triggered the current deck-search pause (#501 PR3).

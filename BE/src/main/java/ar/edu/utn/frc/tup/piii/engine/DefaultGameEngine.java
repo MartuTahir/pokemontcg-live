@@ -313,6 +313,11 @@ public class DefaultGameEngine implements GameEngine {
         eventPublisher.publish(new ForcedSwitchResolvedEvent(
                 action.actor(), action.actor().opponent(), incoming == null ? null : incoming.getCard()));
         state.setPendingForcedSwitch(null);
+        // Defensive clear of ability-trigger discriminators (#505).
+        // Forced-switch never follows an ability-triggered deck search, but clearing
+        // defensively prevents stale state if the phase queue is ever reordered.
+        state.setPendingTriggerKind(null);
+        state.setPendingTriggerSource(null);
         if (state.getPendingDeckSearch() != null) {
             state.setCurrentPhase(TurnPhase.AWAIT_DECK_SEARCH);
         } else {
@@ -346,6 +351,12 @@ public class DefaultGameEngine implements GameEngine {
             case HAND -> board.getHand().addAll(selected);
             case BENCH -> placeToBench(board, selected);
             case ATTACH_TO_ANY -> attachToTargets(state, action, selected);
+            // #505 — Inkay's Upside-Down Evolution: in-place evolve the source slot.
+            case EVOLVE_FROM_DECK -> {
+                BoardPosition src = state.getPendingTriggerSource() != null
+                        ? state.getPendingTriggerSource() : BoardPosition.active();
+                applyEvolutionToSlot(resolveTargetSlot(board, src), selected.get(0), board);
+            }
         }
 
         deckShuffler.shuffle(deck);
@@ -356,6 +367,10 @@ public class DefaultGameEngine implements GameEngine {
                 spec.destination().name()));
         state.setPendingDeckSearch(null);
         state.setPendingDeckSearchAttackName(null);
+        // Clear ability-trigger discriminators set by UpsideDownEvolutionEffect (#505).
+        // No-op when null (attack-path deck searches never set these fields).
+        state.setPendingTriggerKind(null);
+        state.setPendingTriggerSource(null);
         endTurnAndStartNext(state);
         return ValidationResult.ok();
     }
@@ -453,16 +468,29 @@ public class DefaultGameEngine implements GameEngine {
         PlayerState ps = state.getPlayers().get(action.actor());
         ps.getHand().remove(action.evolutionCard());
         CardInPlay target = resolveTargetSlot(ps, action.target());
-        target.setCard(action.evolutionCard());
-        target.getConditions().clear();
-        target.setEnteredPlayThisTurn(true);
+        applyEvolutionToSlot(target, action.evolutionCard(), ps);
+        return ValidationResult.ok();
+    }
+
+    /**
+     * Mutates {@code slot} in-place: swaps the card, clears status conditions,
+     * marks the slot as having entered play this turn, and fires
+     * {@link PassiveAbilityRegistry#fireOnEnterPlay} so passive hooks trigger.
+     *
+     * <p>Called from both {@link #evolve} (normal hand-evolution) and the
+     * {@code EVOLVE_FROM_DECK} branch of {@link #resolveDeckSearch} (Inkay's
+     * Upside-Down Evolution, #505).</p>
+     */
+    private void applyEvolutionToSlot(CardInPlay slot, Card evolutionCard, PlayerState ps) {
+        slot.setCard(evolutionCard);
+        slot.getConditions().clear();
+        slot.setEnteredPlayThisTurn(true);
         // Sweet Veil sweep: if the evolution card has a passive onEnterPlay hook (#506).
         PassiveContext ctx = PassiveContext.builder()
                 .attackerSide(ps)
                 .eventPublisher(eventPublisher)
                 .build();
-        passiveRegistry.fireOnEnterPlay(ctx, target);
-        return ValidationResult.ok();
+        passiveRegistry.fireOnEnterPlay(ctx, slot);
     }
 
     private ValidationResult attachEnergy(GameState state, AttachEnergyAction action) {
@@ -554,11 +582,17 @@ public class DefaultGameEngine implements GameEngine {
         if (strategy == NoAbilityEffect.INSTANCE) {
             return ValidationResult.invalid("Ability " + ability.getName() + " is not supported by the engine.");
         }
+        EffectContext ctx = EffectContext.forAbility(
+                action.targets(), action.handDiscardCardId(), action.source());
         try {
-            strategy.apply(state, EffectContext.none());
+            strategy.apply(state, ctx);
         } catch (AbilityEffectException ex) {
             return ValidationResult.invalid(ex.getMessage());
         }
+        // Mark-used and event fire unconditionally after strategy returns —
+        // even when the strategy paused flow (e.g. UpsideDownEvolutionEffect sets
+        // AWAIT_DECK_SEARCH) so the FE always receives AbilityUsedEvent before the
+        // deck-search prompt (#505).
         source.getAbilitiesUsedThisTurn().add(action.abilityId());
         eventPublisher.publish(new AbilityUsedEvent(
                 action.actor(), source.getCard().getName(), ability.getName()));

@@ -70,12 +70,16 @@ class MatchStatePerspectiveWhitelistTest {
 
     /**
      * Engine-internal fields the mapper consumes but never serialises raw:
-     * {@code startingPlayer} (turn-1 DRAW exception) and the mulligan-bonus
-     * setup counters (#349), which are surfaced only as the perspective-filtered
-     * {@code mulliganBonusAvailable} count, never as the raw per-player maps.
+     * {@code startingPlayer} (turn-1 DRAW exception), the mulligan-bonus
+     * setup counters (#349), and the #505 pending-trigger discriminators
+     * ({@code pendingTriggerKind}, {@code pendingTriggerSource}) used by
+     * {@code DefaultGameEngine.resolveDeckSearch()} to route ability-triggered
+     * deck searches — never observable to either player.
      */
     private static final Set<String> GAME_STATE_INTERNAL = Set.of(
             "startingPlayer", "setupMulligans", "setupMulliganBonusChoices",
+            // #505 — ability-vs-attack discriminator; engine-internal routing only.
+            "pendingTriggerKind", "pendingTriggerSource",
             // #501 PR3 — nombre del ataque que disparó la búsqueda de mazo pendiente.
             // Solo se usa para enriquecer el DeckSearchResolvedEvent; nunca va al DTO.
             "pendingDeckSearchAttackName");

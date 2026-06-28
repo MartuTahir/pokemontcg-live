@@ -21,5 +21,12 @@ public enum SearchDestination {
      * {@code DeckSearchResultAction.attachTargets} list provides the 1-to-1
      * pairing of energy → target Pokémon slot.
      */
-    ATTACH_TO_ANY
+    ATTACH_TO_ANY,
+
+    /**
+     * The first selected card is removed from the deck and used to evolve a Pokémon
+     * in-place at the slot stored in {@code GameState.pendingTriggerSource}.
+     * Used by activated abilities such as Inkay's Upside-Down Evolution (#505).
+     */
+    EVOLVE_FROM_DECK
 }

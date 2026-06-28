@@ -96,8 +96,19 @@ public sealed interface PlayerActionMessage
         @Override public String typeName() { return "PLAY_TRAINER"; }
     }
 
-    /** {@code {"type":"USE_ABILITY","source":{...},"abilityId":"poison-fang"}}. */
-    record UseAbility(BoardPositionDto source, String abilityId) implements PlayerActionMessage {
+    /**
+     * {@code {"type":"USE_ABILITY","source":{...},"abilityId":"...",
+     * "targets":[...],"handDiscardCardId":"..."}}.
+     * {@code targets} and {@code handDiscardCardId} are optional (#505 picker fields);
+     * null when the ability requires no picker selection.
+     */
+    record UseAbility(BoardPositionDto source, String abilityId,
+                      List<TargetRefDto> targets, String handDiscardCardId)
+            implements PlayerActionMessage {
+        /** Backward-compatible constructor for zero-picker abilities (#504). */
+        public UseAbility(BoardPositionDto source, String abilityId) {
+            this(source, abilityId, null, null);
+        }
         @Override public String typeName() { return "USE_ABILITY"; }
     }
 
