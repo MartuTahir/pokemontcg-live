@@ -156,12 +156,14 @@
   }
 
   // Overlay +/− in the bottom-right corner of each card cell.
+  // Margen extra desde la esquina + gap entre botones para que no queden
+  // pegados al arte de la carta y se lea mejor la carta debajo.
   &__card-overlay {
     position: absolute;
-    bottom: var(--space-1);
-    right: var(--space-1);
+    bottom: var(--space-4);
+    right: var(--space-4);
     display: flex;
-    gap: 3px;
+    gap: var(--space-1);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.12s ease;
@@ -180,6 +182,8 @@
     background: var(--box-bg-top);
     border: 2px solid var(--box-border);
     border-radius: var(--radius-btn);
+    // Sombra para despegar los botones del arte de la carta (separación visual).
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
     cursor: pointer;
 
     &:hover:not(:disabled) {
@@ -217,14 +221,16 @@
   }
 }
 
-// Tablet (640–1023px, design-system.md): la fila del virtual scroll tiene un
-// alto fijo (ROW_HEIGHT_PX) mayor al contenido de la carta, y el botón se
-// estira dejando un hueco entre el nombre y el borde inferior. Que el item
-// abrace su contenido (align-self: start) en vez de estirarse: la carta se ve
-// más chica y el borde queda pegado al nombre. El overlay +/− sigue anclado al
-// card-wrap. No tocamos el itemSize del virtual scroll (compartido con Pokédex).
-@media (min-width: 640px) and (max-width: 1023px) {
-  .card-catalog__card-wrap {
-    align-self: start;
+// Desktop (≥1024px): el itemSize del virtual scroll sube (ver card-catalog.ts)
+// para que las cartas anchas no se solapen. Reducimos el padding vertical de la
+// fila para que ese alto extra no quede como hueco entre filas y el catálogo
+// aproveche mejor el espacio. Solo desktop — tablet/mobile sin cambios.
+@media (min-width: 1024px) {
+  .card-catalog__row {
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
   }
 }
+
+
+

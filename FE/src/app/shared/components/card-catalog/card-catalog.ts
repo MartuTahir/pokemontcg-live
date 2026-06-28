@@ -3,7 +3,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   ViewChild,
+  afterNextRender,
   computed,
   inject,
   input,
@@ -24,6 +26,22 @@ import { GbaEnergyIcon } from '../../ui-gba/gba-energy-icon/gba-energy-icon';
 const SET = 'xy1';
 const PAGE_SIZE = 100;
 const ROW_HEIGHT_PX = 204;
+const DESKTOP_MIN_WIDTH = 1024;
+
+// En desktop las cartas son más anchas (cols=3) y su alto natural supera los
+// 204px del itemSize base, solapándose con la fila siguiente. En vez de un
+// número fijo (que deja hueco o solapa según el ancho del panel), calculamos
+// el itemSize desde el ancho real del catálogo. Constantes de layout (px),
+// derivadas del SCSS de la fila y de card-cell:
+const ROW_PAD_H_PX = 12; // .card-catalog__row padding horizontal (space-3)
+const COL_GAP_PX = 12; // .card-catalog__row gap entre columnas (space-3)
+const CELL_PAD_PX = 8; // .card-cell padding (space-2)
+const ART_ASPECT = 7 / 5; // .card-cell__art aspect-ratio 5/7 (alto = ancho·7/5)
+// Cromo vertical de la carta: padding (8+8) + gap (4) + bordes (~4) + nombre 2
+// líneas (~24).
+const CARD_CHROME_V_PX = 48;
+const DESKTOP_ROW_GAP_PX = 10; // separación vertical deseada entre filas
+const DESKTOP_ROW_FALLBACK_PX = 240; // hasta tener la medición del ancho
 
 type Category = 'POKEMON' | 'ENTRENADOR' | 'ENERGIA';
 
@@ -42,6 +60,7 @@ type Category = 'POKEMON' | 'ENTRENADOR' | 'ENERGIA';
 export class CardCatalog {
   private readonly cardService = inject(CardService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly hostEl = inject<ElementRef<HTMLElement>>(ElementRef);
 
   @ViewChild(CdkVirtualScrollViewport)
   private viewport?: CdkVirtualScrollViewport;
@@ -69,7 +88,25 @@ export class CardCatalog {
     { id: 'ENTRENADOR', label: 'Entrenador' },
     { id: 'ENERGIA', label: 'Energía' },
   ];
-  protected readonly rowHeight = ROW_HEIGHT_PX;
+  // 204 en tablet/mobile (sin cambios). En desktop (≥1024px) el itemSize se
+  // calcula desde el ancho medido del catálogo para ajustar la fila al alto
+  // real de la carta (sin hueco ni solape).
+  private readonly isDesktop = signal(
+    typeof window !== 'undefined' &&
+      window.matchMedia(`(min-width: ${DESKTOP_MIN_WIDTH}px)`).matches,
+  );
+  // Ancho medido del catálogo (layout px, sin escala del modal). 0 = sin medir.
+  private readonly catalogWidth = signal(0);
+  protected readonly rowHeight = computed(() => {
+    if (!this.isDesktop()) return ROW_HEIGHT_PX;
+    const width = this.catalogWidth();
+    if (width <= 0) return DESKTOP_ROW_FALLBACK_PX;
+    const cols = this.cols();
+    const cellWidth = (width - 2 * ROW_PAD_H_PX - (cols - 1) * COL_GAP_PX) / cols;
+    const artWidth = cellWidth - 2 * CELL_PAD_PX;
+    const cardHeight = artWidth * ART_ASPECT + CARD_CHROME_V_PX;
+    return Math.ceil(cardHeight + DESKTOP_ROW_GAP_PX);
+  });
   protected readonly query = signal('');
   protected readonly selectedTypes = signal<ReadonlySet<ElementType>>(new Set());
   protected readonly selectedCategory = signal<Category | null>(null);
@@ -112,6 +149,28 @@ export class CardCatalog {
   protected readonly trackRow = (index: number): number => index;
 
   constructor() {
+    // Mantener rowHeight sincronizado al cruzar el breakpoint de desktop.
+    if (typeof window !== 'undefined') {
+      const mql = window.matchMedia(`(min-width: ${DESKTOP_MIN_WIDTH}px)`);
+      const onChange = (e: MediaQueryListEvent) => this.isDesktop.set(e.matches);
+      mql.addEventListener('change', onChange);
+      this.destroyRef.onDestroy(() => mql.removeEventListener('change', onChange));
+    }
+
+    // Medir el ancho real del catálogo para calcular el itemSize de desktop.
+    // clientWidth es layout px (no se ve afectado por el scale del modal).
+    afterNextRender(() => {
+      const el = this.hostEl.nativeElement;
+      if (typeof ResizeObserver === 'undefined') {
+        this.catalogWidth.set(el.clientWidth);
+        return;
+      }
+      const ro = new ResizeObserver(() => this.catalogWidth.set(el.clientWidth));
+      ro.observe(el);
+      this.catalogWidth.set(el.clientWidth);
+      this.destroyRef.onDestroy(() => ro.disconnect());
+    });
+
     this.cardService
       .searchCards({ set: SET, page: 1, size: PAGE_SIZE })
       .pipe(
