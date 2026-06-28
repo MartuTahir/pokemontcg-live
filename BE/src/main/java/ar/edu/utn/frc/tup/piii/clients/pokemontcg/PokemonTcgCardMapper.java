@@ -73,6 +73,7 @@ public class PokemonTcgCardMapper {
             Map.entry("xy1-74|Upside-Down Evolution", AbilityType.ACTIVATED),
             Map.entry("xy1-85|Stance Change",         AbilityType.ACTIVATED),
             Map.entry("xy1-86|Stance Change",         AbilityType.ACTIVATED),
+            Map.entry("xy1-93|Fairy Transfer",        AbilityType.ACTIVATED),
             Map.entry("xy1-95|Sweet Veil",            AbilityType.PASSIVE),
             Map.entry("xy1-114|Fur Coat",             AbilityType.PASSIVE)
     );

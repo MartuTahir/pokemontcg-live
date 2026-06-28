@@ -448,9 +448,9 @@ class PokemonTcgCardMapperTest {
     class ClassificationTableSsot {
 
         @Test
-        void tableHasExactlyTenEntries() {
-            // R3: exactly 10 locked XY1 abilities.
-            assertThat(PokemonTcgCardMapper.ABILITY_TYPE_CLASSIFICATION_TABLE).hasSize(10);
+        void tableHasExactlyElevenEntries() {
+            // R3: 11 locked XY1 abilities (10 original + xy1-93 Fairy Transfer, #545).
+            assertThat(PokemonTcgCardMapper.ABILITY_TYPE_CLASSIFICATION_TABLE).hasSize(11);
         }
 
         @Test
@@ -461,6 +461,8 @@ class PokemonTcgCardMapperTest {
             assertThat(table.get("xy1-74|Upside-Down Evolution")).isEqualTo(AbilityType.ACTIVATED);
             assertThat(table.get("xy1-85|Stance Change")).isEqualTo(AbilityType.ACTIVATED);
             assertThat(table.get("xy1-86|Stance Change")).isEqualTo(AbilityType.ACTIVATED);
+            // #545 — Fairy Transfer moves Fairy energies between own Pokémon during the turn.
+            assertThat(table.get("xy1-93|Fairy Transfer")).isEqualTo(AbilityType.ACTIVATED);
         }
 
         @Test
