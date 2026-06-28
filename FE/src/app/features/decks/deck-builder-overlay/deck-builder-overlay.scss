@@ -21,7 +21,7 @@ gba-modal {
     // +15% de ancho (solo ancho, no escala): da aire al split 2fr/1fr para
     // que "Guardar mazo" entre y los chips de energía quepan en una fila.
     // Mantiene el /1.5 que compensa el scale del box.
-    --gba-modal-max-width: calc((100vw - var(--space-8)) * 2.00 / 2.5);
+    --gba-modal-max-width: calc((100vw - var(--space-8)) * 2.00 / 2.2m);
   }
 }
 
