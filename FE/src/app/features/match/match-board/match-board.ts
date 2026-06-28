@@ -64,6 +64,7 @@ import { SetupChooseStarter } from './setup-choose-starter/setup-choose-starter'
 import { SetupMulliganBonus } from './setup-mulligan-bonus/setup-mulligan-bonus';
 import { MulliganOverlay } from './mulligan-overlay/mulligan-overlay';
 import { SuddenDeathOverlay } from './sudden-death-overlay/sudden-death-overlay';
+import { CoinFlipOverlay } from './coin-flip-overlay/coin-flip-overlay';
 import { MatchPlayerProfile } from './player-profile/player-profile';
 import { HandCard } from './player-hand/hand-card/hand-card';
 import { PlayerHand, type HandDropEvent } from './player-hand/player-hand';
@@ -139,6 +140,7 @@ import {
     SetupMulliganBonus,
     MulliganOverlay,
     SuddenDeathOverlay,
+    CoinFlipOverlay,
     MatchActionLog,
     MatchActionPanel,
     MatchChatPanel,
