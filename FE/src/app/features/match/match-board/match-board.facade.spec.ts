@@ -307,7 +307,7 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     it('emite el evento cuando llega un COIN_FLIP_FOR_EFFECT', () => {
       const event = {
         type: 'COIN_FLIP_FOR_EFFECT' as const,
-        player: 1 as const,
+        player: 'ONE' as const,
         attackName: 'Giant Wave',
         flipResults: ['TAILS'],
         tally: 0,
