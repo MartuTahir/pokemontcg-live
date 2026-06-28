@@ -40,6 +40,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutEvent;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutOutcome;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
+import ar.edu.utn.frc.tup.piii.engine.knockout.PrizeReward;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Ability;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
@@ -536,9 +537,11 @@ public class DefaultGameEngine implements GameEngine {
         if (!outcome.awaitingActiveReplacement().isEmpty()) {
             state.setPendingPromotions(java.util.EnumSet.copyOf(outcome.awaitingActiveReplacement()));
         }
-        int prizesOwed = (int) outcome.knockouts().stream()
+        // #537 — EX y MEGA_EX otorgan 2 premios; el resto otorga 1 (PrizeReward).
+        int prizesOwed = outcome.knockouts().stream()
                 .filter(KnockoutEvent::prizeTaken)
-                .count();
+                .mapToInt(ko -> PrizeReward.forKnockout(ko.pokemon().getType()))
+                .sum();
         if (prizesOwed > 0) {
             state.setPendingPrizeSelections(state.getPendingPrizeSelections() + prizesOwed);
             state.setCurrentPhase(TurnPhase.AWAIT_PRIZE_SELECTION);

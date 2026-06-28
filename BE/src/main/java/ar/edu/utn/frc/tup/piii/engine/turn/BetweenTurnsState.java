@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.engine.turn;
 
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutEvent;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutOutcome;
+import ar.edu.utn.frc.tup.piii.engine.knockout.PrizeReward;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
@@ -57,9 +58,11 @@ final class BetweenTurnsState implements TurnState {
         // KOs producidos por status effects (veneno/quemado matando al activo
         // o un Pokémon de banca). El premio NO se mueve a la mano todavía;
         // espera a un TakePrizeAction.
-        int prizesOwed = (int) outcome.knockouts().stream()
+        // #537 — EX y MEGA_EX otorgan 2 premios; el resto otorga 1 (PrizeReward).
+        int prizesOwed = outcome.knockouts().stream()
                 .filter(KnockoutEvent::prizeTaken)
-                .count();
+                .mapToInt(ko -> PrizeReward.forKnockout(ko.pokemon().getType()))
+                .sum();
         if (prizesOwed > 0) {
             state.setPendingPrizeSelections(state.getPendingPrizeSelections() + prizesOwed);
         }

@@ -16,6 +16,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.PrizeTakenEvent;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutEvent;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutOutcome;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
+import ar.edu.utn.frc.tup.piii.engine.knockout.PrizeReward;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
@@ -129,9 +130,13 @@ public class DefaultAttackProcessor implements AttackProcessor {
         // #409 — contamos los premios que el atacante debe elegir. La carta NO
         // se mueve a la mano todavía: el handler de TakePrizeAction lo hace
         // cuando el jugador elige.
-        int prizesOwed = (int) outcome.knockouts().stream()
+        // #537 — EX y MEGA_EX otorgan 2 premios; el resto otorga 1. Centralizado
+        // en PrizeReward para que las 3 paths de KO (ataque, efecto, status entre
+        // turnos) compartan la misma regla.
+        int prizesOwed = outcome.knockouts().stream()
                 .filter(KnockoutEvent::prizeTaken)
-                .count();
+                .mapToInt(ko -> PrizeReward.forKnockout(ko.pokemon().getType()))
+                .sum();
         if (prizesOwed > 0) {
             state.setPendingPrizeSelections(state.getPendingPrizeSelections() + prizesOwed);
         }
