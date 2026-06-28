@@ -79,6 +79,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -549,6 +550,50 @@ class DefaultGameEngineTest {
         assertThat(two.getBench()).isNotEmpty();              // still owes a new Active
     }
 
+    @Test
+    @DisplayName("#537 — KO of a POKEMON_EX awards 2 pending prize selections")
+    void lethalAttackOnPokemonEx_awardsTwoPrizes() {
+        Card defenderCard = Card.builder()
+                .id("xy1-12").name("Charizard-EX").hp(180)
+                .type(CardType.POKEMON_EX).build();
+        CardInPlay defender = inPlay(defenderCard);
+        GameState state = stateWith(inPlay(pokemon("att", 60)), defender);
+        AttackAction action = new AttackAction(Player.ONE, ATTACK);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+        when(damageCalculator.compute(state, ATTACK, List.of())).thenReturn(new AttackResolution(180, 0));
+
+        engine.play(state, action);
+
+        assertThat(state.getPendingPrizeSelections())
+                .as("#537: noquear un POKEMON_EX otorga 2 premios pendientes")
+                .isEqualTo(2);
+        assertThat(state.getCurrentPhase())
+                .as("#537: el flujo pausa en AWAIT_PRIZE_SELECTION incluso con 2 premios pendientes")
+                .isEqualTo(TurnPhase.AWAIT_PRIZE_SELECTION);
+    }
+
+    @Test
+    @DisplayName("#537 — KO of a MEGA_EX awards 2 pending prize selections")
+    void lethalAttackOnMegaEx_awardsTwoPrizes() {
+        Card defenderCard = Card.builder()
+                .id("xy1-13").name("M Charizard-EX").hp(220)
+                .type(CardType.MEGA_EX).build();
+        CardInPlay defender = inPlay(defenderCard);
+        GameState state = stateWith(inPlay(pokemon("att", 60)), defender);
+        AttackAction action = new AttackAction(Player.ONE, ATTACK);
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+        when(damageCalculator.compute(state, ATTACK, List.of())).thenReturn(new AttackResolution(220, 0));
+
+        engine.play(state, action);
+
+        assertThat(state.getPendingPrizeSelections())
+                .as("#537: noquear un MEGA_EX otorga 2 premios pendientes")
+                .isEqualTo(2);
+        assertThat(state.getCurrentPhase())
+                .as("#537: el flujo pausa en AWAIT_PRIZE_SELECTION incluso con 2 premios pendientes")
+                .isEqualTo(TurnPhase.AWAIT_PRIZE_SELECTION);
+    }
+
     // --- endTurn / checkVictory ---------------------------------------------
 
     @Test
@@ -893,7 +938,9 @@ class DefaultGameEngineTest {
     }
 
     private static Card pokemon(String id, int hp) {
-        return Card.builder().id(id).name(id).hp(hp).build();
+        // #537 — PrizeReward.forKnockout requires a non-null CardType; default
+        // to POKEMON_BASICO so fixtures behave as regular (1-prize) Pokémon.
+        return Card.builder().id(id).name(id).hp(hp).type(CardType.POKEMON_BASICO).build();
     }
 
     private static CardInPlay inPlay(Card card) {
@@ -913,6 +960,7 @@ class DefaultGameEngineTest {
                 turnManager,
                 victoryConditionChecker,
                 new DefaultMatchEventPublisher(),
+                knockoutResolver,
                 boardResetter,
                 mock(ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler.class),
                 registry);
