@@ -66,10 +66,18 @@ class PokemonTcgCardMapperTest {
 
         @Test
         void megaAndExMapToMegaEx() {
-            // Mega Evolution cards (e.g. M Venusaur-EX xy1-2) have subtypes ["MEGA","EX"] — API sends MEGA in all-caps.
-            // They must resolve to MEGA_EX, not POKEMON_EX.
+            // Defensive: ensure all-caps "MEGA" still resolves correctly after case-insensitive fix.
             PokemonTcgCardDto dto = pokemonBuilder("xy1-2", List.of("MEGA", "EX"))
                     .evolvesFrom("Venusaur-EX").build();
+            assertThat(mapper.toEntity(dto).getType()).isEqualTo(CardType.MEGA_EX);
+        }
+
+        @Test
+        void megaExWithRealApiCasing_mapToMegaEx() {
+            // #536 — pokemontcg.io v2 sends "Mega" (capital M only), not "MEGA".
+            // The mapper must resolve ["Mega","EX"] to MEGA_EX, not POKEMON_EX.
+            PokemonTcgCardDto dto = pokemonBuilder("xy1-13", List.of("Mega", "EX"))
+                    .evolvesFrom("Charizard-EX").build();
             assertThat(mapper.toEntity(dto).getType()).isEqualTo(CardType.MEGA_EX);
         }
 

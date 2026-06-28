@@ -143,8 +143,9 @@ public class PokemonTcgCardMapper {
 
     private CardType resolvePokemon(List<String> subtypes, String cardId) {
         // Mega EX must be checked before plain EX: both carry "EX" in subtypes,
-        // but only Mega Evolution cards also carry "MEGA" (API value, all-caps).
-        if (subtypes.contains("MEGA") && subtypes.contains("EX")) {
+        // but only Mega Evolution cards also carry "Mega" (pokemontcg.io v2 sends
+        // "Mega", not "MEGA" — case-insensitive to be defensive, see #536).
+        if (subtypes.stream().anyMatch(s -> s.equalsIgnoreCase("mega")) && subtypes.contains("EX")) {
             return CardType.MEGA_EX;
         }
         // Plain EX Pokémon carry ["Basic","EX"]; EX wins over Basic.

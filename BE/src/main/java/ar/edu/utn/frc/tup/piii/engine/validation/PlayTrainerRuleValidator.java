@@ -11,6 +11,7 @@ import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegis
 import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveContext;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
@@ -82,7 +83,7 @@ final class PlayTrainerRuleValidator implements ActionRuleValidator<PlayTrainerA
                 action.discardTargetCardId(),
                 action.deckTargetCardIds(),
                 null,
-                null);
+                (BoardPosition) null);
         return trainer.validate(state, context);
     }
 
