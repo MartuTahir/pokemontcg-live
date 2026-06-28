@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 
 import { MatchService } from '../../../core/services/match.service';
@@ -209,6 +209,7 @@ class StubMatchService {
 class StubMatchState {
   private readonly _activeMatchId = signal<number | null>(42);
   readonly activeMatchId = this._activeMatchId.asReadonly();
+  readonly isConnected = computed(() => this._activeMatchId() !== null);
   readonly errors$ = new Subject<ActionRejected>();
   setActiveMatchId(id: number | null): void {
     this._activeMatchId.set(id);
@@ -1347,6 +1348,51 @@ describe('trainer target helpers (#402)', () => {
       ),
     ).toEqual([]);
   });
+
+  describe('boardTargetSlotsForTrainer — Evosoda (xy1-116) (#538)', () => {
+    const evosoda = (): CardView => baseCard({ id: 'xy1-116', kind: 'ENTRENADOR_OBJETO' });
+
+    it('slot activo asentado es elegible', () => {
+      const slots = boardTargetSlotsForTrainer(evosoda(), {
+        ...baseState(),
+        myActive: makePokemonSlot({ enteredPlayThisTurn: false }),
+      });
+      expect(slots).toContain('player-active');
+    });
+
+    it('slot activo con enteredPlayThisTurn=true no es elegible', () => {
+      const slots = boardTargetSlotsForTrainer(evosoda(), {
+        ...baseState(),
+        myActive: makePokemonSlot({ enteredPlayThisTurn: true }),
+      });
+      expect(slots).not.toContain('player-active');
+    });
+
+    it('slot de banca asentado es elegible', () => {
+      const slots = boardTargetSlotsForTrainer(evosoda(), {
+        ...baseState(),
+        myBench: [makePokemonSlot({ enteredPlayThisTurn: false }), null],
+      });
+      expect(slots).toContain('player-bench-0');
+      expect(slots).not.toContain('player-bench-1');
+    });
+
+    it('slot de banca con enteredPlayThisTurn=true no es elegible', () => {
+      const slots = boardTargetSlotsForTrainer(evosoda(), {
+        ...baseState(),
+        myBench: [makePokemonSlot({ enteredPlayThisTurn: true })],
+      });
+      expect(slots).not.toContain('player-bench-0');
+    });
+
+    it('no habilita slots del rival', () => {
+      const slots = boardTargetSlotsForTrainer(evosoda(), {
+        ...baseState(),
+        opponentActive: makePokemonSlot({ enteredPlayThisTurn: false }),
+      });
+      expect(slots).not.toContain('opponent-active');
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1764,7 +1810,7 @@ describe('MatchBoard — botón de sonido (#515)', () => {
         { provide: PlayerActionService, useValue: { pending: signal(false), dispatch: jasmine.createSpy() } },
         { provide: PointerCoarseDetector, useValue: { isCoarse: signal(false) } },
         { provide: MatchService, useValue: { surrender: jasmine.createSpy().and.returnValue(of({})) } },
-        { provide: MatchStateService, useValue: { activeMatchId: signal(null), errors$: new Subject() } },
+        { provide: MatchStateService, useValue: { activeMatchId: signal(null), isConnected: computed(() => false), errors$: new Subject() } },
         { provide: GbaToastService, useValue: { show: jasmine.createSpy(), toasts: signal([]), dismiss: jasmine.createSpy() } },
         { provide: SoundService, useValue: soundStub },
       ],
