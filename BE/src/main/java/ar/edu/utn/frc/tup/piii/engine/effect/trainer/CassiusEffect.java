@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.effect.trainer;
 
+import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectStrategy;
@@ -35,6 +36,34 @@ public final class CassiusEffect implements TrainerEffectStrategy {
     @Override
     public String cardId() {
         return CARD_ID;
+    }
+
+    /**
+     * #535 — Si el target es el Activo propio y la Banca está vacía, mandar al
+     * Activo al mazo dejaría al jugador sin Pokémon en juego y sin reemplazo
+     * posible, bloqueando la partida. En ese escenario la jugada se rechaza.
+     * Con Banca disponible o con un target de Banca el flujo sigue normal —
+     * tras vaciar el Activo el motor entra en {@code AWAIT_REPLACEMENT} y el
+     * jugador promueve desde la Banca.
+     */
+    @Override
+    @SuppressWarnings("PMD.CompareObjectsWithEquals")
+    public ValidationResult validate(GameState state, EffectContext context) {
+        PlayerState player = state.getPlayers().get(state.getCurrentPlayer());
+        if (player == null) {
+            return ValidationResult.ok();
+        }
+        CardInPlay target = context.resolvePrimary(state).orElseGet(player::getActivePokemon);
+        if (target == null) {
+            return ValidationResult.ok();
+        }
+        boolean targetIsActive = target == player.getActivePokemon();
+        boolean benchEmpty = player.getBench() == null || player.getBench().isEmpty();
+        if (targetIsActive && benchEmpty) {
+            return ValidationResult.invalid(
+                    "No podés mandar al Activo al mazo: no tenés Pokémon en la Banca para reemplazarlo.");
+        }
+        return ValidationResult.ok();
     }
 
     @Override

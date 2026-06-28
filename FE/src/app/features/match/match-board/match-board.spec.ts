@@ -705,6 +705,8 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
   it('#402 — ESC cancela el modo selección y devuelve la carta a la mano', () => {
     const card = makeCard({ id: 'xy1-115', name: 'Cassius', kind: 'ENTRENADOR_PARTIDARIO' });
     facade.myActivePokemon$.next(makePokemonSlot());
+    // #535 — Cassius requiere Banca para ofrecer al Activo como target.
+    facade.myBench$.next([makePokemonSlot(), null, null, null, null]);
     setHand([card]);
     fixture.detectChanges();
 
@@ -720,6 +722,27 @@ describe('MatchBoard (MB-01 + MB-02 + MB-03)', () => {
     expect(actions.dispatch).not.toHaveBeenCalled();
     expect(fixture.componentInstance['validTargetSet']().has('player-active')).toBeFalse();
     expect(handCardEls().length).toBe(1);
+  });
+
+  it('#535 — Cassius sin Banca: muestra toast y deja la carta en la mano sin entrar al modo selección', () => {
+    const card = makeCard({ id: 'xy1-115', name: 'Cassius', kind: 'ENTRENADOR_PARTIDARIO' });
+    facade.myActivePokemon$.next(makePokemonSlot());
+    facade.myBench$.next([null, null, null, null, null]);
+    setHand([card]);
+    fixture.detectChanges();
+
+    toasts.show.calls.reset();
+    fixture.componentInstance['onHandDrop']({ card, slot: 'player-tool' });
+    fixture.detectChanges();
+
+    expect(actions.dispatch).not.toHaveBeenCalled();
+    expect(fixture.componentInstance['validTargetSet']().has('player-active')).toBeFalse();
+    expect(handCardEls().length).toBe(1);
+    expect(toasts.show).toHaveBeenCalledTimes(1);
+    const [message, type] = toasts.show.calls.mostRecent().args;
+    expect(message).toContain('Cassius');
+    expect(message).toContain('Banca');
+    expect(type).toBe('warning');
   });
 
   it('#402 — Trainer discard-mode (Max Revive) abre el preview con eligibleIds y despacha al elegir', () => {
@@ -1300,6 +1323,34 @@ describe('trainer target helpers (#402)', () => {
     expect(slots).toContain('opponent-active');
     expect(slots).not.toContain('opponent-bench-0');
     expect(slots).not.toContain('player-active');
+  });
+
+  it('#535 boardTargetSlotsForTrainer Cassius: bloquea el Activo propio si no hay Banca', () => {
+    const slots = boardTargetSlotsForTrainer(
+      baseCard({ id: 'xy1-115', kind: 'ENTRENADOR_PARTIDARIO' }),
+      {
+        ...baseState(),
+        myActive: makePokemonSlot(),
+        myBench: [null, null, null, null, null],
+      },
+    );
+
+    expect(slots).not.toContain('player-active');
+    expect(slots).toEqual([]);
+  });
+
+  it('#535 boardTargetSlotsForTrainer Cassius: permite Activo y Banca cuando hay Pokémon en Banca', () => {
+    const slots = boardTargetSlotsForTrainer(
+      baseCard({ id: 'xy1-115', kind: 'ENTRENADOR_PARTIDARIO' }),
+      {
+        ...baseState(),
+        myActive: makePokemonSlot(),
+        myBench: [makePokemonSlot(), null, null, null, null],
+      },
+    );
+
+    expect(slots).toContain('player-active');
+    expect(slots).toContain('player-bench-0');
   });
 
   it('boardTargetSlotsForTrainer filtra Herramientas según attachedTool', () => {

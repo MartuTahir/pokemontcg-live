@@ -4,6 +4,9 @@ import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
+import ar.edu.utn.frc.tup.piii.engine.effect.EffectStrategy;
+import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectRegistry;
+import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveContext;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
@@ -21,9 +24,12 @@ import java.util.Optional;
 final class PlayTrainerRuleValidator implements ActionRuleValidator<PlayTrainerAction> {
 
     private final PassiveAbilityRegistry passiveRegistry;
+    private final TrainerEffectRegistry effectRegistry;
 
-    PlayTrainerRuleValidator(PassiveAbilityRegistry passiveRegistry) {
+    PlayTrainerRuleValidator(PassiveAbilityRegistry passiveRegistry,
+                             TrainerEffectRegistry effectRegistry) {
         this.passiveRegistry = passiveRegistry;
+        this.effectRegistry = effectRegistry;
     }
 
     @Override
@@ -33,7 +39,7 @@ final class PlayTrainerRuleValidator implements ActionRuleValidator<PlayTrainerA
             return ValidationResult.invalid("Falta indicar la carta de Entrenador.");
         }
         PlayerState ps = ValidatorSupport.playerStateOf(state, action.actor());
-        return switch (card.getType()) {
+        ValidationResult subtypeCheck = switch (card.getType()) {
             case ENTRENADOR_PARTIDARIO -> ps.isSupporterPlayedThisTurn()
                     ? ValidationResult.invalid(
                             "Ya jugaste un Partidario este turno: solo se permite uno por turno.")
@@ -47,6 +53,34 @@ final class PlayTrainerRuleValidator implements ActionRuleValidator<PlayTrainerA
             case ENTRENADOR_HERRAMIENTA -> validatePlayTool(state, action);
             default -> ValidationResult.invalid("Esa carta no es una carta de Entrenador.");
         };
+        if (!subtypeCheck.valid()) {
+            return subtypeCheck;
+        }
+        return validateCardSpecific(state, action);
+    }
+
+    /**
+     * #535 — Delega en la estrategia del efecto la validación específica de la
+     * carta (precondiciones que dependen de los targets elegidos, p.ej. mandar
+     * el Activo al mazo sin Banca). El registry expone {@link EffectStrategy}
+     * porque también guarda efectos de ataque; sólo invocamos el hook cuando es
+     * un {@link TrainerEffectStrategy}. Si no hay strategy registrada el
+     * {@link ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectExecutor} la
+     * rechazará al ejecutarla — acá no inventamos un error nuevo.
+     */
+    private ValidationResult validateCardSpecific(GameState state, PlayTrainerAction action) {
+        if (effectRegistry == null) {
+            return ValidationResult.ok();
+        }
+        Optional<EffectStrategy> strategy = effectRegistry.find(action.trainerCard().getId());
+        if (strategy.isEmpty() || !(strategy.get() instanceof TrainerEffectStrategy trainer)) {
+            return ValidationResult.ok();
+        }
+        EffectContext context = new EffectContext(
+                action.targets(),
+                action.discardTargetCardId(),
+                action.deckTargetCardIds());
+        return trainer.validate(state, context);
     }
 
     /**

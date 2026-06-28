@@ -13,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.effect.TrainerEffectRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Ability;
@@ -64,7 +65,12 @@ public class DefaultRuleValidator implements RuleValidator {
             new DeckSearchRuleValidator();
 
     public DefaultRuleValidator(PassiveAbilityRegistry passiveRegistry) {
-        this.playTrainer = new PlayTrainerRuleValidator(passiveRegistry);
+        this(passiveRegistry, null);
+    }
+
+    public DefaultRuleValidator(PassiveAbilityRegistry passiveRegistry,
+                                TrainerEffectRegistry trainerEffectRegistry) {
+        this.playTrainer = new PlayTrainerRuleValidator(passiveRegistry, trainerEffectRegistry);
     }
 
     @Override
