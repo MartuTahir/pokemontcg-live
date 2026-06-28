@@ -23,6 +23,13 @@ gba-modal {
     // Mantiene el /1.5 que compensa el scale del box.
     --gba-modal-max-width: calc((100vw - var(--space-8)) * 2.00 / 2.2m);
   }
+
+  // Desktop (≥1024px): gba-box un 10% más grande — subimos el tope de ancho
+  // 760 → 836px (760 × 1.1). En desktops chicos la fórmula sigue acotando para
+  // no desbordar. Tablet y mobile sin cambios.
+  @media (min-width: 1024px) {
+    --gba-modal-max-width: min(836px, calc((100vw - var(--space-8)) / 1.5));
+  }
 }
 
 .deck-builder-overlay {

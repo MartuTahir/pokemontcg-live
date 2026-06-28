@@ -191,3 +191,35 @@
     word-break: break-word;
   }
 }
+
+// Desktop (≥1024px): en pantallas bajas el detalle (alto fijo) + los botones
+// "Volver/Agregar" del catálogo desbordan el panel. En vez de un alto fijo, el
+// host se adapta al espacio disponible del padre flex: crece hasta el tamaño
+// original (max-height) pero se encoge en pantallas bajas (flex + min-height:0).
+// La imagen se acota aparte (ver regla más abajo) y el contenido interno
+// (card-detail__scroll) scrollea — así los botones quedan siempre visibles.
+// Tablet/mobile sin cambios.
+@media (min-width: 1024px) {
+  :host {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 340px;
+    height: auto;
+  }
+
+  // La imagen nunca debe superar el panel. En la Pokédex el alto del padre no
+  // está definido (max-height, no height), así que `height: 100%` no resolvía y
+  // la imagen caía a su tamaño intrínseco (webp enorme) y desbordaba/recortaba.
+  // La acotamos por ancho de su columna (max-width) y por una altura relativa al
+  // viewport (controlada y adaptable a pantallas bajas), con object-fit:contain
+  // para mostrar la carta completa sin recorte. El contenido interno
+  // (card-detail__scroll) scrollea y los botones quedan visibles porque el host
+  // deja de inflarse con la imagen.
+  .card-detail__image {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 33vh;
+    object-fit: contain;
+  }
+}
