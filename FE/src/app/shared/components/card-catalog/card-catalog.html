@@ -97,13 +97,13 @@
   } @else {
     <cdk-virtual-scroll-viewport
       class="card-catalog__viewport"
-      [itemSize]="rowHeight"
+      [itemSize]="rowHeight()"
       data-testid="viewport"
     >
       <div
         *cdkVirtualFor="let row of rows(); trackBy: trackRow"
         class="card-catalog__row"
-        [style.height.px]="rowHeight"
+        [style.height.px]="rowHeight()"
         [style.--card-catalog-cols]="cols()"
       >
         @for (card of row; track card.id) {
