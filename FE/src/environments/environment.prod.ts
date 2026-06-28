@@ -4,5 +4,5 @@
 // `/ws` on top, and SockJS upgrades to wss:// when the origin is HTTPS.
 export const environment = {
   production: true,
-  apiBaseUrl: 'https://REPLACE_ME-be.onrender.com',
+  apiBaseUrl: 'https://pokemontcg-live.onrender.com',
 };
