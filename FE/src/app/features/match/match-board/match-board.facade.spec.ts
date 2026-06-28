@@ -326,6 +326,27 @@ describe('MatchBoardFacadeService (MB-07)', () => {
     });
   });
 
+  describe('coinFlipSetup$ (#509)', () => {
+    it('emite el evento cuando llega un COIN_FLIP_RESOLVED', () => {
+      const event = {
+        type: 'COIN_FLIP_RESOLVED' as const,
+        player: 'ONE' as const,
+        flipResults: ['HEADS'],
+      };
+      eventsSig.set([event]);
+      expect(latest(facade.coinFlipSetup$)).toEqual(event);
+    });
+
+    it('no emite para eventos de otro tipo', () => {
+      eventsSig.set([{ type: 'TURN_STARTED' }]);
+      const values: unknown[] = [];
+      const sub = facade.coinFlipSetup$.subscribe((v) => values.push(v));
+      appRef.tick();
+      sub.unsubscribe();
+      expect(values).toEqual([]);
+    });
+  });
+
   describe('myRetreatedThisTurn$ (RF-01b)', () => {
     it('defaults to false when state is null', () => {
       expect(latest(facade.myRetreatedThisTurn$)).toBeFalse();

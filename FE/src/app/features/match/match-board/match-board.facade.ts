@@ -20,6 +20,7 @@ import { isChatErrorCode } from '../domain/action-rejected';
 import type {
   AttackResolvedEvent,
   CoinFlipForEffectEvent,
+  CoinFlipResolvedEvent,
   ConditionAppliedEvent,
   MatchEvent,
   MulliganDeclaredEvent,
@@ -124,6 +125,13 @@ export class MatchBoardFacadeService {
     pairwise(),
     mergeMap(([prev, curr]) => curr.slice(prev.length)),
     filter((e): e is CoinFlipForEffectEvent => e.type === 'COIN_FLIP_FOR_EFFECT'),
+  );
+
+  readonly coinFlipSetup$: Observable<CoinFlipResolvedEvent> = this.events$.pipe(
+    startWith([] as MatchEvent[]),
+    pairwise(),
+    mergeMap(([prev, curr]) => curr.slice(prev.length)),
+    filter((e): e is CoinFlipResolvedEvent => e.type === 'COIN_FLIP_RESOLVED'),
   );
 
   readonly myHand$: Observable<CardView[]> = this.select(
