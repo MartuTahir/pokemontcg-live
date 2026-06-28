@@ -210,8 +210,9 @@ public class GameEngineConfig {
     }
 
     @Bean
-    public RuleValidator ruleValidator(PassiveAbilityRegistry passiveAbilityRegistry) {
-        return new DefaultRuleValidator(passiveAbilityRegistry);
+    public RuleValidator ruleValidator(PassiveAbilityRegistry passiveAbilityRegistry,
+                                       TrainerEffectRegistry trainerEffectRegistry) {
+        return new DefaultRuleValidator(passiveAbilityRegistry, trainerEffectRegistry);
     }
 
     @Bean

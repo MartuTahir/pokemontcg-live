@@ -1008,6 +1008,15 @@ export class MatchBoard {
         this.actions.dispatch(new PlayTrainerCommand(card.id, [directRef]));
         return;
       }
+      // #535 — Si la carta no tiene targets válidos en el estado actual,
+      // avisamos al jugador con un toast y NO entramos al modo selección, así
+      // la carta vuelve sola a la mano sin que el jugador tenga que tappear
+      // afuera para cancelar.
+      const blockedReason = this.boardTrainerBlockedReason(card);
+      if (blockedReason !== null) {
+        this.toasts.show(blockedReason, 'warning');
+        return;
+      }
       this.enterBoardTargetMode(card);
       return;
     }
@@ -1042,6 +1051,29 @@ export class MatchBoard {
       opponentBench: this.opponentBench(),
     });
     return slots.includes(slot);
+  }
+
+  /**
+   * #535 — Devuelve el motivo por el cual una carta board-mode no se puede
+   * jugar en el estado actual (cero targets elegibles), o `null` si tiene al
+   * menos un target válido. El mensaje se muestra en un toast y la carta vuelve
+   * sola a la mano. Se centraliza acá para no diluir la regla en
+   * `dispatchFromCard`.
+   */
+  private boardTrainerBlockedReason(card: CardView): string | null {
+    const slots = boardTargetSlotsForTrainer(card, {
+      myActive: this.myActive(),
+      myBench: this.myBench(),
+      opponentActive: this.opponentActive(),
+      opponentBench: this.opponentBench(),
+    });
+    if (slots.length > 0) return null;
+    // xy1-115 (Cassius): el único motivo posible es no tener Banca para
+    // promover el reemplazo del Activo (las demás eligibilidades ya pasan).
+    if (card.id === 'xy1-115') {
+      return 'No podés jugar a Cassius: necesitás un Pokémon en la Banca para reemplazar al Activo.';
+    }
+    return 'No hay un Pokémon válido para jugar esta carta.';
   }
 
   /**
@@ -1524,7 +1556,20 @@ export function boardTargetSlotsForTrainer(
   const bench = side === 'self' ? state.myBench : state.opponentBench;
 
   const slots: SlotId[] = [];
-  if (active !== null && trainerTargetInvalidReason(card, active) === null) {
+  // #535 — Cassius sobre el Activo propio queda inválido si no hay Pokémon de
+  // Banca para promover el reemplazo: mandaríamos al Activo al mazo y el juego
+  // se quedaría sin Pokémon en juego ni reemplazo posible. El BE rechaza la
+  // jugada igual; acá solo cortamos el affordance para no ofrecer un target
+  // que no se puede resolver.
+  const activeBlockedByEmptyBench =
+    card.id === 'xy1-115' &&
+    side === 'self' &&
+    BOARD_BENCH_INDEXES.every((index) => (bench[index] ?? null) === null);
+  if (
+    active !== null &&
+    !activeBlockedByEmptyBench &&
+    trainerTargetInvalidReason(card, active) === null
+  ) {
     slots.push(activeSlotId(owner));
   }
   BOARD_BENCH_INDEXES.forEach((index) => {
