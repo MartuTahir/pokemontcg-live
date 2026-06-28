@@ -1,5 +1,10 @@
 # Production profile — Render web service. Every env var below is REQUIRED:
 # no fallbacks on purpose so the container fails fast if any is missing.
+# Render inyecta PORT dinamicamente; defaultea a 8080 para que el build local
+# del Docker tambien arranque sin setearlo.
+server:
+  port: ${PORT:8080}
+
 spring:
   datasource:
     url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
