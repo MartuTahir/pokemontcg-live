@@ -614,6 +614,50 @@ class DefaultGameEngineTest {
         verify(spyRegistry).fireOnEnterPlay(any(PassiveContext.class), eq(slot));
     }
 
+    // --- T16: abilitiesUsedThisTurn preserved after EVOLVE_FROM_DECK ----------
+
+    /**
+     * Regression lock for T16: applyEvolutionToSlot() must NOT clear
+     * abilitiesUsedThisTurn. When Inkay evolves into Malamar via EVOLVE_FROM_DECK,
+     * the "Upside-Down Evolution" marker (set by useAbility() before the pause)
+     * must survive on the slot so the engine cannot re-use the ability this turn.
+     */
+    @Test
+    void inkaySlotAbilitiesUsedThisTurnPreservedAfterEvolution() {
+        CardInPlay inkaySlot = inPlay(pokemon("inkay", 60));
+        // Simulate that useAbility() already marked the ability as used
+        inkaySlot.getAbilitiesUsedThisTurn().add("Upside-Down Evolution");
+        Card malamar = Card.builder().id("malamar-1").name("Malamar")
+                .type(CardType.POKEMON_FASE_1).hp(90).build();
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(Player.ONE, PlayerState.builder()
+                .activePokemon(inkaySlot)
+                .deckPile(new ArrayDeque<>(List.of(malamar)))
+                .build());
+        players.put(Player.TWO, PlayerState.builder()
+                .activePokemon(inPlay(pokemon("opp", 60)))
+                .build());
+        GameState state = GameState.builder()
+                .currentPlayer(Player.ONE)
+                .currentPhase(TurnPhase.AWAIT_DECK_SEARCH)
+                .players(players)
+                .pendingDeckSearch(new DeckSearchSpec(1, CardFilter.byName("Malamar"),
+                        SearchDestination.EVOLVE_FROM_DECK))
+                .pendingTriggerKind(TriggerKind.ABILITY)
+                .pendingTriggerSource(BoardPosition.active())
+                .build();
+        DeckSearchResultAction action =
+                new DeckSearchResultAction(Player.ONE, List.of("malamar-1"), List.of());
+        when(ruleValidator.validate(state, action)).thenReturn(ValidationResult.ok());
+
+        engine.play(state, action);
+
+        // Slot now has Malamar but must still carry the ability-used marker from Inkay
+        assertThat(inkaySlot.getCard()).isEqualTo(malamar);
+        assertThat(inkaySlot.getAbilitiesUsedThisTurn())
+                .containsExactly("Upside-Down Evolution");
+    }
+
     // --- deck search resolution (T11) ----------------------------------------
 
     /**
