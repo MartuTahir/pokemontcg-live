@@ -80,7 +80,9 @@ final class PlayTrainerRuleValidator implements ActionRuleValidator<PlayTrainerA
         EffectContext context = new EffectContext(
                 action.targets(),
                 action.discardTargetCardId(),
-                action.deckTargetCardIds());
+                action.deckTargetCardIds(),
+                null,
+                null);
         return trainer.validate(state, context);
     }
 
