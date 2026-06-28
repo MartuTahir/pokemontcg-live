@@ -4,6 +4,11 @@ Este branch (`deploy/main`) es un **mirror del repo académico
 `2026-P3-BE/tpi-pokemon-2w2-04`** con archivos extra de hosting. Vive solo en
 un repo personal y nunca se pushea a `origin` (la fuente de corrección).
 
+## URLs vivas
+
+- **BE (Web Service)**: https://pokemontcg-live.onrender.com
+- **FE (Static Site)**: https://pokemontcg-live-murc.onrender.com
+
 Stack en Render (tier gratis, modo demo):
 
 - **PostgreSQL** managed (expira a 90 días).
