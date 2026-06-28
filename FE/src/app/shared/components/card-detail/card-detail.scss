@@ -205,6 +205,18 @@
     min-height: 0;
     max-height: 340px;
     height: auto;
+    // Red de seguridad: el detalle nunca se derrama fuera de su caja sobre la
+    // fila de acciones (Volver/Agregar), que es su hermana en el catálogo.
+    overflow: hidden;
+  }
+
+  // El % de `.card-detail { height: 100% }` no resuelve en la Pokédex (su panel
+  // usa max-height, no height definido) → el contenido desbordaba. Pasamos a
+  // flex-stretch (height:auto + min-height:0) para que el card-detail__scroll
+  // tome el alto vía flex y scrollee el contenido interno, no la fila de botones.
+  .card-detail {
+    height: auto;
+    min-height: 0;
   }
 
   // La imagen nunca debe superar el panel. En la Pokédex el alto del padre no
