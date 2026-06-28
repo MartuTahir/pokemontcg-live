@@ -96,6 +96,9 @@ import ar.edu.utn.frc.tup.piii.engine.effect.trainer.SuperPotionEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.trainer.TeamFlareGruntEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.DestinyBurstHook;
 import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.ForestsCurseHook;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.AnyTargetDamageCounterEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.UpsideDownEvolutionEffect;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.WaterShurikenEffect;
 import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.FurCoatHook;
 import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.SpikyShieldHook;
@@ -550,7 +553,14 @@ public class GameEngineConfig {
 
     @Bean
     public AbilityEffectRegistry abilityEffectRegistry() {
-        return new AbilityEffectRegistry(Map.<String, AbilityEffectStrategy>of());
+        return new AbilityEffectRegistry(Map.of(
+                // Greninja (xy1-41) — Water Shuriken: discard a Water Energy from hand,
+                // place 3 damage counters on any opponent Pokémon (#505).
+                "Water Shuriken", new WaterShurikenEffect(new AnyTargetDamageCounterEffect(3)),
+                // Inkay (xy1-52) — Upside-Down Evolution: evolve Inkay → Malamar from deck
+                // while CONFUSED (#505).
+                "Upside-Down Evolution", new UpsideDownEvolutionEffect("Malamar")
+        ));
     }
 
     private static ApplyConditionEffect applyCondition(
