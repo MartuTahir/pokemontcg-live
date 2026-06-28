@@ -16,6 +16,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import java.util.Optional;
+import java.util.Deque;
 
 /**
  * RF-02 per-turn limits for Trainer cards: one Supporter and one Stadium per
@@ -86,6 +87,8 @@ final class PlayTrainerRuleValidator implements ActionRuleValidator<PlayTrainerA
     /**
      * An Item play is blocked when the opponent has Trevenant as their Active Pokémon
      * (Forest's Curse passive ability, #506).
+     * Evosoda (xy1-116) additionally requires a valid evolution in the deck and that
+     * the target Pokémon can evolve by base rules (#538).
      */
     private ValidationResult validatePlayItem(GameState state, PlayTrainerAction action) {
         Player opponent = action.actor().opponent();
@@ -99,6 +102,39 @@ final class PlayTrainerRuleValidator implements ActionRuleValidator<PlayTrainerA
                 return ValidationResult.invalid(
                         "No podés jugar Objetos: el Pokémon Activo del rival tiene Forest's Curse.");
             }
+        }
+        if ("xy1-116".equals(action.trainerCard().getId())) {
+            return validateEvosoda(state, action);
+        }
+        return ValidationResult.ok();
+    }
+
+    private ValidationResult validateEvosoda(GameState state, PlayTrainerAction action) {
+        if (ValidatorSupport.isFirstTurnOf(state, action.actor())) {
+            return ValidationResult.invalid("No podés evolucionar en tu primer turno.");
+        }
+        PlayerState ps = ValidatorSupport.playerStateOf(state, action.actor());
+        CardInPlay target;
+        if (!action.targets().isEmpty()) {
+            Optional<CardInPlay> resolved = EffectContext.resolve(state, action.targets().get(0));
+            target = resolved.orElse(null);
+        } else {
+            target = ps == null ? null : ps.getActivePokemon();
+        }
+        if (target == null || target.getCard() == null || target.getCard().getName() == null) {
+            return ValidationResult.invalid("No hay un Pokémon objetivo válido para Evosoda.");
+        }
+        if (target.isEnteredPlayThisTurn()) {
+            return ValidationResult.invalid(
+                    "Ese Pokémon entró en juego este turno; no podés evolucionarlo todavía.");
+        }
+        String baseName = target.getCard().getName();
+        Deque<Card> deck = ps == null ? null : ps.getDeckPile();
+        boolean hasEvolution = deck != null && deck.stream()
+                .anyMatch(c -> baseName.equals(c.getEvolvesFrom()));
+        if (!hasEvolution) {
+            return ValidationResult.invalid(
+                    "No hay una evolución válida para ese Pokémon en tu mazo.");
         }
         return ValidationResult.ok();
     }
