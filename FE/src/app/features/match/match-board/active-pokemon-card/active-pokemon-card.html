@@ -1,0 +1,16 @@
+<div class="active-card">
+  <div
+    class="active-card__slot"
+    role="button"
+    tabindex="0"
+    (click)="onSlotClick($event)"
+    (keydown.enter)="openModal()"
+    (keydown.space)="openModal()"
+  >
+    <app-pokemon-slot
+      [slot]="slot()"
+      [ariaLabel]="ariaLabel()"
+      (previewRequested)="openModal()"
+    />
+  </div>
+</div>

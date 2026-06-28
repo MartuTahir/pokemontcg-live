@@ -47,17 +47,46 @@ class MatchStatePerspectiveWhitelistTest {
     /** Engine rule-enforcement flags — never observable to any player. */
     private static final Set<String> PLAYER_STATE_INTERNAL = Set.of(
             "energyAttachedThisTurn", "retreatedThisTurn",
-            "supporterPlayedThisTurn", "stadiumPlayedThisTurn");
+            "supporterPlayedThisTurn", "stadiumPlayedThisTurn",
+            "setupConfirmed");
 
     private static final Set<String> GAME_STATE_PUBLIC = Set.of(
-            "matchState", "currentPhase", "currentPlayer", "turnNumber", "players", "sharedField");
+            "matchState", "currentPhase", "currentPlayer", "turnNumber", "players", "sharedField",
+            // RF-01a interactive setup fields (#349) — surfaced in MatchStateDto
+            "setupPhase", "coinFlipChooser", "coinFlipWinner", "setupMulligans",
+            "setupMulliganBonusChoices",
+            // #407 — set de jugadores que deben promover tras un KO; el mapper lo
+            // surface por jugador como needsActiveReplacement en MatchPlayerViewDto.
+            "pendingPromotions",
+            // #409 — contador de premios pendientes de elegir tras un KO; el mapper
+            // lo surface como needsPrizeSelection en MatchPlayerViewDto.
+            "pendingPrizeSelections",
+            // #464 — jugador defensor que debe hacer el cambio forzado (Whirlwind / Fling Away);
+            // el mapper lo surface como needsForcedSwitch en MatchPlayerViewDto.
+            "pendingForcedSwitch",
+            // #464 — spec de búsqueda de mazo pendiente; el mapper lo surface como
+            // pendingDeckSearch en MatchStateDto para que el atacante sepa qué filtros aplicar.
+            "pendingDeckSearch");
 
-    /** Only needed for the turn-1 DRAW exception; never surfaced. */
-    private static final Set<String> GAME_STATE_INTERNAL = Set.of("startingPlayer");
+    /**
+     * Engine-internal fields the mapper consumes but never serialises raw:
+     * {@code startingPlayer} (turn-1 DRAW exception), the mulligan-bonus
+     * setup counters (#349), and the #505 pending-trigger discriminators
+     * ({@code pendingTriggerKind}, {@code pendingTriggerSource}) used by
+     * {@code DefaultGameEngine.resolveDeckSearch()} to route ability-triggered
+     * deck searches — never observable to either player.
+     */
+    private static final Set<String> GAME_STATE_INTERNAL = Set.of(
+            "startingPlayer", "setupMulligans", "setupMulliganBonusChoices",
+            // #505 — ability-vs-attack discriminator; engine-internal routing only.
+            "pendingTriggerKind", "pendingTriggerSource",
+            // #501 PR3 — nombre del ataque que disparó la búsqueda de mazo pendiente.
+            // Solo se usa para enriquecer el DeckSearchResolvedEvent; nunca va al DTO.
+            "pendingDeckSearchAttackName");
 
     /** Everything on an in-play Pokémon is public (both boards are visible). */
     private static final Set<String> CARD_IN_PLAY_PUBLIC = Set.of(
-            "card", "damageCounters", "attachedEnergies", "attachedTool", "conditions", "enteredPlayThisTurn");
+            "card", "damageCounters", "attachedEnergies", "attachedTool", "conditions", "enteredPlayThisTurn", "activeModifiers", "abilitiesUsedThisTurn");
 
     @Test
     @DisplayName("todo campo de PlayerState está clasificado (público/privado/interno)")
@@ -95,7 +124,16 @@ class MatchStatePerspectiveWhitelistTest {
         // El único campo de cartas hacia el rival permitido es discardPile (público).
         assertThat(fields)
                 .as("Campo nuevo en OpponentViewDto: confirmá que no filtra info privada del rival")
-                .containsExactlyInAnyOrder("active", "bench", "handCount", "deckCount", "discardPile", "prizes");
+                .containsExactlyInAnyOrder("active", "bench", "handCount", "deckCount", "discardPile", "prizes",
+                        // #407 — needsActiveReplacement es un boolean derivado de
+                        // pendingPromotions; no expone cartas privadas del rival.
+                        "needsActiveReplacement",
+                        // #409 — needsPrizeSelection es un boolean derivado de
+                        // pendingPrizeSelections; las cartas siguen face-down.
+                        "needsPrizeSelection",
+                        // #464 — needsForcedSwitch es un boolean derivado de
+                        // pendingForcedSwitch; no expone cartas privadas del rival.
+                        "needsForcedSwitch");
     }
 
     @Test

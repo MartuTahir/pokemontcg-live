@@ -1,41 +1,58 @@
-// FD-20 — Cero HEX literales: todo color vía var(--token) del design system.
-// Estructura espejada de pokedex-overlay.scss (tabs afuera + panel box).
+// FD-20 / #281 — Cero HEX literales: todo color vía var(--token) del design system.
 
 :host {
   display: contents;
 }
 
-.deck-builder-overlay {
-  // Tabs por encima del panel; el panel sube 2px para fundir su borde
-  // superior con la pestaña activa (mismo truco que pokédex/matchmaking).
-  &__tabs {
-    display: block;
-    position: relative;
-    z-index: 1;
-    --gba-tabs-estante: transparent;
+// Ensancha este modal específico sin modificar el tamaño default del sistema.
+// La variable es consumida por .gba-modal__box vía var(--gba-modal-max-width, …).
+// El factor /1.5 compensa el transform: scale(1.5) del .gba-modal__box.
+// NO removerlo: sin él, el ancho de layout se escala 1.5x y desborda el
+// viewport (cartas gigantes, "Guardar" fuera de pantalla).
+gba-modal {
+  --gba-modal-max-width: min(760px, calc((100vw - var(--space-8)) / 1.5));
+
+  // Tablet (640–1023px, design-system.md): a scale 1.5 el modal satura la
+  // pantalla. Reducimos padre + hijos ~30% bajando el factor a 1.05
+  // (1.5 × 0.7). El --gba-modal-max-width no cambia, así que solo encoge
+  // el render, no el footprint de layout.
+  @media (min-width: 640px) and (max-width: 1023px) {
+    --gba-modal-scale: 1.05;
+    // +15% de ancho (solo ancho, no escala): da aire al split 2fr/1fr para
+    // que "Guardar mazo" entre y los chips de energía quepan en una fila.
+    // Mantiene el /1.5 que compensa el scale del box.
+    --gba-modal-max-width: calc((100vw - var(--space-8)) * 2.00 / 2.2m);
   }
 
+  // Desktop (≥1024px): gba-box un 10% más grande — subimos el tope de ancho
+  // 760 → 836px (760 × 1.1). En desktops chicos la fórmula sigue acotando para
+  // no desbordar. Tablet y mobile sin cambios.
+  @media (min-width: 1024px) {
+    --gba-modal-max-width: min(836px, calc((100vw - var(--space-8)) / 1.5));
+  }
+}
+
+.deck-builder-overlay {
   &__panel {
-    display: flex;
-    flex-direction: column;
     position: relative;
-    margin-top: -2px;
-    // Altura FIJA para que las pestañas Catálogo y Mi mazo tengan siempre el
-    // mismo tamaño al alternar (no se estira ni encoge según el contenido).
-    height: 52vh;
-    min-height: 280px;
     font-family: var(--font-sans);
     color: var(--box-ink);
   }
 
-  // × fusionado al surface del panel. Mismo margen al borde (var(--space-4))
-  // que el padding del box, así sobra lo mismo entre el × y el borde derecho/
-  // superior que entre la barra de búsqueda y el borde izquierdo/superior.
-  &__close {
-    position: absolute;
-    top: var(--space-4);
-    right: var(--space-4);
-    z-index: 2;
+  // Barra superior: título a la izquierda, × a la derecha.
+  &__topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-2);
+    flex-shrink: 0;
+  }
+
+  &__title {
+    font-family: var(--font-pixel);
+    font-size: var(--font-sm);
+    color: var(--box-ink);
+    letter-spacing: 0.5px;
   }
 
   // --- Confirmación al cerrar ---
@@ -61,91 +78,62 @@
     justify-content: center;
   }
 
-  // --- Catálogo ---
-  // Sin padding lateral propio: el viewport ocupa de borde a borde del box
-  // (respetando solo el padding del box a izquierda/arriba). El × no estorba
-  // porque solo la barra de búsqueda (arriba) le deja lugar.
-  &__catalog {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-    gap: var(--space-2);
-  }
-
-  &__search {
-    // Mismo alto que el × (44px) y 2px de aire hasta él, para que queden
-    // alineados arriba y el × no tape la barra al pasar el cursor.
-    align-self: flex-start;
-    width: calc(100% - 44px - 2px);
-    background: var(--box-bg-top);
-    border: 2px solid var(--box-border);
-    border-radius: var(--radius-btn);
-    color: var(--box-ink);
-    font-family: var(--font-sans);
-    font-size: 12px;
-    min-height: 44px;
-    padding: 0 var(--space-2);
-
-    &::placeholder {
-      color: var(--ink-faint);
-    }
-
-    &:focus-visible {
-      outline: 3px solid var(--accent-blue);
-      outline-offset: 1px;
-    }
-  }
-
-  &__viewport {
-    flex: 1;
-    min-height: 0;
-    border: 2px solid var(--separator);
-    border-radius: var(--radius-box);
-  }
-
-  // 3 columnas que ocupan todo el ancho del viewport (sin columna vacía a la
-  // derecha). El padding horizontal es mínimo (var(--space-1)) para que las
-  // cartas casi toquen el borde/scroll; el alto de fila lo fija el componente
-  // (rowHeight) para que la carta entre completa sin espacio sobrante.
-  &__row {
+  // --- Layout split: catálogo | mazo ---
+  // CSS Grid con minmax(0, Nfr) garantiza proporciones 2:1 ignorando
+  // el min-content de CDK viewport y los botones del mazo.
+  &__layout {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-auto-rows: 1fr;
-    column-gap: var(--space-3);
-    box-sizing: border-box;
-    // Padding vertical de 1/4 del gap de columnas a cada lado → entre dos filas
-    // quedan 6px de separación (la mitad del gap horizontal de 12px) y la
-    // primera fila tiene un respiro mínimo contra el borde del viewport. Las
-    // celdas se estiran al alto restante, así no se superponen.
-    padding: calc(var(--space-3) / 4) var(--space-1);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: var(--space-3);
+    height: 42vh;
+    min-height: 260px;
+
+    @media (max-width: 519px) {
+      grid-template-columns: 1fr;
+      grid-template-rows: 55% 45%;
+      height: 65vh;
+      min-height: 400px;
+    }
+
+    // Tablet (640–1023px): la preview de carta (app-card-detail) mide 340px
+    // fijos + botones "Volver/Agregar" (~388px total). Con 42vh (~360px) los
+    // botones se desbordan fuera del modal. Estiramos el panel para que entren.
+    @media (min-width: 640px) and (max-width: 1023px) {
+      height: 48vh;
+      min-height: 400px;
+    }
   }
 
-  &__cell {
-    display: flex;
-    min-width: 0;
-  }
-
-  // --- Mazo en construcción ---
-  &__draft {
+  // Panel izquierdo (catálogo) — ocupa el track 2fr.
+  // Sin overflow:hidden para no clipear las sombras de los botones.
+  &__pane-catalog {
     display: flex;
     flex-direction: column;
-    flex: 1;
+    min-width: 0;
     min-height: 0;
     gap: var(--space-2);
   }
 
-  &__draft-head {
+  // Panel derecho (mazo en construcción) — ocupa el track 1fr.
+  &__pane-draft {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
     gap: var(--space-2);
-    // Deja libre el × (44px) + 2px de aire, igual que la barra de búsqueda.
-    padding-right: 46px;
+    border-left: none;
+    padding-left: 0;
+
+    @media (min-width: 520px) {
+      border-left: 1px solid var(--separator);
+      padding-left: var(--space-3);
+    }
   }
 
+  // --- Panel de mazo ---
   &__name {
-    flex: 1;
-    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
     background: var(--box-bg-top);
     border: 2px solid var(--box-border);
     border-radius: var(--radius-btn);
@@ -154,6 +142,7 @@
     font-size: var(--font-sm);
     min-height: 30px;
     padding: 0 var(--space-2);
+    flex-shrink: 0;
 
     &::placeholder {
       color: var(--ink-faint);
@@ -163,12 +152,6 @@
       outline: 3px solid var(--accent-blue);
       outline-offset: 1px;
     }
-  }
-
-  &__undo-btns {
-    display: flex;
-    gap: var(--space-1);
-    flex-shrink: 0;
   }
 
   &__counter {
@@ -227,6 +210,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+    flex-shrink: 0;
   }
 
   &__violation {
@@ -242,6 +226,15 @@
     color: var(--color-success);
     text-align: center;
     margin: 0;
+    flex-shrink: 0;
+  }
+
+  // Fila inferior: undo + redo + guardar agrupados.
+  &__save-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex-shrink: 0;
   }
 
   &__status {

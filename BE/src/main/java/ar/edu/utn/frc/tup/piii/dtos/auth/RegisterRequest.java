@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.dtos.auth;
 
+import ar.edu.utn.frc.tup.piii.entities.AvatarType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -32,4 +33,7 @@ public class RegisterRequest {
     @Size(min = 8, max = 72, message = "El password debe tener entre 8 y 72 caracteres")
     @Schema(description = "Plain-text password (8-72 chars, hashed server-side)", example = "pikachu123")
     private String password;
+
+    @Schema(description = "Overworld sprite chosen at registration (defaults to MALE)", example = "MALE")
+    private AvatarType avatar = AvatarType.MALE;
 }

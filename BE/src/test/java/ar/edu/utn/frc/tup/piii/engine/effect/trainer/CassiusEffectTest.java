@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
+import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler;
 import ar.edu.utn.frc.tup.piii.engine.effect.EffectContext;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
@@ -90,6 +91,73 @@ class CassiusEffectTest {
         assertThatCode(() -> effect.apply(gameWith(player), EffectContext.none()))
                 .doesNotThrowAnyException();
         assertThat(player.getDeckPile()).extracting(Card::getId).containsExactly("d1");
+    }
+
+    @Test
+    @DisplayName("xy1-115/#535 — sin target y sin Banca: validate rechaza la jugada")
+    void validate_rejectsActiveTarget_whenBenchIsEmpty() {
+        CardInPlay active = CardInPlay.builder().card(pokemon("xy1-1")).build();
+        PlayerState player = PlayerState.builder()
+                .activePokemon(active)
+                .bench(new ArrayList<>())
+                .deckPile(deck())
+                .build();
+
+        ValidationResult result = effect.validate(gameWith(player), EffectContext.none());
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.errorMessage())
+                .contains("Activo")
+                .contains("Banca");
+    }
+
+    @Test
+    @DisplayName("xy1-115/#535 — target explícito al Activo sin Banca: rechazado")
+    void validate_rejectsExplicitActiveTarget_whenBenchIsEmpty() {
+        CardInPlay active = CardInPlay.builder().card(pokemon("xy1-1")).build();
+        PlayerState player = PlayerState.builder()
+                .activePokemon(active)
+                .bench(new ArrayList<>())
+                .deckPile(deck())
+                .build();
+
+        ValidationResult result = effect.validate(
+                gameWith(player), EffectContext.of(TargetRef.active(Player.ONE)));
+
+        assertThat(result.valid()).isFalse();
+    }
+
+    @Test
+    @DisplayName("xy1-115/#535 — Activo con Banca disponible: validate permite la jugada")
+    void validate_allowsActiveTarget_whenBenchHasPokemon() {
+        CardInPlay active = CardInPlay.builder().card(pokemon("xy1-1")).build();
+        CardInPlay benched = CardInPlay.builder().card(pokemon("xy1-9")).build();
+        PlayerState player = PlayerState.builder()
+                .activePokemon(active)
+                .bench(new ArrayList<>(List.of(benched)))
+                .deckPile(deck())
+                .build();
+
+        ValidationResult result = effect.validate(gameWith(player), EffectContext.none());
+
+        assertThat(result.valid()).isTrue();
+    }
+
+    @Test
+    @DisplayName("xy1-115/#535 — target de Banca: validate permite aunque la Banca quede vacía")
+    void validate_allowsBenchTarget_evenIfBenchBecomesEmpty() {
+        CardInPlay active = CardInPlay.builder().card(pokemon("xy1-1")).build();
+        CardInPlay benched = CardInPlay.builder().card(pokemon("xy1-9")).build();
+        PlayerState player = PlayerState.builder()
+                .activePokemon(active)
+                .bench(new ArrayList<>(List.of(benched)))
+                .deckPile(deck())
+                .build();
+
+        ValidationResult result = effect.validate(
+                gameWith(player), EffectContext.of(TargetRef.bench(Player.ONE, 0)));
+
+        assertThat(result.valid()).isTrue();
     }
 
     // ----- helpers -----

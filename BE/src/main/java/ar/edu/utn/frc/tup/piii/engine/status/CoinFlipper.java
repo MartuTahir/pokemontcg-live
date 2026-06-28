@@ -18,4 +18,28 @@ public interface CoinFlipper {
      * @return {@code true} for heads (cara), {@code false} for tails (cruz)
      */
     boolean flip();
+
+    /**
+     * Flips the coin {@code times} times and returns the head/tail counts (#468).
+     * Used by the DMG_TIMES_X family (damage scales with heads) and the
+     * FLIP_PER_X family (inner effect runs per heads or per tails). The default
+     * implementation reuses {@link #flip()} so every existing {@link CoinFlipper}
+     * — production and test doubles — gets {@code flipN} for free.
+     *
+     * @param times how many flips to perform; must be ≥ 0
+     * @return the aggregated outcome of the sequence
+     * @throws IllegalArgumentException when {@code times} is negative
+     */
+    default FlipNResult flipN(int times) {
+        if (times < 0) {
+            throw new IllegalArgumentException("times must be non-negative, got: " + times);
+        }
+        int heads = 0;
+        for (int i = 0; i < times; i++) {
+            if (flip()) {
+                heads++;
+            }
+        }
+        return new FlipNResult(heads, times - heads);
+    }
 }

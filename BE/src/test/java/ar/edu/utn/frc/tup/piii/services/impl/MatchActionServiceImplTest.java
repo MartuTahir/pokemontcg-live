@@ -25,6 +25,7 @@ import ar.edu.utn.frc.tup.piii.match.MatchContext;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchPlayerRepository;
 import ar.edu.utn.frc.tup.piii.repositories.match.MatchRepository;
 import ar.edu.utn.frc.tup.piii.services.ActionExecutionResult;
+import ar.edu.utn.frc.tup.piii.services.MatchSetupActionService;
 import ar.edu.utn.frc.tup.piii.services.MatchStateNotifier;
 import ar.edu.utn.frc.tup.piii.services.MatchStateService;
 import java.util.List;
@@ -53,6 +54,7 @@ class MatchActionServiceImplTest {
     @Mock private MatchActionMessageMapper actionMapper;
     @Mock private GameEngine gameEngine;
     @Mock private MatchStateNotifier stateNotifier;
+    @Mock private MatchSetupActionService setupActionService;
 
     @InjectMocks private MatchActionServiceImpl service;
 

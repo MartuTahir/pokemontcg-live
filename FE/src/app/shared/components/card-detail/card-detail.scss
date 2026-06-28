@@ -1,151 +1,237 @@
 :host {
-  display: block;
+  display: flex;
+  flex: none;
+  height: 340px;
   font-family: var(--font-sans);
   color: var(--box-ink);
 }
 
-.card-detail__header {
+.card-detail {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
   gap: var(--space-3);
-  padding-bottom: var(--space-2);
-  border-bottom: 2px solid var(--separator);
-  margin-bottom: var(--space-3);
+  height: 100%;
+  overflow: hidden;
+
+  &__image-col {
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  &__image {
+    display: block;
+    height: 340px;
+    width: auto;
+    aspect-ratio: 5 / 7;
+    object-fit: cover;
+    border: 2px solid var(--box-border);
+    border-radius: var(--radius-btn);
+    box-shadow: 0 2px 0 var(--shadow-hard);
+    background: var(--bar-bg);
+  }
+
+  &__content-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: hidden;
+  }
+
+  // padding-right: 52px clears the gba-modal × button (positioned absolute
+  // top-right, ~44px tall + 8px offset = extends 36px into the content area
+  // from the right; 52px is the established clearance value in this codebase).
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-bottom: var(--space-2);
+    padding-right: 52px;
+    min-height: 44px;
+    border-bottom: 2px solid var(--separator);
+    margin-bottom: var(--space-3);
+    flex-shrink: 0;
+  }
+
+  &__name {
+    margin: 0;
+    font-family: var(--font-pixel);
+    font-size: 14px;
+    letter-spacing: 0.5px;
+    color: var(--accent-red);
+  }
+
+  &__hp {
+    font-family: var(--font-pixel);
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    color: var(--ink-medium);
+    white-space: nowrap;
+  }
+
+  &__hp-value {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    color: var(--accent-red);
+  }
+
+  &__scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  &__stats {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  &__stat {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-1) 0;
+    border-bottom: 1px dashed var(--separator);
+  }
+
+  &__stat dt {
+    margin: 0;
+    min-width: 0;
+    font-family: var(--font-pixel);
+    font-size: 9px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    flex-shrink: 0;
+  }
+
+  &__stat dd {
+    margin: 0;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--box-ink);
+    text-align: right;
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+
+  &__section-title {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-pixel);
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--accent-red);
+  }
+
+  &__attack {
+    padding: var(--space-2) var(--space-3);
+    background: var(--box-bg-bottom);
+    border: 1px solid var(--separator);
+    border-radius: var(--radius-btn);
+    box-shadow:
+      inset 0 2px 3px rgba(43, 53, 80, 0.1),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.45);
+  }
+
+  &__attack + &__attack {
+    margin-top: var(--space-2);
+  }
+
+  &__attack-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  &__attack-name {
+    min-width: 0;
+    font-family: var(--font-pixel);
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    color: var(--box-ink);
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+
+  &__attack-damage {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 16px;
+    color: var(--accent-red);
+  }
+
+  &__attack-cost {
+    display: block;
+    margin-top: var(--space-1);
+    font-family: var(--font-pixel);
+    font-size: 9px;
+    letter-spacing: 0.5px;
+    color: var(--ink-faint);
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+
+  &__attack-text {
+    margin: var(--space-1) 0 0;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--ink-medium);
+    word-break: break-word;
+  }
 }
 
-.card-detail__name {
-  margin: 0;
-  font-family: var(--font-pixel);
-  font-size: 14px;
-  letter-spacing: 0.5px;
-  color: var(--accent-red);
-}
+// Desktop (≥1024px): en pantallas bajas el detalle (alto fijo) + los botones
+// "Volver/Agregar" del catálogo desbordan el panel. En vez de un alto fijo, el
+// host se adapta al espacio disponible del padre flex: crece hasta el tamaño
+// original (max-height) pero se encoge en pantallas bajas (flex + min-height:0).
+// La imagen se acota aparte (ver regla más abajo) y el contenido interno
+// (card-detail__scroll) scrollea — así los botones quedan siempre visibles.
+// Tablet/mobile sin cambios.
+@media (min-width: 1024px) {
+  :host {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 340px;
+    height: auto;
+    // Red de seguridad: el detalle nunca se derrama fuera de su caja sobre la
+    // fila de acciones (Volver/Agregar), que es su hermana en el catálogo.
+    overflow: hidden;
+  }
 
-.card-detail__hp {
-  font-family: var(--font-pixel);
-  font-size: 10px;
-  letter-spacing: 0.5px;
-  color: var(--ink-medium);
-  white-space: nowrap;
-}
+  // El % de `.card-detail { height: 100% }` no resuelve en la Pokédex (su panel
+  // usa max-height, no height definido) → el contenido desbordaba. Pasamos a
+  // flex-stretch (height:auto + min-height:0) para que el card-detail__scroll
+  // tome el alto vía flex y scrollee el contenido interno, no la fila de botones.
+  .card-detail {
+    height: auto;
+    min-height: 0;
+  }
 
-.card-detail__hp-value {
-  font-family: var(--font-mono);
-  font-size: 18px;
-  color: var(--accent-red);
-}
-
-.card-detail__body {
-  display: grid;
-  grid-template-columns: minmax(0, 130px) 1fr;
-  gap: var(--space-3);
-}
-
-.card-detail__image {
-  width: 100%;
-  aspect-ratio: 5 / 7;
-  object-fit: cover;
-  border: 2px solid var(--box-border);
-  border-radius: var(--radius-btn);
-  box-shadow: 0 2px 0 var(--shadow-hard);
-  background: var(--bar-bg);
-}
-
-// Lista de stats key/value en dos columnas: label fino arriba, valor abajo.
-.card-detail__stats {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.card-detail__stat {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-1) 0;
-  border-bottom: 1px dashed var(--separator);
-}
-
-.card-detail__stat dt {
-  margin: 0;
-  font-family: var(--font-pixel);
-  font-size: 9px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: var(--ink-faint);
-}
-
-.card-detail__stat dd {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 14px;
-  color: var(--box-ink);
-  text-align: right;
-}
-
-.card-detail__attacks {
-  margin-top: var(--space-4);
-}
-
-.card-detail__section-title {
-  margin: 0 0 var(--space-2);
-  font-family: var(--font-pixel);
-  font-size: 11px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: var(--accent-red);
-}
-
-.card-detail__attack {
-  padding: var(--space-2) var(--space-3);
-  background: var(--box-bg-bottom);
-  border: 1px solid var(--separator);
-  border-radius: var(--radius-btn);
-  box-shadow:
-    inset 0 2px 3px rgba(43, 53, 80, 0.1),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.45);
-}
-
-.card-detail__attack + .card-detail__attack {
-  margin-top: var(--space-2);
-}
-
-.card-detail__attack-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.card-detail__attack-name {
-  font-family: var(--font-pixel);
-  font-size: 11px;
-  letter-spacing: 0.5px;
-  color: var(--box-ink);
-}
-
-.card-detail__attack-damage {
-  font-family: var(--font-mono);
-  font-size: 16px;
-  color: var(--accent-red);
-}
-
-.card-detail__attack-cost {
-  display: block;
-  margin-top: var(--space-1);
-  font-family: var(--font-pixel);
-  font-size: 9px;
-  letter-spacing: 0.5px;
-  color: var(--ink-faint);
-}
-
-.card-detail__attack-text {
-  margin: var(--space-1) 0 0;
-  font-family: var(--font-sans);
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--ink-medium);
+  // La imagen nunca debe superar el panel. En la Pokédex el alto del padre no
+  // está definido (max-height, no height), así que `height: 100%` no resolvía y
+  // la imagen caía a su tamaño intrínseco (webp enorme) y desbordaba/recortaba.
+  // La acotamos por ancho de su columna (max-width) y por una altura relativa al
+  // viewport (controlada y adaptable a pantallas bajas), con object-fit:contain
+  // para mostrar la carta completa sin recorte. El contenido interno
+  // (card-detail__scroll) scrollea y los botones quedan visibles porque el host
+  // deja de inflarse con la imagen.
+  .card-detail__image {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 33vh;
+    object-fit: contain;
+  }
 }

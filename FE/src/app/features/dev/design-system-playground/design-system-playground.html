@@ -28,8 +28,8 @@
     </div>
     <p class="playground__hint">
       Variantes: <code>standard</code> · <code>primary</code> (gradiente dorado) ·
-      <code>close</code> (× boxy) · <code>ghost-close</code> (× sin chrome para
-      modales chromeless, FD-21).
+      <code>close</code> (× boxy) · <code>ghost-close</code> (× sin chrome, para
+      modales/dialogs que aportan su propio surface).
     </p>
   </section>
 
@@ -77,40 +77,60 @@
   <section class="playground__section" aria-labelledby="ds-modal">
     <h2 id="ds-modal" class="playground__heading">gba-modal</h2>
     <p class="playground__hint">
-      Variante <code>chromeless</code>: el box exterior se vuelve invisible y
-      delega el surface + el × al contenido proyectado. Usar cuando el
-      consumer aporta su propio panel (ej. FD-21 con tabs sobresalientes).
+      Overlay full-screen + box centrado que NO aporta chrome propio: el
+      consumer renderiza su panel (<code>&lt;gba-box&gt;</code>) y su × dentro
+      del slot. Cierra con ESC, click en el fondo o el × del contenido.
+      Para confirms "1 pregunta + N botones" usá
+      <code>&lt;gba-confirm&gt;</code>.
     </p>
     <div class="playground__row">
       <gba-button variant="primary" (pressed)="openModal()">Abrir modal</gba-button>
-      <gba-button (pressed)="openChromeless()">Abrir chromeless</gba-button>
     </div>
-    <gba-modal [open]="modalOpen()" label="Demo de modal" (closed)="closeModal()">
-      <h3>Modal GBA</h3>
-      <p>Cierra con ESC, click en el fondo o el botón ×.</p>
-    </gba-modal>
     <gba-modal
-      [open]="chromelessOpen()"
-      [chromeless]="true"
-      label="Demo de modal chromeless"
-      (closed)="closeChromeless()"
+      [open]="modalOpen()"
+      label="Demo de modal"
+      (closed)="closeModal()"
     >
       <gba-box>
         <gba-button
           class="playground__chromeless-close"
           variant="ghost-close"
           hint="Cerrar"
-          (pressed)="closeChromeless()"
-        >
-          ×
-        </gba-button>
-        <h3>Modal chromeless</h3>
+          (pressed)="closeModal()"
+        >×</gba-button>
+        <h3>Modal GBA</h3>
         <p>
-          El box exterior es invisible: solo se ve este panel + un × ghost
-          integrado al surface. Pensado para FD-21.
+          El consumer aporta el surface (panel <code>gba-box</code>) y el ×
+          ghost integrado. Pensado para FD-21 y overlays con layout propio.
         </p>
       </gba-box>
     </gba-modal>
+  </section>
+
+  <section class="playground__section" aria-labelledby="ds-confirm">
+    <h2 id="ds-confirm" class="playground__heading">gba-confirm</h2>
+    <p class="playground__hint">
+      Helper para diálogos "1 pregunta + N botones" (rendirse, borrar deck,
+      salir sin guardar). Bundlea <code>gba-modal</code> + <code>gba-box</code> +
+      × <code>ghost-close</code> + los tokens tipográficos correctos, así
+      ninguna feature reinventa el layout. Slot <code>[actions]</code> para los
+      botones.
+    </p>
+    <div class="playground__row">
+      <gba-button variant="primary" (pressed)="openConfirm()">Abrir confirm</gba-button>
+    </div>
+    <gba-confirm
+      [open]="confirmOpen()"
+      label="Demo de confirm"
+      title="¿Borrar el mazo?"
+      body="Si lo borrás, perdés todas las cartas del deck."
+      (closed)="closeConfirm()"
+    >
+      <ng-container actions>
+        <gba-button variant="standard" (pressed)="closeConfirm()">Cancelar</gba-button>
+        <gba-button variant="primary" (pressed)="closeConfirm()">Borrar</gba-button>
+      </ng-container>
+    </gba-confirm>
   </section>
 
   <section class="playground__section" aria-labelledby="ds-tabs">
@@ -211,6 +231,86 @@
       <gba-button (pressed)="showToast('info')">Toast info</gba-button>
       <gba-button (pressed)="showToast('warning')">Toast warning</gba-button>
       <gba-button (pressed)="showToast('error')">Toast error</gba-button>
+    </div>
+  </section>
+
+  <section class="playground__section" aria-labelledby="ds-floating-text">
+    <h2 id="ds-floating-text" class="playground__heading">gba-floating-text</h2>
+    <p class="playground__hint">
+      #502 · feedback de valor flotante (daño/curación) que sube y se desvanece
+      sobre un slot. Se monta dentro de un contenedor <code>position: relative</code>;
+      <code>damage → --color-danger</code>, <code>heal → --color-success</code>.
+    </p>
+    <div class="playground__row">
+      <gba-button (pressed)="playFloating('damage')">Daño −40</gba-button>
+      <gba-button (pressed)="playFloating('heal')">Curación +30</gba-button>
+      <gba-button (pressed)="playFloating('neutral')">Neutral ×2</gba-button>
+      <div class="playground__floating-demo">
+        <gba-floating-text
+          [value]="floatingValue()"
+          [tone]="floatingTone()"
+          [playing]="floatingPlaying()"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- #464 — Preview temporal de los modales de efectos interactivos. -->
+  <section class="playground__section" aria-labelledby="ds-464-preview">
+    <h2 id="ds-464-preview" class="playground__heading">#464 — Efectos interactivos (preview)</h2>
+
+    <h3 class="playground__subheading">Deck Search Overlay</h3>
+    <div class="playground__row">
+      <gba-button (pressed)="deckSearchOpen.set(true)">Abrir búsqueda de mazo</gba-button>
+    </div>
+
+    <gba-modal [open]="deckSearchOpen()" label="Buscá una carta en tu mazo">
+      <section class="deck-search-preview" data-testid="deck-search-preview">
+        <gba-box variant="box">
+          <div class="deck-search-preview__content">
+            <p class="deck-search-preview__subtitle">{{ deckSearchSelected().size }} / 1 seleccionada</p>
+            <div class="deck-search-preview__grid" role="listbox" aria-label="Elegí una carta">
+              @for (card of deckSearchMockCards(); track card.id) {
+                <button
+                  class="deck-search-preview__card"
+                  [class.deck-search-preview__card--selected]="deckSearchSelected().has(card.id)"
+                  (click)="toggleDeckSearchCard(card.id)"
+                  type="button"
+                  [attr.aria-selected]="deckSearchSelected().has(card.id)"
+                >
+                  <img class="deck-search-preview__img" [src]="card.imageUrl" [alt]="card.name" loading="lazy" />
+                </button>
+              }
+            </div>
+            <div class="deck-search-preview__actions">
+              <gba-button variant="primary" (pressed)="deckSearchOpen.set(false)">CONFIRMAR</gba-button>
+            </div>
+          </div>
+        </gba-box>
+      </section>
+    </gba-modal>
+
+    <h3 class="playground__subheading">Forced Switch (highlight de banca)</h3>
+    <p class="playground__hint">
+      Cuando el defensor debe cambiar su activo (Whirlwind / Fling Away), los slots de banca
+      con Pokémon se iluminan igual que en AWAIT_REPLACEMENT. Tap directo o preview con "Seleccionar".
+    </p>
+    <div class="playground__row playground__row--bench-preview">
+      @for (slot of forcedSwitchBenchSlots(); track slot.index) {
+        <button
+          class="bench-preview-slot"
+          [class.bench-preview-slot--highlight]="slot.occupied"
+          [attr.aria-label]="slot.occupied ? 'Banca ' + slot.index + ' — elegible' : 'Banca ' + slot.index + ' — vacío'"
+          type="button"
+        >
+          @if (slot.occupied) {
+            <img class="bench-preview-slot__img" [src]="slot.imageUrl" alt="" loading="lazy" />
+            <span class="bench-preview-slot__badge">Elegir</span>
+          } @else {
+            <span class="bench-preview-slot__empty">—</span>
+          }
+        </button>
+      }
     </div>
   </section>
 

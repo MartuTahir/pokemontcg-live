@@ -59,9 +59,16 @@ class EngineDomainContractTest {
 
     @Test
     void turnPhase_declaresPhasesInStrictOrder_RF01b() {
+        // AWAIT_REPLACEMENT (#407), AWAIT_PRIZE_SELECTION (#409) y AWAIT_FORCED_SWITCH (#464)
+        // viven fuera del orden lineal DRAW→MAIN→ATTACK→BETWEEN_TURNS — son pausas
+        // insertadas en el flujo. Las lockeamos al final.
         assertThat(TurnPhase.values())
                 .containsExactly(TurnPhase.DRAW, TurnPhase.MAIN,
-                        TurnPhase.ATTACK, TurnPhase.BETWEEN_TURNS);
+                        TurnPhase.ATTACK, TurnPhase.BETWEEN_TURNS,
+                        TurnPhase.AWAIT_REPLACEMENT,
+                        TurnPhase.AWAIT_PRIZE_SELECTION,
+                        TurnPhase.AWAIT_FORCED_SWITCH,
+                        TurnPhase.AWAIT_DECK_SEARCH);
     }
 
     @Test
@@ -84,13 +91,46 @@ class EngineDomainContractTest {
     void matchEventType_declaresObservableEvents_RF06() {
         assertThat(MatchEventType.values())
                 .containsExactlyInAnyOrder(
-                        // RF-01a setup events (#303)
-                        MatchEventType.MULLIGAN_DECLARED, MatchEventType.COIN_FLIP_RESOLVED,
+                        // RF-01a interactive setup events (#349)
+                        MatchEventType.COIN_FLIP_QUESTION,
+                        MatchEventType.MULLIGAN_DECLARED, MatchEventType.MULLIGAN_BONUS_DRAWN,
+                        MatchEventType.COIN_FLIP_RESOLVED,
+                        MatchEventType.CHOOSE_STARTER_QUESTION,
+                        MatchEventType.SETUP_PLACEMENT_START,
                         MatchEventType.MATCH_SETUP_COMPLETED,
                         MatchEventType.TURN_STARTED,
                         MatchEventType.ATTACK_RESOLVED, MatchEventType.CONDITION_APPLIED,
+                        MatchEventType.CARD_DRAWN,
+                        MatchEventType.ABILITY_USED,
+                        MatchEventType.HEALED,
                         MatchEventType.KNOCKOUT, MatchEventType.PRIZE_TAKEN,
-                        MatchEventType.MATCH_FINISHED);
+                        MatchEventType.PLAY_CARD,
+                        MatchEventType.ENERGY_ATTACHED,
+                        MatchEventType.EFFECT_DAMAGE,
+                        MatchEventType.MATCH_FINISHED,
+                        MatchEventType.SUDDEN_DEATH_ROUND_START,
+                        // #462 — energy discard event from attack effects.
+                        MatchEventType.ENERGY_DISCARDED,
+                        // #501 PR1 — damage/recoil family broadcast.
+                        MatchEventType.BENCH_DAMAGED,
+                        MatchEventType.RECOIL_APPLIED,
+                        MatchEventType.DAMAGE_COUNTERS_MOVED,
+                        // #467-#471 — effect broadcasts added by PR2.
+                        MatchEventType.ENERGY_ATTACHED_BY_EFFECT,
+                        MatchEventType.ENERGY_MOVED,
+                        MatchEventType.TOOL_DISCARDED,
+                        MatchEventType.CARDS_DISCARDED_FROM_DECK,
+                        MatchEventType.CONDITIONS_REMOVED,
+                        MatchEventType.HAND_SHUFFLED_INTO_DECK,
+                        // #501 PR3 — modifier / coin-flip / forced-switch / deck-search families.
+                        MatchEventType.MODIFIER_INSTALLED,
+                        MatchEventType.MODIFIER_EXPIRED,
+                        MatchEventType.WEAKNESS_RESISTANCE_CANCELLED,
+                        MatchEventType.COIN_FLIP_FOR_EFFECT,
+                        MatchEventType.FORCED_SWITCH_RESOLVED,
+                        MatchEventType.DECK_SEARCH_RESOLVED,
+                        // #506 — passive ability triggered event.
+                        MatchEventType.ABILITY_TRIGGERED);
     }
 
     @Test
@@ -100,6 +140,12 @@ class EngineDomainContractTest {
                         PlayerAction.Type.EVOLVE, PlayerAction.Type.ATTACH_ENERGY,
                         PlayerAction.Type.PLAY_TRAINER, PlayerAction.Type.USE_ABILITY,
                         PlayerAction.Type.RETREAT, PlayerAction.Type.ATTACK,
-                        PlayerAction.Type.END_TURN);
+                        PlayerAction.Type.END_TURN,
+                        // #407 — promoción tras KO.
+                        PlayerAction.Type.PROMOTE,
+                        // #409 — selección de carta de premio tras KO.
+                        PlayerAction.Type.TAKE_PRIZE,
+                        // #464 — selección de cartas del mazo tras efecto de búsqueda.
+                        PlayerAction.Type.DECK_SEARCH_RESULT);
     }
 }

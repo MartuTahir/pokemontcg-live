@@ -1,7 +1,8 @@
-<main class="match-board" data-testid="match-board">
+<main class="match-board" data-testid="match-board" cdkDropListGroup>
   <!-- Root grid 2×2 (north-star §Pantalla de combate). En desktop la 2da col
        hospeda el side panel; en tablet/mobile colapsa y el panel pasa a
-       bottom sheet (C6'). -->
+       bottom sheet (C6'). MB-03: el cdkDropListGroup auto-conecta la mano
+       (cdkDropList del <app-player-hand>) con cada slot del tablero. -->
 
   <section
     class="match-board__board"
@@ -10,27 +11,38 @@
   >
     <!-- Board grid 3×3 mirror espejo 180°. -->
 
-    <!-- Decoración: pokébola watermark detrás de todo y estadio compartido
-         anclado al eje central (fila 2). El eje no se dibuja como línea
-         visible; lo marcan la pokébola y el estadio. -->
     <div
       class="match-board__pokeball"
       data-testid="match-board-pokeball"
       aria-hidden="true"
     ></div>
 
-    <!-- Fila 1 — RIVAL. Inversión espejo 180° del jugador. -->
+    <!-- Fila 1 — RIVAL. -->
     <div
       class="match-board__cell match-board__cell--flank-rival match-board__cell--piles"
       data-board-cell="1-1"
       data-zone="opponent-flank-left"
     >
-      <!-- Rival: descarte a la izquierda del mazo (espejo del jugador). -->
       <div class="match-board__slot match-board__slot--pile" data-slot="opponent-discard">
-        <gba-slot-empty ariaLabel="Descarte del rival" />
+        <app-discard-pile
+          data-testid="match-board-opponent-discard"
+          [topCard]="opponentDiscardTop()"
+          [count]="opponentDiscardPile().length"
+          ariaLabel="Descarte del rival"
+          (pressed)="onOpponentDiscardPressed()"
+        />
       </div>
       <div class="match-board__slot match-board__slot--pile" data-slot="opponent-deck">
-        <gba-slot-empty ariaLabel="Mazo del rival" />
+        @if (opponentDeckCount() > 0) {
+          <gba-card-back data-testid="match-board-opponent-deck-back" />
+          <span
+            class="match-board__deck-count"
+            data-testid="match-board-opponent-deck-count"
+            aria-hidden="true"
+          >{{ opponentDeckCount() }}</span>
+        } @else {
+          <gba-slot-empty ariaLabel="Mazo del rival" />
+        }
       </div>
     </div>
 
@@ -43,12 +55,19 @@
         @for (i of benchSlots; track i) {
           <div
             class="match-board__slot match-board__slot--bench match-board__target-slot"
+            cdkDropList
+            [cdkDropListSortingDisabled]="true"
             [attr.data-slot]="opponentBenchSlotId(i)"
             [attr.data-target-state]="targetState(opponentBenchSlotId(i))"
             [class.match-board__target-slot--valid]="isValidTarget(opponentBenchSlotId(i))"
             [class.match-board__target-slot--invalid]="isInvalidTarget(opponentBenchSlotId(i))"
+            tabindex="0"
+            (cdkDropListDropped)="onBoardSlotDrop($event)"
+            (click)="onSlotTapped(opponentBenchSlotId(i), $event)"
+            (keydown.enter)="onSlotTapped(opponentBenchSlotId(i), $event)"
+            (keydown.space)="onSlotTapped(opponentBenchSlotId(i), $event)"
           >
-            <gba-slot-empty ariaLabel="Banca del rival" />
+            <app-pokemon-slot [slot]="opponentBench()[i] ?? null" ariaLabel="Banca del rival" (previewRequested)="onPreviewRequested($event)" />
           </div>
         }
       </div>
@@ -58,12 +77,45 @@
         </div>
         <div
           class="match-board__slot match-board__slot--active match-board__target-slot"
+          cdkDropList
+          [cdkDropListSortingDisabled]="true"
           [attr.data-slot]="opponentActiveSlotId"
           [attr.data-target-state]="targetState(opponentActiveSlotId)"
           [class.match-board__target-slot--valid]="isValidTarget(opponentActiveSlotId)"
           [class.match-board__target-slot--invalid]="isInvalidTarget(opponentActiveSlotId)"
+          [class.match-board__slot--hit]="opponentDamage() !== null"
+          tabindex="0"
+          (cdkDropListDropped)="onBoardSlotDrop($event)"
+          (click)="onSlotTapped(opponentActiveSlotId, $event)"
+          (keydown.enter)="onSlotTapped(opponentActiveSlotId, $event)"
+          (keydown.space)="onSlotTapped(opponentActiveSlotId, $event)"
         >
-          <gba-slot-empty ariaLabel="Pokémon activo del rival" />
+          <app-active-pokemon-card
+            [slot]="opponentActive()"
+            ariaLabel="Pokémon activo del rival"
+            (slotClicked)="onOpponentActiveClicked()"
+          />
+          <div
+            class="match-board__status-stack"
+            data-testid="match-board-opponent-statuses"
+          >
+            @for (condition of opponentActiveConditions(); track condition) {
+              <gba-status-badge [condition]="condition" />
+            }
+          </div>
+          <app-status-effect-overlay
+            [condition]="opponentStatusEffect()"
+            [playing]="opponentStatusEffect() !== null"
+          />
+          <gba-floating-text
+            [value]="opponentDamageText()"
+            tone="damage"
+            [playing]="opponentDamageText() !== null"
+          />
+          <app-attack-effect-overlay
+            [elementType]="opponentAttackEffect()"
+            [playing]="opponentAttackEffect() !== null"
+          />
         </div>
         <app-hp-bar
           class="match-board__hp"
@@ -86,25 +138,35 @@
         [prizesTaken]="opponentPrizesTaken()"
         [handCount]="opponentHandCount()"
       />
-      <div class="match-board__slot match-board__slot--pile" data-slot="opponent-prizes">
-        <gba-slot-empty ariaLabel="Premios del rival" />
+      <div class="match-board__slot match-board__slot--prizes" data-slot="opponent-prizes">
+        <app-prizes-zone
+          data-testid="match-board-opponent-prizes"
+          [remaining]="opponentPrizeCount()"
+          ariaLabel="Premios del rival"
+          [mirror]="true"
+        />
       </div>
     </div>
 
-    <!-- Fila 2 — eje central del espejo (semánticamente reservada;
-         decoración y estadio van como absolute sobre el board). -->
+    <!-- Fila 2 — eje central del espejo. -->
     <div class="match-board__cell match-board__cell--seam" data-board-cell="2-1" data-zone="seam-left"></div>
     <div class="match-board__cell match-board__cell--seam" data-board-cell="2-2" data-zone="seam-center"></div>
     <div class="match-board__cell match-board__cell--seam" data-board-cell="2-3" data-zone="seam-right"></div>
 
-    <!-- Fila 3 — JUGADOR. Inversión espejo 180° del rival. -->
+    <!-- Fila 3 — JUGADOR. -->
     <div
       class="match-board__cell match-board__cell--flank-player match-board__cell--profile"
       data-board-cell="3-1"
       data-zone="player-flank-left"
     >
-      <div class="match-board__slot match-board__slot--pile" data-slot="player-prizes">
-        <gba-slot-empty ariaLabel="Tus premios" />
+      <div class="match-board__slot match-board__slot--prizes" data-slot="player-prizes">
+        <app-prizes-zone
+          data-testid="match-board-player-prizes"
+          [remaining]="playerPrizeCount()"
+          ariaLabel="Tus premios"
+          [selectable]="youNeedsPrizeSelection()"
+          (prizeSelected)="onPrizeSelected($event)"
+        />
       </div>
       <app-player-profile
         data-slot="player-profile"
@@ -128,27 +190,107 @@
         />
         <div
           class="match-board__slot match-board__slot--active match-board__target-slot"
+          cdkDropList
+          [cdkDropListSortingDisabled]="true"
           [attr.data-slot]="playerActiveSlotId"
           [attr.data-target-state]="targetState(playerActiveSlotId)"
           [class.match-board__target-slot--valid]="isValidTarget(playerActiveSlotId)"
           [class.match-board__target-slot--invalid]="isInvalidTarget(playerActiveSlotId)"
+          [class.match-board__slot--hit]="playerDamage() !== null"
+          tabindex="0"
+          (cdkDropListDropped)="onBoardSlotDrop($event)"
+          (click)="onSlotTapped(playerActiveSlotId, $event)"
+          (keydown.enter)="onSlotTapped(playerActiveSlotId, $event)"
+          (keydown.space)="onSlotTapped(playerActiveSlotId, $event)"
         >
-          <gba-slot-empty ariaLabel="Tu Pokémon activo" />
+          <app-active-pokemon-card
+            [slot]="myActive()"
+            ariaLabel="Tu Pokémon activo"
+            (slotClicked)="onPlayerActiveClicked()"
+          />
+          <div
+            class="match-board__status-stack"
+            data-testid="match-board-player-statuses"
+          >
+            @for (condition of playerActiveConditions(); track condition) {
+              <gba-status-badge [condition]="condition" />
+            }
+          </div>
+          <app-status-effect-overlay
+            [condition]="playerStatusEffect()"
+            [playing]="playerStatusEffect() !== null"
+          />
+          <gba-floating-text
+            [value]="playerDamageText()"
+            tone="damage"
+            [playing]="playerDamageText() !== null"
+          />
+          <app-attack-effect-overlay
+            [elementType]="playerAttackEffect()"
+            [playing]="playerAttackEffect() !== null"
+          />
         </div>
-        <div class="match-board__slot match-board__slot--tool" data-slot="player-tool">
-          <gba-slot-empty ariaLabel="Tu herramienta" />
+        <div
+          class="match-board__slot match-board__slot--tool match-board__target-slot"
+          cdkDropList
+          [cdkDropListSortingDisabled]="true"
+          data-slot="player-tool"
+          [attr.data-target-state]="targetState('player-tool')"
+          [class.match-board__target-slot--valid]="isValidTarget('player-tool')"
+          [class.match-board__target-slot--invalid]="isInvalidTarget('player-tool')"
+          tabindex="0"
+          (cdkDropListDropped)="onBoardSlotDrop($event)"
+          (click)="onSlotTapped('player-tool', $event)"
+          (keydown.enter)="onSlotTapped('player-tool', $event)"
+          (keydown.space)="onSlotTapped('player-tool', $event)"
+        >
+          @if (playedTrainerSlot() === 'player-tool' && playedTrainerCard(); as card) {
+            <app-hand-card
+              class="match-board__played-card"
+              data-testid="match-board-played-trainer-card"
+              [card]="card"
+            />
+          } @else {
+            <gba-slot-empty ariaLabel="Tu herramienta" />
+          }
         </div>
       </div>
+      @if (isPlacementPending() && setupActiveCardPlaced()) {
+        <div class="match-board__ready-prompt">
+          @if (setupConfirmed()) {
+            <gba-button
+              variant="primary"
+              [disabled]="true"
+              hint="Esperando que el rival confirme..."
+              data-testid="match-board-btn-listo-board"
+            >Esperando al rival...</gba-button>
+          } @else {
+            <gba-button
+              variant="primary"
+              (click)="onConfirmPlacement()"
+              data-testid="match-board-btn-listo-board"
+            >¿Listo para empezar?</gba-button>
+          }
+        </div>
+      }
+
       <div class="match-board__bench" data-testid="match-board-player-bench">
         @for (i of benchSlots; track i) {
           <div
             class="match-board__slot match-board__slot--bench match-board__target-slot"
+            cdkDropList
+            [cdkDropListSortingDisabled]="true"
             [attr.data-slot]="playerBenchSlotId(i)"
             [attr.data-target-state]="targetState(playerBenchSlotId(i))"
             [class.match-board__target-slot--valid]="isValidTarget(playerBenchSlotId(i))"
             [class.match-board__target-slot--invalid]="isInvalidTarget(playerBenchSlotId(i))"
+            tabindex="0"
+            (cdkDropListDropped)="onBoardSlotDrop($event)"
+            (click)="onSlotTapped(playerBenchSlotId(i), $event)"
+            (keydown.enter)="onSlotTapped(playerBenchSlotId(i), $event)"
+            (keydown.space)="onSlotTapped(playerBenchSlotId(i), $event)"
           >
-            <gba-slot-empty ariaLabel="Tu banca" />
+            <app-pokemon-slot [slot]="myBench()[i] ?? null" ariaLabel="Tu banca" (previewRequested)="onPreviewRequested($event)" />
           </div>
         }
       </div>
@@ -159,27 +301,60 @@
       data-board-cell="3-3"
       data-zone="player-flank-right"
     >
-      <!-- Jugador: mazo a la izquierda del descarte. -->
       <div class="match-board__slot match-board__slot--pile" data-slot="player-deck">
-        <gba-slot-empty ariaLabel="Tu mazo" />
+        @if (playerDeckCount() > 0) {
+          <gba-card-back data-testid="match-board-player-deck-back" />
+          <span
+            class="match-board__deck-count"
+            data-testid="match-board-player-deck-count"
+            aria-hidden="true"
+          >{{ playerDeckCount() }}</span>
+        } @else {
+          <gba-slot-empty ariaLabel="Tu mazo" />
+        }
       </div>
       <div class="match-board__slot match-board__slot--pile" data-slot="player-discard">
-        <gba-slot-empty ariaLabel="Tu descarte" />
+        <app-discard-pile
+          data-testid="match-board-player-discard"
+          [topCard]="visiblePlayerDiscardTop()"
+          [count]="visiblePlayerDiscardCount()"
+          [targetState]="playerDiscardPileTargetState()"
+          ariaLabel="Tu descarte"
+          (pressed)="onPlayerDiscardPressed()"
+        />
       </div>
     </div>
 
+  </section>
+
+  <div class="match-board__stadium-overlay" aria-hidden="false">
     <div
       class="match-board__stadium-slot match-board__target-slot"
+      cdkDropList
+      [cdkDropListSortingDisabled]="true"
       data-testid="match-board-stadium"
       data-zone="shared-stadium"
       data-slot="shared-stadium"
       [attr.data-target-state]="targetState('shared-stadium')"
       [class.match-board__target-slot--valid]="isValidTarget('shared-stadium')"
       [class.match-board__target-slot--invalid]="isInvalidTarget('shared-stadium')"
+      tabindex="0"
+      (cdkDropListDropped)="onBoardSlotDrop($event)"
+      (click)="onSlotTapped('shared-stadium', $event)"
+      (keydown.enter)="onSlotTapped('shared-stadium', $event)"
+      (keydown.space)="onSlotTapped('shared-stadium', $event)"
     >
-      <gba-slot-empty ariaLabel="Estadio compartido (sin carta)" />
+      @if (playedTrainerSlot() === 'shared-stadium' && playedTrainerCard(); as card) {
+        <app-hand-card
+          class="match-board__played-card"
+          data-testid="match-board-played-trainer-card"
+          [card]="card"
+        />
+      } @else {
+        <app-pokemon-slot [slot]="sharedStadium()" ariaLabel="Estadio compartido" (previewRequested)="onPreviewRequested($event)" />
+      }
     </div>
-  </section>
+  </div>
 
   <!-- Toggle del panel — solo visible en tablet/mobile (CSS). En desktop el
        panel está siempre desplegado y este botón se oculta. -->
@@ -203,9 +378,6 @@
     aria-label="Panel lateral — registro y chat"
     data-testid="match-board-side"
   >
-    <!-- Tabs sobresalen del panel siguiendo el patrón de FD-21 matchmaking:
-         las lengüetas viven afuera del <gba-box> y la pestaña activa se
-         fusiona con el borde superior del box (margin-top: -2px). -->
     <gba-tabs
       class="match-board__tabs"
       [items]="tabItems"
@@ -219,71 +391,158 @@
         <span
           class="match-board__turn-chip"
           data-testid="match-board-turn-chip"
-        >{{ turnLabel() }}</span>
-        <gba-button
-          variant="primary"
-          [disabled]="!isMyTurn()"
-          [hint]="isMyTurn() ? '' : 'Esperando tu turno'"
-        >Finalizar</gba-button>
+        >{{ isPlacementPending() ? ('Colocación · ' + setupSecondsLeft() + 's') : turnLabel() }}</span>
+        @if (isPlacementPending()) {
+          @if (setupConfirmed()) {
+            <gba-button
+              variant="primary"
+              [disabled]="true"
+              hint="Esperando que el rival confirme..."
+              data-testid="match-board-btn-listo"
+            >Esperando...</gba-button>
+          } @else {
+            <gba-button
+              variant="primary"
+              [disabled]="!setupActiveCardPlaced()"
+              [hint]="setupActiveCardPlaced() ? '' : 'Primero colocá tu Pokémon Activo'"
+              (click)="onConfirmPlacement()"
+              data-testid="match-board-btn-listo"
+            >LISTO</gba-button>
+          }
+        }
       </header>
 
       <div class="match-board__side-body" data-testid="match-board-side-body">
         @if (activeTab() === 'registro') {
           <div
             id="side-panel-registro"
-            class="match-board__panel-empty"
+            class="match-board__panel-registro"
             role="tabpanel"
             aria-labelledby="registro"
           >
-            <p class="match-board__panel-empty-text">
-              El registro va a aparecer cuando arranque el combate.
-            </p>
+            <app-match-action-log />
           </div>
         } @else {
-          <div
-            id="side-panel-chat"
-            class="match-board__panel-empty"
-            role="tabpanel"
-            aria-labelledby="chat"
-          >
-            <p class="match-board__panel-empty-text">
-              Vas a poder mandar mensajes a tu rival una vez que arranque.
-            </p>
-          </div>
+          <app-match-chat-panel id="side-panel-chat" />
         }
       </div>
     </gba-box>
   </aside>
 
+  <div class="match-board__actions" data-testid="match-board-actions">
+    <gba-toast class="match-board__toasts" />
+    <app-action-panel
+      class="match-board__action-panel"
+      [pending]="actionsPending()"
+      (endTurnRequested)="onEndTurnRequested()"
+      (surrenderConfirmed)="onSurrenderConfirmed()"
+    />
+  </div>
+
+  <!-- #515 — botón de silencio flotante, esquina inferior derecha -->
+  <button
+    type="button"
+    class="match-board__sound-btn"
+    [class.match-board__sound-btn--muted]="!sound.enabled()"
+    (click)="sound.toggle()"
+    [attr.aria-label]="sound.enabled() ? 'Silenciar música' : 'Activar música'"
+    [attr.aria-pressed]="sound.enabled()"
+    data-testid="match-board-sound-toggle"
+  >♪</button>
+
+  <!-- MB-03: mano real conectada al facade. La pieza encapsula el cdkDropList
+       de la fila + el modo tap-to-select. El <app-match-board> cablea los
+       eventos a `PlayerActionService` vía `buildHandCommand`. -->
   <section
     class="match-board__hand"
     aria-label="Tu mano"
     data-testid="match-board-hand"
   >
-    <!-- Mano placeholder: cartas vacías solapadas en fan horizontal. El
-         render real con datos y drag&drop aterriza en MB-03. El hover lift
-         es puramente visual en MB-01 (sin acción al click). -->
-    @for (i of handSlots; track i) {
-      <div
-        class="match-board__hand-card"
-        data-slot="player-hand-card"
-        tabindex="0"
-        role="button"
-        aria-label="Ver carta de tu mano ampliada"
-        (click)="openPreview()"
-        (keydown.enter)="openPreview()"
-        (keydown.space)="openPreview()"
-      >
-        <gba-slot-empty ariaLabel="Carta de tu mano" />
-      </div>
-    }
+    <app-player-hand
+      [hand]="visibleMyHand()"
+      [disabled]="handDisabled()"
+      (cardSelected)="onHandCardSelected($event)"
+      (cardDroppedOnSlot)="onHandDrop($event)"
+      (cardTappedOnSlot)="onHandTap($event)"
+      (cardDragStarted)="onCardDragStarted($event)"
+      (cardDragEnded)="onCardDragEnded()"
+      (cardHovered)="onCardHovered($event)"
+      (cardHoverEnded)="onCardHoverEnded()"
+    />
   </section>
 
-  <!-- Preview ampliado de carta. Esqueleto MB-01: el overlay y su mecánica de
-       abrir/cerrar; el render de la MatchCard real lo enchufa MB-03. -->
-  <app-card-preview [open]="previewOpen()" (closed)="closePreview()" />
+  <!-- Preview ampliado de carta. MB-03 le pasa la `CardView` seleccionada. -->
+  <app-card-preview
+    [open]="previewOpen()"
+    [card]="previewCard()"
+    [primaryAction]="previewPrimaryAction()"
+    [hpInfo]="previewSlotHp()"
+    (closed)="closePreview()"
+  />
+
+  <!-- #441 — Modal de la carta activa (arte + ataques). Se monta aquí, fuera
+       del overflow:hidden del board, para que el overlay position:fixed de
+       gba-modal cubra todo el viewport sin quedar recortado. -->
+  <app-active-card-modal
+    [open]="activeCardModalOpen()"
+    [slot]="activeCardSlot()"
+    [isPlayerOwned]="activeCardIsPlayer()"
+    [isMyTurn]="isMyTurn()"
+    [matchActive]="matchStatus() === 'ACTIVE'"
+    [retreatedThisTurn]="myRetreatedThisTurn()"
+    [bench]="myBench()"
+    (closed)="closeActiveCardModal()"
+    (retreatBenchSelectRequested)="onRetreatBenchSelectRequested($event)"
+    (benchTargetAttackRequested)="onBenchTargetAttackRequested($event)"
+  />
+
+  <app-discard-preview
+    [open]="discardPreviewOpen()"
+    [pile]="activeDiscardPile()"
+    [ownerLabel]="activeDiscardOwnerLabel()"
+    [eligibleIds]="discardEligibleIds()"
+    (closed)="onDiscardPreviewClosed()"
+    (cardSelected)="onDiscardCardSelected($event)"
+    (previewRequested)="onPreviewRequested($event)"
+  />
+
+  <app-deck-selection
+    [open]="deckSelectionOpen()"
+    [cards]="deckEligibleCards()"
+    [trainerCardId]="pendingDeckTrainerId()"
+    [maxSelect]="deckMaxSelect()"
+    (closed)="exitDeckTargetMode()"
+    (confirmed)="onDeckCardsConfirmed($event)"
+  />
 
   <!-- MB-11 (#308): pantalla de fin de partida. Se auto-activa cuando el facade
        reporta FINISHED; "Volver al overworld" corta el WS y navega. -->
   <app-match-end-overlay />
+
+  <!-- RF-01a (#349): flujo interactivo de setup. Los overlays se auto-gatan
+       según la fase del setup; el que no corresponde queda invisible. -->
+  <app-setup-coin-flip />
+  <app-setup-choose-starter />
+  <app-setup-mulligan-bonus />
+
+  <!-- RF-01a (#395): overlay del jugador que sufrió mulligan; muestra su mano
+       revelada antes del redibujo. Se auto-gatea con los eventos del facade. -->
+  <app-mulligan-overlay />
+
+  <!-- #489: overlay sincronizado de muerte súbita. Se auto-activa con
+       SUDDEN_DEATH_ROUND_START y se descarta a los 4 segundos. -->
+  <app-sudden-death-overlay />
+
+  <!-- #509: overlay de resultado de moneda. Se auto-activa con
+       COIN_FLIP_FOR_EFFECT y se descarta a los 2 segundos. -->
+  <app-coin-flip-overlay />
+
+  <!-- #464 Cat. B: búsqueda de mazo; solo visible para el atacante cuando la
+       fase es AWAIT_DECK_SEARCH y pendingDeckSearch no es null. -->
+  <app-deck-search-overlay />
+
+  <!-- #516: capa decorativa de animaciones de robo de cartas desde el mazo.
+       Renderiza dorsos temporales position:fixed; no captura punteros ni
+       desplaza layout. Se auto-gatea por prefers-reduced-motion. -->
+  <app-draw-card-animation-layer />
 </main>

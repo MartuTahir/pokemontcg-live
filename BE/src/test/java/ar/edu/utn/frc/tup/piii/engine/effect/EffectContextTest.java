@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
@@ -47,7 +48,7 @@ class EffectContextTest {
     @Test
     @DisplayName("#101 — lista null se normaliza a vacía (payload transport-friendly)")
     void nullTargets_normalizeToEmpty() {
-        EffectContext context = new EffectContext(null);
+        EffectContext context = new EffectContext(null, null, List.of(), null, null);
 
         assertThat(context.targets()).isEmpty();
     }
@@ -90,6 +91,48 @@ class EffectContextTest {
         assertThat(EffectContext.none().resolvePrimary(state))
                 .as("sin target primario")
                 .isEmpty();
+    }
+
+    @Test
+    @DisplayName("#505 — forAbility populates handDiscardCardId and abilitySource; targets normalised")
+    void forAbility_populatesFields() {
+        TargetRef target = TargetRef.active(Player.TWO);
+        BoardPosition source = BoardPosition.active();
+
+        EffectContext ctx = EffectContext.forAbility(List.of(target), "energy-id", source);
+
+        assertThat(ctx.targets()).containsExactly(target);
+        assertThat(ctx.handDiscardTarget()).contains("energy-id");
+        assertThat(ctx.abilitySource()).contains(source);
+    }
+
+    @Test
+    @DisplayName("#505 — existing factories return null for new handDiscardCardId and abilitySource fields")
+    void existingFactoriesReturnNullForNewFields() {
+        EffectContext none = EffectContext.none();
+        EffectContext ofCtx = EffectContext.of(TargetRef.active(Player.ONE));
+
+        assertThat(none.handDiscardTarget()).isEmpty();
+        assertThat(none.abilitySource()).isEmpty();
+        assertThat(ofCtx.handDiscardTarget()).isEmpty();
+        assertThat(ofCtx.abilitySource()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("#505 — resolveHandDiscardCard finds card by id in current player's hand")
+    void resolveHandDiscardCard_findsCardInHand() {
+        Card energy = Card.builder().id("energy-1").name("Water Energy").build();
+        PlayerState board = PlayerState.builder()
+                .hand(new ArrayList<>(List.of(energy)))
+                .build();
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(Player.ONE, board);
+        players.put(Player.TWO, playerWith(null));
+        GameState state = GameState.builder().players(players).currentPlayer(Player.ONE).build();
+
+        EffectContext ctx = EffectContext.forAbility(List.of(), "energy-1", BoardPosition.active());
+
+        assertThat(ctx.resolveHandDiscardCard(state)).contains(energy);
     }
 
     // ----- helpers -----

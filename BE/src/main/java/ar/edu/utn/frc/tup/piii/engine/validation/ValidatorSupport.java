@@ -19,6 +19,15 @@ final class ValidatorSupport {
         return state.getPlayers().get(player);
     }
 
+    /**
+     * "First turn of the player" per RF-01b: the starter's turn 1 AND the
+     * non-starter's turn 2 (their first time acting).
+     */
+    static boolean isFirstTurnOf(GameState state, Player actor) {
+        return (state.getTurnNumber() == 1 && actor == state.getStartingPlayer())
+                || (state.getTurnNumber() == 2 && actor != state.getStartingPlayer());
+    }
+
     static CardInPlay resolveTarget(PlayerState ps, BoardPosition pos) {
         if (pos == null) {
             return null;

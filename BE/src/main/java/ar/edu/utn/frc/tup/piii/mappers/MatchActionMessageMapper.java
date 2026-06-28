@@ -6,12 +6,15 @@ import ar.edu.utn.frc.tup.piii.dtos.matches.ws.TargetRefDto;
 import ar.edu.utn.frc.tup.piii.engine.action.AttachEnergyAction;
 import ar.edu.utn.frc.tup.piii.engine.action.AttackAction;
 import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
+import ar.edu.utn.frc.tup.piii.engine.action.DeckSearchResultAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EndTurnAction;
 import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayerAction;
+import ar.edu.utn.frc.tup.piii.engine.action.PromoteAction;
 import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
+import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
@@ -58,13 +61,14 @@ public class MatchActionMessageMapper {
     public PlayerAction toAction(PlayerActionMessage message, Player actor, GameState state) {
         return switch (message) {
             case PlayerActionMessage.EndTurn ignored -> new EndTurnAction(actor);
-            case PlayerActionMessage.PlaceBasic m -> new PlaceBasicAction(actor, requireCard(m.cardId()));
+            case PlayerActionMessage.PlaceBasic m -> new PlaceBasicAction(actor, requireCard(m.cardId()), m.benchIndex());
             case PlayerActionMessage.Evolve m ->
                     new EvolveAction(actor, requireCard(m.evolutionCardId()), toBoardPosition(m.target()));
             case PlayerActionMessage.AttachEnergy m ->
                     new AttachEnergyAction(actor, requireCard(m.energyCardId()), toBoardPosition(m.target()));
             case PlayerActionMessage.PlayTrainer m -> new PlayTrainerAction(
-                    actor, requireCard(m.trainerCardId()), toTargetRefs(m.targets()));
+                    actor, requireCard(m.trainerCardId()), toTargetRefs(m.targets()),
+                    m.discardTargetCardId(), m.deckTargetCardIds());
             case PlayerActionMessage.UseAbility m ->
                     new UseAbilityAction(actor, toBoardPosition(m.source()), m.abilityId());
             case PlayerActionMessage.Retreat m -> new RetreatAction(
@@ -72,6 +76,25 @@ public class MatchActionMessageMapper {
             case PlayerActionMessage.Attack m ->
                     new AttackAction(actor, resolveAttack(actor, state, m.attackName()),
                             toTargetRefs(m.selectedTargets()));
+            case PlayerActionMessage.Promote m -> new PromoteAction(actor, m.benchIndex());
+            case PlayerActionMessage.TakePrize m -> new TakePrizeAction(actor, m.prizeIndex());
+            case PlayerActionMessage.DeckSearchResult m -> new DeckSearchResultAction(
+                    actor,
+                    m.selectedCardIds() != null ? m.selectedCardIds() : List.of(),
+                    toTargetRefs(m.attachTargets()));
+            // Setup actions are intercepted in MatchActionServiceImpl before reaching here.
+            case PlayerActionMessage.ChooseSide ignored ->
+                    throw new MalformedActionException("CHOOSE_SIDE es una acción de setup.");
+            case PlayerActionMessage.ChooseStarter ignored ->
+                    throw new MalformedActionException("CHOOSE_STARTER es una acción de setup.");
+            case PlayerActionMessage.PlaceActiveSetup ignored ->
+                    throw new MalformedActionException("PLACE_ACTIVE_SETUP es una acción de setup.");
+            case PlayerActionMessage.PlaceBenchSetup ignored ->
+                    throw new MalformedActionException("PLACE_BENCH_SETUP es una acción de setup.");
+            case PlayerActionMessage.ConfirmPlacement ignored ->
+                    throw new MalformedActionException("CONFIRM_PLACEMENT es una acción de setup.");
+            case PlayerActionMessage.MulliganBonus ignored ->
+                    throw new MalformedActionException("MULLIGAN_BONUS es una acción de setup.");
         };
     }
 

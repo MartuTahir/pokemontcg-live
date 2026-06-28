@@ -7,9 +7,11 @@ import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
+import ar.edu.utn.frc.tup.piii.engine.effect.ability.passive.PassiveAbilityRegistry;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,7 +28,7 @@ class CalculateDamageHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new CalculateDamageHandler();
+        handler = new CalculateDamageHandler(new PassiveAbilityRegistry(Map.of()));
     }
 
     @Test
@@ -98,6 +100,53 @@ class CalculateDamageHandlerTest {
         handler.handle(ctx);
 
         assertThat(ctx.getDamage()).isEqualTo(20);
+    }
+
+    // --- conditional attack bonus (#466) ---------------------------------
+
+    @Test
+    @DisplayName("#466 extraBaseDamage — se suma a la base sin debilidad ni resistencia")
+    void handle_whenExtraBaseDamageSet_addsItToBase() {
+        AttackContext ctx = neutralContext(30);
+        ctx.setExtraBaseDamage(30);
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isEqualTo(60);
+    }
+
+    @Test
+    @DisplayName("#466 extraBaseDamage — el bono se duplica junto con la base cuando hay debilidad")
+    void handle_whenExtraBaseDamageAndWeakness_doublesBaseAndBonusTogether() {
+        AttackContext ctx = matchupContext(50, ElementType.FIRE, ElementType.FIRE, null);
+        ctx.setExtraBaseDamage(20);
+
+        handler.handle(ctx);
+
+        // (50 + 20) * 2 = 140
+        assertThat(ctx.getDamage()).isEqualTo(140);
+    }
+
+    @Test
+    @DisplayName("#466 extraBaseDamage — se aplica antes de la resistencia (− 20)")
+    void handle_whenExtraBaseDamageAndResistance_subtractsAfterBonus() {
+        AttackContext ctx = matchupContext(30, ElementType.FIRE, null, ElementType.FIRE);
+        ctx.setExtraBaseDamage(20);
+
+        handler.handle(ctx);
+
+        // (30 + 20) − 20 = 30
+        assertThat(ctx.getDamage()).isEqualTo(30);
+    }
+
+    @Test
+    @DisplayName("#466 extraBaseDamage — sin bono (0) el daño es la base impresa")
+    void handle_whenExtraBaseDamageIsZero_keepsBaseDamage() {
+        AttackContext ctx = neutralContext(40);
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isEqualTo(40);
     }
 
     // --- passive Trainer effects (#119) ----------------------------------
@@ -215,6 +264,120 @@ class CalculateDamageHandlerTest {
         handler.handle(ctx);
 
         assertThat(ctx.getDamage()).isEqualTo(100);
+    }
+
+    // --- cancel weakness/resistance (#469) -------------------------------
+
+    @Test
+    @DisplayName("#469 — weaknessCancelled: defensor débil pero el flag saltea el ×2")
+    void handle_whenWeaknessCancelled_skipsDoubling() {
+        AttackContext ctx = matchupContext(50, ElementType.FIRE, ElementType.FIRE, null);
+        ctx.setWeaknessCancelled(true);
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isEqualTo(50);
+    }
+
+    @Test
+    @DisplayName("#469 — resistanceCancelled: defensor resiste pero el flag saltea el −20")
+    void handle_whenResistanceCancelled_skipsReduction() {
+        AttackContext ctx = matchupContext(30, ElementType.FIRE, null, ElementType.FIRE);
+        ctx.setResistanceCancelled(true);
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isEqualTo(30);
+    }
+
+    @Test
+    @DisplayName("#469 — allDefenderEffectsCancelled saltea debilidad y resistencia juntas")
+    void handle_whenAllDefenderEffectsCancelled_skipsWeaknessAndResistance() {
+        AttackContext ctx = matchupContext(50, ElementType.FIRE, ElementType.FIRE, ElementType.FIRE);
+        ctx.setAllDefenderEffectsCancelled(true);
+
+        handler.handle(ctx);
+
+        // sin cancelar: 50×2 −20 = 80; con allCancelled queda 50.
+        assertThat(ctx.getDamage()).isEqualTo(50);
+    }
+
+    @Test
+    @DisplayName("#469 — allDefenderEffectsCancelled también saltea el Hard Charm del defensor")
+    void handle_whenAllDefenderEffectsCancelled_skipsHardCharm() {
+        AttackContext ctx = neutralContext(50);
+        ctx.getDefender().setAttachedTool(toolCard("xy1-119"));
+        ctx.setAllDefenderEffectsCancelled(true);
+
+        handler.handle(ctx);
+
+        // sin cancelar: 50 −20 Hard Charm = 30; con allCancelled queda 50.
+        assertThat(ctx.getDamage()).isEqualTo(50);
+    }
+
+    @Test
+    @DisplayName("#469 — weaknessCancelled NO afecta la resistencia (sigue restando −20)")
+    void handle_whenOnlyWeaknessCancelled_resistanceStillApplies() {
+        AttackContext ctx = matchupContext(30, ElementType.FIRE, ElementType.FIRE, ElementType.FIRE);
+        ctx.setWeaknessCancelled(true);
+
+        handler.handle(ctx);
+
+        // weakness cancelada (sin ×2), resistencia sigue: 30 −20 = 10.
+        assertThat(ctx.getDamage()).isEqualTo(10);
+    }
+
+    // --- turn-spanning modifiers (#470) ---------------------------------
+
+    @Test
+    @DisplayName("#470 ParryOnAttack — heads short-circuits to 0")
+    void handle_whenDefenderHasParryOnAttackAndHeads_setsZeroDamage() {
+        AttackContext ctx = neutralContext(50);
+        // Coin flipper returns true (heads)
+        ctx.getDefender().addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.ParryOnAttackModifier(() -> true, Player.ONE, 1));
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("#470 ParryOnAttack — tails falls through")
+    void handle_whenDefenderHasParryOnAttackAndTails_keepsDamage() {
+        AttackContext ctx = neutralContext(50);
+        // Coin flipper returns false (tails)
+        ctx.getDefender().addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.ParryOnAttackModifier(() -> false, Player.ONE, 1));
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isEqualTo(50);
+    }
+
+    @Test
+    @DisplayName("#470 PreventDamage — blocks all incoming damage")
+    void handle_whenDefenderHasPreventDamage_setsZeroDamage() {
+        AttackContext ctx = neutralContext(50);
+        ctx.getDefender().addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.PreventDamageModifier(Player.ONE, 1));
+
+        handler.handle(ctx);
+
+        assertThat(ctx.getDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("#470 DamageReduction — reduces damage and is floored at 0")
+    void handle_whenDefenderHasDamageReduction_reducesAndClampsAtZero() {
+        // Case 1: Reduction less than damage
+        AttackContext ctx1 = neutralContext(50);
+        ctx1.getDefender().addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.DamageReductionModifier(30, Player.ONE, 1));
+        handler.handle(ctx1);
+        assertThat(ctx1.getDamage()).isEqualTo(20);
+
+        // Case 2: Reduction greater than damage (clamping at 0)
+        AttackContext ctx2 = neutralContext(20);
+        ctx2.getDefender().addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.DamageReductionModifier(30, Player.ONE, 1));
+        handler.handle(ctx2);
+        assertThat(ctx2.getDamage()).isZero();
     }
 
     // --- helpers ---------------------------------------------------------

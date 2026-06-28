@@ -23,4 +23,21 @@ public class PlayerViewDto {
     private int deckCount;
     private List<CardDto> discardPile;
     private PrizesDto prizes;
+    private boolean needsActiveReplacement;
+
+    /**
+     * #409 — {@code true} when this player has just caused a KO and owes the
+     * choice of a Prize card. Derived from
+     * {@code state.pendingPrizeSelections > 0 && currentPlayer == perspective}:
+     * the prize claim belongs to the attacker (the {@code currentPlayer}),
+     * never to the KO'd defender.
+     */
+    private boolean needsPrizeSelection;
+
+    /**
+     * #464 — {@code true} when this player is the defender who must swap their
+     * Active Pokémon with a Benched one (Whirlwind / Fling Away family).
+     * Derived from {@code state.pendingForcedSwitch == perspective}.
+     */
+    private boolean needsForcedSwitch;
 }

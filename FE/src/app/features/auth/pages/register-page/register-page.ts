@@ -21,6 +21,7 @@ import type { RegisterRequest } from '../../../../core/api/generated';
 import { AuthService } from '../../../../core/services/auth.service';
 import { GbaBox } from '../../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
+import { GbaPasswordInput } from '../../../../shared/ui-gba/gba-password-input/gba-password-input';
 
 /** Username length bounds mirror the BE contract (#139). */
 const USERNAME_MIN = 3;
@@ -45,7 +46,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-register-page',
-  imports: [ReactiveFormsModule, RouterLink, GbaBox, GbaButton],
+  imports: [ReactiveFormsModule, RouterLink, GbaBox, GbaButton, GbaPasswordInput],
   templateUrl: './register-page.html',
   styleUrl: './register-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,6 +57,7 @@ export class RegisterPage {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly step = signal<1 | 2>(1);
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -78,15 +80,36 @@ export class RegisterPage {
         ],
       ],
       confirmPassword: ['', [Validators.required]],
+      avatar: ['MALE' as 'MALE' | 'FEMALE'],
     },
     { validators: passwordsMatch },
   );
 
-  /** ESC clears the error and resets the form to its pristine state (H3). */
+  /** ESC goes back to step 1 if on step 2, otherwise resets the form (H3). */
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
-    this.form.reset();
+    if (this.step() === 2) {
+      this.step.set(1);
+      return;
+    }
+    this.form.reset({ avatar: 'MALE' });
     this.error.set(null);
+  }
+
+  /** Validates step-1 fields and advances to avatar selection. */
+  protected goToStep2(): void {
+    const c = this.form.controls;
+    c.username.markAsTouched();
+    c.password.markAsTouched();
+    c.confirmPassword.markAsTouched();
+    if (c.username.invalid || c.password.invalid || c.confirmPassword.invalid || this.form.hasError('passwordMismatch')) {
+      return;
+    }
+    this.step.set(2);
+  }
+
+  protected goBack(): void {
+    this.step.set(1);
   }
 
   protected onSubmit(): void {
@@ -98,8 +121,8 @@ export class RegisterPage {
     this.submitting.set(true);
     this.error.set(null);
 
-    const { username, password } = this.form.getRawValue();
-    const credentials: RegisterRequest = { username, password };
+    const { username, password, avatar } = this.form.getRawValue();
+    const credentials: RegisterRequest = { username, password, avatar };
 
     this.auth
       .register(credentials)

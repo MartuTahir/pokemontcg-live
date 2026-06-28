@@ -20,16 +20,17 @@ export const MAX_COPIES = 4;
 
 const BASIC_ENERGY = 'ENERGIA_BASICA';
 const BASIC_POKEMON = 'POKEMON_BASICO';
+const POKEMON_EX = 'POKEMON_EX';
 
 /** Total cards across all lines. */
 export function totalCards(lines: readonly DraftLine[]): number {
   return lines.reduce((sum, line) => sum + line.quantity, 0);
 }
 
-/** Total Basic Pokémon copies in the draft (RF-04: at least 1). */
+/** Total Basic Pokémon or Pokémon EX copies in the draft (RF-04: at least 1). */
 export function basicPokemonCount(lines: readonly DraftLine[]): number {
   return lines
-    .filter((line) => line.card.type === BASIC_POKEMON)
+    .filter((line) => line.card.type === BASIC_POKEMON || line.card.type === POKEMON_EX)
     .reduce((sum, line) => sum + line.quantity, 0);
 }
 
@@ -58,12 +59,18 @@ export function copiesOfName(lines: readonly DraftLine[], name: string): number 
 }
 
 /**
- * ¿Se puede agregar otra copia de `card`? Tope duro de RF-04: 4 copias por
- * nombre. La Energía Básica está exenta (sin límite). El builder lo usa para
- * clavar el conteo en 4 (no dejar agregar la 5ª), en vez de solo reportarlo
- * después de pasarse.
+ * ¿Se puede agregar otra copia de `card`? Aplica dos topes duros de RF-04:
+ * 1. El mazo no puede pasar de {@link DECK_SIZE} (60) cartas: al llegar a 60 no
+ *    se agrega NADA más (ni siquiera Energía Básica).
+ * 2. Como máximo {@link MAX_COPIES} (4) copias por nombre; la Energía Básica
+ *    está exenta de este segundo tope (pero igual cuenta para los 60).
+ * El builder lo usa para clavar el conteo (no dejar agregar de más), en vez de
+ * solo reportarlo después de pasarse.
  */
 export function canAddCopy(lines: readonly DraftLine[], card: Card): boolean {
+  if (totalCards(lines) >= DECK_SIZE) {
+    return false;
+  }
   if (card.type === BASIC_ENERGY) {
     return true;
   }
@@ -100,7 +107,7 @@ export function validateDraft(lines: readonly DraftLine[]): DeckViolation[] {
   if (basicPokemonCount(lines) === 0) {
     violations.push({
       rule: 'MIN_ONE_BASIC',
-      message: 'El mazo no tiene ningún Pokémon Básico: agregá al menos 1 para poder empezar una partida.',
+      message: 'El mazo no tiene ningún Pokémon Básico o Pokémon EX: agregá al menos 1 para poder empezar una partida.',
     });
   }
 

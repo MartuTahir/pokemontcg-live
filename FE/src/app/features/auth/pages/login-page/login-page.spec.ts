@@ -101,6 +101,54 @@ describe('LoginPage (#142 · restyle GBA #236)', () => {
     expect(element('username-error')).not.toBeNull();
   });
 
+  it('expone un shell responsive sin overflow horizontal', () => {
+    configure();
+
+    const host = build();
+    const page = element<HTMLElement>('login-page')!;
+    const box = element<HTMLElement>('login-box')!;
+
+    expect(page).not.toBeNull();
+    expect(box).not.toBeNull();
+    expect(page.classList).toContain('login');
+    expect(box.classList).toContain('login__box');
+
+    const pageStyles = getComputedStyle(page);
+    const hostStyles = getComputedStyle(host);
+
+    expect(pageStyles.overflowX).toBe('hidden');
+    expect(hostStyles.display).toBe('block');
+  });
+
+  it('mantiene inputs y enlace secundario como targets táctiles de al menos 44px', () => {
+    configure();
+
+    build();
+
+    const username = element<HTMLInputElement>('username')!;
+    const password = element<HTMLInputElement>('password')!;
+    const register = element<HTMLAnchorElement>('to-register')!;
+
+    expect(parseFloat(getComputedStyle(username).minHeight)).toBeGreaterThanOrEqual(44);
+    expect(parseFloat(getComputedStyle(password).minHeight)).toBeGreaterThanOrEqual(44);
+    expect(parseFloat(getComputedStyle(register).minHeight)).toBeGreaterThanOrEqual(44);
+    expect(register.classList).toContain('login__switch-link');
+  });
+
+  it('el campo de contraseña empieza oculto y el toggle lo muestra', () => {
+    configure();
+
+    build();
+
+    const passwordInput = element<HTMLInputElement>('password')!;
+    expect(passwordInput.type).toBe('password');
+
+    element<HTMLButtonElement>('toggle-password')!.click();
+    fixture.detectChanges();
+
+    expect(passwordInput.type).toBe('text');
+  });
+
   it('ESC resetea el formulario y limpia el error (H3)', () => {
     configure();
     auth.login.and.returnValue(

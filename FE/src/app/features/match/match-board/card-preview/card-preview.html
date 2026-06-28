@@ -1,14 +1,64 @@
 <gba-modal
   [open]="open()"
-  [chromeless]="true"
   label="Vista ampliada de la carta"
   (closed)="onClose()"
 >
-  <!-- Esqueleto MB-01: marco de carta ampliada. El render de la MatchCard
-       real (sprite, nombre, HP, ataques) lo proyecta MB-03 acá adentro. -->
   <div
     class="card-preview__frame"
+    [class.card-preview__frame--image]="showImage()"
     data-testid="card-preview-frame"
-    aria-hidden="true"
-  ></div>
+    [attr.aria-hidden]="card() ? null : 'true'"
+    role="button"
+    tabindex="0"
+    aria-label="Cerrar vista de la carta"
+    (click)="onClose()"
+    (keydown.enter)="onClose()"
+    (keydown.space)="onClose()"
+  >
+    @if (card(); as data) {
+      @if (showImage()) {
+        <img
+          class="card-preview__image"
+          data-testid="card-preview-image"
+          [src]="data.imageUrlEs ?? data.imageUrl"
+          [alt]="data.name"
+          loading="eager"
+          decoding="async"
+          draggable="false"
+          (error)="onImageError($event)"
+        />
+      } @else {
+        <header class="card-preview__header">
+          <h2 class="card-preview__name" data-testid="card-preview-name">{{ data.name }}</h2>
+          @if (data.hp !== null) {
+            <span class="card-preview__hp" data-testid="card-preview-hp">PS {{ data.hp }}</span>
+          }
+        </header>
+
+        <div class="card-preview__art" aria-hidden="true">
+          @if (elementType(); as type) {
+            <gba-energy-icon [type]="type" size="lg" />
+          }
+        </div>
+
+        <footer class="card-preview__footer">
+          <span class="card-preview__kind" data-testid="card-preview-kind">{{ kindLabel() }}</span>
+        </footer>
+      }
+    }
+    <span class="card-preview__close-hint" aria-hidden="true">▼ cerrar</span>
+  </div>
+  @if (hpInfo(); as hp) {
+    <div class="card-preview__hp-bar" data-testid="card-preview-hp-bar">
+      <app-hp-bar [current]="hp.current" [max]="hp.max" />
+    </div>
+  }
+  @if (primaryAction(); as action) {
+    <div class="card-preview__actions">
+      <gba-button
+        data-testid="card-preview-primary-action"
+        (pressed)="action.handler()"
+      >{{ action.label }}</gba-button>
+    </div>
+  }
 </gba-modal>

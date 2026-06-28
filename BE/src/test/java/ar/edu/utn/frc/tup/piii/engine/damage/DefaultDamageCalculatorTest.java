@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
-import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import java.util.EnumMap;
@@ -144,23 +144,24 @@ class DefaultDamageCalculatorTest {
         }
 
         @Override
-        public AttackContext resolveContext(
-                CardInPlay attacker, CardInPlay defender, Attack attack,
-                List<TargetRef> selectedTargets, StadiumInPlay activeStadium) {
-            this.attacker = attacker;
-            this.defender = defender;
-            this.attack = attack;
-            this.selectedTargets = selectedTargets;
-            this.activeStadium = activeStadium;
+        public AttackContext resolveContext(AttackContextInputs inputs) {
+            this.attacker = inputs.getAttacker();
+            this.defender = inputs.getDefender();
+            this.attack = inputs.getAttack();
+            this.selectedTargets = inputs.getSelectedTargets();
+            this.activeStadium = inputs.getActiveStadium();
             return AttackContext.builder()
-                    .attacker(attacker)
-                    .defender(defender)
-                    .attack(attack)
+                    .attacker(inputs.getAttacker())
+                    .defender(inputs.getDefender())
+                    .attack(inputs.getAttack())
                     .damage(defenderDamage)
                     .additionalAttackerDamage(additionalAttackerDamage)
                     .aborted(aborted)
-                    .selectedTargets(selectedTargets)
-                    .activeStadium(activeStadium)
+                    .selectedTargets(inputs.getSelectedTargets())
+                    .activeStadium(inputs.getActiveStadium())
+                    .attackerOwner(inputs.getAttackerOwner())
+                    .attackerBench(inputs.getAttackerBench())
+                    .oppBench(inputs.getOppBench())
                     .build();
         }
     }

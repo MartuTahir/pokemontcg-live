@@ -5,29 +5,34 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import java.util.List;
 
 /**
- * Play a Trainer card from hand (RF-01b, MAIN phase). The per-turn limit
- * depends on the trainer subtype: Object family unlimited, Supporter 1/turn,
- * Stadium 1/turn. The validator reads the subtype from {@code trainerCard.type}.
+ * Play a Trainer card from hand (RF-01b, MAIN phase).
  *
- * <p>{@code targets} carries the selections the card's effect asks the player
- * to declare (#101), e.g. the Pokémon a Super Potion heals. Empty for Trainers
- * with no choice. Target legality is the {@code RuleValidator}'s job (#59);
- * the effect receives them via {@code EffectContext}.</p>
- *
- * @param actor        the player playing the Trainer
- * @param trainerCard  the Trainer card from hand
- * @param targets      the declared targets, in selection order; never null
+ * {@code deckTargetCardIds} carries the ids of cards the player chose from
+ * their own deck when the effect targets the deck (#445: Great Ball, Professor's Letter).
  */
-public record PlayTrainerAction(Player actor, Card trainerCard, List<TargetRef> targets)
+public record PlayTrainerAction(Player actor, Card trainerCard, List<TargetRef> targets,
+                                String discardTargetCardId, List<String> deckTargetCardIds)
         implements PlayerAction {
 
     public PlayTrainerAction {
         targets = targets == null ? List.of() : List.copyOf(targets);
+        deckTargetCardIds = deckTargetCardIds == null ? List.of() : List.copyOf(deckTargetCardIds);
+    }
+
+    /** Convenience for callers that target a board slot (no discard/deck target). */
+    public PlayTrainerAction(Player actor, Card trainerCard, List<TargetRef> targets) {
+        this(actor, trainerCard, targets, null, List.of());
+    }
+
+    /** Convenience for callers with a discard target (Max Revive). */
+    public PlayTrainerAction(Player actor, Card trainerCard, List<TargetRef> targets,
+                             String discardTargetCardId) {
+        this(actor, trainerCard, targets, discardTargetCardId, List.of());
     }
 
     /** Convenience for Trainers that require no selection. */
     public PlayTrainerAction(Player actor, Card trainerCard) {
-        this(actor, trainerCard, List.of());
+        this(actor, trainerCard, List.of(), null, List.of());
     }
 
     @Override public Type type() { return Type.PLAY_TRAINER; }

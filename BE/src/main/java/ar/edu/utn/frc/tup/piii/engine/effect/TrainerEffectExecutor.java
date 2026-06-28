@@ -2,6 +2,8 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.event.PlayCardEvent;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
@@ -35,9 +37,11 @@ import java.util.Optional;
 public class TrainerEffectExecutor {
 
     private final TrainerEffectRegistry registry;
+    private final MatchEventPublisher eventPublisher;
 
-    public TrainerEffectExecutor(TrainerEffectRegistry registry) {
+    public TrainerEffectExecutor(TrainerEffectRegistry registry, MatchEventPublisher eventPublisher) {
         this.registry = registry;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -74,21 +78,57 @@ public class TrainerEffectExecutor {
                     "No hay una estrategia de efecto registrada para la carta '"
                             + trainerCard.getId() + "'.");
         }
+        // La carta sale de la mano ANTES de correr el efecto (#412). El orden
+        // importa: efectos como Profesor Sycamore descartan toda la mano en
+        // apply(); si la carta siguiera en mano se descartaría dos veces (una por
+        // el efecto y otra por recordPlay). Removerla acá deja a recordPlay sólo el
+        // destino. Mismo criterio de hand-removal que placeBasic()/attachEnergy().
+        state.getPlayers().get(state.getCurrentPlayer()).getHand().remove(trainerCard);
+        // Capturamos el nombre del target ANTES de aplicar el efecto (#402): algunos
+        // efectos mueven o descartan el Pokémon (Cassius), así que después de apply
+        // la referencia ya no existe en la pizarra.
+        String targetName = resolveTargetName(state, context);
         strategy.get().apply(state, context);
         recordPlay(state, trainerCard, context);
+        eventPublisher.publish(new PlayCardEvent(
+                state.getCurrentPlayer(),
+                trainerCard.getId(),
+                trainerCard.getName(),
+                targetName));
         return ValidationResult.ok();
     }
 
-    /** Per-subtype bookkeeping shared by every card of that subtype (RF-02). */
+    /**
+     * Resolves the human-readable name of the card the player targeted, for the
+     * {@link PlayCardEvent} narration (#402). Tries the board first (Super Potion,
+     * Muscle Band, ...) and falls back to the discard pile (Max Revive). Returns
+     * {@code null} for effects that target nothing.
+     */
+    private static String resolveTargetName(GameState state, EffectContext context) {
+        return context.resolvePrimary(state)
+                .map(CardInPlay::getCard)
+                .map(Card::getName)
+                .or(() -> context.resolveDiscardTarget(state).map(Card::getName))
+                .orElse(null);
+    }
+
+    /**
+     * Destino y bookkeeping por subtipo (RF-02). La carta ya fue removida de la
+     * mano en {@link #execute}; acá sólo se decide a dónde va y se marcan los flags
+     * de límite por turno.
+     */
     private void recordPlay(GameState state, Card trainerCard, EffectContext context) {
         PlayerState ps = state.getPlayers().get(state.getCurrentPlayer());
         switch (trainerCard.getType()) {
-            case ENTRENADOR_PARTIDARIO -> ps.setSupporterPlayedThisTurn(true);
+            case ENTRENADOR_PARTIDARIO -> {
+                ps.getDiscardPile().add(trainerCard);
+                ps.setSupporterPlayedThisTurn(true);
+            }
             case ENTRENADOR_ESTADIO -> replaceStadium(state, ps, trainerCard);
             case ENTRENADOR_HERRAMIENTA -> attachTool(state, ps, trainerCard, context);
             // Objeto es ilimitado por turno (RF-02), no marca flag. El subtipo AS
             // Táctico no aplica a xy1 y fue removido del dominio (#82).
-            case ENTRENADOR_OBJETO -> { }
+            case ENTRENADOR_OBJETO -> ps.getDiscardPile().add(trainerCard);
             default -> { } // no es una carta de Entrenador; el validador ya lo rechaza
         }
     }

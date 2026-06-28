@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
-export type GbaButtonVariant = 'standard' | 'primary' | 'close' | 'ghost-close';
+export type GbaButtonVariant = 'standard' | 'primary' | 'close' | 'ghost-close' | 'danger';
 
 /**
  * GBA button. Variants: `standard`, `primary` (gold gradient), `close` (×) y

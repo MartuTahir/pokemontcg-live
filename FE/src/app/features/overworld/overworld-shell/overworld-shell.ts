@@ -14,6 +14,7 @@ import {
   IS_TOUCH_PLATFORM,
 } from '../../../core/input/input-strategy.token';
 import { GameBridge } from '../../../core/services/game-bridge';
+import { SoundService } from '../../../core/services/sound.service';
 import { GbaDialog } from '../../../shared/ui-gba/gba-dialog/gba-dialog';
 import { MatchmakingOverlay } from '../../matchmaking/matchmaking-overlay/matchmaking-overlay';
 import { PokedexOverlay } from '../../pokedex/pokedex-overlay/pokedex-overlay';
@@ -55,6 +56,9 @@ import { TouchControls } from '../touch-controls/touch-controls';
 export class OverworldShell {
   protected readonly bridge = inject(GameBridge);
   private readonly strategy = inject(INPUT_STRATEGY);
+  // Injected here to force instantiation at overworld load so the audio
+  // gesture listeners are registered before the user's first interaction.
+  private readonly sound = inject(SoundService);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
 

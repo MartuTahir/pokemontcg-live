@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.engine.turn;
 
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
@@ -33,6 +34,7 @@ public class DefaultTurnManager implements TurnManager, TurnContext {
     private final StatusEffectManager statusEffectManager;
     private final KnockoutResolver knockoutResolver;
     private final VictoryConditionChecker victoryConditionChecker;
+    private final MatchEventPublisher matchEventPublisher;
 
     /**
      * @param statusEffectManager     processes special conditions between turns (RF-01e)
@@ -41,10 +43,12 @@ public class DefaultTurnManager implements TurnManager, TurnContext {
      */
     public DefaultTurnManager(StatusEffectManager statusEffectManager,
                               KnockoutResolver knockoutResolver,
-                              VictoryConditionChecker victoryConditionChecker) {
+                              VictoryConditionChecker victoryConditionChecker,
+                              MatchEventPublisher matchEventPublisher) {
         this.statusEffectManager = statusEffectManager;
         this.knockoutResolver = knockoutResolver;
         this.victoryConditionChecker = victoryConditionChecker;
+        this.matchEventPublisher = matchEventPublisher;
     }
 
     @Override
@@ -69,6 +73,15 @@ public class DefaultTurnManager implements TurnManager, TurnContext {
         if (state.getMatchState() == MatchState.FINISHED) {
             return;
         }
+        // #407 / #409 — si onEnter detectó KOs por status effects, la fase
+        // pudo quedar en AWAIT_PRIZE_SELECTION (atacante elige premio) o
+        // AWAIT_REPLACEMENT (KO'd elige reemplazo). En cualquiera de los dos
+        // casos no transferimos el turno: el handler del action correspondiente
+        // resume el flujo.
+        if (state.getCurrentPhase() == TurnPhase.AWAIT_REPLACEMENT
+                || state.getCurrentPhase() == TurnPhase.AWAIT_PRIZE_SELECTION) {
+            return;
+        }
         passTurnToOpponent(state);
     }
 
@@ -87,6 +100,11 @@ public class DefaultTurnManager implements TurnManager, TurnContext {
         return victoryConditionChecker;
     }
 
+    @Override
+    public MatchEventPublisher matchEventPublisher() {
+        return matchEventPublisher;
+    }
+
     /** Maps the live phase to its State-pattern state. */
     private TurnState stateFor(TurnPhase phase) {
         return switch (phase) {
@@ -94,6 +112,10 @@ public class DefaultTurnManager implements TurnManager, TurnContext {
             case MAIN -> MainState.INSTANCE;
             case ATTACK -> AttackState.INSTANCE;
             case BETWEEN_TURNS -> BetweenTurnsState.INSTANCE;
+            case AWAIT_REPLACEMENT -> AwaitReplacementState.INSTANCE;
+            case AWAIT_PRIZE_SELECTION -> AwaitPrizeSelectionState.INSTANCE;
+            case AWAIT_FORCED_SWITCH -> AwaitForcedSwitchState.INSTANCE;
+            case AWAIT_DECK_SEARCH -> AwaitDeckSearchState.INSTANCE;
         };
     }
 
@@ -117,13 +139,14 @@ public class DefaultTurnManager implements TurnManager, TurnContext {
         player.setRetreatedThisTurn(false);
         player.setSupporterPlayedThisTurn(false);
         player.setStadiumPlayedThisTurn(false);
-        clearEnteredPlay(player.getActivePokemon());
-        player.getBench().forEach(this::clearEnteredPlay);
+        clearPokemonTurnState(player.getActivePokemon());
+        player.getBench().forEach(this::clearPokemonTurnState);
     }
 
-    private void clearEnteredPlay(CardInPlay pokemon) {
+    private void clearPokemonTurnState(CardInPlay pokemon) {
         if (pokemon != null) {
             pokemon.setEnteredPlayThisTurn(false);
+            pokemon.getAbilitiesUsedThisTurn().clear();
         }
     }
 }

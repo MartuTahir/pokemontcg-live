@@ -42,6 +42,22 @@ class GameStateTest {
     }
 
     @Test
+    @DisplayName("#505 — pendingTriggerKind defaults to null (backward compat with #464 attack flows)")
+    void pendingTriggerKindDefaultsToNull() {
+        GameState state = GameState.builder().build();
+
+        assertThat(state.getPendingTriggerKind()).isNull();
+    }
+
+    @Test
+    @DisplayName("#505 — pendingTriggerSource defaults to null")
+    void pendingTriggerSourceDefaultsToNull() {
+        GameState state = GameState.builder().build();
+
+        assertThat(state.getPendingTriggerSource()).isNull();
+    }
+
+    @Test
     @DisplayName("RF-02 — el Estadio activo se guarda en el campo compartido junto a su dueño")
     void sharedField_whenSet_storesCardAndOwner() {
         Card stadium = Card.builder()

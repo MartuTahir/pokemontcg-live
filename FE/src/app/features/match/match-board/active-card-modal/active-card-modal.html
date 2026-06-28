@@ -1,0 +1,116 @@
+<gba-modal [open]="open()" [label]="label()" (closed)="close()">
+  <div class="active-card-modal__inner">
+
+    @if (slot(); as pokemon) {
+      <button
+        class="active-card-modal__art"
+        type="button"
+        aria-label="Cerrar detalle"
+        (click)="close()"
+      >
+        @if (showImage()) {
+          <img
+            class="active-card-modal__img"
+            data-testid="active-card-modal-img"
+            [src]="pokemon.card.imageUrlEs ?? pokemon.card.imageUrl"
+            [alt]="pokemon.card.name"
+            loading="eager"
+            decoding="async"
+            draggable="false"
+            (error)="onImageError($event)"
+          />
+        } @else {
+          <div class="active-card-modal__fallback" data-testid="active-card-modal-fallback">
+            @if (cardElementType(); as type) {
+              <gba-energy-icon [type]="type" size="lg" />
+            }
+            <span class="active-card-modal__name">{{ pokemon.card.name }}</span>
+            @if (pokemon.card.hp !== null) {
+              <span class="active-card-modal__hp">PS {{ pokemon.card.hp }}</span>
+            }
+          </div>
+        }
+      </button>
+    }
+
+    @if (hasAttacks() && matchActive()) {
+      <div class="active-card-modal__actions" data-testid="active-card-attacks">
+        <gba-box variant="box">
+          <ul class="active-card-modal__attack-list">
+            @for (row of rows(); track row.attack.name) {
+              <li class="active-card-modal__attack" data-testid="active-card-attack">
+                <span class="active-card-modal__attack-cost" aria-hidden="true">
+                  @for (icon of row.costIcons; track $index) {
+                    <gba-energy-icon
+                      class="active-card-modal__cost-icon"
+                      [class.active-card-modal__cost-icon--missing]="icon.missing"
+                      [type]="icon.type"
+                      size="sm"
+                    />
+                  }
+                </span>
+
+                @if (isPlayerOwned()) {
+                  <gba-button
+                    class="active-card-modal__attack-btn"
+                    data-testid="active-card-attack-btn"
+                    variant="standard"
+                    [class.active-card-modal__attack-btn--disabled]="!canPlay(row)"
+                    [attr.aria-disabled]="!canPlay(row)"
+                    (pressed)="onAttack(row)"
+                  >
+                    <span class="active-card-modal__attack-label">
+                      <span class="active-card-modal__attack-title">{{ row.attack.nameEs ?? row.attack.name }}</span>
+                      @if (row.attack.baseDamage !== null) {
+                        <span class="active-card-modal__attack-damage">{{ row.attack.baseDamage }}</span>
+                      }
+                    </span>
+                  </gba-button>
+                } @else {
+                  <span class="active-card-modal__attack-readonly">
+                    <span class="active-card-modal__attack-name">{{ row.attack.nameEs ?? row.attack.name }}</span>
+                    @if (row.attack.baseDamage !== null) {
+                      <span class="active-card-modal__attack-damage">{{ row.attack.baseDamage }}</span>
+                    }
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+
+          @if (isPlayerOwned()) {
+            <div class="active-card-modal__retreat-zone" data-testid="active-card-retreat-zone">
+              @if (retreatCostIcons().length > 0) {
+                <span
+                  class="active-card-modal__retreat-cost"
+                  data-testid="active-card-retreat-cost"
+                  aria-hidden="true"
+                >
+                  @for (icon of retreatCostIcons(); track $index) {
+                    <gba-energy-icon
+                      class="active-card-modal__cost-icon"
+                      [class.active-card-modal__cost-icon--missing]="icon.missing"
+                      [type]="icon.type"
+                      size="sm"
+                    />
+                  }
+                </span>
+              }
+              <gba-button
+                class="active-card-modal__retreat-btn"
+                [class.active-card-modal__retreat-btn--disabled]="!canRetreat()"
+                [attr.aria-disabled]="!canRetreat()"
+                data-testid="active-card-retreat-btn"
+                variant="standard"
+                (pressed)="onRetreat()"
+              >
+                Retirada
+              </gba-button>
+            </div>
+          }
+        </gba-box>
+      </div>
+    }
+
+  </div>
+</gba-modal>

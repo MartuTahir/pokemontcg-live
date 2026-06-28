@@ -2,6 +2,7 @@ import {
   AttackAction,
   BoardPosition,
   EndTurnAction,
+  MulliganBonusAction,
   PLAYER_ACTION_TYPES,
   PlaceBasicAction,
   PlayerActionMessage,
@@ -16,8 +17,16 @@ import {
  * acá no se actualiza, estos asserts dejan de compilar.
  */
 describe('player-action — shape tests', () => {
-  it('acepta los 8 tipos del enum BE en el orden del sealed', () => {
+  it('acepta los tipos del enum BE en el orden del sealed', () => {
     expect(PLAYER_ACTION_TYPES).toEqual([
+      // Setup actions (RF-01a, #349)
+      'CHOOSE_SIDE',
+      'CHOOSE_STARTER',
+      'PLACE_ACTIVE_SETUP',
+      'PLACE_BENCH_SETUP',
+      'CONFIRM_PLACEMENT',
+      'MULLIGAN_BONUS',
+      // In-game actions
       'PLACE_BASIC',
       'EVOLVE',
       'ATTACH_ENERGY',
@@ -26,6 +35,11 @@ describe('player-action — shape tests', () => {
       'RETREAT',
       'ATTACK',
       'END_TURN',
+      'PROMOTE',
+      // #409 — selección de carta de premio.
+      'TAKE_PRIZE',
+      // #464 Cat. B — resultado de búsqueda de mazo (Trainer search).
+      'DECK_SEARCH_RESULT',
     ]);
 
     const types: PlayerActionType[] = [...PLAYER_ACTION_TYPES];
@@ -36,7 +50,7 @@ describe('player-action — shape tests', () => {
   });
 
   it('PlayerActionMessage narrows por `type` para variantes con y sin payload', () => {
-    const placeBasic: PlayerActionMessage = { type: 'PLACE_BASIC', cardId: 'xy1-1' };
+    const placeBasic: PlayerActionMessage = { type: 'PLACE_BASIC', cardId: 'xy1-1', benchIndex: 0 };
     if (placeBasic.type === 'PLACE_BASIC') {
       const narrowed: PlaceBasicAction = placeBasic;
       expect(narrowed.cardId).toBe('xy1-1');
@@ -51,6 +65,12 @@ describe('player-action — shape tests', () => {
       const narrowed: AttackAction = attack;
       expect(narrowed.selectedTargets.length).toBe(1);
       expect(narrowed.selectedTargets[0].ownerSlot).toEqual(2);
+    }
+
+    const mulliganBonus: PlayerActionMessage = { type: 'MULLIGAN_BONUS', cardsToDraw: 2 };
+    if (mulliganBonus.type === 'MULLIGAN_BONUS') {
+      const narrowed: MulliganBonusAction = mulliganBonus;
+      expect(narrowed.cardsToDraw).toBe(2);
     }
 
     // END_TURN es el único sin payload (record EndTurn() del BE).

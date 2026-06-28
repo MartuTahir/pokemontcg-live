@@ -272,7 +272,10 @@ $type-colors: (
       --board-field-#{$name}: #{$value};
     }
 
-    // Tablero — reverso de cartas (mazo, premios, mano del oponente)
+    // Tablero — reverso de cartas (mazo, premios, mano del oponente).
+    // @deprecated — degradado provisional. El dorso real vive en
+    // <gba-card-back> (assets/cards/card-back.jpeg). Tokens mantenidos
+    // como fallback hasta retirar referencias externas (#398).
     --board-card-back-top: var(--accent-blue);
     @each $name, $value in $board-card-back {
       --board-card-back-#{$name}: #{$value};

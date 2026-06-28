@@ -1,0 +1,66 @@
+@if (slot(); as pokemon) {
+  <div
+    class="pokemon-slot"
+    [attr.aria-label]="ariaLabel()"
+    data-testid="pokemon-slot-occupied"
+    role="button"
+    tabindex="0"
+    (click)="onCardClick($event)"
+    (keydown.enter)="onCardClick($event)"
+    (keydown.space)="onCardClick($event)"
+  >
+    @if (showImage()) {
+      <img
+        class="pokemon-slot__image"
+        data-testid="pokemon-slot-image"
+        [src]="pokemon.card.imageUrlEs ?? pokemon.card.imageUrl"
+        [alt]="pokemon.card.name"
+        loading="lazy"
+        decoding="async"
+        draggable="false"
+        (error)="onImageError()"
+      />
+    } @else {
+      <div class="pokemon-slot__fallback" data-testid="pokemon-slot-fallback">
+        @if (elementType(); as type) {
+          <gba-energy-icon [type]="type" size="md" />
+        }
+        <span class="pokemon-slot__name" data-testid="pokemon-slot-name">{{ pokemon.card.name }}</span>
+      </div>
+    }
+
+    @if (damageFxSrc(); as fxSrc) {
+      <img
+        class="pokemon-slot__damage-fx"
+        data-testid="pokemon-slot-damage-fx"
+        [src]="fxSrc"
+        alt=""
+        aria-hidden="true"
+        draggable="false"
+      />
+    }
+
+    @if (damageAmount(); as amount) {
+      <span
+        class="pokemon-slot__damage-number"
+        data-testid="pokemon-slot-damage-number"
+        aria-hidden="true"
+        >-{{ amount }}</span
+      >
+    }
+
+    @if (pokemon.attachedEnergies.length > 0) {
+      <div
+        class="pokemon-slot__energies"
+        data-testid="pokemon-slot-energies"
+        aria-label="Energías adheridas"
+      >
+        @for (energy of pokemon.attachedEnergies; track energy.id) {
+          <gba-energy-icon [type]="normalizeEnergyType(energy.elementType)" size="sm" />
+        }
+      </div>
+    }
+  </div>
+} @else {
+  <gba-slot-empty [ariaLabel]="ariaLabel()" />
+}

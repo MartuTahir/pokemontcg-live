@@ -85,11 +85,15 @@ public class DeckValidator {
     /** Rule 3: the deck must contain at least one basic Pokémon. */
     private void checkAtLeastOneBasic(DeckComposition deck, List<DeckRuleViolation> violations) {
         boolean hasBasic = deck.lines().stream()
-                .anyMatch(line -> line.type() == CardType.POKEMON_BASICO && line.quantity() > 0);
+                .anyMatch(line -> isBasicPokemon(line.type()) && line.quantity() > 0);
 
         if (!hasBasic) {
             violations.add(new DeckRuleViolation(DeckRule.MIN_ONE_BASIC,
-                    "El mazo debe incluir al menos 1 Pokémon Básico."));
+                    "El mazo debe incluir al menos 1 Pokémon Básico o Pokémon EX."));
         }
+    }
+
+    private static boolean isBasicPokemon(CardType type) {
+        return type == CardType.POKEMON_BASICO || type == CardType.POKEMON_EX;
     }
 }

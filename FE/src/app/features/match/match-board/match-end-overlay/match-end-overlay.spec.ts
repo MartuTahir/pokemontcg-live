@@ -1,9 +1,7 @@
-import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { of } from 'rxjs';
 
-import { AuthService } from '../../../../core/services/auth.service';
 import type { MatchEndReason } from '../../domain/match-state';
 import type { MatchOutcome } from '../board.models';
 import { MatchBoardFacadeService } from '../match-board.facade';
@@ -13,7 +11,7 @@ interface SetupOptions {
   finished: boolean;
   outcome?: MatchOutcome | null;
   reason?: MatchEndReason;
-  username?: string | null;
+  username?: string;
 }
 
 describe('MatchEndOverlay (MB-11, #308)', () => {
@@ -29,6 +27,7 @@ describe('MatchEndOverlay (MB-11, #308)', () => {
       isMatchFinished$: of(opts.finished),
       matchOutcome$: of(opts.outcome ?? null),
       matchEndReason$: of(opts.reason ?? null),
+      myUsername$: of(opts.username ?? 'Ash'),
       leaveMatch,
     };
 
@@ -37,7 +36,6 @@ describe('MatchEndOverlay (MB-11, #308)', () => {
       providers: [
         { provide: MatchBoardFacadeService, useValue: facade },
         { provide: Router, useValue: router },
-        { provide: AuthService, useValue: { username: signal(opts.username ?? 'Ash') } },
       ],
     });
 
@@ -82,5 +80,15 @@ describe('MatchEndOverlay (MB-11, #308)', () => {
 
     expect(leaveMatch).toHaveBeenCalledTimes(1);
     expect(router.navigate).toHaveBeenCalledWith(['/overworld'], { replaceUrl: true });
+  });
+
+  it('finished=true con outcome=null no renderiza contenido (muerte súbita intermedia, #489)', () => {
+    const fixture = setup({ finished: true, outcome: null });
+    expect(q(fixture, 'match-end')).toBeNull();
+  });
+
+  it('narra la razón SUDDEN_DEATH al ganador definitivo (#489)', () => {
+    const fixture = setup({ finished: true, outcome: 'WIN', reason: 'SUDDEN_DEATH' });
+    expect(q(fixture, 'match-end-reason')?.textContent).toContain('Ganaste la ronda de muerte súbita.');
   });
 });

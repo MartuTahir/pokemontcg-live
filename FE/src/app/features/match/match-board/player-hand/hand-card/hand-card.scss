@@ -1,0 +1,93 @@
+// MB-03 + #334 — Carta individual de la mano. Estilo GBA: marco grueso, fondo
+// claro, con la imagen real XY1 cuando está disponible o el placeholder
+// (energy icon + nombre + chip) si la imagen no cargó.
+
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hand-card__frame {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--box-bg-top);
+  border: 2px solid var(--box-border);
+  border-radius: var(--radius-btn);
+  box-shadow: 0 2px 0 var(--box-shadow-hard);
+  box-sizing: border-box;
+  overflow: hidden;
+  transition: border-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.hand-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  display: block;
+  pointer-events: none;
+}
+
+.hand-card__placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: var(--space-1);
+  box-sizing: border-box;
+}
+
+.hand-card__art {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+
+.hand-card__name {
+  flex: 0 0 auto;
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  line-height: 1.1;
+  color: var(--ink-strong);
+  text-align: center;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hand-card__kind {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  padding: 1px var(--space-1);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--box-bg-top);
+  background: var(--accent-blue);
+  border-radius: var(--radius-chip);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:host(.hand-card--selected) .hand-card__frame {
+  border-color: var(--accent-gold);
+  box-shadow:
+    0 2px 0 var(--box-shadow-hard),
+    0 0 0 2px var(--accent-yellow),
+    0 0 14px var(--accent-gold);
+}

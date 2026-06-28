@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import * as Phaser from 'phaser';
 
 import { INPUT_STRATEGY } from '../../../core/input/input-strategy.token';
 import { GameHost } from './game-host';
@@ -53,6 +54,18 @@ describe('GameHost (#230)', () => {
     expect(config.height).toBe(240);
     expect(config.pixelArt).toBeTrue();
     expect(config.roundPixels).toBeTrue();
+    expect(config.scale?.mode).toBe(Phaser.Scale.FIT);
+    expect(config.scale?.autoCenter).toBe(Phaser.Scale.CENTER_BOTH);
+  });
+
+  it('keeps the Phaser host constrained to the viewport slot without scroll', () => {
+    const host = fixture.nativeElement.querySelector(
+      '[data-testid="game-host"]',
+    ) as HTMLElement;
+    const styles = getComputedStyle(host);
+
+    expect(styles.display).toBe('block');
+    expect(styles.overflow).toBe('hidden');
   });
 
   it('puts the input + bridge seams on the registry before scenes boot (FD-12)', () => {

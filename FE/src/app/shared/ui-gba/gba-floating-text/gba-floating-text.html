@@ -1,0 +1,7 @@
+@if (playing() && value() !== null && value() !== '') {
+  <span
+    [class]="className()"
+    aria-hidden="true"
+    data-testid="gba-floating-text"
+  >{{ value() }}</span>
+}

@@ -13,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
+import ar.edu.utn.frc.tup.piii.engine.model.state.SetupPhase;
 import ar.edu.utn.frc.tup.piii.engine.model.state.StadiumInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
 import ar.edu.utn.frc.tup.piii.engine.model.status.StatusCondition;
@@ -44,7 +45,7 @@ class GameStateCodecTest {
         CardRegistry cardRegistry = mock(CardRegistry.class);
         when(cardRegistry.forId(anyString()))
                 .thenAnswer(invocation -> registry.get(invocation.<String>getArgument(0)));
-        codec = new GameStateCodec(new ObjectMapper(), new GameStateSnapshotMapper(cardRegistry));
+        codec = new GameStateCodec(new ObjectMapper(), new GameStateSnapshotMapper(cardRegistry, () -> true));
     }
 
     private Card card(String id) {
@@ -118,6 +119,7 @@ class GameStateCodecTest {
                     .attachedTool(card("xy1-tool"))
                     .conditions(new ArrayList<>(List.of(StatusCondition.ENVENENADO, StatusCondition.PARALIZADO)))
                     .enteredPlayThisTurn(true)
+                    .abilitiesUsedThisTurn(new java.util.HashSet<>(List.of("Mystical Fire")))
                     .build();
             PlayerState board = PlayerState.builder().activePokemon(active).build();
             GameState original = activeStateWith(board, emptyBoard());
@@ -133,6 +135,55 @@ class GameStateCodecTest {
             assertThat(back.getConditions())
                     .containsExactly(StatusCondition.ENVENENADO, StatusCondition.PARALIZADO);
             assertThat(back.isEnteredPlayThisTurn()).isTrue();
+            assertThat(back.getAbilitiesUsedThisTurn()).containsExactly("Mystical Fire");
+        }
+
+        @Test
+        void preservesActiveModifiersBoardState() {
+            CardInPlay active = CardInPlay.builder()
+                    .card(card("xy1-1"))
+                    .build();
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.PreventDamageModifier(Player.ONE, 1));
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.DamageReductionModifier(30, Player.TWO, 2));
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.DisableAttackModifier(Player.ONE, 1));
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.DisableRetreatModifier(Player.TWO, 1));
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.DisableAbilityModifier(Player.ONE, 1));
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.ReuseLockModifier("Darkness Blade", Player.TWO, 1));
+            active.addModifier(new ar.edu.utn.frc.tup.piii.engine.modifier.ParryOnAttackModifier(() -> true, Player.ONE, 1));
+
+            PlayerState board = PlayerState.builder().activePokemon(active).build();
+            GameState original = activeStateWith(board, emptyBoard());
+
+            GameState backState = codec.deserialize(codec.serialize(original));
+            CardInPlay back = backState.getPlayers().get(Player.ONE).getActivePokemon();
+
+            assertThat(back.getActiveModifiers()).hasSize(7);
+            
+            assertThat(back.getActiveModifiers().get(0)).isInstanceOf(ar.edu.utn.frc.tup.piii.engine.modifier.PreventDamageModifier.class);
+            assertThat(back.getActiveModifiers().get(0).owner()).isEqualTo(Player.ONE);
+            assertThat(back.getActiveModifiers().get(0).turnsRemaining()).isEqualTo(1);
+
+            assertThat(back.getActiveModifiers().get(1)).isInstanceOf(ar.edu.utn.frc.tup.piii.engine.modifier.DamageReductionModifier.class);
+            assertThat(((ar.edu.utn.frc.tup.piii.engine.modifier.DamageReductionModifier) back.getActiveModifiers().get(1)).amount()).isEqualTo(30);
+
+            assertThat(back.getActiveModifiers().get(5)).isInstanceOf(ar.edu.utn.frc.tup.piii.engine.modifier.ReuseLockModifier.class);
+            assertThat(((ar.edu.utn.frc.tup.piii.engine.modifier.ReuseLockModifier) back.getActiveModifiers().get(5)).attackName()).isEqualTo("Darkness Blade");
+
+            assertThat(back.getActiveModifiers().get(6)).isInstanceOf(ar.edu.utn.frc.tup.piii.engine.modifier.ParryOnAttackModifier.class);
+            assertThat(((ar.edu.utn.frc.tup.piii.engine.modifier.ParryOnAttackModifier) back.getActiveModifiers().get(6)).coinFlipper()).isNotNull();
+        }
+
+        @Test
+        void deserializesLegacySnapshotWithoutActiveModifiers() {
+            String json = "{\"cardId\":\"xy1-1\",\"damageCounters\":2,\"attachedEnergyIds\":[],\"attachedToolId\":null,\"conditions\":[],\"enteredPlayThisTurn\":false}";
+            ObjectMapper mapper = new ObjectMapper();
+            try {
+                CardInPlaySnapshot snapshot = mapper.readValue(json, CardInPlaySnapshot.class);
+                assertThat(snapshot.getActiveModifiers()).isNotNull().isEmpty();
+                assertThat(snapshot.getAbilitiesUsedThisTurn()).isNotNull().isEmpty();
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
         }
 
         @Test
@@ -151,6 +202,40 @@ class GameStateCodecTest {
                     .extracting(inPlay -> inPlay.getCard().getId()).containsExactly("xy1-2");
             assertThat(back.getSharedField().getCard().getId()).isEqualTo("xy1-stadium");
             assertThat(back.getSharedField().getOwner()).isEqualTo(Player.TWO);
+        }
+
+        @Test
+        void preservesSetupPhaseAndCoinFlipFields() {
+            GameState original = GameState.builder()
+                    .matchState(MatchState.SETUP)
+                    .players(twoEmptyPlayers())
+                    .setupPhase(SetupPhase.COIN_FLIP_PENDING)
+                    .coinFlipChooser(Player.ONE)
+                    .coinFlipWinner(null)
+                    .build();
+
+            GameState back = codec.deserialize(codec.serialize(original));
+
+            assertThat(back.getSetupPhase()).isEqualTo(SetupPhase.COIN_FLIP_PENDING);
+            assertThat(back.getCoinFlipChooser()).isEqualTo(Player.ONE);
+            assertThat(back.getCoinFlipWinner()).isNull();
+        }
+
+        @Test
+        void preservesCoinFlipWinnerOnChooseStarterPhase() {
+            GameState original = GameState.builder()
+                    .matchState(MatchState.SETUP)
+                    .players(twoEmptyPlayers())
+                    .setupPhase(SetupPhase.CHOOSE_STARTER_PENDING)
+                    .coinFlipChooser(Player.ONE)
+                    .coinFlipWinner(Player.TWO)
+                    .build();
+
+            GameState back = codec.deserialize(codec.serialize(original));
+
+            assertThat(back.getSetupPhase()).isEqualTo(SetupPhase.CHOOSE_STARTER_PENDING);
+            assertThat(back.getCoinFlipChooser()).isEqualTo(Player.ONE);
+            assertThat(back.getCoinFlipWinner()).isEqualTo(Player.TWO);
         }
 
         @Test

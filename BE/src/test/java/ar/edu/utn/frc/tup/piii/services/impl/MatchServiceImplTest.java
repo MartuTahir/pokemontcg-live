@@ -82,7 +82,7 @@ class MatchServiceImplTest {
     @Test
     void createMatch_validDeck_savesWaitingMatchWithCreatorAsPlayerOne() {
         DeckEntity deck = DeckEntity.builder().id(DECK_ID).name("Fuego").build();
-        when(deckRepository.findByIdAndUserId(DECK_ID, CREATOR_ID)).thenReturn(Optional.of(deck));
+        when(deckRepository.findByIdAndUserIdAndDeletedFalse(DECK_ID, CREATOR_ID)).thenReturn(Optional.of(deck));
         when(deckMapper.toComposition(deck)).thenReturn(new DeckComposition(List.of()));
         when(deckValidator.validate(any())).thenReturn(DeckValidationResult.passed());
         when(matchRepository.save(any(MatchEntity.class))).thenAnswer(inv -> {
@@ -110,7 +110,7 @@ class MatchServiceImplTest {
 
     @Test
     void createMatch_deckNotOwnedOrMissing_throwsNotFound_andWritesNothing() {
-        when(deckRepository.findByIdAndUserId(DECK_ID, CREATOR_ID)).thenReturn(Optional.empty());
+        when(deckRepository.findByIdAndUserIdAndDeletedFalse(DECK_ID, CREATOR_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.createMatch(DECK_ID, creator()))
                 .isInstanceOf(DeckNotFoundException.class);
@@ -122,7 +122,7 @@ class MatchServiceImplTest {
     @Test
     void createMatch_invalidDeck_throwsInvalid_andWritesNothing() {
         DeckEntity deck = DeckEntity.builder().id(DECK_ID).name("Inválido").build();
-        when(deckRepository.findByIdAndUserId(DECK_ID, CREATOR_ID)).thenReturn(Optional.of(deck));
+        when(deckRepository.findByIdAndUserIdAndDeletedFalse(DECK_ID, CREATOR_ID)).thenReturn(Optional.of(deck));
         when(deckMapper.toComposition(deck)).thenReturn(new DeckComposition(List.of()));
         when(deckValidator.validate(any())).thenReturn(DeckValidationResult.failed(
                 List.of(new DeckRuleViolation(DeckRule.SIZE_60, "tiene 1 carta"))));
@@ -179,7 +179,7 @@ class MatchServiceImplTest {
         when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.of(match));
         when(matchPlayerRepository.findByMatchId(MATCH_ID))
                 .thenReturn(List.of(creatorRow(MATCH_ID, CREATOR_ID, "juli", 8L, "Fuego")));
-        when(deckRepository.findByIdAndUserId(DECK_ID, JOINER_ID)).thenReturn(Optional.of(deck));
+        when(deckRepository.findByIdAndUserIdAndDeletedFalse(DECK_ID, JOINER_ID)).thenReturn(Optional.of(deck));
         when(deckMapper.toComposition(deck)).thenReturn(new DeckComposition(List.of()));
         when(deckValidator.validate(any())).thenReturn(DeckValidationResult.passed());
 
@@ -195,13 +195,13 @@ class MatchServiceImplTest {
         assertThat(p2.getUser().getId()).isEqualTo(JOINER_ID);
         assertThat(p2.getDeck()).isSameAs(deck);
 
-        // Persisted on the same instance: WAITING→SETUP (bumps optimistic version)
-        // then SETUP→ACTIVE once setup finished. Ends ACTIVE (#303).
-        verify(matchRepository, times(2)).save(match);
-        assertThat(match.getStatus()).isEqualTo(MatchStatus.ACTIVE);
+        // Persisted once: WAITING→SETUP. The SETUP→ACTIVE transition happens later,
+        // when both players place their Active Pokémon (RF-01a interactive flow, #349).
+        verify(matchRepository, times(1)).save(match);
+        assertThat(match.getStatus()).isEqualTo(MatchStatus.SETUP);
 
-        // RF-01a setup runs between both saves, in the same transaction (#303)
-        verify(setupService).run(MATCH_ID);
+        // RF-01a interactive setup: kicks off the coin-flip flow, match stays SETUP (#349)
+        verify(setupService).startCoinFlip(MATCH_ID);
     }
 
     @Test
@@ -246,7 +246,7 @@ class MatchServiceImplTest {
         when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.of(waitingMatch()));
         when(matchPlayerRepository.findByMatchId(MATCH_ID))
                 .thenReturn(List.of(creatorRow(MATCH_ID, CREATOR_ID, "juli", 8L, "Fuego")));
-        when(deckRepository.findByIdAndUserId(DECK_ID, JOINER_ID)).thenReturn(Optional.empty());
+        when(deckRepository.findByIdAndUserIdAndDeletedFalse(DECK_ID, JOINER_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.joinMatch(MATCH_ID, DECK_ID, joiner()))
                 .isInstanceOf(DeckNotFoundException.class);

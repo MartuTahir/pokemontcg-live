@@ -7,8 +7,9 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.Iterator;
 import java.util.List;
+import java.util.ListIterator;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -54,14 +55,15 @@ public class DefaultKnockoutResolver implements KnockoutResolver {
 
     private void resolveBench(Player owner, PlayerState board, GameState state,
                               List<KnockoutEvent> knockouts) {
-        Iterator<CardInPlay> bench = board.getBench().iterator();
+        ListIterator<CardInPlay> bench = board.getBench().listIterator();
         while (bench.hasNext()) {
             CardInPlay pokemon = bench.next();
+            if (pokemon == null) continue;
             if (isKnockedOut(pokemon)) {
-                bench.remove();
+                bench.set(null);
                 discard(board, pokemon);
-                boolean prizeTaken = takePrize(owner.opponent(), state);
-                knockouts.add(new KnockoutEvent(owner, pokemon.getCard(), false, prizeTaken));
+                boolean prizeOwed = hasPrize(owner.opponent(), state);
+                knockouts.add(new KnockoutEvent(owner, pokemon.getCard(), false, prizeOwed));
             }
         }
     }
@@ -74,13 +76,13 @@ public class DefaultKnockoutResolver implements KnockoutResolver {
         }
         board.setActivePokemon(null);
         discard(board, active);
-        boolean prizeTaken = takePrize(owner.opponent(), state);
-        knockouts.add(new KnockoutEvent(owner, active.getCard(), true, prizeTaken));
+        boolean prizeOwed = hasPrize(owner.opponent(), state);
+        knockouts.add(new KnockoutEvent(owner, active.getCard(), true, prizeOwed));
 
         // A new Active is owed only if there is a Bench Pokémon to promote; with an
         // empty Bench the player simply has no Pokémon left (VictoryConditionChecker
         // will report OPPONENT_NO_POKEMON, RF-01f).
-        if (!board.getBench().isEmpty()) {
+        if (board.getBench().stream().anyMatch(Objects::nonNull)) {
             awaitingReplacement.add(owner);
         }
     }
@@ -98,18 +100,18 @@ public class DefaultKnockoutResolver implements KnockoutResolver {
     }
 
     /**
-     * The taker draws one Prize card into hand (RF-01f).
+     * Reports whether the taker has any Prize card left to claim (RF-01f, #409).
+     * After #409 the resolver no longer moves the prize automatically — the
+     * actual selection is a player action ({@code TakePrizeAction}) gated by
+     * {@link ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase#AWAIT_PRIZE_SELECTION}.
+     * This method just answers "does this KO earn the attacker a prize that's
+     * actually available?", so callers can populate {@code pendingPrizeSelections}.
      *
-     * @return {@code true} if a prize was taken, {@code false} if none were left
+     * @return {@code true} if a prize is owed, {@code false} if none are left
      */
-    private boolean takePrize(Player taker, GameState state) {
+    private boolean hasPrize(Player taker, GameState state) {
         PlayerState board = state.getPlayers().get(taker);
-        if (board == null || board.getPrizeCards().isEmpty()) {
-            return false;
-        }
-        Card prize = board.getPrizeCards().remove(0);
-        board.getHand().add(prize);
-        return true;
+        return board != null && !board.getPrizeCards().isEmpty();
     }
 
     /** A Pokémon is Knocked Out when its damage counters reach its printed HP (RF-01d). */

@@ -1,4 +1,9 @@
-import type { MatchState, MatchCard, MatchCardInPlay } from '../domain/match-state';
+import type {
+  MatchActiveModifier,
+  MatchCard,
+  MatchCardInPlay,
+  MatchState,
+} from '../domain/match-state';
 
 /**
  * Fixture mid-game del tablero (la issue #245 lo pide explícito como dato
@@ -30,10 +35,17 @@ function card(
     resistanceType: null,
     retreatCost: null,
     evolvesFrom: null,
+    imageUrl: `https://images.pokemontcg.io/xy1/${id}_hires.png`,
+    attacks: [],
   };
 }
 
-function inPlay(card: MatchCard, damageCounters = 0, attachedEnergies: MatchCard[] = []): MatchCardInPlay {
+function inPlay(
+  card: MatchCard,
+  damageCounters = 0,
+  attachedEnergies: MatchCard[] = [],
+  activeModifiers: MatchActiveModifier[] = [],
+): MatchCardInPlay {
   return {
     card,
     damageCounters,
@@ -41,6 +53,7 @@ function inPlay(card: MatchCard, damageCounters = 0, attachedEnergies: MatchCard
     attachedTool: null,
     conditions: [],
     enteredPlayThisTurn: false,
+    activeModifiers,
   };
 }
 
@@ -66,22 +79,40 @@ export const BOARD_MIDGAME_FIXTURE: MatchState = {
     turnNumber: 5,
   },
   you: {
-    active: inPlay(CHARMANDER, 20, [FIRE_ENERGY]),
+    active: inPlay(CHARMANDER, 2, [FIRE_ENERGY], [
+      { type: 'PREVENT_DAMAGE', owner: 'ONE', turnsRemaining: 1 },
+    ]),
     bench: [inPlay(BULBASAUR), inPlay(PIKACHU)],
     hand: [FIRE_ENERGY, FIRE_ENERGY, ENERGY_SEARCH, POTION, BULBASAUR],
     deckCount: 40,
     discardPile: [POTION, FIRE_ENERGY],
     prizes: { taken: 2, remaining: 4 },
+    needsActiveReplacement: false,
+    needsPrizeSelection: false,
+    needsForcedSwitch: false,
+    retreatedThisTurn: false,
   },
   opponent: {
-    active: inPlay(SQUIRTLE),
+    active: inPlay(SQUIRTLE, 0, [], [
+      { type: 'DISABLE_RETREAT', owner: 'TWO', turnsRemaining: 1 },
+      { type: 'DAMAGE_REDUCTION', owner: 'TWO', turnsRemaining: 2, amount: 20 },
+    ]),
     bench: [inPlay(EEVEE)],
     handCount: 4,
     deckCount: 42,
     discardPile: [POTION],
     prizes: { taken: 1, remaining: 5 },
+    needsActiveReplacement: false,
+    needsPrizeSelection: false,
+    needsForcedSwitch: false,
   },
+  setupPhase: null,
+  coinFlipChooserSlot: null,
+  coinFlipWinnerSlot: null,
+  mulliganBonusAvailable: null,
+  yourSetupConfirmed: false,
   sharedStadium: inPlay(CENTRO_POKEMON),
+  pendingDeckSearch: null,
   log: [
     {
       seq: 1,

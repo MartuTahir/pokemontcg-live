@@ -2,7 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  min-height: 240px;
+  // Altura fija para acotar el modal: con muchas mesas el contenido crecía sin
+  // techo y se desbordaba. Header y footer quedan fijos; la lista scrollea.
+  height: 340px;
 }
 
 // Header con el título a la izquierda; el padre (matchmaking-overlay)
@@ -57,6 +59,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  // Ocupa el espacio restante dentro de la altura fija del host y scrollea
+  // cuando hay más mesas de las que entran.
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 // Cada fila usa bajorrelieve para destacarse del panel: bg ligeramente

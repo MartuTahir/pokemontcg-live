@@ -13,7 +13,7 @@ Dos jugadores se enfrentan en tiempo real con mazos de 60 cartas validados segú
 | Base de datos | PostgreSQL |
 | Comunicación en tiempo real | WebSockets (Spring) |
 | API externa | [pokemontcg.io v2](https://docs.pokemontcg.io) con caché local |
-| Testing | JUnit 5 · Mockito · JaCoCo · Karma · Jasmine · Cypress |
+| Testing | JUnit 5 · Mockito · JaCoCo · Karma · Jasmine · Playwright |
 | Docs API | Swagger / OpenAPI |
 
 ## Arquitectura (resumen)
@@ -48,43 +48,70 @@ Dos jugadores se enfrentan en tiempo real con mazos de 60 cartas validados segú
 
 → Detalle completo en [docs/architecture.md](./docs/architecture.md).
 
-## Cómo correrlo
+## Cómo correrlo (desde `develop`)
+
+`develop` es la rama de integración del proyecto (GitFlow): es el estado estable más reciente sobre el que se trabaja. Las features salen de `develop` y vuelven ahí por PR. `main` queda para releases.
 
 ### Prerequisitos
 
-- Java 21+
-- Node.js 20+ y npm
-- PostgreSQL 16+
-- Maven 3.9+ (o usar el wrapper `./mvnw` incluido)
+- **Java 21+**
+- **Node.js 20+** y **npm**
+- **Docker** + Docker Compose (para PostgreSQL; alternativamente, un PostgreSQL 16+ propio)
+- Maven 3.9+ — opcional, el repo trae el wrapper `./mvnw`
 
-### Backend
+### 0. Clonar y pararse en `develop`
 
 ```bash
-cd backend
-cp .env.example .env  # editar credenciales DB y API key (si aplica)
-./mvnw clean install
+git clone https://github.com/2026-P3-BE/tpi-pokemon-2w2-04.git
+cd tpi-pokemon-2w2-04
+git checkout develop
+git pull
+```
+
+### 1. Base de datos (PostgreSQL)
+
+Levantá Postgres con el `docker-compose.yml` de la raíz (DB `pokemon_tcg`, usuario/clave `pokemon`, puerto `5432`):
+
+```bash
+docker compose up -d postgres
+```
+
+> El backend (perfil `dev`, activo por defecto) ya apunta a esos valores vía variables de entorno con default, así que **no hace falta configurar nada** para correr local. Para sobreescribir: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
+
+### 2. Backend (`BE/`)
+
+```bash
+cd BE
+./mvnw flyway:migrate     # aplica migraciones + seed del set xy1
 ./mvnw spring-boot:run
 ```
 
-API en `http://localhost:8080`. Swagger UI en `http://localhost:8080/swagger-ui.html`.
+- API en `http://localhost:8080`
+- Swagger UI en `http://localhost:8080/swagger-ui.html`
+- Migraciones Flyway en `BE/src/main/resources/db/migration/`
 
-### Frontend
+### 3. Frontend (`FE/`)
 
 ```bash
-cd frontend
+cd FE
 npm install
 npm start
 ```
 
 App en `http://localhost:4200`.
 
-### Base de datos
+> **Importante:** `npm install` en `FE/` activa los **hooks de pre-commit con Husky** (script `prepare`). A partir de ahí, cada `git commit` corre `ng lint --fix` sobre los `.ts/.html` staged dentro de `FE/`; si lint falla, el commit se rechaza.
 
-Migraciones versionadas con Flyway en `backend/src/main/resources/db/migration/`. Seed data en `V999__seed_xy1_cards.sql`.
+### Scripts útiles del frontend
 
-```bash
-./mvnw flyway:migrate
-```
+| Comando (en `FE/`) | Qué hace |
+|---|---|
+| `npm start` | Dev server con HMR (`ng serve`) |
+| `npm run build` | Build de producción |
+| `npm run lint` | ESLint/Angular lint |
+| `npm test` | Tests unitarios (Karma/Jasmine) |
+| `npm run e2e` | Tests end-to-end (Playwright) |
+| `npm run gen:api` | Regenera el cliente TS desde el Swagger del backend |
 
 ## Documentación
 

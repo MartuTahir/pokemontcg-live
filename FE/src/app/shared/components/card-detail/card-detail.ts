@@ -8,6 +8,7 @@ const TYPE_LABEL: Record<string, string> = {
   POKEMON_FASE_1: 'Pokémon Fase 1',
   POKEMON_FASE_2: 'Pokémon Fase 2',
   POKEMON_EX: 'Pokémon EX',
+  MEGA_EX: 'Pokémon MEGA EX',
   ENERGIA_BASICA: 'Energía Básica',
   ENERGIA_ESPECIAL: 'Energía Especial',
   ENTRENADOR_OBJETO: 'Entrenador · Objeto',
@@ -60,4 +61,10 @@ export class CardDetail {
     const r = this.card().resistanceType;
     return r ? pretty(r) : null;
   });
+
+  /** Fallback a imageUrl (pokemontcg.io) si TCGDex no responde. */
+  protected onImageError(event: Event, fallback: string): void {
+    const img = event.target as HTMLImageElement;
+    if (img.src !== fallback) img.src = fallback;
+  }
 }

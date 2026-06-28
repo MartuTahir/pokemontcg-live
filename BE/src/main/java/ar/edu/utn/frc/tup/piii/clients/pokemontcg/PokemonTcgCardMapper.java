@@ -1,13 +1,18 @@
 package ar.edu.utn.frc.tup.piii.clients.pokemontcg;
 
+import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgAbilityDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgCardDto;
 import ar.edu.utn.frc.tup.piii.clients.pokemontcg.dto.PokemonTcgTypeValueDto;
+import ar.edu.utn.frc.tup.piii.clients.tcgdex.TcgDexClient;
+import ar.edu.utn.frc.tup.piii.clients.tcgdex.dto.TcgDexAttackDto;
+import ar.edu.utn.frc.tup.piii.engine.model.card.AbilityType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
 import ar.edu.utn.frc.tup.piii.entities.CardEntity;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,11 +48,48 @@ public class PokemonTcgCardMapper {
     private static final String SUPERTYPE_POKEMON = "Pokémon";
     private static final String SUPERTYPE_TRAINER = "Trainer";
     private static final String SUPERTYPE_ENERGY = "Energy";
+    private static final String TCGDEX_CDN = "https://assets.tcgdex.net";
 
     /** xy1 never ships more than one weakness/resistance entry; beyond this we persist only the first and warn. */
     private static final int MAX_PERSISTED_TYPE_ENTRIES = 1;
 
+    /**
+     * Single source of truth for XY1 ACTIVATED/PASSIVE classification (R3 / spec SSOT).
+     *
+     * <p>Key: {@code cardId + "|" + abilityName} (compound to be defensive against future
+     * sets that might reuse an ability name with a different classification). All 10 entries
+     * are explicitly locked in the spec; any ability not found here causes a fail-fast
+     * {@link IllegalStateException} at import time (design D7).</p>
+     *
+     * <p>Exposed with package visibility so {@code PokemonTcgCardMapperTest} can assert the
+     * SSOT invariant (T10 / S1).</p>
+     */
+    static final Map<String, AbilityType> ABILITY_TYPE_CLASSIFICATION_TABLE = Map.ofEntries(
+            Map.entry("xy1-14|Spiky Shield",          AbilityType.PASSIVE),
+            Map.entry("xy1-26|Mystical Fire",         AbilityType.ACTIVATED),
+            Map.entry("xy1-41|Water Shuriken",        AbilityType.ACTIVATED),
+            Map.entry("xy1-44|Destiny Burst",         AbilityType.PASSIVE),
+            Map.entry("xy1-55|Forest's Curse",        AbilityType.PASSIVE),
+            Map.entry("xy1-74|Upside-Down Evolution", AbilityType.ACTIVATED),
+            Map.entry("xy1-85|Stance Change",         AbilityType.ACTIVATED),
+            Map.entry("xy1-86|Stance Change",         AbilityType.ACTIVATED),
+            Map.entry("xy1-93|Fairy Transfer",        AbilityType.ACTIVATED),
+            Map.entry("xy1-103|Drive Off",            AbilityType.ACTIVATED),
+            Map.entry("xy1-95|Sweet Veil",            AbilityType.PASSIVE),
+            Map.entry("xy1-114|Fur Coat",             AbilityType.PASSIVE)
+    );
+
+    /**
+     * Internal record for on-disk JSON schema of a classified ability.
+     *
+     * <p>Differs from {@link PokemonTcgAbilityDto} (raw API shape with {@code type} String)
+     * in that it carries the engine's {@link AbilityType} enum resolved at import time.
+     * Jackson serializes the enum as its String name ({@code "ACTIVATED"} / {@code "PASSIVE"}).</p>
+     */
+    record AbilityJsonRecord(String name, String text, AbilityType abilityType) {}
+
     private final ObjectMapper objectMapper;
+    private final TcgDexClient tcgDexClient;
 
     /**
      * @throws IllegalArgumentException if required fields are missing or the
@@ -71,12 +113,15 @@ public class PokemonTcgCardMapper {
                 .elementType(resolveElement(dto, cardType))
                 .hp(parseHp(dto.hp()))
                 .attacksJson(serializeAttacks(dto))
+                .abilitiesJson(serializeAbilities(dto))
                 .weaknessType(firstElementOrWarn(dto.weaknesses(), "weaknesses", dto.id()))
                 .resistanceType(firstElementOrWarn(dto.resistances(), "resistances", dto.id()))
                 .retreatCost(dto.convertedRetreatCost())
                 .imageUrl(dto.images() == null ? null : dto.images().large())
+                .imageUrlEs(buildSpanishImageUrl(dto.set().id(), dto.number()))
                 .setCode(dto.set().id())
                 .cardNumber(dto.number())
+                .attacksJsonEs(serializeSpanishAttacks(dto.id()))
                 .build();
     }
 
@@ -97,7 +142,13 @@ public class PokemonTcgCardMapper {
     }
 
     private CardType resolvePokemon(List<String> subtypes, String cardId) {
-        // EX precedence: xy1 EX cards also carry "Basic"; the EX category wins.
+        // Mega EX must be checked before plain EX: both carry "EX" in subtypes,
+        // but only Mega Evolution cards also carry "Mega" (pokemontcg.io v2 sends
+        // "Mega", not "MEGA" — case-insensitive to be defensive, see #536).
+        if (subtypes.stream().anyMatch(s -> s.equalsIgnoreCase("mega")) && subtypes.contains("EX")) {
+            return CardType.MEGA_EX;
+        }
+        // Plain EX Pokémon carry ["Basic","EX"]; EX wins over Basic.
         if (subtypes.contains("EX")) {
             return CardType.POKEMON_EX;
         }
@@ -166,6 +217,43 @@ public class PokemonTcgCardMapper {
     }
 
     /**
+     * Classifies and serializes the card's abilities to a JSON blob for {@code abilities_json}.
+     *
+     * <p>Each {@link PokemonTcgAbilityDto} is paired with its {@link AbilityType} from
+     * {@link #ABILITY_TYPE_CLASSIFICATION_TABLE} (key: {@code cardId|abilityName}).
+     * An unrecognised key causes an immediate {@link IllegalStateException} — fail-fast
+     * (design D7). Empty or null abilities list → {@code null} stored, matching the
+     * {@code serializeAttacks} contract (design D5).</p>
+     *
+     * <p>Mirrors {@link #serializeAttacks(PokemonTcgCardDto)} line-by-line.</p>
+     */
+    private String serializeAbilities(PokemonTcgCardDto dto) {
+        if (dto.abilities() == null || dto.abilities().isEmpty()) {
+            return null;
+        }
+        List<AbilityJsonRecord> records = new java.util.ArrayList<>(dto.abilities().size());
+        for (PokemonTcgAbilityDto a : dto.abilities()) {
+            AbilityType classified = ABILITY_TYPE_CLASSIFICATION_TABLE.get(abilityKey(dto.id(), a.name()));
+            if (classified == null) {
+                throw new IllegalStateException(
+                        "Unclassified ability '" + a.name() + "' on card " + dto.id()
+                                + ". Add it to ABILITY_TYPE_CLASSIFICATION_TABLE.");
+            }
+            records.add(new AbilityJsonRecord(a.name(), a.text(), classified));
+        }
+        try {
+            return objectMapper.writeValueAsString(records);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException(
+                    "Failed to serialize abilities for card " + dto.id(), ex);
+        }
+    }
+
+    private static String abilityKey(String cardId, String abilityName) {
+        return cardId + "|" + abilityName;
+    }
+
+    /**
      * Resolves the card's {@link ElementType}. For Pokémon it comes from the
      * API {@code types}; for <em>basic</em> Energy cards the API gives no
      * {@code types}, so it is derived from the name ({@code "Fire Energy"} ->
@@ -187,7 +275,8 @@ public class PokemonTcgCardMapper {
         return cardType == CardType.POKEMON_BASICO
                 || cardType == CardType.POKEMON_FASE_1
                 || cardType == CardType.POKEMON_FASE_2
-                || cardType == CardType.POKEMON_EX;
+                || cardType == CardType.POKEMON_EX
+                || cardType == CardType.MEGA_EX;
     }
 
     private ElementType firstElementOrWarn(List<PokemonTcgTypeValueDto> values,
@@ -215,6 +304,24 @@ public class PokemonTcgCardMapper {
     private static void requireNonBlank(String value, String field) {
         if (isBlank(value)) {
             throw new IllegalArgumentException(field + " is required");
+        }
+    }
+
+    private static String buildSpanishImageUrl(String setCode, String cardNumber) {
+        if (isBlank(setCode) || isBlank(cardNumber)) return null;
+        return TCGDEX_CDN + "/es/xy/" + setCode + "/" + cardNumber + "/high.webp";
+    }
+
+    private String serializeSpanishAttacks(String cardId) {
+        List<TcgDexAttackDto> attacks = tcgDexClient.fetchAttacks(cardId);
+        if (attacks.isEmpty()) {
+            return null;
+        }
+        try {
+            return objectMapper.writeValueAsString(attacks);
+        } catch (JsonProcessingException ex) {
+            log.warn("Failed to serialize Spanish attacks for card {}: {}", cardId, ex.getMessage());
+            return null;
         }
     }
 }

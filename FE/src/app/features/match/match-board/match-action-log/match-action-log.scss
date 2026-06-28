@@ -1,10 +1,14 @@
-// Registro de eventos del tablero (MB-07). Lista compacta y scrolleable que
-// vive dentro del side-panel (pestaña "Registro"). Solo tokens del DS.
+// Registro de eventos del tablero (MB-07 / #387). Estilo GBA: fondo crema
+// (heredado del gba-box padre), badge circular rojo con el turno como ícono
+// único por fila, separadores azules suaves, y resaltado de Pokémon/daño/
+// números con los tokens del DS. Cero literales HEX.
 
 .action-log {
   max-height: 100%;
   overflow-y: auto;
   font-family: var(--font-sans);
+  font-size: var(--font-sm);
+  color: var(--box-ink);
 }
 
 .action-log__empty {
@@ -18,7 +22,6 @@
 .action-log__list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -26,37 +29,79 @@
 
 .action-log__item {
   display: grid;
-  grid-template-columns: auto auto 1fr;
-  align-items: center;
+  grid-template-columns: auto 1fr;
+  align-items: start;
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--font-sm);
-  color: var(--box-ink);
+  padding: var(--space-2) var(--space-2);
   border-bottom: 1px solid var(--separator);
 }
 
-.action-log__item:last-child {
+.action-log__item:last-of-type {
   border-bottom: 0;
 }
 
-.action-log__icon {
+.action-log__badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  font-family: var(--font-mono);
-  color: var(--ink-medium);
-}
-
-.action-log__turn {
+  flex-shrink: 0;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: var(--radius-chip);
+  background: var(--accent-red);
+  color: var(--bar-bg);
   font-family: var(--font-pixel);
   font-size: var(--font-xs);
-  color: var(--ink-faint);
+  line-height: 1;
+  letter-spacing: 0.5px;
 }
 
-.action-log__label {
+.action-log__text {
   min-width: 0;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.action-log__seg {
+  display: inline;
+}
+
+.action-log__seg--player {
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+.action-log__seg--pokemon {
+  color: var(--accent-red);
+  font-weight: 600;
+}
+
+.action-log__seg--damage {
+  color: var(--accent-red);
+  font-weight: 600;
+}
+
+.action-log__seg--number {
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+.action-log__end {
+  list-style: none;
+  height: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
+  border: 0;
 }

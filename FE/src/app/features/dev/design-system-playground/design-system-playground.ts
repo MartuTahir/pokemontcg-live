@@ -8,9 +8,15 @@ import { GbaAvatar } from '../../../shared/ui-gba/gba-avatar/gba-avatar';
 import { GbaBox } from '../../../shared/ui-gba/gba-box/gba-box';
 import { GbaButton } from '../../../shared/ui-gba/gba-button/gba-button';
 import { GbaChip } from '../../../shared/ui-gba/gba-chip/gba-chip';
+import { GbaConfirm } from '../../../shared/ui-gba/gba-confirm/gba-confirm';
 import { GbaDialog } from '../../../shared/ui-gba/gba-dialog/gba-dialog';
 import { GbaDpad, GbaDpadDirection } from '../../../shared/ui-gba/gba-dpad/gba-dpad';
 import { GbaEnergyIcon, EnergyIconSize } from '../../../shared/ui-gba/gba-energy-icon/gba-energy-icon';
+import {
+  FLOATING_TEXT_DURATION_MS,
+  GbaFloatingText,
+  type FloatingTextTone,
+} from '../../../shared/ui-gba/gba-floating-text/gba-floating-text';
 import { GbaModal } from '../../../shared/ui-gba/gba-modal/gba-modal';
 import { GbaTabs, type GbaTabItem } from '../../../shared/ui-gba/gba-tabs/gba-tabs';
 import { GbaToast } from '../../../shared/ui-gba/gba-toast/gba-toast';
@@ -23,16 +29,50 @@ import { ELEMENT_TYPES } from '../../../shared/models/card.model';
  */
 @Component({
   selector: 'app-design-system-playground',
-  imports: [CardCell, CardDetail, GbaAvatar, GbaBox, GbaButton, GbaChip, GbaDialog, GbaDpad, GbaEnergyIcon, GbaModal, GbaTabs, GbaToast],
+  imports: [CardCell, CardDetail, GbaAvatar, GbaBox, GbaButton, GbaChip, GbaConfirm, GbaDialog, GbaDpad, GbaEnergyIcon, GbaFloatingText, GbaModal, GbaTabs, GbaToast],
   templateUrl: './design-system-playground.html',
   styleUrl: './design-system-playground.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DesignSystemPlayground {
   readonly modalOpen = signal(false);
-  readonly chromelessOpen = signal(false);
+  readonly confirmOpen = signal(false);
   readonly chipSelected = signal(false);
   readonly loading = signal(false);
+
+  // #502 — demo de gba-floating-text. El cue se autolimpia tras la animación.
+  private readonly floatingCue = signal<{ value: string; tone: FloatingTextTone } | null>(null);
+  readonly floatingValue = computed(() => this.floatingCue()?.value ?? null);
+  readonly floatingTone = computed<FloatingTextTone>(() => this.floatingCue()?.tone ?? 'neutral');
+  readonly floatingPlaying = computed(() => this.floatingCue() !== null);
+  private floatingClearHandle: ReturnType<typeof setTimeout> | null = null;
+
+  // #464 preview — deck search mock
+  readonly deckSearchOpen = signal(false);
+  readonly deckSearchSelected = signal<Set<string>>(new Set());
+  readonly deckSearchMockCards = signal([
+    { id: 'xy1-15', name: 'Frogadier', imageUrl: 'https://images.pokemontcg.io/xy1/15.png' },
+    { id: 'xy1-1',  name: 'Venusaur-EX', imageUrl: 'https://images.pokemontcg.io/xy1/1.png' },
+    { id: 'xy1-25', name: 'Machamp-EX', imageUrl: 'https://images.pokemontcg.io/xy1/25.png' },
+    { id: 'xy1-38', name: 'Charmander', imageUrl: 'https://images.pokemontcg.io/xy1/38.png' },
+  ]);
+
+  toggleDeckSearchCard(id: string): void {
+    if (this.deckSearchSelected().has(id)) {
+      this.deckSearchSelected.set(new Set());
+    } else {
+      this.deckSearchSelected.set(new Set([id]));
+    }
+  }
+
+  // #464 preview — forced switch bench highlight
+  readonly forcedSwitchBenchSlots = signal([
+    { index: 0, occupied: true,  imageUrl: 'https://images.pokemontcg.io/xy1/15.png' },
+    { index: 1, occupied: true,  imageUrl: 'https://images.pokemontcg.io/xy1/38.png' },
+    { index: 2, occupied: false, imageUrl: '' },
+    { index: 3, occupied: false, imageUrl: '' },
+    { index: 4, occupied: false, imageUrl: '' },
+  ]);
   readonly demoUsernames = ['juan', 'Ana', 'Leo', 'Sol', 'Martín', 'juanetecosmic'];
   /** GbaDialog (FD-16) mirrors this bridge, so the demo drives it through it. */
   private readonly bridge = inject(GameBridge);
@@ -123,12 +163,12 @@ export class DesignSystemPlayground {
     this.modalOpen.set(false);
   }
 
-  openChromeless(): void {
-    this.chromelessOpen.set(true);
+  openConfirm(): void {
+    this.confirmOpen.set(true);
   }
 
-  closeChromeless(): void {
-    this.chromelessOpen.set(false);
+  closeConfirm(): void {
+    this.confirmOpen.set(false);
   }
 
   setChip(value: boolean): void {
@@ -173,4 +213,14 @@ export class DesignSystemPlayground {
         ],
       });
     }
+
+  playFloating(tone: FloatingTextTone): void {
+    const value = tone === 'heal' ? '+30' : tone === 'damage' ? '−40' : '×2';
+    if (this.floatingClearHandle !== null) clearTimeout(this.floatingClearHandle);
+    this.floatingCue.set({ value, tone });
+    this.floatingClearHandle = setTimeout(() => {
+      this.floatingCue.set(null);
+      this.floatingClearHandle = null;
+    }, FLOATING_TEXT_DURATION_MS + 50);
+  }
 }

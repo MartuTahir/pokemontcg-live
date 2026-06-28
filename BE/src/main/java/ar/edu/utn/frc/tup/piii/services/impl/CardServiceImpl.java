@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.services.impl;
 
+import ar.edu.utn.frc.tup.piii.clients.tcgdex.dto.TcgDexAttackDto;
 import ar.edu.utn.frc.tup.piii.dtos.cards.AttackResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.cards.CardResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.common.PageResponse;
@@ -11,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.services.specs.CardSpecifications;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
@@ -32,6 +34,9 @@ public class CardServiceImpl implements CardService {
     private static final int MAX_SIZE = 100;
 
     private static final TypeReference<List<AttackResponseDto>> ATTACK_LIST_TYPE =
+            new TypeReference<>() { };
+
+    private static final TypeReference<List<TcgDexAttackDto>> TCGDEX_ATTACK_LIST_TYPE =
             new TypeReference<>() { };
 
     private final CardRepository cardRepository;
@@ -73,8 +78,42 @@ public class CardServiceImpl implements CardService {
 
     private CardResponseDto toDto(CardEntity entity) {
         CardResponseDto dto = modelMapper.map(entity, CardResponseDto.class);
-        dto.setAttacks(parseAttacks(entity.getAttacksJson()));
+        List<AttackResponseDto> en = parseAttacks(entity.getAttacksJson());
+        List<TcgDexAttackDto> es = parseEsAttacks(entity.getAttacksJsonEs());
+        dto.setAttacks(mergeAttacks(en, es));
         return dto;
+    }
+
+    private List<TcgDexAttackDto> parseEsAttacks(String json) {
+        if (json == null || json.isBlank()) {
+            return List.of();
+        }
+        try {
+            return objectMapper.readValue(json, TCGDEX_ATTACK_LIST_TYPE);
+        } catch (JsonProcessingException ex) {
+            return List.of();
+        }
+    }
+
+    private List<AttackResponseDto> mergeAttacks(List<AttackResponseDto> en,
+                                                  List<TcgDexAttackDto> es) {
+        if (es.isEmpty()) {
+            return en;
+        }
+        List<AttackResponseDto> merged = new ArrayList<>(en.size());
+        for (int i = 0; i < en.size(); i++) {
+            AttackResponseDto e = en.get(i);
+            TcgDexAttackDto s = i < es.size() ? es.get(i) : null;
+            merged.add(AttackResponseDto.builder()
+                    .name(e.getName())
+                    .cost(e.getCost())
+                    .damage(e.getDamage())
+                    .text(e.getText())
+                    .nameEs(s != null ? s.name() : null)
+                    .textEs(s != null ? s.effect() : null)
+                    .build());
+        }
+        return merged;
     }
 
     /**

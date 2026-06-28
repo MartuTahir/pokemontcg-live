@@ -4,6 +4,7 @@ import { Observable, tap } from 'rxjs';
 
 import { AuthResponse, LoginRequest, RegisterRequest } from '../api/generated';
 import { environment } from '../../../environments/environment';
+import { GameBridge } from './game-bridge';
 import { TokenStorageService } from './token-storage.service';
 
 /**
@@ -18,6 +19,7 @@ import { TokenStorageService } from './token-storage.service';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly storage = inject(TokenStorageService);
+  private readonly onboarding = inject(GameBridge);
   private readonly baseUrl = `${environment.apiBaseUrl}/api/v1/auth`;
 
   /** Raw JWT, hydrated from storage so the session survives a reload. */
@@ -25,8 +27,14 @@ export class AuthService {
   readonly token = this._token.asReadonly();
   readonly isAuthenticated = computed(() => this._token() !== null);
 
-  /** Current username, read from the JWT `sub` claim (null when logged out). */
-  readonly username = computed(() => subjectOf(this._token()));
+  // Username comes from AuthResponse (#364): the JWT sub is the user id, so
+  // decoding the token would surface "42" instead of "ash_ketchum". Hydrated
+  // from storage on construction so trainer-card screens survive a reload.
+  private readonly _username = signal<string | null>(this.storage.username);
+  readonly username = this._username.asReadonly();
+
+  private readonly _avatar = signal<'MALE' | 'FEMALE'>(this.storage.avatar ?? 'MALE');
+  readonly avatar = this._avatar.asReadonly();
 
   /** Creates a user and auto-logs in (BE returns a JWT on 201). */
   register(credentials: RegisterRequest): Observable<AuthResponse> {
@@ -46,25 +54,38 @@ export class AuthService {
   logout(): void {
     this.storage.clear();
     this._token.set(null);
+    this._username.set(null);
+    this._avatar.set('MALE');
+    // The session changed: refresh per-user onboarding so the next account
+    // starts from its own progress instead of inheriting this one's (#bug).
+    this.onboarding.syncOnboardingForCurrentUser();
+  }
+
+  /** Updates the username in the session after a successful profile change. */
+  updateUsername(username: string): void {
+    this.storage.save(this._token() ?? '', username);
+    this._username.set(username);
+  }
+
+  /** Updates the avatar in the session after a successful profile change. */
+  updateAvatar(avatar: 'MALE' | 'FEMALE'): void {
+    this.storage.saveAvatar(avatar);
+    this._avatar.set(avatar);
+    this.onboarding.syncOnboardingForCurrentUser();
   }
 
   /** Persists the issued token and flips the session to authenticated. */
   private setSession(res: AuthResponse): void {
     if (!res.token) return;
-    this.storage.save(res.token);
+    const username = res.username ?? null;
+    const avatar = res.avatar ?? 'MALE';
+    this.storage.save(res.token, username);
+    this.storage.saveAvatar(avatar);
     this._token.set(res.token);
-  }
-}
-
-/** Decodes a JWT and returns its `sub` claim, or null if absent/malformed. */
-function subjectOf(token: string | null): string | null {
-  if (!token) return null;
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1] ?? '')) as {
-      sub?: string;
-    };
-    return payload.sub ?? null;
-  } catch {
-    return null;
+    this._username.set(username);
+    this._avatar.set(avatar);
+    // New session (login or register/auto-login): re-read the onboarding flags
+    // for THIS user. A fresh account resets to step 1; a returning one resumes.
+    this.onboarding.syncOnboardingForCurrentUser();
   }
 }

@@ -1,17 +1,137 @@
-// Esqueleto MB-01: marco de carta ampliada dentro del overlay. Es un
-// placeholder sin datos — MB-03 proyecta acá el render real de la
-// MatchCard. El centrado y el backdrop los aporta `gba-modal`.
+// Marco ampliado de la carta seleccionada. El backdrop lo aporta gba-modal
+// pero se reposiciona al fondo (encima de la mano) en lugar del centro del
+// viewport, para que la carta parezca "salir" de la mano del jugador.
+
+// El overlay ocupa toda la pantalla (backdrop completo).
+// El padding empuja el contenido hacia el área del tablero:
+//   padding-right → excluye el side panel (columna derecha del root grid)
+//   padding-bottom → excluye la mano + gap para que sea visible
+:host ::ng-deep .gba-modal__overlay {
+  align-items: center;
+  padding-right: clamp(260px, 24vw, 320px);
+  padding-bottom: calc(clamp(36px, 6vh, 56px) + var(--space-6) * 2 + 2vh);
+}
+
+:host ::ng-deep .gba-modal__box {
+  --gba-modal-max-width: fit-content;
+}
+
+@media (max-width: 1023.98px) {
+  :host ::ng-deep .gba-modal__overlay {
+    padding-right: 0;
+    padding-bottom: calc(clamp(64px, 12vh, 92px) + var(--space-2) * 2);
+  }
+}
 
 .card-preview__frame {
   aspect-ratio: 5 / 7;
-  // `gba-modal` escala su box 1.5x; dimensionamos el marco EN LAYOUT para que,
-  // ya escalado, entre completo en el viewport sin scroll y sin recortarse.
-  // Limita por alto (56vh → ~84vh visual) y por ancho (75vw de alto → la carta
-  // 5/7 queda ~80vw visual), tomando el menor para portrait y landscape.
-  height: min(56vh, 75vw);
-  border: 2px solid var(--ink-faint);
+  // 30% más chica que el valor original (56vh → 39vh, 75vw → 53vw).
+  height: min(39vh, 53vw);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: var(--space-2);
+  border: 2px solid var(--box-border);
   border-radius: var(--radius-btn);
+  background: var(--box-bg-top);
   box-shadow:
-    inset 0 2px 4px rgba(0, 0, 0, 0.25),
-    inset 0 -2px 2px rgba(255, 255, 255, 0.08);
+    0 4px 0 var(--box-shadow-hard),
+    inset 0 0 0 1px var(--box-inner-border);
+  box-sizing: border-box;
+  overflow: hidden;
+  cursor: pointer;
+  position: relative;
+}
+
+// Cuando hay imagen real la quitamos el padding interno para que el arte
+// XY1 ocupe el marco entero, sin las franjas del placeholder.
+.card-preview__frame--image {
+  padding: 0;
+}
+
+.card-preview__image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+// Indicador de cierre: flecha abajo fija en la esquina inferior derecha del frame.
+.card-preview__close-hint {
+  position: absolute;
+  bottom: var(--space-1);
+  right: var(--space-1);
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  color: var(--ink-faint);
+  pointer-events: none;
+  user-select: none;
+}
+
+.card-preview__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--separator);
+}
+
+.card-preview__name {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  color: var(--ink-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-preview__hp {
+  flex: 0 0 auto;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  color: var(--accent-red);
+  white-space: nowrap;
+}
+
+.card-preview__art {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.card-preview__footer {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--separator);
+}
+
+.card-preview__kind {
+  padding: var(--space-1) var(--space-2);
+  background: var(--accent-blue);
+  color: var(--box-bg-top);
+  border-radius: var(--radius-chip);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.card-preview__hp-bar {
+  margin-top: var(--space-2);
+  padding: 0 var(--space-1);
+}
+
+.card-preview__actions {
+  margin-top: var(--space-2);
+  display: flex;
+  justify-content: center;
 }

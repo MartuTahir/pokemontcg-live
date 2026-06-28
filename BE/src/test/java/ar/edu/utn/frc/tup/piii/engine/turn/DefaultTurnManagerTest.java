@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutOutcome;
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
@@ -54,7 +55,8 @@ class DefaultTurnManagerTest {
         when(knockoutResolver.resolve(any()))
                 .thenReturn(new KnockoutOutcome(List.of(), Set.of()));
         victoryConditionChecker = mock(VictoryConditionChecker.class);
-        turnManager = new DefaultTurnManager(statusEffectManager, knockoutResolver, victoryConditionChecker);
+        turnManager = new DefaultTurnManager(
+                statusEffectManager, knockoutResolver, victoryConditionChecker, mock(MatchEventPublisher.class));
     }
 
     // ----- startTurn -----
@@ -113,7 +115,9 @@ class DefaultTurnManagerTest {
     @DisplayName("RF-01b — startTurn limpia los flags por turno y la marca enteredPlayThisTurn")
     void startTurn_resetsPerTurnFlags() {
         CardInPlay active = CardInPlay.builder().card(card("xy1-1")).enteredPlayThisTurn(true).build();
+        active.getAbilitiesUsedThisTurn().add("Mystical Fire");
         CardInPlay benched = CardInPlay.builder().card(card("xy1-2")).enteredPlayThisTurn(true).build();
+        benched.getAbilitiesUsedThisTurn().add("Stance Change");
         PlayerState current = healthyPlayer();
         current.setActivePokemon(active);
         current.setBench(new ArrayList<>(List.of(benched)));
@@ -132,6 +136,8 @@ class DefaultTurnManagerTest {
         assertThat(current.isStadiumPlayedThisTurn()).isFalse();
         assertThat(active.isEnteredPlayThisTurn()).isFalse();
         assertThat(benched.isEnteredPlayThisTurn()).isFalse();
+        assertThat(active.getAbilitiesUsedThisTurn()).isEmpty();
+        assertThat(benched.getAbilitiesUsedThisTurn()).isEmpty();
     }
 
     // ----- advancePhase (State pattern) -----

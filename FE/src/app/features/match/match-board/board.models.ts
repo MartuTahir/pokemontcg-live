@@ -22,6 +22,17 @@ export type MatchStatus = MatchStatusName;
  */
 export type MatchOutcome = 'WIN' | 'LOSE' | 'TIE';
 
+/** Ataque listo para render: copia estable del wire de match. */
+export interface AttackView {
+  readonly name: string;
+  readonly nameEs?: string | null;
+  readonly baseDamage: number | null;
+  readonly energyCost: string[];
+  readonly effectText: string | null;
+  /** `true` cuando el ataque hace daño fijo a un Pokémon de banca rival elegido por el atacante (Cat. A interactiva, #464). */
+  readonly requiresBenchTarget?: boolean;
+}
+
 /** Carta lista para render: todo lo que la UI necesita, sin acceder al wire. */
 export interface CardView {
   readonly id: string;
@@ -34,6 +45,11 @@ export interface CardView {
   readonly resistanceType: string | null;
   readonly retreatCost: number | null;
   readonly evolvesFrom: string | null;
+  /** Arte XY1 de la carta en inglés. El componente cae al placeholder si falla la carga. */
+  readonly imageUrl: string;
+  /** Arte en español (TCGDex); absent si no disponible. */
+  readonly imageUrlEs?: string | null;
+  readonly attacks: AttackView[];
 }
 
 /**
