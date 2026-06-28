@@ -336,6 +336,28 @@ class DefaultRuleValidatorTest {
             assertThat(result.valid()).isFalse();
             assertThat(result.errorMessage()).contains("posición");
         }
+
+        @Test
+        @DisplayName("#536 — MEGA_EX evoluciona desde POKEMON_EX cuando evolvesFrom coincide → válida")
+        void megaExEvolvesFromPokemonEx_isValid() {
+            // #536: once the mapper correctly classifies MEGA_EX cards, evolving
+            // a POKEMON_EX (e.g. Charizard-EX) into a MEGA_EX must be valid.
+            CardInPlay charizardEx = CardInPlay.builder()
+                    .card(Card.builder().id("xy1-12").name("Charizard-EX")
+                            .type(CardType.POKEMON_EX).build())
+                    .attachedEnergies(new java.util.ArrayList<>())
+                    .conditions(new java.util.ArrayList<>())
+                    .build();
+            charizardEx.setEnteredPlayThisTurn(false);
+            GameState state = gameWithActive(TurnPhase.MAIN, Player.ONE, Player.ONE, 3, charizardEx);
+
+            ValidationResult result = validator.validate(state,
+                    new EvolveAction(Player.ONE,
+                            evolutionCard("xy1-13", CardType.MEGA_EX, "Charizard-EX"),
+                            BoardPosition.active()));
+
+            assertThat(result.valid()).isTrue();
+        }
     }
 
     @Nested
