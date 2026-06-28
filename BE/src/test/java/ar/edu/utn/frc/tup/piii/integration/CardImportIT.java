@@ -152,6 +152,7 @@ class CardImportIT extends AbstractIntegrationTest {
         assertAbilitiesJsonNotNull("xy1-95");  // Sweet Veil (PASSIVE)
         assertAbilitiesJsonNotNull("xy1-114"); // Fur Coat (PASSIVE)
         assertAbilitiesJsonNotNull("xy1-93");  // Fairy Transfer (ACTIVATED, #545)
+        assertAbilitiesJsonNotNull("xy1-103"); // Drive Off (ACTIVATED, #545)
 
         // Control: a plain Pokémon (no abilities) must stay NULL.
         String plainJson = jdbcTemplate.queryForObject(
@@ -215,6 +216,9 @@ class CardImportIT extends AbstractIntegrationTest {
             "{\"id\":\"xy1-93\",\"name\":\"Aromatisse\",\"supertype\":\"Pok\\u00e9mon\","
                 + "\"subtypes\":[\"Stage 1\"],\"set\":{\"id\":\"xy1\"},\"number\":\"93\","
                 + "\"abilities\":[{\"name\":\"Fairy Transfer\",\"text\":\"Move Fairy Energy.\",\"type\":\"Ability\"}]}",
+            "{\"id\":\"xy1-103\",\"name\":\"Noivern\",\"supertype\":\"Pok\\u00e9mon\","
+                + "\"subtypes\":[\"Stage 1\"],\"set\":{\"id\":\"xy1\"},\"number\":\"103\","
+                + "\"abilities\":[{\"name\":\"Drive Off\",\"text\":\"Force opponent switch.\",\"type\":\"Ability\"}]}",
             "{\"id\":\"xy1-95\",\"name\":\"Sylveon\",\"supertype\":\"Pok\\u00e9mon\","
                 + "\"subtypes\":[\"Stage 1\"],\"set\":{\"id\":\"xy1\"},\"number\":\"95\","
                 + "\"abilities\":[{\"name\":\"Sweet Veil\",\"text\":\"Prevents sleep.\",\"type\":\"Ability\"}]}",
@@ -227,7 +231,7 @@ class CardImportIT extends AbstractIntegrationTest {
                 + "\"subtypes\":[\"Basic\"],\"set\":{\"id\":\"xy1\"},\"number\":\"1\"}";
 
         String all = plainCard + "," + String.join(",", abilityCards);
-        int total = 12;
+        int total = 13;
         return String.format(
                 "{\"data\":[%s],\"page\":1,\"pageSize\":250,\"count\":%d,\"totalCount\":%d}",
                 all, total, total);
