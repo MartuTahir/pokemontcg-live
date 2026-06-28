@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.engine.turn;
 
 import ar.edu.utn.frc.tup.piii.engine.knockout.KnockoutResolver;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
@@ -33,6 +34,7 @@ public class DefaultTurnManager implements TurnManager, TurnContext {
     private final StatusEffectManager statusEffectManager;
     private final KnockoutResolver knockoutResolver;
     private final VictoryConditionChecker victoryConditionChecker;
+    private final MatchEventPublisher matchEventPublisher;
 
     /**
      * @param statusEffectManager     processes special conditions between turns (RF-01e)
@@ -41,10 +43,12 @@ public class DefaultTurnManager implements TurnManager, TurnContext {
      */
     public DefaultTurnManager(StatusEffectManager statusEffectManager,
                               KnockoutResolver knockoutResolver,
-                              VictoryConditionChecker victoryConditionChecker) {
+                              VictoryConditionChecker victoryConditionChecker,
+                              MatchEventPublisher matchEventPublisher) {
         this.statusEffectManager = statusEffectManager;
         this.knockoutResolver = knockoutResolver;
         this.victoryConditionChecker = victoryConditionChecker;
+        this.matchEventPublisher = matchEventPublisher;
     }
 
     @Override
@@ -94,6 +98,11 @@ public class DefaultTurnManager implements TurnManager, TurnContext {
     @Override
     public VictoryConditionChecker victoryConditionChecker() {
         return victoryConditionChecker;
+    }
+
+    @Override
+    public MatchEventPublisher matchEventPublisher() {
+        return matchEventPublisher;
     }
 
     /** Maps the live phase to its State-pattern state. */

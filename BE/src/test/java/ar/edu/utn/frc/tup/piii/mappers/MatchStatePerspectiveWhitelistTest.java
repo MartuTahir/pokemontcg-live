@@ -79,7 +79,10 @@ class MatchStatePerspectiveWhitelistTest {
     private static final Set<String> GAME_STATE_INTERNAL = Set.of(
             "startingPlayer", "setupMulligans", "setupMulliganBonusChoices",
             // #505 — ability-vs-attack discriminator; engine-internal routing only.
-            "pendingTriggerKind", "pendingTriggerSource");
+            "pendingTriggerKind", "pendingTriggerSource",
+            // #501 PR3 — nombre del ataque que disparó la búsqueda de mazo pendiente.
+            // Solo se usa para enriquecer el DeckSearchResolvedEvent; nunca va al DTO.
+            "pendingDeckSearchAttackName");
 
     /** Everything on an in-play Pokémon is public (both boards are visible). */
     private static final Set<String> CARD_IN_PLAY_PUBLIC = Set.of(

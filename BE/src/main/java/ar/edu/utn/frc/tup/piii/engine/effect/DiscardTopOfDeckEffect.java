@@ -1,6 +1,8 @@
 package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.CardsDiscardedFromDeckEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 
@@ -21,10 +23,16 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
  */
 public final class DiscardTopOfDeckEffect implements AttackEffectStrategy {
 
+    private final MatchEventPublisher events;
     private final Target side;
     private final int amount;
 
     public DiscardTopOfDeckEffect(Target side, int amount) {
+        this(null, side, amount);
+    }
+
+    public DiscardTopOfDeckEffect(MatchEventPublisher events, Target side, int amount) {
+        this.events = events;
         if (amount <= 0) {
             throw new IllegalArgumentException("amount must be positive, got: " + amount);
         }
@@ -44,6 +52,9 @@ public final class DiscardTopOfDeckEffect implements AttackEffectStrategy {
                 break;
             }
             player.getDiscardPile().add(c);
+            if (events != null) {
+                events.publish(new CardsDiscardedFromDeckEvent(ctx.getAttackerOwner(), 1));
+            }
         }
     }
 

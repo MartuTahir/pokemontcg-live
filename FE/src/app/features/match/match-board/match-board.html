@@ -476,6 +476,7 @@
     [open]="previewOpen()"
     [card]="previewCard()"
     [primaryAction]="previewPrimaryAction()"
+    [hpInfo]="previewSlotHp()"
     (closed)="closePreview()"
   />
 
@@ -492,6 +493,7 @@
     [bench]="myBench()"
     (closed)="closeActiveCardModal()"
     (retreatBenchSelectRequested)="onRetreatBenchSelectRequested($event)"
+    (benchTargetAttackRequested)="onBenchTargetAttackRequested($event)"
   />
 
   <app-discard-preview

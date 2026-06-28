@@ -2,9 +2,14 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.DamageCountersMovedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventListener;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
@@ -14,6 +19,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class DamageCounterMoveEffectTest {
+
+    private static final MatchEventPublisher NO_EVENTS = mock(MatchEventPublisher.class);
+
+    private static final class RecordingPublisher implements MatchEventPublisher {
+        private final List<MatchEvent> events = new ArrayList<>();
+        @Override public void register(MatchEventListener listener) { /* unused */ }
+        @Override public void publish(MatchEvent event) { events.add(event); }
+    }
 
     // ── Active → Active ───────────────────────────────────────────────────────
 
@@ -25,7 +38,7 @@ class DamageCounterMoveEffectTest {
         AttackContext ctx = context(pokemon(), defender, List.of(), List.of(bench0),
                 List.of(TargetRef.active(Player.TWO), TargetRef.bench(Player.TWO, 0)));
 
-        new DamageCounterMoveEffect(1).applyPostDamage(ctx);
+        new DamageCounterMoveEffect(NO_EVENTS, 1).applyPostDamage(ctx);
 
         assertThat(defender.getDamageCounters()).isEqualTo(2);
         assertThat(bench0.getDamageCounters()).isEqualTo(1);
@@ -39,7 +52,7 @@ class DamageCounterMoveEffectTest {
         AttackContext ctx = context(pokemon(), defender, List.of(), List.of(bench0),
                 List.of(TargetRef.bench(Player.TWO, 0), TargetRef.active(Player.TWO)));
 
-        new DamageCounterMoveEffect(2).applyPostDamage(ctx);
+        new DamageCounterMoveEffect(NO_EVENTS, 2).applyPostDamage(ctx);
 
         assertThat(bench0.getDamageCounters()).isEqualTo(3);
         assertThat(defender.getDamageCounters()).isEqualTo(2);
@@ -53,7 +66,7 @@ class DamageCounterMoveEffectTest {
         AttackContext ctx = context(pokemon(), pokemon(), List.of(), List.of(bench0, bench1),
                 List.of(TargetRef.bench(Player.TWO, 0), TargetRef.bench(Player.TWO, 1)));
 
-        new DamageCounterMoveEffect(1).applyPostDamage(ctx);
+        new DamageCounterMoveEffect(NO_EVENTS, 1).applyPostDamage(ctx);
 
         assertThat(bench0.getDamageCounters()).isEqualTo(3);
         assertThat(bench1.getDamageCounters()).isEqualTo(2);
@@ -69,7 +82,7 @@ class DamageCounterMoveEffectTest {
         AttackContext ctx = context(pokemon(), defender, List.of(), List.of(bench0),
                 List.of(TargetRef.active(Player.TWO), TargetRef.bench(Player.TWO, 0)));
 
-        new DamageCounterMoveEffect(3).applyPostDamage(ctx);
+        new DamageCounterMoveEffect(NO_EVENTS, 3).applyPostDamage(ctx);
 
         assertThat(defender.getDamageCounters()).isZero();
         assertThat(bench0.getDamageCounters()).isEqualTo(1);
@@ -83,7 +96,7 @@ class DamageCounterMoveEffectTest {
         AttackContext ctx = context(pokemon(), defender, List.of(), List.of(bench0),
                 List.of(TargetRef.active(Player.TWO), TargetRef.bench(Player.TWO, 0)));
 
-        new DamageCounterMoveEffect(1).applyPostDamage(ctx);
+        new DamageCounterMoveEffect(NO_EVENTS, 1).applyPostDamage(ctx);
 
         assertThat(defender.getDamageCounters()).isZero();
         assertThat(bench0.getDamageCounters()).isEqualTo(2);
@@ -98,7 +111,7 @@ class DamageCounterMoveEffectTest {
         AttackContext ctx = context(pokemon(), defender, List.of(), List.of(),
                 List.of(TargetRef.active(Player.TWO)));
 
-        new DamageCounterMoveEffect(1).applyPostDamage(ctx);
+        new DamageCounterMoveEffect(NO_EVENTS, 1).applyPostDamage(ctx);
 
         assertThat(defender.getDamageCounters()).isEqualTo(3);
     }
@@ -109,7 +122,7 @@ class DamageCounterMoveEffectTest {
         CardInPlay defender = pokemonWithCounters(3);
         AttackContext ctx = context(pokemon(), defender, List.of(), List.of(), List.of());
 
-        new DamageCounterMoveEffect(1).applyPostDamage(ctx);
+        new DamageCounterMoveEffect(NO_EVENTS, 1).applyPostDamage(ctx);
 
         assertThat(defender.getDamageCounters()).isEqualTo(3);
     }
@@ -121,7 +134,7 @@ class DamageCounterMoveEffectTest {
         AttackContext ctx = context(pokemon(), defender, List.of(), List.of(),
                 List.of(TargetRef.active(Player.TWO), TargetRef.active(Player.TWO)));
 
-        new DamageCounterMoveEffect(1).applyPostDamage(ctx);
+        new DamageCounterMoveEffect(NO_EVENTS, 1).applyPostDamage(ctx);
 
         assertThat(defender.getDamageCounters()).isEqualTo(3);
     }
@@ -133,7 +146,7 @@ class DamageCounterMoveEffectTest {
         AttackContext ctx = context(pokemon(), defender, List.of(), List.of(),
                 List.of(TargetRef.active(Player.TWO), TargetRef.bench(Player.TWO, 5)));
 
-        new DamageCounterMoveEffect(1).applyPostDamage(ctx);
+        new DamageCounterMoveEffect(NO_EVENTS, 1).applyPostDamage(ctx);
 
         assertThat(defender.getDamageCounters()).isEqualTo(3);
     }
@@ -148,7 +161,7 @@ class DamageCounterMoveEffectTest {
         AttackContext ctx = context(attacker, defender, List.of(ownBench), List.of(oppBench),
                 List.of(TargetRef.active(Player.TWO), TargetRef.bench(Player.TWO, 0)));
 
-        new DamageCounterMoveEffect(1).applyPostDamage(ctx);
+        new DamageCounterMoveEffect(NO_EVENTS, 1).applyPostDamage(ctx);
 
         assertThat(attacker.getDamageCounters()).isEqualTo(5);
         assertThat(ownBench.getDamageCounters()).isEqualTo(5);
@@ -163,11 +176,42 @@ class DamageCounterMoveEffectTest {
         AttackContext ctx = context(pokemon(), defender, List.of(), List.of(pokemonWithCounters(0)),
                 List.of(TargetRef.active(Player.TWO), TargetRef.bench(Player.TWO, 0)));
 
-        DamageCounterMoveEffect effect = new DamageCounterMoveEffect(1);
+        DamageCounterMoveEffect effect = new DamageCounterMoveEffect(NO_EVENTS, 1);
         effect.applySelections(ctx);
         effect.applyCancelModifiers(ctx);
 
         assertThat(defender.getDamageCounters()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("emite DamageCountersMovedEvent con source, destination y counters movidos (#501)")
+    void emitsDamageCountersMovedEvent() {
+        RecordingPublisher events = new RecordingPublisher();
+        Card defenderCard = Card.builder().id("xy1-x").name("Gengar").build();
+        Card benchCard = Card.builder().id("xy1-y").name("Aegislash").build();
+        CardInPlay defender = CardInPlay.builder().card(defenderCard).damageCounters(3).build();
+        CardInPlay bench0 = CardInPlay.builder().card(benchCard).damageCounters(0).build();
+        AttackContext ctx = context(pokemon(), defender, List.of(), List.of(bench0),
+                List.of(TargetRef.active(Player.TWO), TargetRef.bench(Player.TWO, 0)));
+        ctx.setAttackerOwner(Player.ONE);
+
+        new DamageCounterMoveEffect(events, 2).applyPostDamage(ctx);
+
+        assertThat(events.events).containsExactly(
+                new DamageCountersMovedEvent(Player.ONE, defenderCard, benchCard, 2));
+    }
+
+    @Test
+    @DisplayName("no emite cuando no se movieron counters")
+    void doesNotEmitWhenNothingMoved() {
+        RecordingPublisher events = new RecordingPublisher();
+        CardInPlay defender = pokemonWithCounters(0);
+        AttackContext ctx = context(pokemon(), defender, List.of(), List.of(pokemonWithCounters(0)),
+                List.of(TargetRef.active(Player.TWO), TargetRef.bench(Player.TWO, 0)));
+
+        new DamageCounterMoveEffect(events, 1).applyPostDamage(ctx);
+
+        assertThat(events.events).isEmpty();
     }
 
     // ── Constructor validation ─────────────────────────────────────────────────
@@ -175,9 +219,9 @@ class DamageCounterMoveEffectTest {
     @Test
     @DisplayName("constructor rechaza count cero o negativo")
     void constructor_rejectsZeroOrNegative() {
-        assertThatThrownBy(() -> new DamageCounterMoveEffect(0))
+        assertThatThrownBy(() -> new DamageCounterMoveEffect(NO_EVENTS, 0))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new DamageCounterMoveEffect(-1))
+        assertThatThrownBy(() -> new DamageCounterMoveEffect(NO_EVENTS, -1))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

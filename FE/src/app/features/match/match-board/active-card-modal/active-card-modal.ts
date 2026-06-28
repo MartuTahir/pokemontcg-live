@@ -61,6 +61,8 @@ export class ActiveCardModal {
 
   readonly closed = output<void>();
   readonly retreatBenchSelectRequested = output<string[]>();
+  /** Emitido cuando el ataque requiere elegir banca rival antes de ejecutarse. */
+  readonly benchTargetAttackRequested = output<AttackView>();
 
   private readonly imageFailed = signal(false);
 
@@ -202,6 +204,11 @@ export class ActiveCardModal {
     const reason = this.disabledReason(row);
     if (reason) {
       this.toasts.show(reason, 'warning');
+      return;
+    }
+    if (row.attack.requiresBenchTarget) {
+      this.benchTargetAttackRequested.emit(row.attack);
+      this.closed.emit();
       return;
     }
     this.actions.dispatch(new AttackCommand(row.attack.name, []));

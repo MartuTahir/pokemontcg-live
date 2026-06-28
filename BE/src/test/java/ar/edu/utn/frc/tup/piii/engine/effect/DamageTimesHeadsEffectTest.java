@@ -2,14 +2,21 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerDamageCounter;
 import ar.edu.utn.frc.tup.piii.engine.effect.DamageCondition.PerEnergyAttached;
+import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipForEffectEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.ElementType;
+import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.status.CoinFlipper;
+import org.mockito.ArgumentCaptor;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -140,6 +147,28 @@ class DamageTimesHeadsEffectTest {
             list.add(Card.builder().elementType(t).build());
         }
         return list;
+    }
+
+    @Test
+    @DisplayName("Con publisher: publica CoinFlipForEffectEvent con tally = heads")
+    void publishesCoinFlipEvent_whenPublisherProvided() {
+        MatchEventPublisher publisher = mock(MatchEventPublisher.class);
+        CoinFlipper coin = scripted(List.of(true, true, false));
+        DamageTimesHeadsEffect effect = new DamageTimesHeadsEffect(
+                coin, new FlipSource.FixedFlips(3), 20, publisher);
+        AttackContext ctx = AttackContext.builder()
+                .attackerOwner(Player.ONE)
+                .attack(Attack.builder().name("Coin Toss").build())
+                .build();
+
+        effect.applyDamageModifier(ctx);
+
+        ArgumentCaptor<CoinFlipForEffectEvent> captor = ArgumentCaptor.forClass(CoinFlipForEffectEvent.class);
+        verify(publisher).publish(captor.capture());
+        CoinFlipForEffectEvent event = captor.getValue();
+        assertThat(event.player()).isEqualTo(Player.ONE);
+        assertThat(event.attackName()).isEqualTo("Coin Toss");
+        assertThat(event.tally()).isEqualTo(2);
     }
 
     private static CoinFlipper scripted(List<Boolean> sequence) {

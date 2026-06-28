@@ -2,6 +2,8 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.EnergyMovedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import java.util.List;
@@ -19,6 +21,16 @@ import java.util.List;
  */
 public final class MoveOwnEnergyEffect implements AttackEffectStrategy {
 
+    private final MatchEventPublisher events;
+
+    public MoveOwnEnergyEffect() {
+        this(null);
+    }
+
+    public MoveOwnEnergyEffect(MatchEventPublisher events) {
+        this.events = events;
+    }
+
     @Override
     public void applyPostDamage(AttackContext ctx) {
         List<TargetRef> targets = ctx.getSelectedTargets();
@@ -35,6 +47,11 @@ public final class MoveOwnEnergyEffect implements AttackEffectStrategy {
         }
         Card energy = activeEnergies.remove(0);
         destination.getAttachedEnergies().add(energy);
+        if (events != null) {
+            events.publish(new EnergyMovedEvent(
+                    ctx.getAttackerOwner(), ctx.getAttacker().getCard(), destination.getCard(),
+                    energy.getElementType() == null ? null : energy.getElementType().name()));
+        }
     }
 
     private static CardInPlay resolveOwnBench(TargetRef ref, AttackContext ctx) {

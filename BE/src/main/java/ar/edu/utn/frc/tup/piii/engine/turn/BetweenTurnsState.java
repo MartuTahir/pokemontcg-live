@@ -8,6 +8,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.state.MatchState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.Player;
 import ar.edu.utn.frc.tup.piii.engine.model.state.PlayerState;
 import ar.edu.utn.frc.tup.piii.engine.model.state.TurnPhase;
+import ar.edu.utn.frc.tup.piii.engine.event.ModifierExpiredEvent;
 import ar.edu.utn.frc.tup.piii.engine.modifier.ActiveModifier;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -40,7 +41,7 @@ final class BetweenTurnsState implements TurnState {
     public void onEnter(GameState state, TurnContext context) {
         context.statusEffectManager().processBetweenTurns(state);
         
-        decrementAndSweepModifiers(state);
+        decrementAndSweepModifiers(state, context);
 
         KnockoutOutcome outcome = context.knockoutResolver().resolve(state);
         context.victoryConditionChecker().check(state)
@@ -72,23 +73,23 @@ final class BetweenTurnsState implements TurnState {
         }
     }
 
-    private void decrementAndSweepModifiers(GameState state) {
+    private void decrementAndSweepModifiers(GameState state, TurnContext context) {
         Player endedPlayer = state.getCurrentPlayer();
         for (PlayerState playerState : state.getPlayers().values()) {
             if (playerState.getActivePokemon() != null) {
-                processModifiersForCard(playerState.getActivePokemon(), endedPlayer);
+                processModifiersForCard(playerState.getActivePokemon(), endedPlayer, context);
             }
             if (playerState.getBench() != null) {
                 for (CardInPlay card : playerState.getBench()) {
                     if (card != null) {
-                        processModifiersForCard(card, endedPlayer);
+                        processModifiersForCard(card, endedPlayer, context);
                     }
                 }
             }
         }
     }
 
-    private void processModifiersForCard(CardInPlay card, Player endedPlayer) {
+    private void processModifiersForCard(CardInPlay card, Player endedPlayer, TurnContext context) {
         List<ActiveModifier> currentModifiers = card.getActiveModifiers();
         if (currentModifiers != null) {
             for (int i = 0; i < currentModifiers.size(); i++) {
@@ -97,7 +98,17 @@ final class BetweenTurnsState implements TurnState {
                     currentModifiers.set(i, modifier.decrement());
                 }
             }
+            List<ActiveModifier> expired = new ArrayList<>();
+            for (ActiveModifier modifier : new ArrayList<>(currentModifiers)) {
+                if (modifier.turnsRemaining() <= 0) {
+                    expired.add(modifier);
+                }
+            }
             card.removeExpired();
+            for (ActiveModifier modifier : expired) {
+                context.matchEventPublisher().publish(new ModifierExpiredEvent(
+                        endedPlayer, card.getCard(), modifier.getClass().getSimpleName()));
+            }
         }
     }
 
@@ -107,4 +118,3 @@ final class BetweenTurnsState implements TurnState {
                 "BETWEEN_TURNS hands the turn to the opponent; it has no advancePhase transition");
     }
 }
-

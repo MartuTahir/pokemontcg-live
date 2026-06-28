@@ -3,6 +3,8 @@ package ar.edu.utn.frc.tup.piii.engine.effect;
 import ar.edu.utn.frc.tup.piii.engine.action.BoardPosition;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.damage.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.event.DamageCountersMovedEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.MatchEventPublisher;
 import ar.edu.utn.frc.tup.piii.engine.model.board.CardInPlay;
 import java.util.List;
 
@@ -20,16 +22,21 @@ import java.util.List;
  * Bench). If the source has fewer counters than {@code count}, every available
  * counter is moved (the effect never throws). If fewer than 2 target refs are
  * present, or source/destination are the same slot, the effect is silently
- * skipped.</p>
+ * skipped — and no event is published (#501).</p>
  */
 public final class DamageCounterMoveEffect implements AttackEffectStrategy {
 
+    private final MatchEventPublisher events;
     private final int count;
 
-    public DamageCounterMoveEffect(int count) {
+    public DamageCounterMoveEffect(MatchEventPublisher events, int count) {
+        if (events == null) {
+            throw new IllegalArgumentException("events must not be null");
+        }
         if (count <= 0) {
             throw new IllegalArgumentException("count must be positive, got: " + count);
         }
+        this.events = events;
         this.count = count;
     }
 
@@ -50,6 +57,8 @@ public final class DamageCounterMoveEffect implements AttackEffectStrategy {
         }
         source.setDamageCounters(source.getDamageCounters() - moved);
         destination.setDamageCounters(destination.getDamageCounters() + moved);
+        events.publish(new DamageCountersMovedEvent(
+                ctx.getAttackerOwner(), source.getCard(), destination.getCard(), moved));
     }
 
     private static CardInPlay resolveOppTarget(TargetRef ref, AttackContext ctx) {

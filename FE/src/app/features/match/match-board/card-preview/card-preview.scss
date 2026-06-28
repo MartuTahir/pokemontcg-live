@@ -125,6 +125,11 @@
   text-transform: uppercase;
 }
 
+.card-preview__hp-bar {
+  margin-top: var(--space-2);
+  padding: 0 var(--space-1);
+}
+
 .card-preview__actions {
   margin-top: var(--space-2);
   display: flex;

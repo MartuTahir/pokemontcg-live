@@ -1,91 +1,104 @@
-// Las cartas "flotan" sobre el backdrop del gba-modal: sin caja, sin borde,
-// sin background. Mismo principio que el preview de mano, solo que en grilla
-// para mostrar varias a la vez. Cada cell recibe una sombra suave para
-// reforzar la sensación de que la carta está flotando.
-
-.discard-preview__frame {
-  // Pre-scale: `gba-modal` aplica scale(1.5) al box; estos valores ya
-  // contemplan el render final dentro del viewport. Mantenemos el frame
-  // compacto para que el 1.5x no termine ocupando casi toda la pantalla.
-  width: min(44vh, 54vw);
-  max-height: 44vh;
-  margin-inline: auto; // centrado horizontal dentro del box del modal
-  display: flex;
-  flex-direction: column;
-  background: transparent;
-  border: none;
-  padding: 0;
-  box-sizing: border-box;
+:host {
+  display: contents;
 }
 
-// Tablet (640–1023px): la pantalla es más angosta y el scale(1.5) del modal
-// pesa más, así que dejamos que el frame use algo más de ancho relativo pero
-// acotado para que el render escalado no se desborde del viewport.
-@media (max-width: 1023px) {
-  .discard-preview__frame {
-    width: min(46vh, 60vw);
-    max-height: 48vh;
+.discard-preview {
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-2) var(--space-3) 0;
+    gap: var(--space-2);
   }
-}
 
-.discard-preview__empty {
-  margin: auto;
-  padding: var(--space-3);
-  text-align: center;
-  font-family: var(--font-pixel);
-  font-size: clamp(10px, 1.6vw, 13px);
-  color: var(--ink-faint);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-}
-
-.discard-preview__grid {
-  display: grid;
-  grid-template-columns: repeat(var(--discard-preview-cols, 4), minmax(0, 1fr));
-  gap: var(--space-1);
-  padding: var(--space-1);
-  flex: 1 1 auto;
-  min-height: 0;
-  align-content: start;
-  overflow-y: auto;
-
-  // Scroll funcional pero sin barra visible: se navega con rueda/gesto.
-  scrollbar-width: none; // Firefox
-  -ms-overflow-style: none; // Edge/IE legacy
-
-  &::-webkit-scrollbar {
-    display: none; // Chrome/Safari
+  &__title {
+    font-family: var(--font-pixel);
+    font-size: clamp(9px, 1.4vw, 11px);
+    color: var(--ink-base);
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-}
 
-.discard-preview__cell {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  aspect-ratio: 5 / 7;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
-}
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    min-width: 260px;
+    max-width: 460px;
+  }
 
-// Modo selección (#402, Max Revive): las elegibles pulsan en dorado y son
-// clickeables; las no elegibles se atenúan y se bloquea el puntero.
-.discard-preview__cell--eligible {
-  cursor: pointer;
-  animation: discard-preview-pulse 1200ms ease-in-out infinite;
-}
+  &__subtitle {
+    text-align: center;
+    font-family: var(--font-pixel);
+    font-size: clamp(9px, 1.4vw, 11px);
+    color: var(--ink-muted);
+  }
 
-.discard-preview__cell--disabled {
-  opacity: 0.35;
-  filter: grayscale(0.7) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
-  pointer-events: none;
+  &__empty {
+    padding: var(--space-3) 0;
+    text-align: center;
+    font-family: var(--font-pixel);
+    font-size: clamp(10px, 1.6vw, 13px);
+    color: var(--ink-faint);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-2);
+    max-height: 320px;
+    overflow-y: auto;
+
+    scrollbar-width: thin;
+    scrollbar-color: var(--separator) transparent;
+  }
+
+  &__cell {
+    position: relative;
+    background: none;
+    border: 3px solid transparent;
+    border-radius: var(--radius-btn);
+    cursor: pointer;
+    padding: 0;
+    transition: border-color 0.12s ease;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 2px;
+    }
+
+    &--eligible {
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 6px var(--accent-gold);
+      animation: discard-preview-pulse 1200ms ease-in-out infinite;
+    }
+
+    &--disabled {
+      opacity: 0.35;
+      filter: grayscale(0.7);
+      pointer-events: none;
+      cursor: default;
+    }
+  }
+
+  &__card-img {
+    display: block;
+    width: 100%;
+    border-radius: 3px;
+    pointer-events: none;
+  }
 }
 
 @keyframes discard-preview-pulse {
   0%, 100% {
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+    box-shadow: 0 0 4px var(--accent-gold);
   }
   50% {
-    filter:
-      drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55))
-      drop-shadow(0 0 10px var(--accent-gold));
+    box-shadow: 0 0 12px var(--accent-gold);
   }
 }
 

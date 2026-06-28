@@ -6,9 +6,10 @@ import {
   output,
 } from '@angular/core';
 
+import { GbaBox } from '../../../../shared/ui-gba/gba-box/gba-box';
+import { GbaButton } from '../../../../shared/ui-gba/gba-button/gba-button';
 import { GbaModal } from '../../../../shared/ui-gba/gba-modal/gba-modal';
 import type { CardView } from '../board.models';
-import { HandCard } from '../player-hand/hand-card/hand-card';
 
 /**
  * Panel modal con todas las cartas de una pila de descarte. Dos modos:
@@ -23,7 +24,7 @@ import { HandCard } from '../player-hand/hand-card/hand-card';
  */
 @Component({
   selector: 'app-discard-preview',
-  imports: [GbaModal, HandCard],
+  imports: [GbaModal, GbaBox, GbaButton],
   templateUrl: './discard-preview.html',
   styleUrl: './discard-preview.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +54,12 @@ export class DiscardPreview {
     return this.eligibleIds() === null ? base : `${base} — elegí una carta`;
   });
 
+  protected readonly subtitle = computed(() => {
+    const count = this.pile().length;
+    if (this.eligibleIds() !== null) return `${count} carta${count !== 1 ? 's' : ''} — elegí una`;
+    return `${count} carta${count !== 1 ? 's' : ''}`;
+  });
+
   protected readonly selectionMode = computed<boolean>(
     () => this.eligibleIds() !== null,
   );
@@ -64,16 +71,6 @@ export class DiscardPreview {
   protected isEligible(cardId: string): boolean {
     return this.eligibleSet().has(cardId);
   }
-
-  /**
-   * Cantidad de columnas para que TODAS las cartas entren en pantalla sin
-   * scroll, achicándose proporcionalmente a medida que la pila crece.
-   * `ceil(sqrt(n))` da una grilla cuadrada-ish: 1→1, 4→2, 9→3, 16→4, 25→5,
-   * 36→6, 49→7, 60→8. El frame impone alto máximo y `1fr` reparte el ancho.
-   */
-  protected readonly gridColumns = computed<number>(() =>
-    Math.max(1, Math.ceil(Math.sqrt(this.pile().length))),
-  );
 
   protected onClose(): void {
     this.closed.emit();
