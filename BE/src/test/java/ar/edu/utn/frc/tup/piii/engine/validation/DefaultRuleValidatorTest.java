@@ -10,7 +10,9 @@ import ar.edu.utn.frc.tup.piii.engine.action.EvolveAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlaceBasicAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayTrainerAction;
 import ar.edu.utn.frc.tup.piii.engine.action.PlayerAction;
+import ar.edu.utn.frc.tup.piii.engine.action.PromoteAction;
 import ar.edu.utn.frc.tup.piii.engine.action.RetreatAction;
+import ar.edu.utn.frc.tup.piii.engine.action.TakePrizeAction;
 import ar.edu.utn.frc.tup.piii.engine.action.TargetRef;
 import ar.edu.utn.frc.tup.piii.engine.action.UseAbilityAction;
 import ar.edu.utn.frc.tup.piii.engine.action.ValidationResult;
@@ -1145,6 +1147,174 @@ class DefaultRuleValidatorTest {
             assertThat(result.errorMessage()).contains("disabled");
         }
     }
+
+    @Nested
+    @DisplayName("await-phase gating y promote/prize/deck-search timing (#543)")
+    class AwaitPhaseGatingAndTiming {
+
+        @Test
+        @DisplayName("#407 — AWAIT_REPLACEMENT bloquea una acción que no es PROMOTE")
+        void awaitReplacementBlocksNonPromote_isInvalid() {
+            GameState state = game(TurnPhase.AWAIT_REPLACEMENT, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state, new EndTurnAction(Player.ONE));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Esperando elección de Pokémon de reemplazo");
+        }
+
+        @Test
+        @DisplayName("#409 — AWAIT_PRIZE_SELECTION bloquea una acción que no es TAKE_PRIZE")
+        void awaitPrizeSelectionBlocksNonTakePrize_isInvalid() {
+            GameState state = game(TurnPhase.AWAIT_PRIZE_SELECTION, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state, new EndTurnAction(Player.ONE));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Esperando elección de carta de premio");
+        }
+
+        @Test
+        @DisplayName("#464 — AWAIT_FORCED_SWITCH bloquea una acción que no es PROMOTE")
+        void awaitForcedSwitchBlocksNonPromote_isInvalid() {
+            GameState state = game(TurnPhase.AWAIT_FORCED_SWITCH, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state, new EndTurnAction(Player.ONE));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Esperando cambio forzado del defensor");
+        }
+
+        @Test
+        @DisplayName("#464 — AWAIT_DECK_SEARCH bloquea una acción que no es DECK_SEARCH_RESULT")
+        void awaitDeckSearchBlocksNonDeckSearch_isInvalid() {
+            GameState state = game(TurnPhase.AWAIT_DECK_SEARCH, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state, new EndTurnAction(Player.ONE));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Esperando la búsqueda de mazo");
+        }
+
+        @Test
+        @DisplayName("#464 — PROMOTE de quien debe un cambio forzado (no es el turn-holder) → válida")
+        void promoteByOwesForcedSwitchActor_isValid() {
+            // Player.TWO está en turno, pero Player.ONE debe el cambio forzado.
+            GameState state = game(TurnPhase.AWAIT_FORCED_SWITCH, Player.TWO, Player.TWO, 3);
+            state.setPendingForcedSwitch(Player.ONE);
+            List<CardInPlay> bench = new ArrayList<>();
+            bench.add(settledActive());
+            playerStateOf(state, Player.ONE).setBench(bench);
+
+            ValidationResult result = validator.validate(state, new PromoteAction(Player.ONE, 0));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("PROMOTE de un actor que no debe ni reemplazo ni cambio forzado → inválida")
+        void promoteWhenActorOwesNeither_isInvalid() {
+            // pendingPromotions vacío y pendingForcedSwitch null por defecto.
+            GameState state = game(TurnPhase.AWAIT_REPLACEMENT, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state, new PromoteAction(Player.TWO, 0));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("No te corresponde promover en este momento");
+        }
+
+        @Test
+        @DisplayName("PROMOTE en una fase que no es de espera → inválida por timing")
+        void promoteInNonAwaitPhase_isInvalid() {
+            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
+            state.getPendingPromotions().add(Player.ONE); // pasa la pertenencia
+
+            ValidationResult result = validator.validate(state, new PromoteAction(Player.ONE, 0));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Solo podés promover tras un KO");
+        }
+
+        @Test
+        @DisplayName("TAKE_PRIZE fuera de AWAIT_PRIZE_SELECTION → inválida por timing")
+        void takePrizeOutsideAwaitPrizeSelection_isInvalid() {
+            GameState state = game(TurnPhase.MAIN, Player.ONE, Player.ONE, 3);
+
+            ValidationResult result = validator.validate(state, new TakePrizeAction(Player.ONE, 0));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("Solo podés tomar un premio tras causar un KO");
+        }
+
+        @Test
+        @DisplayName("PROMOTE con timing válido en AWAIT_REPLACEMENT → enruta a PromoteRuleValidator (válida)")
+        void promoteValidTimingInAwaitReplacement_isValid() {
+            GameState state = game(TurnPhase.AWAIT_REPLACEMENT, Player.ONE, Player.ONE, 3);
+            state.getPendingPromotions().add(Player.ONE);
+            List<CardInPlay> bench = new ArrayList<>();
+            bench.add(settledActive());
+            playerStateOf(state, Player.ONE).setBench(bench);
+
+            ValidationResult result = validator.validate(state, new PromoteAction(Player.ONE, 0));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("TAKE_PRIZE con timing válido → enruta a TakePrizeRuleValidator (válida)")
+        void takePrizeValidTiming_isValid() {
+            GameState state = game(TurnPhase.AWAIT_PRIZE_SELECTION, Player.ONE, Player.ONE, 3);
+            playerStateOf(state, Player.ONE)
+                    .setPrizeCards(List.of(card("prize-1", CardType.POKEMON_BASICO)));
+
+            ValidationResult result = validator.validate(state, new TakePrizeAction(Player.ONE, 0));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("DECK_SEARCH_RESULT con timing válido → enruta a DeckSearchRuleValidator (válida)")
+        void deckSearchValidTiming_isValid() {
+            GameState state = game(TurnPhase.AWAIT_DECK_SEARCH, Player.ONE, Player.ONE, 3);
+            state.setPendingDeckSearch(new ar.edu.utn.frc.tup.piii.engine.effect.DeckSearchSpec(
+                    1,
+                    ar.edu.utn.frc.tup.piii.engine.effect.CardFilter.any(),
+                    ar.edu.utn.frc.tup.piii.engine.effect.SearchDestination.HAND));
+            Card deckCard = card("deck-1", CardType.POKEMON_BASICO);
+            playerStateOf(state, Player.ONE)
+                    .setDeckPile(new java.util.ArrayDeque<>(List.of(deckCard)));
+
+            ValidationResult result = validator.validate(state,
+                    new ar.edu.utn.frc.tup.piii.engine.action.DeckSearchResultAction(
+                            Player.ONE, List.of("deck-1"), List.of()));
+
+            assertThat(result.valid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("USE_ABILITY de un actor sin PlayerState (ps == null) → inválida")
+        void useAbilityWithoutPlayerState_isInvalid() {
+            // El mapa de jugadores omite la clave del actor (Player.ONE), pero
+            // currentPlayer = Player.ONE para que pase la capa de pertenencia.
+            Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+            players.put(Player.TWO, PlayerState.builder().build());
+            GameState state = GameState.builder()
+                    .matchState(MatchState.ACTIVE)
+                    .currentPhase(TurnPhase.MAIN)
+                    .currentPlayer(Player.ONE)
+                    .startingPlayer(Player.ONE)
+                    .turnNumber(3)
+                    .players(players)
+                    .build();
+
+            ValidationResult result = validator.validate(state,
+                    new UseAbilityAction(Player.ONE, BoardPosition.active(), "X"));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.errorMessage()).contains("No board found for ability actor");
+        }
+    }
+
     // ====================================================================
     // helpers
     // ====================================================================

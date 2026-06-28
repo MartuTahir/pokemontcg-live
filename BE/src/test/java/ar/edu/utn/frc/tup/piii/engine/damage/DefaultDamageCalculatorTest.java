@@ -115,12 +115,52 @@ class DefaultDamageCalculatorTest {
         assertThat(pipeline.activeStadium).isNull();
     }
 
+    @Test
+    void defenderSideMissingFromPlayersMapYieldsNullDefenderAndNoNpe() {
+        // Given a state whose players map only contains Player.ONE, the opponent
+        // (defender) side is absent: activePokemon() must take its null branch and
+        // bench() its List.of() branch, without throwing.
+        CardInPlay playerOneActive = CardInPlay.builder().build();
+        GameState state = stateWithMissingSide(Player.ONE, playerOneActive);
+
+        CapturingPipeline pipeline = new CapturingPipeline(0);
+        int damage = new DefaultDamageCalculator(pipeline).compute(state, ATTACK);
+
+        assertThat(damage).isZero();
+        assertThat(pipeline.attacker).isSameAs(playerOneActive);
+        assertThat(pipeline.defender).isNull();
+    }
+
+    @Test
+    void attackerSideMissingFromPlayersMapYieldsNullAttackerAndNoNpe() {
+        // Given a state where current player is ONE but the map only holds TWO,
+        // the attacker side is absent: activePokemon() returns null and bench()
+        // returns List.of() for the missing attacker, without throwing.
+        CardInPlay playerTwoActive = CardInPlay.builder().build();
+        GameState state = stateWithMissingSide(Player.TWO, playerTwoActive);
+        state.setCurrentPlayer(Player.ONE);
+
+        CapturingPipeline pipeline = new CapturingPipeline(0);
+        int damage = new DefaultDamageCalculator(pipeline).compute(state, ATTACK);
+
+        assertThat(damage).isZero();
+        assertThat(pipeline.attacker).isNull();
+        assertThat(pipeline.defender).isSameAs(playerTwoActive);
+    }
+
     private static GameState stateWith(
             Player current, CardInPlay oneActive, CardInPlay twoActive) {
         Map<Player, PlayerState> players = new EnumMap<>(Player.class);
         players.put(Player.ONE, PlayerState.builder().activePokemon(oneActive).build());
         players.put(Player.TWO, PlayerState.builder().activePokemon(twoActive).build());
         return GameState.builder().currentPlayer(current).players(players).build();
+    }
+
+    /** Builds a state with only ONE side present, to exercise the null-side branches. */
+    private static GameState stateWithMissingSide(Player only, CardInPlay onlyActive) {
+        Map<Player, PlayerState> players = new EnumMap<>(Player.class);
+        players.put(only, PlayerState.builder().activePokemon(onlyActive).build());
+        return GameState.builder().currentPlayer(only).players(players).build();
     }
 
     /** Records what the calculator handed to the pipeline; returns a fixed context. */
