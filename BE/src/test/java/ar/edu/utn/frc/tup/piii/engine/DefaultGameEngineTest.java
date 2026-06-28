@@ -913,6 +913,7 @@ class DefaultGameEngineTest {
                 turnManager,
                 victoryConditionChecker,
                 new DefaultMatchEventPublisher(),
+                knockoutResolver,
                 boardResetter,
                 mock(ar.edu.utn.frc.tup.piii.engine.effect.DeckShuffler.class),
                 registry);

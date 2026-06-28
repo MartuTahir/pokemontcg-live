@@ -77,6 +77,7 @@ class Xy1ActivatedAbilityPickerIntegrationTest {
                 Map.<String, AbilityEffectStrategy>of(
                         "Water Shuriken", new WaterShurikenEffect(new AnyTargetDamageCounterEffect(3)),
                         "Upside-Down Evolution", new UpsideDownEvolutionEffect("Malamar")));
+        DefaultKnockoutResolver knockoutResolver = new DefaultKnockoutResolver();
         engine = new DefaultGameEngine(
                 new DefaultRuleValidator(NO_PASSIVES),
                 mock(AttackProcessor.class),
@@ -84,10 +85,12 @@ class Xy1ActivatedAbilityPickerIntegrationTest {
                 abilityRegistry,
                 new DefaultTurnManager(
                         new DefaultStatusEffectManager(() -> true),
-                        new DefaultKnockoutResolver(),
-                        victoryChecker),
+                        knockoutResolver,
+                        victoryChecker,
+                        events),
                 victoryChecker,
                 events,
+                knockoutResolver,
                 mock(SuddenDeathBoardResetter.class),
                 NOOP_SHUFFLER,
                 NO_PASSIVES);
