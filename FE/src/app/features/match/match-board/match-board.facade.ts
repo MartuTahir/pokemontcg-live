@@ -19,6 +19,7 @@ import { GbaToastService } from '../../../shared/ui-gba/gba-toast/gba-toast.serv
 import { isChatErrorCode } from '../domain/action-rejected';
 import type {
   AttackResolvedEvent,
+  CoinFlipForEffectEvent,
   ConditionAppliedEvent,
   MatchEvent,
   MulliganDeclaredEvent,
@@ -116,6 +117,13 @@ export class MatchBoardFacadeService {
     mergeMap(([prev, curr]) => curr.slice(prev.length)),
     filter((e): e is SuddenDeathRoundStartEvent => e.type === 'SUDDEN_DEATH_ROUND_START'),
     map((e) => e.roundNumber),
+  );
+
+  readonly coinFlipForEffect$: Observable<CoinFlipForEffectEvent> = this.events$.pipe(
+    startWith([] as MatchEvent[]),
+    pairwise(),
+    mergeMap(([prev, curr]) => curr.slice(prev.length)),
+    filter((e): e is CoinFlipForEffectEvent => e.type === 'COIN_FLIP_FOR_EFFECT'),
   );
 
   readonly myHand$: Observable<CardView[]> = this.select(
