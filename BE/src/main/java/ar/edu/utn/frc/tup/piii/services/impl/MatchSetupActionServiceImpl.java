@@ -139,7 +139,7 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
         state.setCoinFlipWinner(winner);
         state.setSetupPhase(SetupPhase.CHOOSE_STARTER_PENDING);
 
-        publish(matchId, new CoinFlipResolvedEvent(resolvedStarter));
+        publish(matchId, new CoinFlipResolvedEvent(resolvedStarter, coinLandsHeads ? "HEADS" : "TAILS"));
         publish(matchId, new ChooseStarterQuestionEvent(winner));
         matchStateService.persistSnapshot(matchId, state);
         stateNotifier.broadcastState(matchId);
@@ -410,7 +410,7 @@ public class MatchSetupActionServiceImpl implements MatchSetupActionService {
         state.setCoinFlipWinner(winner);
         state.setSetupPhase(SetupPhase.CHOOSE_STARTER_PENDING);
 
-        publish(matchId, new CoinFlipResolvedEvent(resolvedStarter));
+        publish(matchId, new CoinFlipResolvedEvent(resolvedStarter, coinLandsHeads ? "HEADS" : "TAILS"));
         publish(matchId, new ChooseStarterQuestionEvent(winner));
         matchStateService.persistSnapshot(matchId, state);
         stateNotifier.broadcastState(matchId);

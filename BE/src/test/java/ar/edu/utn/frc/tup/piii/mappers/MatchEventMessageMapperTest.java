@@ -11,6 +11,7 @@ import ar.edu.utn.frc.tup.piii.engine.event.CardsDiscardedFromDeckEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CardDrawnEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.BenchDamagedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipForEffectEvent;
+import ar.edu.utn.frc.tup.piii.engine.event.CoinFlipResolvedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionAppliedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.ConditionsRemovedEvent;
 import ar.edu.utn.frc.tup.piii.engine.event.DeckSearchResolvedEvent;
@@ -353,6 +354,17 @@ class MatchEventMessageMapperTest {
         assertThat(message.weaknessCancelled()).isTrue();
         assertThat(message.resistanceCancelled()).isFalse();
         assertThat(message.allDefenderEffectsCancelled()).isFalse();
+    }
+
+    @Test
+    @DisplayName("CoinFlipResolved → startingPlayer y flipResults (#509)")
+    void coinFlipResolved_mapsFlipResult() {
+        MatchEventMessage message = mapper.toMessage(
+                new CoinFlipResolvedEvent(Player.ONE, "HEADS"));
+
+        assertThat(message.type()).isEqualTo("COIN_FLIP_RESOLVED");
+        assertThat(message.player()).isEqualTo("ONE");
+        assertThat(message.flipResults()).containsExactly("HEADS");
     }
 
     @Test
